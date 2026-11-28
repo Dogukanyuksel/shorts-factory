@@ -436,6 +436,21 @@
       },
       "publishedAt": "2026-11-28T14:56:21.047Z",
       "instagramMediaId": "18112008950219777"
+    },
+    {
+      "id": "galileo-vacuum-drop-seed126",
+      "channel": "physics",
+      "title": "Why a 7kg Bowling Ball Doesn't Fall Faster Than a Feather #shorts",
+      "videoId": "N282D-aiPsU",
+      "url": "https://youtube.com/shorts/N282D-aiPsU",
+      "poll": {
+        "optionAKey": "ames-window-illusion",
+        "optionBKey": "gyroscope-3d",
+        "optionA": "Ames Window 360° Illusion",
+        "optionB": "3D Gyroscope Precession"
+      },
+      "publishedAt": "2026-11-28T21:49:42.213Z",
+      "instagramMediaId": "17991203814093227"
     }
   ],
   "removedVideoIds": [
