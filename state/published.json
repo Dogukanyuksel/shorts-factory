@@ -451,6 +451,21 @@
       },
       "publishedAt": "2026-11-28T21:49:42.213Z",
       "instagramMediaId": "17991203814093227"
+    },
+    {
+      "id": "explainer-potential-vs-kinetic",
+      "channel": "explainer",
+      "title": "Potential vs Kinetic Energy Visualized in Real Time #shorts",
+      "videoId": "o73sMZY_GWQ",
+      "url": "https://youtube.com/shorts/o73sMZY_GWQ",
+      "poll": {
+        "optionAKey": "countersteering-3d",
+        "optionBKey": "extreme-gear-ratio",
+        "optionA": "Countersteering 3d",
+        "optionB": "Extreme Gear Ratio"
+      },
+      "publishedAt": "2026-11-28T22:04:57.934Z",
+      "instagramMediaId": "18114670643236562"
     }
   ],
   "removedVideoIds": [
