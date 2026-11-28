@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-28T15:42:28.995Z",
+  "updatedAt": "2026-11-28T23:47:38.222Z",
   "physics": {
     "boostedNiches": [
       "pi-collisions",
@@ -7,7 +7,7 @@
     ],
     "cooledNiches": [
       "doubling-ladder",
-      "gyroscope-3d"
+      "galileo-vacuum-drop"
     ],
     "topWinningTitles": [
       "These Two Blocks Calculate Pi Just By Colliding #shorts",
@@ -17,9 +17,9 @@
   },
   "explainer": {
     "topWinningTitles": [
+      "How Do Non-Round Fibonacci Gears Spin Without Jamming? #shorts",
       "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
-      "Why Thieves Can't Just Record Your Car Key #shorts"
+      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
     ],
     "highSaveTopics": []
   }
