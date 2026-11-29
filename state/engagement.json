@@ -2,10 +2,13 @@
   "repliedIds": [
     "yt:UgzH1LoeHAK8J9Iae154AaABAg",
     "yt:Ugx6H5SasJd--NtjpDF4AaABAg",
-    "yt:Ugzs7_o0qRFMJ9IdTWx4AaABAg"
+    "yt:Ugzs7_o0qRFMJ9IdTWx4AaABAg",
+    "yt:Ugz_Owa98Dr8iPWxuLt4AaABAg"
   ],
   "day": "2026-11-29",
-  "ytReplies": {},
+  "ytReplies": {
+    "physics": 1
+  },
   "igReplies": {},
   "noticeDay": "2026-11-29"
 }
