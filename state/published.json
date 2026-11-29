@@ -481,6 +481,21 @@
       },
       "publishedAt": "2026-11-29T14:13:39.812Z",
       "instagramMediaId": "18157135249553202"
+    },
+    {
+      "id": "explainer-countersteering-3d",
+      "channel": "explainer",
+      "title": "To Turn Left on a Motorcycle, You Must Steer RIGHT First (3D) #shorts",
+      "videoId": "PdztJTz6WxM",
+      "url": "https://youtube.com/shorts/PdztJTz6WxM",
+      "poll": {
+        "optionAKey": "extreme-gear-ratio",
+        "optionBKey": "engine-4way-battle",
+        "optionA": "Extreme Gear Ratio",
+        "optionB": "Engine 4way Battle"
+      },
+      "publishedAt": "2026-11-29T17:10:29.860Z",
+      "instagramMediaId": "18114980153614708"
     }
   ],
   "removedVideoIds": [
