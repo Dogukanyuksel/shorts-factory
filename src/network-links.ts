@@ -42,8 +42,8 @@ export const NETWORK_CHANNELS: Record<NetworkChannelId, NetworkChannelInfo> = {
 export function buildInstagramYouTubeCallout(channel: NetworkChannelId, hasDeepDives = false): string {
   const info = NETWORK_CHANNELS[channel];
   return hasDeepDives
-    ? `🎬 Full 4-min breakdowns on YouTube: "${info.brandName}" (Link in Bio 👆)`
-    : `🎬 Full breakdowns on YouTube: "${info.brandName}" (Link in Bio 👆)`;
+    ? `🎬 Full 8-min 3D breakdowns on YouTube: "${info.brandName}" (Link in Bio 👆)`
+    : `🎬 Full 3D breakdowns on YouTube: "${info.brandName}" (Link in Bio 👆)`;
 }
 
 export function buildInstagramSisterTagLine(currentChannel?: NetworkChannelId): string {
@@ -54,7 +54,7 @@ export function buildInstagramSisterTagLine(currentChannel?: NetworkChannelId): 
 }
 
 /**
- * YouTube açıklaması için 4'lü YouTube + Instagram çapraz büyüme bloğu.
+ * YouTube açıklaması için tek tık abone linki (?sub_confirmation=1) + 4'lü YouTube + Instagram çapraz büyüme bloğu.
  */
 export function buildYouTubeNetworkFooter(currentChannel: NetworkChannelId): string {
   const cur = NETWORK_CHANNELS[currentChannel];
@@ -63,6 +63,7 @@ export function buildYouTubeNetworkFooter(currentChannel: NetworkChannelId): str
     .map((c) => `• ${c.brandName}: ${c.ytUrl}`)
     .join("\n");
   return [
+    `🔔 Subscribe to ${cur.brandName}: ${cur.ytUrl}?sub_confirmation=1`,
     `📲 Follow on Instagram: https://instagram.com/${cur.igHandle}`,
     `🌐 Our 4-Channel Lab on YouTube:`,
     sisters,

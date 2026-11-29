@@ -339,18 +339,23 @@ async function main() {
       ].join("\n");
     }
 
+    // 31 Ocak 2027 YPP Geri Sayım (4.000 saat + 1.000 abone sprint)
+    const yppDeadlineMs = Date.parse("2027-01-31T23:59:59Z");
+    const daysLeft = Math.max(0, Math.ceil((yppDeadlineMs - Date.now()) / 86_400_000));
+    const yppBanner = `⏳ <b>31 Ocak YPP Sprint: ${daysLeft} gün kaldı</b> (Hedef: 1.000 Abone + 4.000 Saat)`;
+
     // Tek chat varsa birleşik özet, iki ayrı chat varsa ayrı gönder
     if (ytChat && igChat && ytChat === igChat) {
-      const combined = [`📊 <b>6 SAATLİK ÖZET RAPOR</b>`, sep, ytBlock, ``, igBlock].filter(Boolean).join("\n");
+      const combined = [`📊 <b>6 SAATLİK ÖZET RAPOR</b>`, yppBanner, sep, ytBlock, ``, igBlock].filter(Boolean).join("\n");
       if (ytBlock || igBlock) {
         await sendTelegramMessage(botToken, ytChat, combined);
       }
     } else {
       if (ytBlock && ytChat) {
-        await sendTelegramMessage(botToken, ytChat, [`📊 <b>6 SAATLİK ÖZET RAPOR</b>`, sep, ytBlock].join("\n"));
+        await sendTelegramMessage(botToken, ytChat, [`📊 <b>6 SAATLİK ÖZET RAPOR</b>`, yppBanner, sep, ytBlock].join("\n"));
       }
       if (igBlock && igChat) {
-        await sendTelegramMessage(botToken, igChat, [`📊 <b>6 SAATLİK ÖZET RAPOR</b>`, sep, igBlock].join("\n"));
+        await sendTelegramMessage(botToken, igChat, [`📊 <b>6 SAATLİK ÖZET RAPOR</b>`, yppBanner, sep, igBlock].join("\n"));
       }
     }
 
