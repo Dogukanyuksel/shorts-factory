@@ -511,6 +511,21 @@
       },
       "publishedAt": "2026-11-29T20:36:42.473Z",
       "instagramMediaId": "17939845863406399"
+    },
+    {
+      "id": "explainer-car-differential-3d",
+      "channel": "explainer",
+      "title": "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
+      "videoId": "qdabM4YFU20",
+      "url": "https://youtube.com/shorts/qdabM4YFU20",
+      "poll": {
+        "optionAKey": "pin-tumbler-lock",
+        "optionBKey": "airplane-wing",
+        "optionA": "Pin Tumbler Lock",
+        "optionB": "Airplane Wing"
+      },
+      "publishedAt": "2026-11-29T20:50:06.879Z",
+      "instagramMediaId": "18138828766710067"
     }
   ],
   "removedVideoIds": [
