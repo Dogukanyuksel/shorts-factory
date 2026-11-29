@@ -1,10 +1,10 @@
 # Y-LABS OS v2.2 — 4-Channel Autonomous Production Spec
 
-> **Living Single Source of Truth:** Static architectural rules, channel brand kits, voice identities, and policy contracts live in Git (`CLAUDE.md` + `docs/Y-LABS-OS.md`). Daily publish logs, analytics snapshots, and queues stay strictly in `state/`. Every research finding and production lesson evolves this OS.
+> **Living Single Source of Truth:** Static architectural rules, channel brand kits, voice identities, and policy contracts live in Git (`CLAUDE.md` + `docs/Y-LABS-OS.md` + **ACTIVE: `docs/Y-LABS-JAN30-SPRINT.md` v2.4**). Daily publish logs, analytics snapshots, and queues stay strictly in `state/`. Every research finding and production lesson evolves this OS.
 
 ## 1. Strategic Objective & YPP Thresholds `[RESMİ]`
 - **4-Channel Simultaneous Growth:** All 4 channels run in parallel in US Prime Time (English / Tier-1 RPM).
-- **Phase 1 — Feb 1, 2027 Sprint `[RESMİ]`:** Push toward **1,000 subscribers + 4,000 public watch hours** before February 1, 2027. Apply the exact day any channel crosses threshold.
+- **Phase 1 — Jan 30, 2027 Sprint (ACTIVE — see `docs/Y-LABS-JAN30-SPRINT.md`) `[RESMİ]`:** Push toward **2,000+ subscribers + 5,000–6,000 qualified watch hours** (safe buffer above 1,000 subs / 4,000h before Feb 1, 2027 doubling). **Strict Feature Freeze** active (no new skills/channels/heavy refactors); all cycles go to Publishing, CTR A/B Testing, Anti-Apathy Conversion Engine, IG→YT Traffic Funnel, and Pre-YPP Human Review Cleanup. Apply the exact day any channel crosses threshold.
 - **Phase 2 — Post–Feb 1, 2027 Compound Engine `[RESMİ]`:** YouTube doubles YPP entry thresholds to **8,000 public watch hours / 20M Shorts views** on Feb 1, 2027. Every 8–10 min Pillar Deep Dive compounds directly toward both 4,000h and 8,000h.
 - **Zero-Tolerance Principal Engineer Mode (`AGENTS.md §4`):** Every delivery MUST pass End-to-End Verification (typecheck + tests + real Chrome WebGL visual inspection), contain zero placeholders (`// TODO`), zero repeated bugs/overlaps, and close with a 2-line Self-Audit Report.
 

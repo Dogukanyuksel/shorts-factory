@@ -1,6 +1,6 @@
 # Y-LABS OS — Project Context (`shorts-factory`)
 
-- **Spec & OS:** `CLAUDE.md` + `docs/Y-LABS-OS.md` (v2.3) | **Agent Rules:** `AGENTS.md`
+- **Spec & OS:** `CLAUDE.md` + `docs/Y-LABS-OS.md` (v2.3) + **ACTIVE Sprint Addendum:** `docs/Y-LABS-JAN30-SPRINT.md` (v2.4 — Jan 30 YPP Sprint, Feature Freeze, Anti-Apathy Conversion, IG→YT Funnel) | **Agent Rules:** `AGENTS.md`
 - **4 Live Channels (YT + IG, US Prime Time):**
   1. `physics` → Kinetic Lab HQ (`@kineticlabshorts` / `@kineticlab.motion`, 32 niches, voice `am_fenrir`)
   2. `explainer` → Clear Mechanics (`@clearmechanicsshorts` / `@clearmechanics.lab`, 44 episodes, voice `am_michael`)
