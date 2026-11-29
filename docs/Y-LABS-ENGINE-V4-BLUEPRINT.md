@@ -107,49 +107,56 @@ Her 3D sahne (`.html`) şu kontratı sağlamak zorundadır:
    - `findBeat()` fonksiyonu beat aralarındaki boşluklarda aktif beat'i tutar; asla son `SUBSCRIBE` beat'ine düşmez.
    - Sağ telemetri panelinde yalnızca kısa metrikler gösterilir; **tüm senaryoyu paragraf olarak basmak yasaktır**.
    - Her uzun video için otomatik **3 farklı `1280×720` thumbnail** (A: Kayıp/Tehlike, B: Bölünmüş Merak/Karşılaştırma, C: Alternatif) + `.srt` üretilir.
-3. **Ölü CTA Yasağı & Related Video Hunisi:**
+3. **Ölü CTA Yasağı, Related Video Hunisi & Tek Tık Abone Linki:**
    - `"Subscribe for daily 60fps"` / `"FOLLOW FOR DAILY 60FPS"` gibi teknik jargonlu CTA'lar **YASAK**.
    - Shorts son `2.4 sn` rozeti: `👇 FULL BREAKDOWN IN LINK BELOW • [MARKA]`.
+   - Her YouTube açıklamasında `?sub_confirmation=1` tek tık abone linki (`src/network-links.ts`) bulunur.
    - Sabitlenen ilk yorum (`src/derive-shorts.ts`): `"Want to see what happens at extreme limits? Watch the full 3D breakdown here 👉 [PILLAR_URL] — Which stage surprised you most?"`
-4. **1-3-7 Dalga Yayın & 80/20 Lider Kanal Kuralı:**
-   - **Day 0 (18:00 EST):** 8–10 dk Pillar Video + stratejik chapter zaman damgaları (`00:00`, `02:15`, `04:30`, `06:50`).
+   - Her 8–10 dk Pillar yayınlandığında Telegram'a tek tık YouTube Studio linki düşer (`publish-longform-expansion.ts`).
+4. **1-3-7 Dalga Yayın, 31 Ocak YPP Sayacı & 80/20 Lider Kanal Kuralı:**
+   - **Day 0 (US Prime Time):** 8–10 dk Pillar Video + stratejik chapter zaman damgaları (`00:00`, `02:15`, `04:30`, `06:50`).
    - **Day 0 (+2h), Day 2, Day 4:** 3 adet Feeder Short, Studio `Related Video` ile Pillar videoya bağlanır.
-   - İlk 12 saatte CTR `< %4.5` ise Variant B kapağa geçilir.
-   - 14 gün sonunda `Stayed-to-Watch > %72` ve `AVD > %50` yakalayan 2 lider kanala kapasitenin %70'i aktarılır.
+   - İlk 12 saatte CTR `< %4.5` ise Variant B kapağa geçilir; 6 saatlik Telegram raporunda 31 Ocak YPP geri sayımı (`telegram-monitor.ts`) izlenir.
 
 ---
 
-## 6. CI/CD, Güvenlik & Hata Korumaları
+## 6. Görsel Keskinlik, 3-Bölgeli Kadraj, Yorum Botu & CI/CD Zırhı
 
-- **CPU CI 404 Koruması (`.npmrc`):** `onnxruntime-node-install-cuda=skip` mutlaka kök `.npmrc` dosyasında olmalı (aksi halde GPU'suz GitHub Actions runner'da `npm ci` 404 ile patlar).
-- **Telegram Anlık İzleme:** Tüm publish workflow'larında `TELEGRAM_BOT_TOKEN` ve `TELEGRAM_CHAT_ID` tanımlı olmalı; `if: failure()` bloğu ile başarısız run anında Telegram'a bildirilmeli.
-- **Zorunlu Playwright WebGL QA:** Her yeni 3D sahne commit öncesi gerçek Headless Chrome + SwiftShader WebGL'de test edilir (`errs === 0`, merkez kare `nonZero > 100`, `t=1.5s` vs `t=14s` `diff > 10`).
-- **Git Güvenliği:** Push öncesi daima `npm run typecheck && npm test` ve `git pull --rebase origin main`.
+- **3-Bölgeli Sıfır-Çakışma HUD & Geniş 9:16 Kadraj (`ylabs-3d-kit.js`):**
+  - Dikey `9:16` kamerada `fov >= 50°`, `z >= 9.6` zorunlu (3D objeler yanlardan asla kesilmez).
+  - Üst bölge (`y: 10.5%–24%H`): `EP.` rozeti (`H * 0.105`, YouTube `<` / `🔍` ikonlarının altında) + Başlık + 3 kompakt metrik şeridi (`y = 19.4%H`).
+  - Orta bölge (`y: 25%–69%H`): **%100 engelsiz 3D sahne** (üzerine tek bir kutu/yazı binmez).
+  - Alt bölge (`y: 70.5%–79%H`): Yalnızca Word-Pop altyazı veya son `2.4 sn` CTA rozeti.
+- **YouTube 2K VP9/AV1 + Instagram IG-Safe Ayrımı:**
+  - YouTube master çıkışı **`1440×2560` (2K QHD, `level 5.0`, `CRF 15`, `maxrate 24M`, `aac 192k`)** — YouTube'da yüksek bitrate VP9/AV1 codec'ini zorunlu açar.
+  - Instagram Reels yükleyici (`src/instagram.ts`) otomatik **`1080×1920`, `30fps`, `CRF 18`, `maxrate 7M`, `Level 4.0`, `aac 128k`, `+faststart`** transcode + 3 denemeli retry kullanır (`400 ProcessingFailedError` sıfırlanır).
+- **Notify-Only Yorum Botu (`src/engage.ts`):** `ENGAGE_AUTO_REPLY=false` — otomatik yanıt atmaz; 4 kanaldaki tüm yeni gerçek yorumları **kanal + video linki + yorum metni** olarak Telegram'a iletir.
+- **CPU CI 404 Koruması (`.npmrc`):** `onnxruntime-node-install-cuda=skip` mutlaka kök `.npmrc` dosyasında olmalı.
+- **Zero-Tolerance Principal Engineer Mode (`AGENTS.md §4`):** Her teslimatta End-to-End Verification (`typecheck + test` + gerçek Chrome WebGL görsel doğrulama), sıfır placeholder/overlap ve 2 satırlık Self-Audit Report zorunludur.
 
 ---
 
-## 7. 9 Y-LABS Skill Çalışma Sırası
+## 7. 11 Y-LABS Skill Çalışma Sırası
 
-Yeni projede üretim yaparken şu skill zinciri sırayla uygulanır:
 1. `ylabs-cognitive-misconception-miner` → Kanca & "You/Your" kayıp çerçevesi
 2. `ylabs-visual-metaphor-scaler` → Büyük/mikro sayılar için fiziksel ölçek kıyaslaması
-3. `ylabs-3d-cinema-engine` → Offline Three.js PBR 3D sahne üretimi
+3. `ylabs-3d-cinema-engine` → Offline Three.js PBR 3D sahne üretimi (`fov >= 50°`)
 4. `ylabs-pro-motion-graphics` → Yaylı animasyonlar, kamera sarsıntısı, 2 renkli tipografi
 5. `ylabs-psychoacoustic-mixer` → Kokoro-82M, fonetik sözlük, 35–40ms SFX, `-14 LUFS`
 6. `ylabs-thumbnail-director` → 1280×720 Dual-Framing A/B/C kapaklar
-7. `ylabs-retention-visual-qa` → Safe-Zone, sıfır overlap, Playwright çoklu kare görsel QA
-8. `ylabs-analytics-feedback-loop` → 1-3-7 dalga yayın, Related Video hunisi, 80/20 optimizasyon
-9. `ylabs-release-audit-gate` → Push öncesi adversarial bug, deadlock, güvenlik ve test kapısı
+7. `ylabs-retention-visual-qa` → 3-bölgeli Safe-Zone, sıfır overlap, Playwright görsel QA
+8. `ylabs-youtube-critic` → Canlı YouTube videolarını `yt-dlp + ffprobe + 8 kare grid + Vision` ile uzman gözüyle denetler
+9. `ylabs-analytics-feedback-loop` → 1-3-7 dalga yayın, Related Video hunisi, 80/20 optimizasyon
+10. `ylabs-ypp-sprint-director` → 31 Ocak YPP sprinti (4.000 saat + 1.000 abone, `?sub_confirmation=1`, 8–10 dk Pillar'lar)
+11. `ylabs-release-audit-gate` → Push öncesi adversarial bug, deadlock, güvenlik ve test kapısı
 
 ---
 
 ## 8. Yeni Projeye Uygulama (Migrasyon) Kontrol Listesi
 
-Ajana bu belgeyi verdiğinde aşağıdaki sırayla ilerlemesini sağla:
-
-- [ ] **Faz 1 — Altyapı & Zırh:** `.npmrc` (`onnxruntime-node-install-cuda=skip`), `src/webgl-helper.ts` (`CHROMIUM_RENDER_ARGS`, `attachLocalEngines`, 3D-Only Gate), `src/ylabs-3d-kit.js` ve workflow Telegram uyarılarını kur.
+- [ ] **Faz 1 — Altyapı & Zırh:** `.npmrc` (`onnxruntime-node-install-cuda=skip`), `src/webgl-helper.ts`, `src/ylabs-3d-kit.js` (`fov>=50°`, 3-Bölgeli HUD), `AGENTS.md §4` ve Telegram hata/yorum bildirimlerini kur.
 - [ ] **Faz 2 — Ses & Fonetik:** `src/voice.ts` (nöral ses matrisi + `espeak-ng` yasağı) ve `src/phonetic-overrides.ts` + `test/voice.test.ts` ekle.
-- [ ] **Faz 3 — Kalite & Safe-Zone:** Render hatlarını native `1080×1920`, `CRF 15 / 16Mbps / 192k` master kaliteye çıkar; Word-Pop altyazıyı ve son `2.4 sn` sıfır-overlap Related Video rozetini bağla; tüm `"60fps"` CTA'larını temizle.
-- [ ] **Faz 4 — Politika & IG Retry:** `src/policy-guard.ts` (negatif lookbehind + Jaccard + persona kontrolü) ve `src/instagram.ts` (3 denemeli retry) ekle.
-- [ ] **Faz 5 — 3D PBR Stok & 8–10 Dk Pillar:** Her kanala en az 4–8 adet 3D PBR sahne + 30 beat'lik tek konulu 8–10 dk 16:9 Pillar Deep Dive (`findBeat` gap-safe, zero-paragraph sağ panel) üret.
-- [ ] **Faz 6 — Doğrulama:** `test/release-audit.test.ts` ekle, tüm yeni sahneleri Headless Chrome Playwright WebGL QA'dan geçir, `npm run typecheck && npm test` ile %100 PASS al ve push et.
+- [ ] **Faz 3 — 2K YouTube + IG-Safe + Safe-Zone:** YouTube çıkışını `1440×2560` (`level 5.0 / 24M`), Instagram'ı `1080×1920 30fps Level-4.0 7M` transcode + 3x retry yap; Word-Pop + son `2.4 sn` Related Video rozeti + `?sub_confirmation=1` bağla.
+- [ ] **Faz 4 — Politika & Notify-Only Yorum:** `src/policy-guard.ts` ve `src/engage.ts` (`ENGAGE_AUTO_REPLY=false` Telegram yorum yönlendirmesi) ekle.
+- [ ] **Faz 5 — 3D PBR Stok & 8–10 Dk Pillar:** Her kanala 8 adet 3D PBR sahne + 30 beat'lik tek konulu 8–10 dk 16:9 Pillar Deep Dive (`findBeat` gap-safe, zero-paragraph sağ panel) üret.
+- [ ] **Faz 6 — Doğrulama:** `test/release-audit.test.ts` + Headless Chrome Playwright WebGL QA + `npm run typecheck && npm test` %100 PASS al ve push et.
