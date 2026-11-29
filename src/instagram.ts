@@ -1,4 +1,8 @@
-import { readFile, stat } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { readFile, stat, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import ffmpegStatic from "ffmpeg-static";
 import { fetchWithRetry } from "./devops.js";
 
 export type InstagramCredentials = {
@@ -79,17 +83,61 @@ async function waitForContainerReady(
   throw new Error("Instagram Reels container zaman aşımına uğradı.");
 }
 
+async function transcodeForInstagramReels(inputPath: string): Promise<string | null> {
+  const ffmpegPath = (ffmpegStatic as unknown as string) || "ffmpeg";
+  const outPath = join(tmpdir(), `ig-reels-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp4`);
+  try {
+    await new Promise<void>((ok, no) => {
+      const p = spawn(
+        ffmpegPath,
+        [
+          "-y",
+          "-i", inputPath,
+          "-vf", "scale=1080:1920:flags=lanczos,setsar=1,format=yuv420p",
+          "-r", "30",
+          "-c:v", "libx264",
+          "-profile:v", "high",
+          "-level", "4.0",
+          "-preset", "fast",
+          "-crf", "18",
+          "-maxrate", "7M",
+          "-bufsize", "14M",
+          "-c:a", "aac",
+          "-b:a", "128k",
+          "-ar", "48000",
+          "-ac", "2",
+          "-movflags", "+faststart",
+          outPath,
+        ],
+        { stdio: ["ignore", "ignore", "pipe"] },
+      );
+      let err = "";
+      p.stderr.on("data", (d) => { err = (err + String(d)).slice(-500); });
+      p.on("error", no);
+      p.on("close", (c) => (c === 0 ? ok() : no(new Error(`ffmpeg ig-transcode exit ${c}: ${err}`))));
+    });
+    return outPath;
+  } catch (err) {
+    console.warn("[instagram] IG-safe transcode uyarısı, orijinal dosya ile devam ediliyor:", err instanceof Error ? err.message : String(err));
+    await unlink(outPath).catch(() => {});
+    return null;
+  }
+}
+
 /**
  * Meta Graph API Resumable Upload ile doğrudan yerel MP4 dosyasını Instagram Reels olarak yayınlar.
- * Harici dosya sunucusu / S3 gerektirmez.
+ * Harici dosya sunucusu / S3 gerektirmez. 2K 60fps YouTube master'larını Meta uyumlu 1080p 30fps Level-4.0 MP4'e çevirir.
  */
 export async function uploadReelToInstagram(
   filePath: string,
   caption: string,
   creds: InstagramCredentials,
 ): Promise<InstagramUploadResult> {
-  const fileStat = await stat(filePath);
-  const videoBytes = await readFile(filePath);
+  const igTmpPath = await transcodeForInstagramReels(filePath);
+  const uploadPath = igTmpPath ?? filePath;
+  try {
+    const fileStat = await stat(uploadPath);
+    const videoBytes = await readFile(uploadPath);
 
   // 1) Resumable Reels container başlat
   // 1-3) Container oluştur, binary yükle ve işlemeyi bekle (Meta geçici 400 ProcessingFailedError için 3 deneme)
@@ -175,6 +223,11 @@ export async function uploadReelToInstagram(
   }
 
   return { mediaId: pubJson.id, containerId };
+  } finally {
+    if (igTmpPath) {
+      await unlink(igTmpPath).catch(() => {});
+    }
+  }
 }
 
 /**

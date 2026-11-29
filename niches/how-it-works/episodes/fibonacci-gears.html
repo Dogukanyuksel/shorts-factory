@@ -96,23 +96,32 @@ function buildConjugateGears() {
   return { N, dth, D, scale, r1Raw, th2Table, r1Pts, r2Pts };
 }
 
-function createExtrudedSpiralGear(pts, teethCount, toothDepth, depth, bodyMat, accentMat) {
+function createExtrudedSpiralGear(pts, teethCount, toothDepth, depth, bodyMat, accentMat, phaseOffset = 0) {
   const g = new THREE.Group();
   const shape = new THREE.Shape();
-  const totalSamples = pts.length - 1;
-  // Build smooth toothed contour around pitch curve
-  const toothSteps = teethCount * 6;
+  const n = pts.length - 1;
+  // Compute true cumulative arc-length along the non-circular pitch curve so conjugate teeth have identical pitch
+  const cumLen = new Float64Array(n + 1);
+  for (let i = 1; i <= n; i++) {
+    const x0 = Math.cos(pts[i - 1].a) * pts[i - 1].r, y0 = Math.sin(pts[i - 1].a) * pts[i - 1].r;
+    const x1 = Math.cos(pts[i].a) * pts[i].r, y1 = Math.sin(pts[i].a) * pts[i].r;
+    cumLen[i] = cumLen[i - 1] + Math.hypot(x1 - x0, y1 - y0);
+  }
+  const totalLen = cumLen[n] || 1;
+  const toothSteps = teethCount * 8;
+  let ptr = 0;
   for (let i = 0; i <= toothSteps; i++) {
-    const u = (i % toothSteps) / toothSteps;
-    const idxF = u * totalSamples;
-    const idx0 = Math.floor(idxF) % totalSamples;
-    const idx1 = (idx0 + 1) % totalSamples;
-    const frac = idxF - Math.floor(idxF);
-    const a = lerp(pts[idx0].a, pts[idx1].a, frac);
-    const rBase = lerp(pts[idx0].r, pts[idx1].r, frac);
-    const phase = (i % 6) / 6;
-    const tooth = phase < 0.45 ? toothDepth : -toothDepth * 0.65;
-    const r = rBase + tooth;
+    const targetS = ((i % toothSteps) / toothSteps) * totalLen;
+    if (i === toothSteps) ptr = 0;
+    while (ptr < n - 1 && cumLen[ptr + 1] < targetS) ptr++;
+    const segLen = Math.max(1e-6, cumLen[ptr + 1] - cumLen[ptr]);
+    const frac = clamp((targetS - cumLen[ptr]) / segLen, 0, 1);
+    const a = lerp(pts[ptr].a, pts[ptr + 1].a, frac);
+    const rBase = lerp(pts[ptr].r, pts[ptr + 1].r, frac);
+    const phase = ((i / 8) + phaseOffset) % 1;
+    // Smooth trapezoidal tooth profile with proper clearance (never overlaps conjugate valley)
+    const tooth = phase < 0.36 ? toothDepth * 0.72 : phase < 0.50 ? lerp(toothDepth * 0.72, -toothDepth * 0.82, (phase - 0.36) / 0.14) : phase < 0.86 ? -toothDepth * 0.82 : lerp(-toothDepth * 0.82, toothDepth * 0.72, (phase - 0.86) / 0.14);
+    const r = Math.max(0.45, rBase + tooth);
     const x = Math.cos(a) * r;
     const y = Math.sin(a) * r;
     if (i === 0) shape.moveTo(x, y);
@@ -187,7 +196,7 @@ function buildScene() {
     metalness: 0.88,
     roughness: 0.22,
   });
-  gear2Group = createExtrudedSpiralGear(GEAR_DATA.r2Pts, 28, 0.095, 0.38, drivenMat, mats.accent);
+  gear2Group = createExtrudedSpiralGear(GEAR_DATA.r2Pts, 28, 0.095, 0.38, drivenMat, mats.accent, 0.5);
   gear2Group.position.set(0, -halfD, 0);
   scene.add(gear2Group);
 
@@ -288,10 +297,10 @@ function renderSceneAt(t) {
   const pMacro = smooth(lDis.start, lTee.start + 0.6, t) * (1 - smooth(lRat.start + 2.0, lRat.start + 3.2, t));
   camera.position.set(
     lerp(Math.sin(t * 0.42) * 2.4, 1.45 + Math.sin(t * 0.7) * 0.35, pMacro),
-    lerp(0.6, contactY * 0.5, pMacro),
-    lerp(9.6, 5.8, pMacro),
+    lerp(1.15, contactY * 0.5, pMacro),
+    lerp(12.8, 7.6, pMacro),
   );
-  camera.lookAt(0, lerp(0, contactY * 0.65, pMacro), 0);
+  camera.lookAt(0, lerp(0.85, contactY * 0.65, pMacro), 0);
 
   stage.composite(ctx, W, H);
 

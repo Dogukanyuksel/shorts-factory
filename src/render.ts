@@ -145,7 +145,7 @@ async function main() {
                   const scale = 0.88 + 0.12 * (1 - Math.pow(1 - enter, 3));
                   ctx.save();
                   ctx.globalAlpha = Math.max(0, alpha);
-                  const hw = W * 0.62, hh = 44 * S, hy = H * 0.068;
+                  const hw = W * 0.62, hh = 44 * S, hy = H * 0.105;
                   ctx.translate(W * 0.5, hy + hh * 0.5);
                   ctx.scale(scale, scale);
                   ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
@@ -263,12 +263,12 @@ async function main() {
       "-y",
       "-i", rawMp4,
       "-f", "s16le", "-ar", "48000", "-ac", "2", "-i", pcmPath,
-      "-vf", "scale=1080:1920:flags=lanczos,setsar=1,format=yuv420p",
-      "-c:v", "libx264", "-profile:v", "high", "-level", "4.2", "-preset", "medium", "-crf", "15",
-      "-maxrate", "16M", "-bufsize", "32M", "-g", String(fps * 2), "-keyint_min", String(fps),
+      "-vf", "scale=1440:2560:flags=lanczos,setsar=1,format=yuv420p",
+      "-c:v", "libx264", "-profile:v", "high", "-level", "5.0", "-preset", "medium", "-crf", "15",
+      "-maxrate", "24M", "-bufsize", "48M", "-g", String(fps * 2), "-keyint_min", String(fps),
       "-sc_threshold", "0", "-bf", "2", "-r", String(fps),
       // Ses yüksekliği platform standardına (-14 LUFS) normalize: akışta diğer videolardan sessiz/bağırgan kalmaz
-      "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-shortest", "-movflags", "+faststart",
+      "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-shortest", "-movflags", "+faststart",
       finalMp4,
     ]);
     console.log(`[shorts-factory] TAMAM: ${finalMp4}`);

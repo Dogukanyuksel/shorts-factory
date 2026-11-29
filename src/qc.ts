@@ -76,8 +76,8 @@ export async function runVideoQc(filePath: string, opts: QcOptions = {}): Promis
   if (!parsed.hasAacAudio) {
     errors.push("AAC ses akışı bulunamadı (sessiz video engellendi).");
   }
-  if (parsed.width !== cfg.width || parsed.height !== cfg.height) {
-    errors.push(`Beklenen çözünürlük ${cfg.width}x${cfg.height}, bulunan: ${parsed.width}x${parsed.height}`);
+  if (parsed.width < cfg.width || parsed.height < cfg.height) {
+    errors.push(`Minimum çözünürlük ${cfg.width}x${cfg.height}, bulunan: ${parsed.width}x${parsed.height}`);
   }
   if (parsed.durationSec < cfg.minSec || parsed.durationSec > cfg.maxSec) {
     errors.push(`Video süresi sınır dışında (${parsed.durationSec.toFixed(1)}s; ${cfg.minSec}–${cfg.maxSec}s arası olmalı).`);

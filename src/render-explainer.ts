@@ -137,7 +137,7 @@ async function main() {
                 const W = this.width, H = this.height, S = W / 720;
                 ctx.save();
                 if (badgeText) {
-                  const bw = 118 * S, bh = 40 * S, bx = 36 * S, by = H * 0.068;
+                  const bw = 118 * S, bh = 40 * S, bx = 36 * S, by = H * 0.105;
                   ctx.fillStyle = "rgba(8, 15, 34, 0.86)";
                   ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 20 * S); ctx.fill();
                   ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.2 * S; ctx.stroke();
@@ -173,7 +173,7 @@ async function main() {
                   const scale = 0.88 + 0.12 * (1 - Math.pow(1 - enter, 3));
                   ctx.save();
                   ctx.globalAlpha = Math.max(0, alpha);
-                  const hw = W * 0.58, hh = 44 * S, hx = W * 0.25, hy = H * 0.068;
+                  const hw = W * 0.58, hh = 44 * S, hx = W * 0.25, hy = H * 0.105;
                   ctx.translate(hx + hw * 0.5, hy + hh * 0.5);
                   ctx.scale(scale, scale);
                   ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
@@ -280,12 +280,12 @@ async function main() {
     await runCmd(ffmpegPath, [
       "-y", "-i", rawMp4,
       "-f", "s16le", "-ar", String(SAMPLE_RATE), "-ac", "2", "-i", mixPath,
-      "-vf", "scale=1080:1920:flags=lanczos,setsar=1,format=yuv420p",
-      "-c:v", "libx264", "-profile:v", "high", "-level", "4.2", "-preset", "medium", "-crf", "15",
-      "-maxrate", "16M", "-bufsize", "32M", "-g", String(fps * 2), "-keyint_min", String(fps),
+      "-vf", "scale=1440:2560:flags=lanczos,setsar=1,format=yuv420p",
+      "-c:v", "libx264", "-profile:v", "high", "-level", "5.0", "-preset", "medium", "-crf", "15",
+      "-maxrate", "24M", "-bufsize", "48M", "-g", String(fps * 2), "-keyint_min", String(fps),
       "-sc_threshold", "0", "-bf", "2", "-r", String(fps),
       // Ses yüksekliği platform standardına (-14 LUFS) normalize
-      "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-t", totalSec.toFixed(2), "-movflags", "+faststart",
+      "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-t", totalSec.toFixed(2), "-movflags", "+faststart",
       finalMp4,
     ]);
     console.log(`[explainer] TAMAM: ${finalMp4} (${totalSec.toFixed(1)}s)`);

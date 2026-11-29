@@ -21,22 +21,22 @@ let events = [];
 
 function buildScene() {
   glCanvas = document.createElement('canvas');
-  const glW = Math.round(W * 0.75), glH = Math.round(H * 0.75);
+  const glW = W, glH = H;
   glCanvas.width = glW;
   glCanvas.height = glH;
-  renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+  renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   renderer.setSize(glW, glH, false);
   renderer.setPixelRatio(1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  renderer.toneMappingExposure = 1.28;
 
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x050712);
-  scene.fog = new THREE.FogExp2(0x050712, 0.045);
+  scene.fog = new THREE.FogExp2(0x050712, 0.032);
 
-  camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
-  camera.position.set(0, 2.2, 8.2);
-  camera.lookAt(0, 0.4, 0);
+  camera = new THREE.PerspectiveCamera(52, W / H, 0.1, 100);
+  camera.position.set(0, 2.2, 11.4);
+  camera.lookAt(0, 0.2, 0);
 
   // Studio 3-point PBR lighting
   const hemi = new THREE.HemisphereLight(0x60a5fa, 0x0f172a, 0.9);
@@ -186,9 +186,9 @@ function renderFrame(f) {
   pivotGroup.rotation.y = precessAngle;
   pivotGroup.rotation.z = tilt;
 
-  // Orbiting 3D studio camera for cinematic depth!
-  const camAngle = Math.sin(t * 0.35) * 0.55;
-  camera.position.set(Math.sin(camAngle) * 8.2, 2.0 + Math.cos(t * 0.45) * 0.6, Math.cos(camAngle) * 8.2);
+  // Orbiting 3D studio camera pulled back so full gyroscope stays inside 9:16 Safe-Zone
+  const camAngle = Math.sin(t * 0.35) * 0.50;
+  camera.position.set(Math.sin(camAngle) * 11.4, 2.2 + Math.cos(t * 0.45) * 0.5, Math.cos(camAngle) * 11.4);
   camera.lookAt(0, 0.1, 0);
 
   // Update 3D precession trail
@@ -210,14 +210,14 @@ function renderFrame(f) {
   ctx.clearRect(0, 0, W, H);
   ctx.drawImage(glCanvas, 0, 0, W, H);
 
-  // Top Safe-Zone HOOK + 3D PBR Telemetry HUD
+  // Top Safe-Zone HOOK + 3D PBR Telemetry HUD (below YouTube '<' and search icons)
   ctx.save();
   ctx.textAlign = 'center';
-  fitText(HOOK, W * 0.82, 42, 24, S, 900);
+  fitText(HOOK, W * 0.80, 36, 22, S, 900);
   ctx.fillStyle = '#ffffff';
   ctx.shadowColor = 'rgba(56,189,248,0.55)';
   ctx.shadowBlur = 16 * S;
-  ctx.fillText(HOOK, W * 0.5, H * 0.125);
+  ctx.fillText(HOOK, W * 0.5, H * 0.152);
   ctx.shadowBlur = 0;
 
   // Live RPM & Precession angle pill

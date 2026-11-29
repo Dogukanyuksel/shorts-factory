@@ -167,7 +167,7 @@ async function renderExpansionEpisode(job: ExpansionJob, epNumber: number): Prom
             if (ctx) {
               const W = this.width, H = this.height, S = W / 720;
               ctx.save();
-              const bw = 118 * S, bh = 40 * S, bx = 36 * S, by = H * 0.068;
+              const bw = 118 * S, bh = 40 * S, bx = 36 * S, by = H * 0.105;
               ctx.fillStyle = "rgba(8, 15, 34, 0.86)";
               ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 20 * S); ctx.fill();
               ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * S; ctx.stroke();
@@ -273,9 +273,9 @@ async function renderExpansionEpisode(job: ExpansionJob, epNumber: number): Prom
     await runCmd(ffmpegPath, [
       "-y", "-i", rawMp4,
       "-f", "s16le", "-ar", String(SAMPLE_RATE), "-ac", "2", "-i", mixPath,
-      "-vf", "scale=1080:1920:flags=lanczos,setsar=1,format=yuv420p",
-      "-c:v", "libx264", "-profile:v", "high", "-level", "4.2", "-preset", "medium", "-crf", "15",
-      "-maxrate", "16M", "-bufsize", "32M", "-g", String(fps * 2), "-keyint_min", String(fps),
+      "-vf", "scale=1440:2560:flags=lanczos,setsar=1,format=yuv420p",
+      "-c:v", "libx264", "-profile:v", "high", "-level", "5.0", "-preset", "medium", "-crf", "15",
+      "-maxrate", "24M", "-bufsize", "48M", "-g", String(fps * 2), "-keyint_min", String(fps),
       "-sc_threshold", "0", "-bf", "2", "-r", String(fps),
       "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
       "-t", totalSec.toFixed(2), "-movflags", "+faststart",

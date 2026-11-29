@@ -101,8 +101,9 @@ export function createStudioStage({
   scene.background = new THREE.Color(theme.bg);
   scene.fog = new THREE.FogExp2(theme.bg, fogDensity);
 
-  const camera = new THREE.PerspectiveCamera(fov, width / height, 0.1, 120);
-  camera.position.set(0, 2.2, 8.6);
+  const effectiveFov = width < height ? Math.max(fov, 50) : fov;
+  const camera = new THREE.PerspectiveCamera(effectiveFov, width / height, 0.1, 120);
+  camera.position.set(0, 2.2, 9.6);
   camera.lookAt(0, 0, 0);
 
   // Studio 3-Point + Channel Rim PBR Lighting
@@ -301,96 +302,67 @@ export function drawStudioHud(ctx, opts = {}) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Top Hook / Badge Pill (y = 13.0%H)
-  if (badge) {
-    fitFont(ctx, badge, 13.5 * S, safeW - 28 * S, '900', 'ui-monospace, monospace');
-    const bw = Math.min(safeW, ctx.measureText(badge).width + 28 * S);
-    const bh = 28 * S;
-    const by = H * 0.132;
-    ctx.fillStyle = 'rgba(8, 13, 24, 0.82)';
-    ctx.strokeStyle = theme.primaryCss;
-    ctx.lineWidth = 1.6 * S;
-    ctx.beginPath();
-    ctx.roundRect(cx - bw * 0.5, by - bh * 0.5, bw, bh, 14 * S);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = theme.primaryCss;
-    ctx.fillText(badge, cx, by);
-  }
+  // 3-ZONE STUDIO COMPOSITION (Zero Text Over 3D Subject):
+  // Zone 1 (y: 13.5%–25.0%): Title + Subtitle + Compact Telemetry Strip
+  // Zone 2 (y: 26.0%–69.0%): 100% UNOBSTRUCTED 3D PBR SUBJECT
+  // Zone 3 (y: 70.5%–79.0%): Word-Pop Dynamic Captions / Final CTA only
 
-  // Main Title (y = 16.5%H)
+  // Main Title (y = 15.0%H — safely below YouTube '<' and search icons)
   if (title) {
-    fitFont(ctx, title, 31 * S, safeW, '900');
-    ctx.lineWidth = 5.5 * S;
+    fitFont(ctx, title, 28 * S, safeW, '900');
+    ctx.lineWidth = 5.0 * S;
     ctx.strokeStyle = 'rgba(4, 8, 16, 0.92)';
-    ctx.strokeText(title, cx, H * 0.168);
+    ctx.strokeText(title, cx, H * 0.150);
     ctx.fillStyle = '#f8fafc';
-    ctx.fillText(title, cx, H * 0.168);
+    ctx.fillText(title, cx, H * 0.150);
   }
 
-  // Subtitle (y = 19.3%H)
+  // Subtitle (y = 17.6%H)
   if (subtitle) {
-    fitFont(ctx, subtitle, 14 * S, safeW, '800', 'ui-monospace, monospace');
-    ctx.lineWidth = 3.5 * S;
+    fitFont(ctx, subtitle, 13 * S, safeW, '800', 'ui-monospace, monospace');
+    ctx.lineWidth = 3.2 * S;
     ctx.strokeStyle = 'rgba(4, 8, 16, 0.88)';
-    ctx.strokeText(subtitle, cx, H * 0.194);
+    ctx.strokeText(subtitle, cx, H * 0.176);
     ctx.fillStyle = theme.primaryCss;
-    ctx.fillText(subtitle, cx, H * 0.194);
+    ctx.fillText(subtitle, cx, H * 0.176);
   }
 
-  // Compact Live Telemetry Strip (y = 63.8%H, safely above caption)
+  // Compact Live Telemetry Strip moved to TOP band (y = 19.6%H — never covers 3D subject!)
   if (metrics && metrics.length > 0) {
     const gap = 8 * S;
     const count = Math.min(3, metrics.length);
     const cardW = (safeW - gap * (count - 1)) / count;
-    const cardH = 54 * S;
-    const y0 = H * 0.625;
+    const cardH = 44 * S;
+    const y0 = H * 0.194;
     for (let i = 0; i < count; i++) {
       const m = metrics[i];
       const x0 = safeL + i * (cardW + gap);
       const col = m.color || theme.primaryCss;
-      ctx.fillStyle = 'rgba(8, 13, 24, 0.80)';
+      ctx.fillStyle = 'rgba(8, 13, 24, 0.82)';
       ctx.strokeStyle = col;
-      ctx.lineWidth = 1.5 * S;
+      ctx.lineWidth = 1.4 * S;
       ctx.beginPath();
-      ctx.roundRect(x0, y0, cardW, cardH, 12 * S);
+      ctx.roundRect(x0, y0, cardW, cardH, 10 * S);
       ctx.fill();
       ctx.stroke();
 
-      fitFont(ctx, m.label || '', 10.5 * S, cardW - 14 * S, '800', 'ui-monospace, monospace');
+      fitFont(ctx, m.label || '', 9.5 * S, cardW - 12 * S, '800', 'ui-monospace, monospace');
       ctx.fillStyle = '#94a3b8';
-      ctx.fillText(m.label || '', x0 + cardW * 0.5, y0 + 16 * S);
+      ctx.fillText(m.label || '', x0 + cardW * 0.5, y0 + 13 * S);
 
-      fitFont(ctx, m.value || '', 18 * S, cardW - 14 * S, '900', 'ui-monospace, monospace');
+      fitFont(ctx, m.value || '', 16 * S, cardW - 12 * S, '900', 'ui-monospace, monospace');
       ctx.fillStyle = col;
-      ctx.fillText(m.value || '', x0 + cardW * 0.5, y0 + 38 * S);
+      ctx.fillText(m.value || '', x0 + cardW * 0.5, y0 + 31 * S);
     }
   }
 
-  // Bottom Safe-Zone Caption Pill (hidden in final 12% so end-of-video CTA badge never overlaps)
-  if (caption && progress < 0.88) {
-    fitFont(ctx, caption, 23 * S, safeW - 26 * S, '900');
-    const cw = Math.min(safeW, ctx.measureText(caption).width + 34 * S);
-    const ch = 44 * S;
-    const cy = H * 0.715;
-    ctx.fillStyle = 'rgba(6, 10, 18, 0.86)';
-    ctx.strokeStyle = theme.primaryCss;
-    ctx.lineWidth = 2.0 * S;
-    ctx.beginPath();
-    ctx.roundRect(cx - cw * 0.5, cy - ch * 0.5, cw, ch, 14 * S);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(caption, cx, cy);
-  }
-
-  // Subtle top-of-safe-zone progress bar (y = 74.2%H)
+  // Subtle progress bar directly beneath top telemetry strip (y = 23.6%H)
   if (progress > 0) {
-    const py = H * 0.742;
+    const py = H * 0.236;
     ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
-    ctx.fillRect(safeL, py, safeW, 3 * S);
+    ctx.fillRect(safeL, py, safeW, 2.5 * S);
     ctx.fillStyle = theme.primaryCss;
-    ctx.fillRect(safeL, py, safeW * clamp(progress, 0, 1), 3 * S);
+    ctx.fillRect(safeL, py, safeW * clamp(progress, 0, 1), 2.5 * S);
   }
 
   ctx.restore();
