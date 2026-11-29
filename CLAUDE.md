@@ -5,7 +5,8 @@
 ## 1. Strategic Objective & YPP Thresholds `[RESMİ]`
 - **4-Channel Simultaneous Growth:** All 4 channels run in parallel in US Prime Time (English / Tier-1 RPM).
 - **Phase 1 — Feb 1, 2027 Sprint `[RESMİ]`:** Push toward **1,000 subscribers + 4,000 public watch hours** before February 1, 2027. Apply the exact day any channel crosses threshold.
-- **Phase 2 — Post–Feb 1, 2027 Compound Engine `[RESMİ]`:** YouTube doubles YPP entry thresholds to **8,000 public watch hours / 20M Shorts views** on Feb 1, 2027. Every 6–8 min Pillar Deep Dive compounds directly toward both 4,000h and 8,000h.
+- **Phase 2 — Post–Feb 1, 2027 Compound Engine `[RESMİ]`:** YouTube doubles YPP entry thresholds to **8,000 public watch hours / 20M Shorts views** on Feb 1, 2027. Every 8–10 min Pillar Deep Dive compounds directly toward both 4,000h and 8,000h.
+- **Zero-Tolerance Principal Engineer Mode (`AGENTS.md §4`):** Every delivery MUST pass End-to-End Verification (typecheck + tests + real Chrome WebGL visual inspection), contain zero placeholders (`// TODO`), zero repeated bugs/overlaps, and close with a 2-line Self-Audit Report.
 
 ## 2. Active 4-Channel Network & Kokoro-82M Voice Matrix (\$0/mo, Apache-2.0)
 Each channel has a **unique signature US English neural voice** (`src/voice.ts`, 2 Male + 2 Female balance) to maximize brand recall and eliminate "inauthentic / template mass-production" risk (`YouTube Help 1311392` `[RESMİ]`):

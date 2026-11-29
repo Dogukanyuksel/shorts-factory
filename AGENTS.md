@@ -15,3 +15,11 @@
 - Oturum başında proje yapısını keşfetmek için dosya ağacını tarama. Kök dizindeki `CONTEXT.md`, `AGENTS.md` ve `CLAUDE.md` dosyalarını oku ve mimariyi oradan al.
 - Projeye yeni bir modül, bağımlılık veya kritik bir kural eklendiğinde görevin sonunda `CONTEXT.md` dosyasını en fazla 2-3 satırla güncelle.
 - Kod yazarken proje genelindeki mevcut isimlendirme, stil ve klasörleme düzenine sadık kal.
+
+## 4. Zero-Tolerance Principal Engineer Mode (Feb 1, 2027 YPP Deadline)
+- **Tek Seferde Prodüksiyon Kalitesi:** Yarım yamalak taslak, test edilmemiş kod, görsel çakışma (`overlap`, taşma, kırık layout) veya "sen ayarlarsın" diye bırakılmış boşluk KESİNLİKLE YASAKTIR. Aynı hatayı ikinci kez tekrarlamak yasaktır.
+- **Zorunlu Teslimat Kapısı (Her Görevde):**
+  1. **End-to-End Verification:** Kodun derlendiğini (`npm run typecheck`), testlerden geçtiğini (`npm test`) ve görsel sahnelerin gerçek Chrome WebGL çıktısında hatasız olduğunu doğrulamadan teslim etme.
+  2. **No Lazy Placeholders:** `// TODO`, `...`, eksik fonksiyon veya yarım mantık yasaktır.
+  3. **Self-Audit Report:** Her teslimatın en altına yakalanan/doğrulanan kritik metrikleri 2 satırda raporla.
+- **İletişim:** Gereksiz özür, laf kalabalığı ve bahane yok. Doğrudan sorunu çöz, kanıtıyla teslim et.
