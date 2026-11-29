@@ -35,7 +35,7 @@ jobs:
       - name: Bağımlılıklar
         run: npm ci --ignore-scripts
 
-      - name: YouTube + Instagram yorumlarına yanıt ver
+      - name: YouTube yorumlarını kontrol et ve Telegram'a ilet (otomatik yanıt kapalı)
         id: engage
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -44,17 +44,23 @@ jobs:
           YOUTUBE_CLIENT_SECRET_PHYSICS: ${{ secrets.YOUTUBE_CLIENT_SECRET_PHYSICS }}
           YOUTUBE_CLIENT_ID_EXPLAINER: ${{ secrets.YOUTUBE_CLIENT_ID_EXPLAINER }}
           YOUTUBE_CLIENT_SECRET_EXPLAINER: ${{ secrets.YOUTUBE_CLIENT_SECRET_EXPLAINER }}
+          YOUTUBE_CLIENT_ID_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_ID_EXPANSION }}
+          YOUTUBE_CLIENT_SECRET_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_SECRET_EXPANSION }}
           YOUTUBE_REFRESH_TOKEN_PHYSICS: ${{ secrets.YOUTUBE_REFRESH_TOKEN_PHYSICS }}
           YOUTUBE_REFRESH_TOKEN_EXPLAINER: ${{ secrets.YOUTUBE_REFRESH_TOKEN_EXPLAINER }}
+          YOUTUBE_REFRESH_TOKEN_WEALTH: ${{ secrets.YOUTUBE_REFRESH_TOKEN_WEALTH }}
+          YOUTUBE_REFRESH_TOKEN_BIO: ${{ secrets.YOUTUBE_REFRESH_TOKEN_BIO }}
           IG_USER_ID_PHYSICS: ${{ secrets.IG_USER_ID_PHYSICS }}
           IG_USER_ID_EXPLAINER: ${{ secrets.IG_USER_ID_EXPLAINER }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
           META_ACCESS_TOKEN_PHYSICS: ${{ secrets.META_ACCESS_TOKEN_PHYSICS }}
           META_ACCESS_TOKEN_EXPLAINER: ${{ secrets.META_ACCESS_TOKEN_EXPLAINER }}
-          # Kanal başına günlük YouTube yanıt sınırı (her yanıt 50 kota birimi; yükleme kotasını korur)
-          YT_DAILY_REPLY_CAP: "25"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
+          # Otomatik yorum yanıtı KAPALI — yeni yorum + video linki doğrudan Telegram'a iletilir
+          ENGAGE_AUTO_REPLY: "false"
+          YT_DAILY_REPLY_CAP: "50"
           IG_RUN_REPLY_CAP: "25"
-          # Instagram yorum izni (instagram_manage_comments) alınana kadar kapalı
           IG_ENGAGE: "false"
           DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
         run: npx tsx src/engage.ts
