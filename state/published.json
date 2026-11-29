@@ -496,6 +496,21 @@
       },
       "publishedAt": "2026-11-29T17:10:29.860Z",
       "instagramMediaId": "18114980153614708"
+    },
+    {
+      "id": "necker-cube-illusion-seed128",
+      "channel": "physics",
+      "title": "Blink Once and Watch This 3D Cube Flip Inside Out (Necker Illusion) #shorts",
+      "videoId": "S1CjVvv7H5A",
+      "url": "https://youtube.com/shorts/S1CjVvv7H5A",
+      "poll": {
+        "optionAKey": "gyroscope-3d",
+        "optionBKey": "chladni-sand",
+        "optionA": "3D Gyroscope Precession",
+        "optionB": "Chladni Sound Sand"
+      },
+      "publishedAt": "2026-11-29T20:36:42.473Z",
+      "instagramMediaId": "17939845863406399"
     }
   ],
   "removedVideoIds": [
