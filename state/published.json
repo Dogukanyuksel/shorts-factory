@@ -526,6 +526,14 @@
       },
       "publishedAt": "2026-11-29T20:50:06.879Z",
       "instagramMediaId": "18138828766710067"
+    },
+    {
+      "id": "narrative-explainer-jet-engine",
+      "channel": "explainer",
+      "title": "How a Jet Engine Sucks In 1 Ton of Air Every Second (3D Cutaway Deep Dive)",
+      "videoId": "vRCwQMLPMmc",
+      "url": "https://www.youtube.com/watch?v=vRCwQMLPMmc",
+      "publishedAt": "2026-11-29T22:04:23.352Z"
     }
   ],
   "removedVideoIds": [
