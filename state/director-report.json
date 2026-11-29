@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T23:47:38.222Z",
+  "generatedAt": "2026-11-29T07:44:23.974Z",
   "healthy": true,
   "missingSceneFiles": [],
   "channels": {
@@ -8,11 +8,11 @@
       "totalPublished": 22,
       "shortsCount": 16,
       "longformCount": 4,
-      "hoursSinceLastShort": 2,
-      "hoursSinceLastLongform": 30.3,
+      "hoursSinceLastShort": 9.9,
+      "hoursSinceLastLongform": 38.3,
       "pendingDerivedShorts": 1,
       "missingInstagramCount": 0,
-      "totalYtViews": 19755,
+      "totalYtViews": 20621,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,8 +22,8 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 51.7,
-          "ytViews": 1773,
+          "ageHours": 59.6,
+          "ytViews": 1820,
           "ytLikes": 20,
           "ytComments": 4,
           "igViews": 0,
@@ -31,29 +31,9 @@
           "igComments": 1,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1773,
-          "viewsPerHour": 34.3,
-          "viralScore": 336.7
-        },
-        {
-          "id": "spin-illusion-seed1",
-          "channel": "physics",
-          "nicheOrEpisode": "spin-illusion",
-          "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
-          "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
-          "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 57.3,
-          "ytViews": 1823,
-          "ytLikes": 4,
-          "ytComments": 5,
-          "igViews": 0,
-          "igLikes": 7,
-          "igComments": 1,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 1823,
-          "viewsPerHour": 31.8,
-          "viralScore": 307
+          "totalViews": 1820,
+          "viewsPerHour": 30.5,
+          "viralScore": 336.6
         },
         {
           "id": "narrative-physics-butterfly-effect-short-1-exact-split",
@@ -62,18 +42,38 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 29.3,
-          "ytViews": 1491,
-          "ytLikes": 5,
+          "ageHours": 37.2,
+          "ytViews": 1768,
+          "ytLikes": 6,
           "ytComments": 1,
           "igViews": 0,
           "igLikes": 14,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1491,
-          "viewsPerHour": 50.9,
-          "viralScore": 287.8
+          "totalViews": 1768,
+          "viewsPerHour": 47.5,
+          "viralScore": 317.4
+        },
+        {
+          "id": "spin-illusion-seed1",
+          "channel": "physics",
+          "nicheOrEpisode": "spin-illusion",
+          "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
+          "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
+          "publishedAt": "2026-11-26T14:27:12.259Z",
+          "ageHours": 65.3,
+          "ytViews": 1825,
+          "ytLikes": 4,
+          "ytComments": 5,
+          "igViews": 0,
+          "igLikes": 7,
+          "igComments": 1,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 1825,
+          "viewsPerHour": 27.9,
+          "viralScore": 301.4
         },
         {
           "id": "spin-illusion-seed10",
@@ -82,8 +82,8 @@
           "title": "Can You Make This Cone Spin BOTH Ways? #shorts",
           "url": "https://youtube.com/shorts/LRJfPvTilI4",
           "publishedAt": "2026-11-26T23:09:36.873Z",
-          "ageHours": 48.6,
-          "ytViews": 1427,
+          "ageHours": 56.6,
+          "ytViews": 1429,
           "ytLikes": 7,
           "ytComments": 1,
           "igViews": 0,
@@ -91,32 +91,34 @@
           "igComments": 4,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1427,
-          "viewsPerHour": 29.4,
-          "viralScore": 284.8
+          "totalViews": 1429,
+          "viewsPerHour": 25.2,
+          "viralScore": 278.8
         },
         {
-          "id": "gyroscope-3d-seed125",
+          "id": "duel-balls-seed102",
           "channel": "physics",
-          "nicheOrEpisode": "gyroscope-3d",
-          "title": "Why a Spinning Gyroscope Defies Gravity (3D Physics) #shorts",
-          "url": "https://youtube.com/shorts/c6WOPSro6Rg",
-          "publishedAt": "2026-11-28T14:13:20.023Z",
-          "ageHours": 9.6,
-          "ytViews": 893,
-          "ytLikes": 10,
-          "ytComments": 1,
+          "nicheOrEpisode": "duel-balls",
+          "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
+          "url": "https://youtube.com/shorts/sHx6nTQ79GM",
+          "publishedAt": "2026-11-25T11:08:33.500Z",
+          "ageHours": 92.6,
+          "ytViews": 1771,
+          "ytLikes": 20,
+          "ytComments": 0,
           "igViews": 0,
-          "igLikes": 7,
+          "igLikes": 0,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 893,
-          "viewsPerHour": 93,
-          "viralScore": 276.2
+          "totalViews": 1771,
+          "viewsPerHour": 19.1,
+          "viralScore": 271.2
         }
       ],
-      "issues": [],
+      "issues": [
+        "Son 16:9 uzun video 38.3 saat önce (36s eşiği aşıldı)"
+      ],
       "recommendations": []
     },
     "explainer": {
@@ -124,11 +126,11 @@
       "totalPublished": 19,
       "shortsCount": 12,
       "longformCount": 5,
-      "hoursSinceLastShort": 1.7,
-      "hoursSinceLastLongform": 24.8,
+      "hoursSinceLastShort": 9.7,
+      "hoursSinceLastLongform": 32.8,
       "pendingDerivedShorts": 4,
       "missingInstagramCount": 1,
-      "totalYtViews": 11012,
+      "totalYtViews": 11104,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -138,18 +140,18 @@
           "title": "How Do Non-Round Fibonacci Gears Spin Without Jamming? #shorts",
           "url": "https://youtube.com/shorts/ac1wWp2L0hY",
           "publishedAt": "2026-11-28T14:56:21.047Z",
-          "ageHours": 8.9,
-          "ytViews": 1135,
-          "ytLikes": 12,
-          "ytComments": 3,
+          "ageHours": 16.8,
+          "ytViews": 1175,
+          "ytLikes": 13,
+          "ytComments": 5,
           "igViews": 0,
           "igLikes": 2,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1135,
-          "viewsPerHour": 127.5,
-          "viralScore": 360.4
+          "totalViews": 1175,
+          "viewsPerHour": 69.9,
+          "viralScore": 288.4
         },
         {
           "id": "explainer-sun-black-hole",
@@ -158,8 +160,8 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 36.1,
-          "ytViews": 1463,
+          "ageHours": 44.1,
+          "ytViews": 1465,
           "ytLikes": 22,
           "ytComments": 3,
           "igViews": 0,
@@ -167,9 +169,9 @@
           "igComments": 1,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1463,
-          "viewsPerHour": 40.5,
-          "viralScore": 292.8
+          "totalViews": 1465,
+          "viewsPerHour": 33.2,
+          "viralScore": 282.1
         },
         {
           "id": "explainer-four-stroke-3d",
@@ -178,8 +180,8 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 32.8,
-          "ytViews": 1394,
+          "ageHours": 40.8,
+          "ytViews": 1400,
           "ytLikes": 20,
           "ytComments": 1,
           "igViews": 0,
@@ -187,9 +189,9 @@
           "igComments": 1,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1394,
-          "viewsPerHour": 42.5,
-          "viralScore": 272
+          "totalViews": 1400,
+          "viewsPerHour": 34.3,
+          "viralScore": 260.4
         },
         {
           "id": "explainer-earth-to-marble",
@@ -198,7 +200,7 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 63.2,
+          "ageHours": 71.2,
           "ytViews": 1341,
           "ytLikes": 24,
           "ytComments": 2,
@@ -208,8 +210,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1341,
-          "viewsPerHour": 21.2,
-          "viralScore": 245.2
+          "viewsPerHour": 18.8,
+          "viralScore": 241.6
         },
         {
           "id": "explainer-key-fob-rolling-code",
@@ -218,7 +220,7 @@
           "title": "Why Thieves Can't Just Record Your Car Key #shorts",
           "url": "https://youtube.com/shorts/6UufvZUWh20",
           "publishedAt": "2026-11-27T06:49:25.843Z",
-          "ageHours": 41,
+          "ageHours": 48.9,
           "ytViews": 1272,
           "ytLikes": 12,
           "ytComments": 1,
@@ -228,8 +230,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1272,
-          "viewsPerHour": 31,
-          "viralScore": 244.6
+          "viewsPerHour": 26,
+          "viralScore": 237.1
         }
       ],
       "issues": [],
@@ -241,36 +243,35 @@
       "channel": "wealth",
       "totalPublished": 5,
       "remainingStock": 6,
-      "totalYtViews": 324,
+      "totalYtViews": 367,
       "totalIgViews": 0,
       "topTitle": "$100/Mo at Age 20 vs $500/Mo at Age 35: Who Wins? #shorts",
-      "topViews": 176
+      "topViews": 177
     },
     "bio": {
       "channel": "bio",
       "totalPublished": 7,
       "remainingStock": 6,
-      "totalYtViews": 327,
+      "totalYtViews": 399,
       "totalIgViews": 0,
       "topTitle": "How Your Heart Pumps 100,000 Times a Day Without Resting #shorts",
-      "topViews": 178
+      "topViews": 199
     }
   },
   "strategy": {
-    "updatedAt": "2026-11-28T23:47:38.222Z",
+    "updatedAt": "2026-11-29T07:44:23.974Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
         "spin-illusion"
       ],
       "cooledNiches": [
-        "doubling-ladder",
-        "galileo-vacuum-drop"
+        "doubling-ladder"
       ],
       "topWinningTitles": [
         "These Two Blocks Calculate Pi Just By Colliding #shorts",
-        "Your Mind Can Reverse This Spinning Cylinder #shorts",
-        "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts"
+        "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
+        "Your Mind Can Reverse This Spinning Cylinder #shorts"
       ]
     },
     "explainer": {
