@@ -1,24 +1,26 @@
 {
-  "updatedAt": "2026-11-29T07:44:23.974Z",
+  "updatedAt": "2026-11-29T20:43:42.982Z",
   "physics": {
     "boostedNiches": [
+      "ames-window-illusion",
       "pi-collisions",
       "spin-illusion"
     ],
     "cooledNiches": [
-      "doubling-ladder"
+      "doubling-ladder",
+      "necker-cube-illusion"
     ],
     "topWinningTitles": [
-      "These Two Blocks Calculate Pi Just By Colliding #shorts",
+      "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
       "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
-      "Your Mind Can Reverse This Spinning Cylinder #shorts"
+      "These Two Blocks Calculate Pi Just By Colliding #shorts"
     ]
   },
   "explainer": {
     "topWinningTitles": [
-      "How Do Non-Round Fibonacci Gears Spin Without Jamming? #shorts",
       "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
+      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
+      "How Do Non-Round Fibonacci Gears Spin Without Jamming? #shorts"
     ],
     "highSaveTopics": []
   }
