@@ -169,6 +169,26 @@ async function main() {
   } catch (e) {
     console.warn("[longform-expansion] İlk yorum/playlist uyarısı:", e);
   }
+
+  // Telegram: Related Video bağlantısı için tek tık yönlendirme
+  const tgToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const tgChat = process.env.TELEGRAM_CHAT_ID?.trim();
+  if (tgToken && tgChat) {
+    const ytUrl = `https://www.youtube.com/watch?v=${uploaded.videoId}`;
+    const studioUrl = `https://studio.youtube.com/video/${uploaded.videoId}/edit`;
+    const msg =
+      `🎬 <b>Yeni 8–10 Dk Pillar Video Yayında (${meta.brandName})</b>\n` +
+      `• Başlık: <b>${spec.title}</b>\n` +
+      `• İzle: ${ytUrl}\n` +
+      `• Studio: ${studioUrl}\n\n` +
+      `🔗 <i>Bu kanalın son Shorts'larını YouTube Studio → Related Video'dan bu videoya bağlayabilirsin.</i>`;
+    await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ chat_id: tgChat, text: msg, parse_mode: "HTML", disable_web_page_preview: false }),
+      signal: AbortSignal.timeout(15_000),
+    }).catch((tgErr) => console.warn("[longform-expansion] Telegram bildirim uyarısı:", tgErr));
+  }
 }
 
 main().catch((err) => {
