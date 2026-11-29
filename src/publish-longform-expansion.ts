@@ -170,10 +170,10 @@ async function main() {
     console.warn("[longform-expansion] İlk yorum/playlist uyarısı:", e);
   }
 
-  // Telegram: Related Video bağlantısı için tek tık yönlendirme
+  // Telegram: tekil video bildirimi varsayılan KAPALI — telegram-monitor "YAYIN ÖZETİ" (süre + Studio linkiyle) tek mesajda toplar
   const tgToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const tgChat = process.env.TELEGRAM_CHAT_ID?.trim();
-  if (tgToken && tgChat) {
+  if (tgToken && tgChat && process.env.TELEGRAM_PER_VIDEO_ALERTS === "true") {
     const ytUrl = `https://www.youtube.com/watch?v=${uploaded.videoId}`;
     const studioUrl = `https://studio.youtube.com/video/${uploaded.videoId}/edit`;
     const msg =

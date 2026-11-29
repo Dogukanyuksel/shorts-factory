@@ -4,10 +4,20 @@ import { dirname, resolve } from "node:path";
 import { fetchYouTubeStatistics } from "./analytics.js";
 import { loadState } from "./auto-publish.js";
 import { fetchWithRetry, isValidInstagramMediaId, resolveMetaToken } from "./devops.js";
+import {
+  buildPublishDigest,
+  classifyRecord,
+  fetchYouTubeDurations,
+  formatPublishDigest,
+  loadAllPublishedRecords,
+  resolveWindowStart,
+} from "./publish-digest.js";
 
 type NotifiedState = {
   seenCommentKeys: string[];
   lastReportAt?: string;
+  /** Son BAŞARIYLA gönderilen yayın özetinin zamanı (pencere başlangıcı) */
+  lastDigestAt?: string;
 };
 
 const NOTIFIED_PATH = resolve("state", "telegram-notified.json");
@@ -85,6 +95,7 @@ async function loadNotified(): Promise<NotifiedState> {
   return {
     seenCommentKeys: Array.isArray(parsed.seenCommentKeys) ? parsed.seenCommentKeys : [],
     lastReportAt: parsed.lastReportAt,
+    lastDigestAt: parsed.lastDigestAt,
   };
 }
 
@@ -93,6 +104,7 @@ async function saveNotified(s: NotifiedState): Promise<void> {
   const trimmed: NotifiedState = {
     seenCommentKeys: s.seenCommentKeys.slice(-2000),
     lastReportAt: new Date().toISOString(),
+    ...(s.lastDigestAt ? { lastDigestAt: s.lastDigestAt } : {}),
   };
   await writeFile(NOTIFIED_PATH, `${JSON.stringify(trimmed, null, 2)}\n`, "utf8");
 }
@@ -209,134 +221,157 @@ async function main() {
 
   let ytBlock = "";
   let igBlock = "";
+  const blockErrors: unknown[] = [];
+
+  // ================= 0) YAYIN ÖZETİ — tek bildirim: kaç Shorts / Reels / Uzun Video atıldı =================
+  const nowMs = Date.now();
+  const allRecords = await loadAllPublishedRecords();
+  const windowStartMs = resolveWindowStart(notified.lastDigestAt, nowMs);
+  const last24hIds = allRecords
+    .filter((r) => Date.parse(r.publishedAt) > nowMs - 86_400_000)
+    .map((r) => r.videoId);
+  const durations = await fetchYouTubeDurations(last24hIds, ytApiKey);
+  const digestBlock = formatPublishDigest(buildPublishDigest(allRecords, { windowStartMs, nowMs, durations }));
 
   try {
     // ================= 1) YOUTUBE (SHORTS + UZUN VİDEO) =================
     if (ytApiKey && ytChat) {
-      const ytRecs = state.published.filter((r) => Boolean(r.videoId));
-      const stats = await fetchYouTubeStatistics(
-        ytRecs.map((r) => r.videoId),
-        ytApiKey,
-      );
+      try {
+        const ytRecs = state.published.filter((r) => Boolean(r.videoId));
+        const stats = await fetchYouTubeStatistics(
+          ytRecs.map((r) => r.videoId),
+          ytApiKey,
+        );
 
-      let totalViews = 0;
-      let totalLikes = 0;
-      let totalComments = 0;
-      let physViews = 0;
-      let expViews = 0;
-      let topTitle = "";
-      let topViews = -1;
-      let shortCount = 0;
-      let longCount = 0;
-      let shortViews = 0;
-      let longViews = 0;
+        let totalViews = 0;
+        let totalLikes = 0;
+        let totalComments = 0;
+        let physViews = 0;
+        let expViews = 0;
+        let topTitle = "";
+        let topViews = -1;
+        let shortCount = 0;
+        let longCount = 0;
+        let shortViews = 0;
+        let longViews = 0;
 
-      // Yorum taramasını en güncel 30 video ile sınırla (kota ve 5 dk timeout koruması)
-      const recentYtIds = new Set(ytRecs.slice(-30).map((r) => r.videoId));
+        // Yorum taramasını en güncel 30 video ile sınırla (kota ve 5 dk timeout koruması)
+        const recentYtIds = new Set(ytRecs.slice(-30).map((r) => r.videoId));
 
-      for (const rec of ytRecs) {
-        const s = stats.get(rec.videoId) || { views: 0, likes: 0, comments: 0 };
-        totalViews += s.views;
-        totalLikes += s.likes;
-        totalComments += s.comments;
-        if (rec.channel === "physics") physViews += s.views;
-        else expViews += s.views;
-        if (rec.id.startsWith("longform-")) {
-          longCount++;
-          longViews += s.views;
-        } else {
-          shortCount++;
-          shortViews += s.views;
+        for (const rec of ytRecs) {
+          const s = stats.get(rec.videoId) || { views: 0, likes: 0, comments: 0 };
+          totalViews += s.views;
+          totalLikes += s.likes;
+          totalComments += s.comments;
+          if (rec.channel === "physics") physViews += s.views;
+          else expViews += s.views;
+          if (classifyRecord(rec, durations.get(rec.videoId)) === "long") {
+            longCount++;
+            longViews += s.views;
+          } else {
+            shortCount++;
+            shortViews += s.views;
+          }
+          if (s.views > topViews) {
+            topViews = s.views;
+            topTitle = rec.title;
+          }
+
+          if (s.comments > 0 && recentYtIds.has(rec.videoId)) {
+            const comments = await fetchYouTubeCommentDetails(rec.videoId, ytApiKey);
+            for (const c of comments) {
+              const key = `yt:${c.id}`;
+              if (seen.has(key)) continue;
+              const channelLabel = rec.channel === "physics" ? "Kinetic Lab" : "Clear Mechanics";
+              const reply = suggestReply(c.text, rec.channel);
+              const msg = [
+                `💬 <b>YENİ YORUM • ${channelLabel}</b>`,
+                `🎬 ${escapeHtml(rec.title)}`,
+                `👤 ${escapeHtml(c.author)}`,
+                ``,
+                `<blockquote>${escapeHtml(c.text)}</blockquote>`,
+                ``,
+                `📋 <b>Hazır Yanıt:</b>`,
+                `<pre>${escapeHtml(reply)}</pre>`,
+                `🔗 ${rec.url}`,
+              ].join("\n");
+              await sendTelegramMessage(botToken, ytChat, msg);
+              seen.add(key); // yalnızca başarıyla gönderildiyse "görüldü" say
+            }
+          }
         }
-        if (s.views > topViews) {
-          topViews = s.views;
-          topTitle = rec.title;
-        }
 
-        if (s.comments > 0 && recentYtIds.has(rec.videoId)) {
-          const comments = await fetchYouTubeCommentDetails(rec.videoId, ytApiKey);
-          for (const c of comments) {
-            const key = `yt:${c.id}`;
+        ytBlock = [
+          `📺 <b>YOUTUBE</b>`,
+          `• Toplam: <b>${ytRecs.length}</b> video | İzlenme: <b>${totalViews.toLocaleString("tr-TR")}</b>`,
+          `• Shorts: <b>${shortCount}</b> (${shortViews.toLocaleString("tr-TR")} izlenme) • Uzun Video: <b>${longCount}</b> (${longViews.toLocaleString("tr-TR")} izlenme)`,
+          `• Etkileşim: <b>${totalLikes.toLocaleString("tr-TR")}</b> beğeni • <b>${totalComments}</b> yorum`,
+          `• Kanal Dağılımı: Kinetic Lab (${physViews.toLocaleString("tr-TR")}) • Clear Mechanics (${expViews.toLocaleString("tr-TR")})`,
+          topTitle ? `• Lider: ${escapeHtml(topTitle)} (${topViews.toLocaleString("tr-TR")})` : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+      } catch (e) {
+        console.error("[telegram-monitor] YOUTUBE bloğu hatası:", e);
+        blockErrors.push(e);
+        ytBlock = `⚠️ <b>YOUTUBE</b> istatistikleri alınamadı (yayın özeti yine de gönderildi).`;
+      }
+    }
+
+    // ================= 2) INSTAGRAM REELS =================
+    if (metaToken && igChat) {
+      try {
+        const igRecs = state.published.filter((r) => isValidInstagramMediaId(r.instagramMediaId));
+        const recentIgRecs = igRecs.slice(-30);
+        let igLikes = 0;
+        let igComments = 0;
+        let physLikes = 0;
+        let expLikes = 0;
+
+        for (const rec of recentIgRecs) {
+          if (!rec.instagramMediaId) continue;
+          const recToken = metaTokenFor(rec.channel);
+          if (!recToken) continue;
+          const info = await fetchInstagramMediaInfo(rec.instagramMediaId, recToken);
+          if (!info) continue;
+          igLikes += info.likes;
+          igComments += info.commentsCount;
+          if (rec.channel === "physics") physLikes += info.likes;
+          else expLikes += info.likes;
+
+          for (const c of info.comments) {
+            const key = `ig:${c.id}`;
             if (seen.has(key)) continue;
-            const channelLabel = rec.channel === "physics" ? "Kinetic Lab" : "Clear Mechanics";
+            const channelLabel = rec.channel === "physics" ? "Kinetic Lab IG" : "Clear Mechanics IG";
             const reply = suggestReply(c.text, rec.channel);
             const msg = [
               `💬 <b>YENİ YORUM • ${channelLabel}</b>`,
               `🎬 ${escapeHtml(rec.title)}`,
-              `👤 ${escapeHtml(c.author)}`,
+              `👤 @${escapeHtml(c.author)}`,
               ``,
               `<blockquote>${escapeHtml(c.text)}</blockquote>`,
               ``,
               `📋 <b>Hazır Yanıt:</b>`,
               `<pre>${escapeHtml(reply)}</pre>`,
-              `🔗 ${rec.url}`,
-            ].join("\n");
-            await sendTelegramMessage(botToken, ytChat, msg);
-            seen.add(key); // yalnızca başarıyla gönderildiyse "görüldü" say
+              info.permalink ? `🔗 ${info.permalink}` : "",
+            ]
+              .filter(Boolean)
+              .join("\n");
+            await sendTelegramMessage(botToken, igChat, msg);
+            seen.add(key);
           }
         }
+
+        igBlock = [
+          `📸 <b>INSTAGRAM REELS</b>`,
+          `• Reels: <b>${igRecs.length}</b> | Etkileşim: <b>${igLikes.toLocaleString("tr-TR")}</b> beğeni • <b>${igComments}</b> yorum`,
+          `• Kanal Dağılımı: Kinetic Lab IG (${physLikes}) • Clear Mechanics IG (${expLikes})`,
+        ].join("\n");
+      } catch (e) {
+        console.error("[telegram-monitor] INSTAGRAM bloğu hatası:", e);
+        blockErrors.push(e);
+        igBlock = `⚠️ <b>INSTAGRAM</b> istatistikleri alınamadı (yayın özeti yine de gönderildi).`;
       }
-
-      ytBlock = [
-        `📺 <b>YOUTUBE</b>`,
-        `• Toplam: <b>${ytRecs.length}</b> video | İzlenme: <b>${totalViews.toLocaleString("tr-TR")}</b>`,
-        `• Shorts: <b>${shortCount}</b> (${shortViews.toLocaleString("tr-TR")} izlenme) • Uzun Video: <b>${longCount}</b> (${longViews.toLocaleString("tr-TR")} izlenme)`,
-        `• Etkileşim: <b>${totalLikes.toLocaleString("tr-TR")}</b> beğeni • <b>${totalComments}</b> yorum`,
-        `• Kanal Dağılımı: Kinetic Lab (${physViews.toLocaleString("tr-TR")}) • Clear Mechanics (${expViews.toLocaleString("tr-TR")})`,
-        topTitle ? `• Lider: ${escapeHtml(topTitle)} (${topViews.toLocaleString("tr-TR")})` : "",
-      ]
-        .filter(Boolean)
-        .join("\n");
-    }
-
-    // ================= 2) INSTAGRAM REELS =================
-    if (metaToken && igChat) {
-      const igRecs = state.published.filter((r) => isValidInstagramMediaId(r.instagramMediaId));
-      const recentIgRecs = igRecs.slice(-30);
-      let igLikes = 0;
-      let igComments = 0;
-      let physLikes = 0;
-      let expLikes = 0;
-
-      for (const rec of recentIgRecs) {
-        if (!rec.instagramMediaId) continue;
-        const recToken = metaTokenFor(rec.channel);
-        if (!recToken) continue;
-        const info = await fetchInstagramMediaInfo(rec.instagramMediaId, recToken);
-        if (!info) continue;
-        igLikes += info.likes;
-        igComments += info.commentsCount;
-        if (rec.channel === "physics") physLikes += info.likes;
-        else expLikes += info.likes;
-
-        for (const c of info.comments) {
-          const key = `ig:${c.id}`;
-          if (seen.has(key)) continue;
-          const channelLabel = rec.channel === "physics" ? "Kinetic Lab IG" : "Clear Mechanics IG";
-          const reply = suggestReply(c.text, rec.channel);
-          const msg = [
-            `💬 <b>YENİ YORUM • ${channelLabel}</b>`,
-            `🎬 ${escapeHtml(rec.title)}`,
-            `👤 @${escapeHtml(c.author)}`,
-            ``,
-            `<blockquote>${escapeHtml(c.text)}</blockquote>`,
-            ``,
-            `📋 <b>Hazır Yanıt:</b>`,
-            `<pre>${escapeHtml(reply)}</pre>`,
-            info.permalink ? `🔗 ${info.permalink}` : "",
-          ]
-            .filter(Boolean)
-            .join("\n");
-          await sendTelegramMessage(botToken, igChat, msg);
-          seen.add(key);
-        }
-      }
-
-      igBlock = [
-        `📸 <b>INSTAGRAM REELS</b>`,
-        `• Reels: <b>${igRecs.length}</b> | Etkileşim: <b>${igLikes.toLocaleString("tr-TR")}</b> beğeni • <b>${igComments}</b> yorum`,
-        `• Kanal Dağılımı: Kinetic Lab IG (${physLikes}) • Clear Mechanics IG (${expLikes})`,
-      ].join("\n");
     }
 
     // 31 Ocak 2027 YPP Geri Sayım (4.000 saat + 1.000 abone sprint)
@@ -344,26 +379,32 @@ async function main() {
     const daysLeft = Math.max(0, Math.ceil((yppDeadlineMs - Date.now()) / 86_400_000));
     const yppBanner = `⏳ <b>31 Ocak YPP Sprint: ${daysLeft} gün kaldı</b> (Hedef: 1.000 Abone + 4.000 Saat)`;
 
-    // Tek chat varsa birleşik özet, iki ayrı chat varsa ayrı gönder
+    // Tek chat varsa birleşik özet, iki ayrı chat varsa ayrı gönder. Yayın özeti her zaman en üstte ve tek mesajda.
+    const header = `📊 <b>6 SAATLİK ÖZET RAPOR</b>`;
     if (ytChat && igChat && ytChat === igChat) {
-      const combined = [`📊 <b>6 SAATLİK ÖZET RAPOR</b>`, yppBanner, sep, ytBlock, ``, igBlock].filter(Boolean).join("\n");
-      if (ytBlock || igBlock) {
-        await sendTelegramMessage(botToken, ytChat, combined);
-      }
+      const combined = [header, yppBanner, sep, digestBlock, sep, ytBlock, ``, igBlock].filter(Boolean).join("\n");
+      await sendTelegramMessage(botToken, ytChat, combined);
     } else {
-      if (ytBlock && ytChat) {
-        await sendTelegramMessage(botToken, ytChat, [`📊 <b>6 SAATLİK ÖZET RAPOR</b>`, yppBanner, sep, ytBlock].join("\n"));
+      const digestChat = ytChat || igChat;
+      await sendTelegramMessage(
+        botToken,
+        digestChat,
+        [header, yppBanner, sep, digestBlock, ...(ytBlock && digestChat === ytChat ? [sep, ytBlock] : [])].join("\n"),
+      );
+      if (ytBlock && ytChat && digestChat !== ytChat) {
+        await sendTelegramMessage(botToken, ytChat, [header, yppBanner, sep, ytBlock].join("\n"));
       }
-      if (igBlock && igChat) {
-        await sendTelegramMessage(botToken, igChat, [`📊 <b>6 SAATLİK ÖZET RAPOR</b>`, yppBanner, sep, igBlock].join("\n"));
+      if (igBlock && igChat && igChat !== digestChat) {
+        await sendTelegramMessage(botToken, igChat, [header, yppBanner, sep, igBlock].join("\n"));
       }
     }
-
+    notified.lastDigestAt = new Date(nowMs).toISOString();
   } finally {
     // Yarıda hata olsa bile o ana kadar GÖNDERİLMİŞ yorumları kaydet (tekrar bildirim gelmesin)
     notified.seenCommentKeys = [...seen];
     await saveNotified(notified);
   }
+  if (blockErrors.length > 0) throw blockErrors[0];
 }
 
 const isDirectRun =

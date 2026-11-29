@@ -386,10 +386,10 @@ async function main() {
         console.warn("[auto-publish] Vitrin Short ilk yorum uyarısı:", cErr);
       }
 
-      // Telegram: 5 saniyede yerel Related Video rozetini bağlamak için tek tık Studio linki
+      // Telegram: tekil video bildirimi varsayılan KAPALI — telegram-monitor "YAYIN ÖZETİ" tek mesajda toplar
       const tgToken = process.env.TELEGRAM_BOT_TOKEN?.trim();
       const tgChat = process.env.TELEGRAM_CHAT_ID?.trim();
-      if (tgToken && tgChat) {
+      if (tgToken && tgChat && process.env.TELEGRAM_PER_VIDEO_ALERTS === "true") {
         try {
           const updatedFunnel = buildFunnelMetadata(derivedItem);
           await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
