@@ -23,6 +23,7 @@ import {
 import { uploadReelToFacebook } from "./facebook.js";
 import { hoursSinceLastPublish, resolveMetaToken, resolveMinGapHours } from "./devops.js";
 import {
+  buildAntiApathyCtaBlock,
   buildDmShareTrigger,
   buildInstagramSisterTagLine,
   buildInstagramYouTubeCallout,
@@ -596,7 +597,10 @@ async function main() {
   }
 
   const kit = getEngagementKit(job);
-  const fullDesc = `${kit.enrichedDescription}\n\n${buildYouTubeNetworkFooter(channel)}`;
+  const latestPillar = [...state.published]
+    .reverse()
+    .find((r) => r.channel === channel && r.id.startsWith("narrative-") && !/-short-\d+/.test(r.id));
+  const fullDesc = `${kit.enrichedDescription}\n\n${buildAntiApathyCtaBlock(channel, latestPillar?.url)}\n\n${buildYouTubeNetworkFooter(channel)}`;
   const policy = runPolicyGuard({
     channel,
     title: job.title,

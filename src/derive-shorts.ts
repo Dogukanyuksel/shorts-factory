@@ -121,13 +121,14 @@ export function buildFunnelMetadata(item: DerivedShortQueueItem): {
   const shortCleanTitle = item.title.replace(/#shorts/gi, "").trim();
   const description =
     `${item.descriptionLead}\n\n` +
-    `🎬 Watch the full 3D breakdown here: ${item.parentUrl}\n` +
+    `🎬 Watch the full 8-min 3D breakdown here: ${item.parentUrl}\n` +
     `(${item.parentTitle})\n\n` +
-    `🔔 Subscribe to never miss the next deep dive!\n` +
+    `⚡ Part 2 drops in 48 hours showing the exact fix — if you're not subscribed, the algorithm may bury it.\n` +
+    `💾 Hit like to save this simulation to your feed.\n` +
     `#shorts #${item.channel === "explainer" ? "howitworks #engineering" : "physics #simulation"}`;
 
   const pinnedComment =
-    `Want to see what happens at extreme limits? Watch the full 3D breakdown here 👉 ${item.parentUrl} — Which stage surprised you most?`;
+    `Which stage surprised you most? Full 8-min 3D breakdown here 👉 ${item.parentUrl}`;
 
   const studioUrl = item.shortVideoId
     ? `https://studio.youtube.com/video/${item.shortVideoId}/edit`

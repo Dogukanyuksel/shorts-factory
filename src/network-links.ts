@@ -42,8 +42,24 @@ export const NETWORK_CHANNELS: Record<NetworkChannelId, NetworkChannelInfo> = {
 export function buildInstagramYouTubeCallout(channel: NetworkChannelId, hasDeepDives = false): string {
   const info = NETWORK_CHANNELS[channel];
   return hasDeepDives
-    ? `🎬 Full 8-min 3D breakdowns on YouTube: "${info.brandName}" (Link in Bio 👆)`
-    : `🎬 Full 3D breakdowns on YouTube: "${info.brandName}" (Link in Bio 👆)`;
+    ? `💬 Comment FULL for the direct YouTube link to the 8-minute 3D breakdown.\n🎬 Full 8-Min 3D Breakdown on YouTube: ${info.brandName}`
+    : `💬 Comment FULL for the direct YouTube link to the 3D breakdown.\n🎬 Full 3D Breakdown on YouTube: ${info.brandName}`;
+}
+
+/**
+ * Y-LABS OS v2.4 §2 Anti-Apathy Conversion Engine:
+ * Genel "Subscribe for more" yerine Open-Loop Series CTA + Utility Like CTA.
+ */
+export function buildAntiApathyCtaBlock(channel: NetworkChannelId, pillarUrl?: string): string {
+  const cur = NETWORK_CHANNELS[channel];
+  const lines = [
+    `⚡ Part 2 drops in 48 hours showing the exact fix — if you're not subscribed, the algorithm may bury it: ${cur.ytUrl}?sub_confirmation=1`,
+    `💾 Hit like to save this simulation to your feed.`,
+  ];
+  if (pillarUrl) {
+    lines.unshift(`🎬 Full 8-min 3D breakdown: ${pillarUrl}`);
+  }
+  return lines.join("\n");
 }
 
 export function buildInstagramSisterTagLine(currentChannel?: NetworkChannelId): string {

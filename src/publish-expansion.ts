@@ -15,6 +15,7 @@ import {
 import { uploadReelToFacebook } from "./facebook.js";
 import { buildInstagramCaption, postInstagramComment, uploadReelToInstagram } from "./instagram.js";
 import {
+  buildAntiApathyCtaBlock,
   buildDmShareTrigger,
   buildInstagramSisterTagLine,
   buildInstagramYouTubeCallout,
@@ -387,7 +388,10 @@ async function main() {
     return;
   }
 
-  const ytDescription = `${safeDesc}\n\n${buildYouTubeNetworkFooter(channel)}`;
+  const latestPillar = [...published]
+    .reverse()
+    .find((r) => r.channel === channel && r.id.startsWith("narrative-") && !/-short-\d+/.test(r.id));
+  const ytDescription = `${safeDesc}\n\n${buildAntiApathyCtaBlock(channel, latestPillar?.url)}\n\n${buildYouTubeNetworkFooter(channel)}`;
   const uploaded = await uploadVideoToYouTube(
     mp4Path,
     { title: job.title, description: ytDescription, tags: job.tags, categoryId: job.categoryId, privacyStatus: privacy },
@@ -409,7 +413,9 @@ async function main() {
 
   try {
     const token = await refreshAccessToken({ clientId, clientSecret, refreshToken });
-    const comment = `👇 Watch the full step-by-step breakdown in the Related Video link! Which mistake costs people the most?`;
+    const comment = latestPillar
+      ? `Which stage surprised you most? Full 8-min 3D breakdown here 👉 ${latestPillar.url}`
+      : `Which stage surprised you most? Part 2 drops in 48 hours showing the exact fix — hit like to save this simulation to your feed!`;
     await postYouTubeTopLevelComment(uploaded.videoId, comment, token);
     const plId = await ensureYouTubePlaylist(meta.playlistTitle, `${meta.brandName} — Daily 3D Visual Breakdowns`, token);
     if (plId) await addVideoToPlaylist(plId, uploaded.videoId, token);
@@ -422,7 +428,7 @@ async function main() {
   const igToken = (channel === "wealth" ? process.env.META_ACCESS_TOKEN_WEALTH : process.env.META_ACCESS_TOKEN_BIO)?.trim() || "";
   if (igUserId && igToken) {
     try {
-      const igCallout = buildInstagramYouTubeCallout(channel, false);
+      const igCallout = buildInstagramYouTubeCallout(channel, true);
       const igSisters = buildInstagramSisterTagLine(channel);
       const dmTrigger = buildDmShareTrigger(channel, job.title);
       const cap = buildInstagramCaption(job.title, `${dmTrigger}\n${igCallout}\n${igSisters}\n\n${job.description}`);
