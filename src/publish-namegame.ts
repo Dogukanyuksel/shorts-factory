@@ -60,9 +60,9 @@ async function saveNameState(st: NameState): Promise<void> {
   await writeFile(NAMEGAME_STATE_PATH, `${JSON.stringify(st, null, 2)}\n`, "utf8");
 }
 
-/** auto (default) = holiday window (Nov 30 → Jan 6), then channels return to narrated content. */
+/** off (default — cancelled Nov 30 2026, narrated Shorts kept for retention) · on · auto = holiday window only. */
 export function isNameGameActive(env: NodeJS.ProcessEnv = process.env, now: Date = new Date()): boolean {
-  const mode = (env.NAME_GAME_MODE || "auto").trim().toLowerCase();
+  const mode = (env.NAME_GAME_MODE || "off").trim().toLowerCase();
   if (mode === "off") return false;
   if (mode === "on") return true;
   return isHolidaySeasonActive(now, { ...env, HOLIDAY_MODE: "auto" });
