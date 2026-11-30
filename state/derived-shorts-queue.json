@@ -339,6 +339,88 @@
       ],
       "ctaText": "WATCH FULL 4-MIN DEEP DIVE ↓",
       "enqueuedAt": "2026-11-29T22:04:23.354Z"
+    },
+    {
+      "id": "narrative-physics-optical-illusions-short-1-ames-paradox",
+      "channel": "physics",
+      "parentEpisodeId": "narrative-physics-optical-illusions",
+      "parentSlug": "optical-illusions-brain-hack-deep-dive",
+      "parentVideoId": "OYej2ZP38Jo",
+      "parentTitle": "Why Your Brain Lies to You: 4 Optical Illusions Explained by Physics (Deep Dive)",
+      "parentUrl": "https://www.youtube.com/watch?v=OYej2ZP38Jo",
+      "shortIndex": 0,
+      "hook": "WHY THIS ROD PASSES THROUGH SOLID BARS",
+      "partLabel": "PART 1 / 3 · FULL DEEP DIVE ↓",
+      "title": "Why Your Brain Breaks on the Ames Window Illusion #shorts",
+      "descriptionLead": "Watch a rigid cyan rod slice impossibly through solid window bars — Bayesian perspective priors explained in 30 seconds.",
+      "tags": [
+        "ames window",
+        "optical illusion",
+        "physics",
+        "brain",
+        "shorts"
+      ],
+      "beatIds": [
+        "oi-a2-1",
+        "oi-a2-2",
+        "oi-a2-3"
+      ],
+      "ctaText": "WATCH FULL 4-ILLUSION DEEP DIVE ↓",
+      "enqueuedAt": "2026-11-30T15:34:07.855Z"
+    },
+    {
+      "id": "narrative-physics-optical-illusions-short-2-necker-fatigue",
+      "channel": "physics",
+      "parentEpisodeId": "narrative-physics-optical-illusions",
+      "parentSlug": "optical-illusions-brain-hack-deep-dive",
+      "parentVideoId": "OYej2ZP38Jo",
+      "parentTitle": "Why Your Brain Lies to You: 4 Optical Illusions Explained by Physics (Deep Dive)",
+      "parentUrl": "https://www.youtube.com/watch?v=OYej2ZP38Jo",
+      "shortIndex": 1,
+      "hook": "WHY THIS CUBE FLIPS EVERY 4 SECONDS",
+      "partLabel": "PART 2 / 3 · FULL DEEP DIVE ↓",
+      "title": "The Real Neuroscience Behind the Necker Cube Flip #shorts",
+      "descriptionLead": "Synaptic neural adaptation forces your visual cortex to snap this orthographic 3D cube inside out every 3 to 5 seconds.",
+      "tags": [
+        "necker cube",
+        "optical illusion",
+        "neuroscience",
+        "shorts"
+      ],
+      "beatIds": [
+        "oi-a3-1",
+        "oi-a3-2",
+        "oi-a3-3"
+      ],
+      "ctaText": "WATCH FULL 4-ILLUSION DEEP DIVE ↓",
+      "enqueuedAt": "2026-11-30T15:34:07.855Z"
+    },
+    {
+      "id": "narrative-physics-optical-illusions-short-3-motion-blindness",
+      "channel": "physics",
+      "parentEpisodeId": "narrative-physics-optical-illusions",
+      "parentSlug": "optical-illusions-brain-hack-deep-dive",
+      "parentVideoId": "OYej2ZP38Jo",
+      "parentTitle": "Why Your Brain Lies to You: 4 Optical Illusions Explained by Physics (Deep Dive)",
+      "parentUrl": "https://www.youtube.com/watch?v=OYej2ZP38Jo",
+      "shortIndex": 2,
+      "hook": "STARE AT THE DOT: WATCH GOLD VANISH",
+      "partLabel": "PART 3 / 3 · FULL DEEP DIVE ↓",
+      "title": "Stare at the Center Dot and Watch These 3 Dots Disappear #shorts",
+      "descriptionLead": "Motion-Induced Blindness: why your visual cortex deletes stationary objects in real time while a grid rotates.",
+      "tags": [
+        "motion induced blindness",
+        "optical illusion",
+        "brain test",
+        "shorts"
+      ],
+      "beatIds": [
+        "oi-a4-1",
+        "oi-a4-2",
+        "oi-a4-3"
+      ],
+      "ctaText": "WATCH FULL 4-ILLUSION DEEP DIVE ↓",
+      "enqueuedAt": "2026-11-30T15:34:07.855Z"
     }
   ]
 }
