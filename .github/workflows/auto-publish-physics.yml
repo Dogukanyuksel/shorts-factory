@@ -132,7 +132,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
           HOLIDAY_MODE: ${{ vars.HOLIDAY_MODE || 'auto' }}
           HOLIDAY_SHORTS_PER_DAY: ${{ vars.HOLIDAY_SHORTS_PER_DAY || '0' }}
-          NAME_GAME_MODE: ${{ vars.NAME_GAME_MODE || 'auto' }}
+          NAME_GAME_MODE: ${{ vars.NAME_GAME_MODE || 'off' }}
           NAME_GAME_PER_DAY: ${{ vars.NAME_GAME_PER_DAY || '1' }}
         run: npx tsx src/publish-namegame.ts --channel physics
 

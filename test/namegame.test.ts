@@ -59,8 +59,9 @@ test("kickoff: bugünkü yorumlarda en az kullanılan Amerikan ismi (yapılmış
 });
 
 test("isim oyunu penceresi: auto = tatil dönemi, sonra anlatımlı içeriğe dönüş", () => {
-  assert.equal(isNameGameActive({}, new Date("2026-12-15T12:00:00Z")), true);
-  assert.equal(isNameGameActive({}, new Date("2027-01-10T12:00:00Z")), false);
+  assert.equal(isNameGameActive({ NAME_GAME_MODE: "auto" }, new Date("2026-12-15T12:00:00Z")), true);
+  assert.equal(isNameGameActive({ NAME_GAME_MODE: "auto" }, new Date("2027-01-10T12:00:00Z")), false);
+  assert.equal(isNameGameActive({}, new Date("2026-12-15T12:00:00Z")), false);
   assert.equal(isNameGameActive({ NAME_GAME_MODE: "on" }, new Date("2027-03-01T12:00:00Z")), true);
   assert.equal(isNameGameActive({ NAME_GAME_MODE: "off" }, new Date("2026-12-15T12:00:00Z")), false);
 });
