@@ -48,7 +48,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: holiday-master
+  # per-channel queue: a manual run for one channel never waits behind (or duplicates) another channel
+  group: holiday-master-${{ inputs.channel || 'all' }}
   cancel-in-progress: false
 
 jobs:
@@ -88,8 +89,8 @@ jobs:
             if (skipped.length) console.log("::warning::YouTube secret eksik, master atlandı:", skipped.join(", "));
             const list = (isDispatch || inSeason) ? want.filter((c) => hasCreds(c) && (process.env.FORCE === "true" || !done.includes(c))) : [];
             console.log("Render edilecek kanallar:", list.join(", ") || "(yok)");
-            // Mesh-heavy explainer scene renders ~2x slower on SwiftShader → 8 × 7.5-min slices keep every job far below the 6 h runner limit
-            const segCount = (c) => (c === "explainer" ? 8 : 4);
+            // Mesh-heavy explainer scene renders ~2x slower on SwiftShader → 12 × 5-min slices keep every job far below the 6 h runner limit
+            const segCount = (c) => (c === "explainer" ? 12 : 4);
             const render = process.env.ARTIFACTS_RUN_ID ? [] : list.flatMap((c) => Array.from({ length: segCount(c) }, (_, i) => ({ channel: c, segment: i, segments: segCount(c) })));
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `channels=${JSON.stringify(list)}\nrender=${JSON.stringify(render)}\n`);
           '
@@ -146,6 +147,12 @@ jobs:
         run: |
           npm ci
           npx playwright-core install chromium --with-deps
+      - name: Çalışma alanını geniş diske (/mnt) taşı (1 saatlik master ~8 GB)
+        run: |
+          sudo mkdir -p /mnt/holiday-out
+          sudo chown -R "$(id -u):$(id -g)" /mnt/holiday-out
+          rm -rf out && ln -s /mnt/holiday-out out
+          df -h / /mnt
       - uses: actions/download-artifact@v4
         with:
           pattern: master-${{ matrix.channel }}-seg*
@@ -157,7 +164,7 @@ jobs:
         run: |
           SEGS=$(ls out/holiday/${{ matrix.channel }}/master-seg-*.mp4 2>/dev/null | wc -l)
           echo "Segment sayısı: $SEGS"
-          if [ "$SEGS" != "4" ] && [ "$SEGS" != "8" ]; then echo "::error::${{ matrix.channel }} için eksik segment ($SEGS)"; exit 1; fi
+          if [ "$SEGS" != "4" ] && [ "$SEGS" != "8" ] && [ "$SEGS" != "12" ]; then echo "::error::${{ matrix.channel }} için eksik segment ($SEGS)"; exit 1; fi
           npx tsx src/render-holiday.ts --channel ${{ matrix.channel }} --stitch --segments "$SEGS"
       - name: Ana videoyu yayınla (yerelleştirilmiş başlık/açıklama + kapak)
         id: publish
