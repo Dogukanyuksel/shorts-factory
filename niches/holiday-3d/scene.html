@@ -1,0 +1,1643 @@
+<!doctype html>
+<!--
+  Y-LABS Holiday 3D Series — shared deterministic Three.js engine for all 4 channels.
+  physics   → 100k self-organizing glowing particles (vortex formation)
+  explainer → brass & steel clockwork workshop (PBR exploded-view assembly)
+  bio       → bioluminescent winter forest (organic growth formation + aurora)
+  wealth    → liquid gold & crystal on an obsidian mirror floor (rise / drop formation)
+  Every visual state is a pure function of absolute time T → 15-min master segments
+  rendered on separate machines concatenate seamlessly (no accumulated state).
+  Masters: zero text. Shorts: PART badge (0–2s) + final silent bridge only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+
+const TAU = Math.PI * 2;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const sstep = (a, b, x) => { const t = clamp((x - a) / Math.max(1e-6, b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeOutCubic = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+const easeOutBack = (x) => { const c1 = 1.55, c3 = c1 + 1, t = clamp(x, 0, 1) - 1; return 1 + c3 * t * t * t + c1 * t * t; };
+const easeOutBounce = (x) => {
+  const n1 = 7.5625, d1 = 2.75; let t = clamp(x, 0, 1);
+  if (t < 1 / d1) return n1 * t * t;
+  if (t < 2 / d1) { t -= 1.5 / d1; return n1 * t * t + 0.75; }
+  if (t < 2.5 / d1) { t -= 2.25 / d1; return n1 * t * t + 0.9375; }
+  t -= 2.625 / d1; return n1 * t * t + 0.984375;
+};
+/** Per-part progress: a part with order o (0..1) completes when form reaches o*spread + (1-spread). */
+const partP = (form, order, spread) => clamp((form - order * spread) / Math.max(1e-4, 1 - spread), 0, 1);
+
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Config & globals                                                     */
+/* ------------------------------------------------------------------ */
+const cv = document.getElementById('c');
+const ctx2d = cv.getContext('2d');
+let CFG = null;
+let W = 1080, H = 1920, FPS = 60, DUR = 31, MODE = 'short';
+let renderer, scene, camera, glCanvas, PX = 1000, R = Math.random;
+let PLAN = null, CH = null, EVENTS = [];
+const pointMats = [];
+
+/* ------------------------------------------------------------------ */
+/* Keyframe tracks                                                      */
+/* ------------------------------------------------------------------ */
+/** keys: [[t, v], ...] (smoothstep between keys) or [[t, v, 'lin']] for linear segments. */
+function track(keys, T, fallback = 0) {
+  if (!keys || keys.length === 0) return fallback;
+  if (T <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    const [t1, v1, kind] = keys[i];
+    if (T <= t1) {
+      const [t0, v0] = keys[i - 1];
+      const k = (T - t0) / Math.max(1e-6, t1 - t0);
+      return kind === 'lin' ? lerp(v0, v1, k) : lerp(v0, v1, k * k * (3 - 2 * k));
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+
+function stateAt(T) {
+  const P = PLAN.tracks;
+  const g = (name, fb = 0) => track(P[name], T, fb);
+  return {
+    T,
+    A: { form: g('A'), vis: g('Avis', 1) },
+    Adet: { form: g('Adet'), vis: g('Avis', 1) },
+    B: { form: g('B'), vis: g('Bvis', 1) },
+    Bdet: { form: g('Bdet'), vis: g('Bvis', 1) },
+    G: { form: g('G'), vis: g('Gvis', 1) },
+    C: { form: g('C'), vis: g('Gvis', 1) },
+    union: g('union'),
+    orbit: g('orbit'),
+    unionLayout: g('unionLayout'),
+    dance: g('dance'),
+    danceAngle: g('danceAngle'),
+    gsnow: g('gsnow'),
+    snow: g('snow'),
+    spin: g('spin', 0),
+    focus: g('focus'),
+    fade: g('fade', 1),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Point cloud builder + formation shader                               */
+/* ------------------------------------------------------------------ */
+class Cloud {
+  constructor() { this.pos = []; this.start = []; this.col = []; this.order = []; this.size = []; this.seed = []; }
+  add(x, y, z, c, order, size, sx, sy, sz) {
+    this.pos.push(x, y, z);
+    this.start.push(sx ?? x, sy ?? y, sz ?? z);
+    this.col.push(c.r, c.g, c.b);
+    this.order.push(clamp(order, 0, 1));
+    this.size.push(size);
+    this.seed.push(R());
+  }
+  get count() { return this.order.length; }
+}
+
+const PV = `
+attribute vec3 aStart; attribute vec3 aCol; attribute float aOrder; attribute float aSize; attribute float aSeed;
+uniform float uForm, uVis, uTime, uSpread, uPx, uMode, uTwinkle, uBright, uIdle, uSize;
+varying vec3 vCol; varying float vA;
+void main(){
+  float p = clamp((uForm - aOrder*uSpread)/max(1.0-uSpread,1e-4), 0.0, 1.0);
+  float e = 1.0 - pow(1.0-p, 3.0);
+  vec3 pos; float alpha = 1.0; float sz = 1.0;
+  if (uMode < 0.5) {
+    float idleAng = uTime*(0.25+aSeed*0.35) + aSeed*6.2831;
+    float ang = (1.0-e)*(4.5 + aSeed*5.0 + idleAng);
+    vec3 s = mix(aStart, position, e);
+    float c = cos(ang), sn = sin(ang);
+    pos = vec3(c*s.x - sn*s.z, s.y + (1.0-e)*sin(uTime*0.7 + aSeed*9.0)*0.35, sn*s.x + c*s.z);
+    alpha = p > 0.0 ? 1.0 : uIdle;
+  } else if (uMode < 1.5) {
+    pos = mix(aStart, position, e);
+    alpha = smoothstep(0.0, 0.12, p);
+  } else if (uMode < 2.5) {
+    pos = mix(aStart, position, e);
+    alpha = smoothstep(0.0, 0.08, p);
+  } else {
+    pos = position;
+    sz = p < 0.55 ? p/0.55*1.7 : mix(1.7, 1.0, (p-0.55)/0.45);
+    alpha = smoothstep(0.0, 0.04, p);
+  }
+  float d = 1.0 - uVis;
+  vec3 dir = normalize(position - vec3(0.0, 0.6, 0.0) + vec3(0.0001, 0.0002, 0.0001));
+  pos += dir * d * (1.2 + aSeed*3.5) + vec3(0.0, d*d*2.2, 0.0);
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  float tw = 1.0 + uTwinkle * sin(uTime*(1.3 + aSeed*2.6) + aSeed*37.0);
+  float flight = (p > 0.0 && p < 1.0) ? 1.0 + 0.9*sin(p*3.14159) : 1.0;
+  gl_PointSize = clamp(aSize * uSize * sz * uPx * tw / max(0.1, -mv.z), 1.0, 64.0);
+  gl_Position = projectionMatrix * mv;
+  vCol = aCol * uBright * flight;
+  vA = alpha * uVis;
+}`;
+const PF = `
+varying vec3 vCol; varying float vA;
+void main(){
+  vec2 c = gl_PointCoord - 0.5; float r = dot(c, c) * 4.0;
+  if (r > 1.0 || vA <= 0.002) discard;
+  float a = 1.0 - r; a *= a;
+  gl_FragColor = vec4(vCol, a * vA);
+  #include <colorspace_fragment>
+}`;
+
+/** mode: 0 vortex, 1 grow, 2 rise, 3 pop */
+function makePoints(cloud, { mode = 0, spread = 0.6, twinkle = 0.18, bright = 1, size = 1, idle = 0.0 } = {}) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(cloud.pos, 3));
+  geo.setAttribute('aStart', new THREE.Float32BufferAttribute(cloud.start, 3));
+  geo.setAttribute('aCol', new THREE.Float32BufferAttribute(cloud.col, 3));
+  geo.setAttribute('aOrder', new THREE.Float32BufferAttribute(cloud.order, 1));
+  geo.setAttribute('aSize', new THREE.Float32BufferAttribute(cloud.size, 1));
+  geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(cloud.seed, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 60);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uForm: { value: 0 }, uVis: { value: 1 }, uTime: { value: 0 }, uSpread: { value: spread },
+      uPx: { value: PX }, uMode: { value: mode }, uTwinkle: { value: twinkle }, uBright: { value: bright },
+      uIdle: { value: idle }, uSize: { value: size },
+    },
+    vertexShader: PV, fragmentShader: PF, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  pointMats.push(mat);
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  return pts;
+}
+function setForm(pts, form, vis, T) {
+  const u = pts.material.uniforms;
+  u.uForm.value = form; u.uVis.value = vis; u.uTime.value = T;
+  pts.visible = vis > 0.001 && (form > 0.0001 || u.uIdle.value > 0);
+}
+
+/* Falling snow (pure function of time). */
+function makeSnow({ count, box = 9, top = 7, bottom = -2.8, tint = 0xffffff, size = 0.05, speed = 1 }) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3), rnd = new Float32Array(count * 3), seed = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    rnd[i * 3] = R() * 2 - 1; rnd[i * 3 + 1] = R() * 2 - 1; rnd[i * 3 + 2] = R(); seed[i] = R();
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aRand', new THREE.BufferAttribute(rnd, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 80);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 }, uAmt: { value: 0 }, uPx: { value: PX }, uBox: { value: box }, uTop: { value: top },
+      uBottom: { value: bottom }, uSize: { value: size }, uTint: { value: new THREE.Color(tint) }, uSpeed: { value: speed },
+    },
+    vertexShader: `
+      attribute vec3 aRand; attribute float aSeed;
+      uniform float uTime, uAmt, uPx, uBox, uTop, uBottom, uSize, uSpeed;
+      varying float vA;
+      void main(){
+        float h = uTop - uBottom;
+        float f = fract(uTime*uSpeed*(0.022 + aRand.z*0.03) + aSeed);
+        float y = uTop - f*h;
+        vec3 p = vec3(aRand.x*uBox + sin(uTime*0.45 + aSeed*21.0)*0.35, y, aRand.y*uBox + cos(uTime*0.37 + aSeed*13.0)*0.35);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(uSize*(0.6 + aRand.z)*uPx / max(0.1, -mv.z), 1.0, 32.0);
+        gl_Position = projectionMatrix * mv;
+        vA = smoothstep(aSeed - 0.08, aSeed, uAmt) * smoothstep(0.0, 0.08, f) * (1.0 - smoothstep(0.9, 1.0, f));
+      }`,
+    fragmentShader: `
+      uniform vec3 uTint; varying float vA;
+      void main(){ vec2 c = gl_PointCoord-0.5; float r = dot(c,c)*4.0; if (r>1.0 || vA < 0.003) discard; float a = 1.0-r; gl_FragColor = vec4(uTint, a*a*vA*0.9);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  return pts;
+}
+/* Swirling snow inside a globe (snow-globe interior). */
+function makeGlobeSnow({ count, radius, center, tint = 0xffffff, size = 0.035 }) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(count * 3), rnd = new Float32Array(count * 3), seed = new Float32Array(count);
+  for (let i = 0; i < count; i++) { rnd[i * 3] = R(); rnd[i * 3 + 1] = R(); rnd[i * 3 + 2] = R(); seed[i] = R(); }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aRand', new THREE.BufferAttribute(rnd, 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 40);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 }, uAmt: { value: 0 }, uSwirl: { value: 0 }, uPx: { value: PX }, uR: { value: radius },
+      uC: { value: new THREE.Vector3(...center) }, uSize: { value: size }, uTint: { value: new THREE.Color(tint) },
+    },
+    vertexShader: `
+      attribute vec3 aRand; attribute float aSeed;
+      uniform float uTime, uAmt, uSwirl, uPx, uR, uSize; uniform vec3 uC;
+      varying float vA;
+      void main(){
+        float f = fract(uTime*(0.035 + aRand.z*0.03) + aSeed);
+        float rr = sqrt(aRand.x) * uR * 0.82;
+        float ang = aSeed*6.2831 + uTime*uSwirl*(0.5 + aRand.z) * (1.2 - rr/uR);
+        float y = uC.y + uR*0.75 - f*uR*1.55;
+        vec3 p = vec3(uC.x + cos(ang)*rr, y, uC.z + sin(ang)*rr);
+        float inside = 1.0 - smoothstep(uR*0.86, uR*0.93, length(p - uC));
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = clamp(uSize*(0.6+aRand.y)*uPx / max(0.1, -mv.z), 1.0, 24.0);
+        gl_Position = projectionMatrix * mv;
+        vA = inside * smoothstep(aSeed-0.1, aSeed, uAmt) * smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(0.92, 1.0, f));
+      }`,
+    fragmentShader: `
+      uniform vec3 uTint; varying float vA;
+      void main(){ vec2 c = gl_PointCoord-0.5; float r = dot(c,c)*4.0; if (r>1.0 || vA < 0.003) discard; float a=1.0-r; gl_FragColor = vec4(uTint, a*a*vA);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  return pts;
+}
+function updTime(pts, T, amt, extra) {
+  const u = pts.material.uniforms; u.uTime.value = T; u.uAmt.value = amt;
+  if (extra) for (const k of Object.keys(extra)) u[k].value = extra[k];
+  pts.visible = amt > 0.002;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sampling helpers                                                     */
+/* ------------------------------------------------------------------ */
+const col = (hex) => new THREE.Color(hex);
+const mixc = (a, b, k) => a.clone().lerp(b, k);
+function onSphere(r) {
+  const u = R() * 2 - 1, th = R() * TAU, s = Math.sqrt(1 - u * u);
+  return [Math.cos(th) * s * r, u * r, Math.sin(th) * s * r];
+}
+function vortexStart(cx = 0, cy = 0.8, cz = 0, rMin = 6, rMax = 10) {
+  const [x, y, z] = onSphere(lerp(rMin, rMax, R()));
+  return [cx + x, cy + y * 0.6, cz + z];
+}
+/** Ellipsoid surface (+ slight volume jitter). */
+function ellipsoid(cl, n, cx, cy, cz, rx, ry, rz, c, o0, o1, size, startFn) {
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = onSphere(1);
+    const j = 0.9 + R() * 0.1;
+    const px = cx + x * rx * j, py = cy + y * ry * j, pz = cz + z * rz * j;
+    const s = startFn ? startFn(px, py, pz) : vortexStart();
+    cl.add(px, py, pz, c, lerp(o0, o1, (y + 1) / 2 * 0.7 + R() * 0.3), size, s[0], s[1], s[2]);
+  }
+}
+/** Cylinder surface between two points. */
+function tube(cl, n, a, b, r0, r1, c, o0, o1, size, startFn) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const axis = B.clone().sub(A); const len = axis.length(); axis.normalize();
+  const tmp = Math.abs(axis.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const u = new THREE.Vector3().crossVectors(axis, tmp).normalize();
+  const v = new THREE.Vector3().crossVectors(axis, u).normalize();
+  for (let i = 0; i < n; i++) {
+    const t = R(), th = R() * TAU, r = lerp(r0, r1, t);
+    const p = A.clone().addScaledVector(axis, t * len).addScaledVector(u, Math.cos(th) * r).addScaledVector(v, Math.sin(th) * r);
+    const s = startFn ? startFn(p.x, p.y, p.z) : vortexStart();
+    cl.add(p.x, p.y, p.z, c, lerp(o0, o1, t), size, s[0], s[1], s[2]);
+  }
+}
+function starPoints(cl, n, cx, cy, cz, rOut, rIn, depth, c, o0, o1, size, startFn) {
+  for (let i = 0; i < n; i++) {
+    const k = Math.floor(R() * 10), a0 = (k / 10) * TAU + Math.PI / 2, a1 = ((k + 1) / 10) * TAU + Math.PI / 2;
+    const r0 = k % 2 === 0 ? rOut : rIn, r1 = k % 2 === 0 ? rIn : rOut;
+    const t = R(), fill = Math.sqrt(R());
+    const x = lerp(Math.cos(a0) * r0, Math.cos(a1) * r1, t) * fill, y = lerp(Math.sin(a0) * r0, Math.sin(a1) * r1, t) * fill;
+    const z = (R() - 0.5) * depth * (1 - fill * 0.6);
+    const s = startFn ? startFn(cx + x, cy + y, cz + z) : vortexStart();
+    cl.add(cx + x, cy + y, cz + z, c, lerp(o0, o1, R()), size, s[0], s[1], s[2]);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Shared particle shapes (used by physics + bio, and as sparkles)      */
+/* ------------------------------------------------------------------ */
+const TREE_BASE = -2.6, TREE_TOP = 3.5;
+function particleTree(n, pal, startFn) {
+  const cl = new Cloud();
+  const tiers = 8;
+  const nTier = Math.floor(n * 0.86 / tiers);
+  for (let k = 0; k < tiers; k++) {
+    const y0 = lerp(TREE_BASE + 0.5, TREE_TOP - 0.9, k / tiers);
+    const y1 = y0 + 1.25;
+    const rB = 2.45 * (1 - k / (tiers + 0.6)) + 0.18;
+    for (let i = 0; i < nTier; i++) {
+      const t = Math.pow(R(), 0.8);
+      const y = lerp(y0, y1, t);
+      const r = rB * (1 - t) * (0.82 + 0.18 * Math.sqrt(R()));
+      const th = R() * TAU;
+      const droop = (1 - t) * 0.12 * Math.sin(th * 7);
+      const x = Math.cos(th) * r, z = Math.sin(th) * r;
+      const c = mixc(pal.tree, pal.tip, Math.pow(1 - t, 3) * 0.7 + R() * 0.2);
+      const s = startFn(x, y - droop, z);
+      cl.add(x, y - droop, z, c, (k + t * 0.98) / tiers, 0.045 + R() * 0.03, s[0], s[1], s[2]);
+    }
+  }
+  // garland spiral
+  const ng = n - nTier * tiers;
+  for (let i = 0; i < ng; i++) {
+    const t = i / ng;
+    const y = lerp(TREE_BASE + 0.6, TREE_TOP - 0.3, t);
+    const frac = (y - (TREE_BASE + 0.5)) / (TREE_TOP - TREE_BASE);
+    const r = (2.45 * (1 - frac) + 0.15) * 0.88;
+    const th = t * TAU * 6.5;
+    const x = Math.cos(th) * r + (R() - 0.5) * 0.06, z = Math.sin(th) * r + (R() - 0.5) * 0.06;
+    const s = startFn(x, y, z);
+    cl.add(x, y, z, pal.garland, clamp(t * 0.98, 0, 1), 0.05 + R() * 0.03, s[0], s[1], s[2]);
+  }
+  return cl;
+}
+function treeSurfacePoint(t, th, inset = 0.92) {
+  const y = lerp(TREE_BASE + 0.7, TREE_TOP - 0.8, t);
+  const frac = (y - (TREE_BASE + 0.5)) / (TREE_TOP - TREE_BASE);
+  const r = (2.45 * (1 - frac) + 0.2) * inset;
+  return [Math.cos(th) * r, y, Math.sin(th) * r];
+}
+function particleOrnaments(nBalls, perBall, pal, startNear) {
+  const cl = new Cloud();
+  const colors = [pal.orn1, pal.orn2, pal.orn3];
+  for (let b = 0; b < nBalls; b++) {
+    const t = (b + 0.5) / nBalls;
+    const th = b * 2.399963 + 0.4;
+    const [x, y, z] = treeSurfacePoint(0.05 + t * 0.85, th, 0.86 - t * 0.05);
+    const rr = 0.16 - t * 0.04;
+    const c = colors[b % 3];
+    const ord = (b + 0.2) / (nBalls + 1.2);
+    for (let i = 0; i < perBall; i++) {
+      const [dx, dy, dz] = onSphere(rr);
+      const s = startNear(x + dx, y + dy, z + dz);
+      cl.add(x + dx, y + dy, z + dz, c, ord + R() * 0.15 / (nBalls + 1.2), 0.04 + R() * 0.02, s[0], s[1], s[2]);
+    }
+  }
+  // crown star (last slice)
+  const starN = Math.max(600, perBall * 6);
+  const so = nBalls / (nBalls + 1.2);
+  starPoints(cl, starN, 0, TREE_TOP + 0.35, 0, 0.55, 0.22, 0.16, pal.star, so, 1, 0.05, startNear);
+  for (let i = 0; i < 14; i++) {
+    const s = startNear(0, TREE_TOP + 0.35, 0);
+    cl.add(0, TREE_TOP + 0.35, 0, pal.star, 0.99, 0.3 + R() * 0.3, s[0], s[1], s[2]);
+  }
+  return cl;
+}
+
+/** Santa + sleigh (local frame: +x forward). */
+function particleSanta(n, pal, startFn) {
+  const cl = new Cloud();
+  const q = (f) => Math.max(40, Math.floor(n * f));
+  // runners (order 0–0.18)
+  for (const zz of [-0.62, 0.62]) {
+    const m = q(0.05);
+    for (let i = 0; i < m; i++) {
+      const t = R();
+      let x = lerp(-1.5, 1.35, t), y = -1.05;
+      if (t > 0.82) { const a = (t - 0.82) / 0.18 * Math.PI * 1.15; x = 1.35 + Math.sin(a) * 0.32; y = -1.05 + (1 - Math.cos(a)) * 0.32; }
+      const s = startFn(x, y, zz);
+      cl.add(x, y + (R() - 0.5) * 0.03, zz + (R() - 0.5) * 0.04, pal.trim, t * 0.18, 0.04, s[0], s[1], s[2]);
+    }
+    tube(cl, q(0.006), [-0.9, -1.05, zz], [-0.9, -0.55, zz], 0.035, 0.035, pal.trim, 0.16, 0.2, 0.035, startFn);
+    tube(cl, q(0.006), [0.7, -1.05, zz], [0.7, -0.55, zz], 0.035, 0.035, pal.trim, 0.16, 0.2, 0.035, startFn);
+  }
+  // sleigh body side panels + floor + seat back (order 0.18–0.55)
+  const body = q(0.34);
+  for (let i = 0; i < body; i++) {
+    const x = lerp(-1.35, 1.15, R());
+    const top = 0.15 + 0.55 * sstep(-0.6, -1.35, x) + 0.25 * sstep(0.7, 1.15, x);
+    const bottom = -0.6;
+    const side = R();
+    let y, z;
+    if (side < 0.62) { y = lerp(bottom, top, R()); z = R() < 0.5 ? -0.6 : 0.6; }
+    else if (side < 0.8) { y = bottom; z = lerp(-0.6, 0.6, R()); }
+    else { y = top; z = lerp(-0.6, 0.6, R()); }
+    const edge = Math.abs(y - top) < 0.06 || Math.abs(z) > 0.58 && Math.abs(y - top) < 0.12;
+    const c = edge ? pal.trim : mixc(pal.sleigh, pal.trim, R() * 0.12);
+    const s = startFn(x, y, z);
+    cl.add(x, y, z, c, 0.18 + ((y - bottom) / 1.4) * 0.3 + R() * 0.07, 0.045, s[0], s[1], s[2]);
+  }
+  // front scroll curl
+  for (let i = 0; i < q(0.03); i++) {
+    const a = R() * Math.PI * 1.6, zz = (R() - 0.5) * 1.2;
+    const x = 1.15 + Math.sin(a) * 0.25, y = 0.4 + Math.cos(a) * 0.25;
+    const s = startFn(x, y, zz);
+    cl.add(x, y, zz, pal.trim, 0.5 + R() * 0.05, 0.04, s[0], s[1], s[2]);
+  }
+  // gift sack (0.55–0.65)
+  ellipsoid(cl, q(0.08), -0.95, 0.75, 0.05, 0.45, 0.55, 0.42, pal.sack, 0.55, 0.65, 0.045, startFn);
+  // santa torso, belt, arms (0.65–0.8)
+  ellipsoid(cl, q(0.14), 0.05, 0.42, 0, 0.42, 0.52, 0.4, pal.suit, 0.65, 0.78, 0.045, startFn);
+  for (let i = 0; i < q(0.03); i++) {
+    const th = R() * TAU, x = 0.05 + Math.cos(th) * 0.43, z = Math.sin(th) * 0.41, y = 0.25 + (R() - 0.5) * 0.08;
+    const s = startFn(x, y, z);
+    cl.add(x, y, z, pal.belt, 0.74, 0.04, s[0], s[1], s[2]);
+  }
+  tube(cl, q(0.025), [0.15, 0.65, 0.32], [0.75, 0.35, 0.35], 0.11, 0.09, pal.suit, 0.75, 0.8, 0.04, startFn);
+  tube(cl, q(0.025), [0.15, 0.65, -0.32], [0.75, 0.35, -0.35], 0.11, 0.09, pal.suit, 0.75, 0.8, 0.04, startFn);
+  // head, beard (0.8–0.9)
+  ellipsoid(cl, q(0.05), 0.08, 1.18, 0, 0.24, 0.25, 0.24, pal.skin, 0.8, 0.86, 0.04, startFn);
+  ellipsoid(cl, q(0.05), 0.22, 1.0, 0, 0.18, 0.3, 0.26, pal.beard, 0.84, 0.9, 0.045, startFn);
+  // hat + brim + pompom (0.9–1)
+  tube(cl, q(0.05), [0.05, 1.36, 0], [-0.25, 1.92, 0], 0.27, 0.04, pal.suit, 0.9, 0.97, 0.04, startFn);
+  for (let i = 0; i < q(0.02); i++) {
+    const th = R() * TAU, s0 = startFn(0, 1.36, 0);
+    cl.add(0.05 + Math.cos(th) * 0.27, 1.36 + (R() - 0.5) * 0.08, Math.sin(th) * 0.27, pal.beard, 0.93, 0.05, s0[0], s0[1], s0[2]);
+  }
+  ellipsoid(cl, q(0.012), -0.28, 1.96, 0, 0.09, 0.09, 0.09, pal.beard, 0.97, 1, 0.05, startFn);
+  return cl;
+}
+/** 4 reindeer in pairs in front of the sleigh + reins (local +x forward). */
+function particleReindeer(n, pal, startFn) {
+  const cl = new Cloud();
+  const per = Math.floor(n * 0.94 / 4);
+  const slots = [[2.15, -0.45], [2.15, 0.45], [3.55, -0.45], [3.55, 0.45]];
+  slots.forEach(([bx, bz], k) => {
+    const o0 = k / 4, w = 1 / 4;
+    const o = (f) => o0 + f * w;
+    const q = (f) => Math.max(30, Math.floor(per * f));
+    const by = -0.2;
+    // legs (gallop pose)
+    const legs = [[0.32, 0.12, 0.35], [0.32, -0.12, -0.25], [-0.32, 0.12, -0.4], [-0.32, -0.12, 0.3]];
+    for (const [lx, lz, sw] of legs) {
+      tube(cl, q(0.05), [bx + lx, by - 0.1, bz + lz], [bx + lx + sw * 0.6, by - 0.78, bz + lz], 0.05, 0.035, pal.deer, o(0), o(0.25), 0.035, startFn);
+    }
+    ellipsoid(cl, q(0.36), bx, by + 0.12, bz, 0.52, 0.26, 0.21, pal.deer, o(0.25), o(0.55), 0.04, startFn);
+    tube(cl, q(0.08), [bx + 0.38, by + 0.22, bz], [bx + 0.62, by + 0.62, bz], 0.12, 0.08, pal.deer, o(0.55), o(0.68), 0.04, startFn);
+    ellipsoid(cl, q(0.1), bx + 0.78, by + 0.7, bz, 0.2, 0.11, 0.1, pal.deer, o(0.68), o(0.8), 0.04, startFn);
+    ellipsoid(cl, q(0.015), bx + 0.99, by + 0.68, bz, 0.04, 0.04, 0.04, k === 2 ? pal.nose : pal.deer, o(0.79), o(0.8), k === 2 ? 0.09 : 0.04, startFn);
+    if (k === 2) for (let i = 0; i < 10; i++) { const s = startFn(bx + 1, by + 0.68, bz); cl.add(bx + 1.0, by + 0.68, bz, pal.nose, o(0.8), 0.5 + R() * 0.3, s[0], s[1], s[2]); }
+    // antlers
+    for (const side of [-1, 1]) {
+      const m = q(0.07);
+      for (let i = 0; i < m; i++) {
+        const t = R();
+        const branch = Math.floor(R() * 3);
+        let x = bx + 0.72 - t * 0.18, y = by + 0.8 + t * 0.45, z = bz + side * (0.06 + t * 0.22);
+        if (branch > 0) { const bt = R() * 0.6; x += bt * 0.15; y += bt * 0.18 * branch; z += side * bt * 0.05; }
+        const s = startFn(x, y, z);
+        cl.add(x, y, z, pal.antler, o(0.8 + t * 0.18), 0.035, s[0], s[1], s[2]);
+      }
+    }
+    tube(cl, q(0.04), [bx - 0.5, by + 0.2, bz], [bx - 0.62, by + 0.36, bz], 0.06, 0.02, pal.deer, o(0.5), o(0.55), 0.035, startFn);
+  });
+  // reins
+  const rn = n - per * 4;
+  for (let i = 0; i < rn; i++) {
+    const side = i % 2 ? 1 : -1, t = R();
+    const x = lerp(0.75, 3.4, t), y = lerp(0.38, 0.4, t) + Math.sin(t * Math.PI) * 0.12, z = side * lerp(0.35, 0.45, t);
+    const s = startFn(x, y, z);
+    cl.add(x, y, z, pal.rein, 0.97 + R() * 0.03, 0.03, s[0], s[1], s[2]);
+  }
+  return cl;
+}
+const GLOBE_C = [0, 0.55, 0], GLOBE_R = 2.25;
+function particleGlobe(n, pal, startFn) {
+  const cl = new Cloud();
+  const nb = Math.floor(n * 0.28);
+  for (let i = 0; i < nb; i++) {
+    const t = R(), th = R() * TAU;
+    const y = lerp(-2.45, -1.55, t), r = lerp(2.05, 1.7, t) * (R() < 0.75 ? 1 : 0.92 + R() * 0.08);
+    const ring = Math.abs(y + 2.45) < 0.05 || Math.abs(y + 1.55) < 0.05 || Math.abs(y + 2.0) < 0.03;
+    const s = startFn(Math.cos(th) * r, y, Math.sin(th) * r);
+    cl.add(Math.cos(th) * r, y, Math.sin(th) * r, ring ? pal.globeTrim : pal.globeBase, t * 0.28, ring ? 0.05 : 0.04, s[0], s[1], s[2]);
+  }
+  const nd = n - nb;
+  for (let i = 0; i < nd; i++) {
+    const k = i + 0.5, phi = Math.acos(1 - 2 * k / nd), th = Math.PI * (1 + Math.sqrt(5)) * k;
+    let x = Math.cos(th) * Math.sin(phi) * GLOBE_R, y = Math.cos(phi) * GLOBE_R, z = Math.sin(th) * Math.sin(phi) * GLOBE_R;
+    if (GLOBE_C[1] + y < -1.5) continue;
+    const hl = Math.max(0, x * -0.6 + y * 0.7 + z * 0.4) / GLOBE_R;
+    const c = mixc(pal.glass, pal.glassHi, Math.pow(hl, 3));
+    const s = startFn(x, GLOBE_C[1] + y, z);
+    cl.add(x, GLOBE_C[1] + y, z, c, 0.28 + (y / GLOBE_R + 1) / 2 * 0.72, 0.03 + Math.pow(hl, 4) * 0.05, s[0], s[1], s[2]);
+  }
+  return cl;
+}
+/** Ground disk + small pines inside the globe. */
+function particleGlobeScenery(n, pal, startFn) {
+  const cl = new Cloud();
+  const gy = -1.35;
+  const ng = Math.floor(n * 0.35);
+  for (let i = 0; i < ng; i++) {
+    const r = Math.sqrt(R()) * 1.85, th = R() * TAU, x = Math.cos(th) * r, z = Math.sin(th) * r;
+    const y = gy + Math.sin(x * 2.1) * Math.cos(z * 1.7) * 0.05;
+    const s = startFn(x, y, z);
+    cl.add(x, y, z, pal.groundSnow, r / 1.85 * 0.2, 0.035, s[0], s[1], s[2]);
+  }
+  const pines = [[-1.0, -0.7, 0.8], [0.95, -0.85, 0.7], [-0.2, -1.25, 0.9], [1.35, 0.15, 0.55], [-1.38, 0.25, 0.6]];
+  const per = Math.floor((n - ng) / pines.length);
+  pines.forEach(([px, pz, h], k) => {
+    for (let i = 0; i < per; i++) {
+      const t = Math.pow(R(), 0.9), y = gy + t * h * 1.6, r = (1 - t) * h * 0.45 * (0.8 + R() * 0.2), th = R() * TAU;
+      const x = px + Math.cos(th) * r, z = pz + Math.sin(th) * r;
+      const s = startFn(x, y, z);
+      cl.add(x, y, z, mixc(pal.pine, pal.tip, t * 0.5), 0.2 + (k + t) / pines.length * 0.8, 0.035, s[0], s[1], s[2]);
+    }
+  });
+  return cl;
+}
+/** Two dancers facing each other (local frame centered at their midpoint). */
+function particleCouple(n, pal, startFn) {
+  const cl = new Cloud();
+  const gy = -1.35, half = Math.floor(n / 2);
+  const q = (f) => Math.max(30, Math.floor(half * f));
+  // man at x=-0.22 (order 0–0.5)
+  tube(cl, q(0.12), [-0.26, gy, 0.06], [-0.24, gy + 0.55, 0.05], 0.05, 0.06, pal.man, 0, 0.15, 0.03, startFn);
+  tube(cl, q(0.12), [-0.26, gy, -0.06], [-0.24, gy + 0.55, -0.05], 0.05, 0.06, pal.man, 0, 0.15, 0.03, startFn);
+  ellipsoid(cl, q(0.4), -0.24, gy + 0.82, 0, 0.13, 0.3, 0.16, pal.man, 0.15, 0.38, 0.03, startFn);
+  ellipsoid(cl, q(0.16), -0.24, gy + 1.24, 0, 0.1, 0.12, 0.1, pal.skin, 0.38, 0.48, 0.03, startFn);
+  tube(cl, q(0.1), [-0.18, gy + 0.98, 0.12], [0.0, gy + 1.08, 0.05], 0.035, 0.03, pal.man, 0.42, 0.5, 0.03, startFn);
+  // woman at x=+0.22 (order 0.5–1)
+  for (let i = 0; i < q(0.5); i++) {
+    const t = R(), th = R() * TAU, r = lerp(0.42, 0.11, Math.pow(t, 0.8)) * (0.92 + R() * 0.08);
+    const x = 0.24 + Math.cos(th) * r, y = gy + t * 0.78, z = Math.sin(th) * r;
+    const s = startFn(x, y, z);
+    cl.add(x, y, z, mixc(pal.woman, pal.womanHi, t * 0.5 + R() * 0.2), 0.5 + t * 0.22, 0.03, s[0], s[1], s[2]);
+  }
+  ellipsoid(cl, q(0.2), 0.24, gy + 0.9, 0, 0.1, 0.18, 0.11, pal.woman, 0.72, 0.85, 0.03, startFn);
+  ellipsoid(cl, q(0.15), 0.24, gy + 1.17, 0, 0.09, 0.11, 0.09, pal.skin, 0.85, 0.94, 0.03, startFn);
+  ellipsoid(cl, q(0.05), 0.2, gy + 1.28, 0, 0.06, 0.05, 0.06, pal.womanHi, 0.94, 1, 0.03, startFn);
+  tube(cl, q(0.08), [0.16, gy + 0.98, 0.1], [0.0, gy + 1.08, 0.05], 0.03, 0.03, pal.woman, 0.9, 1, 0.03, startFn);
+  return cl;
+}
+function starfield(n, radius = 60, tint = 0xffffff) {
+  const cl = new Cloud();
+  const c = col(tint);
+  for (let i = 0; i < n; i++) {
+    const [x, y, z] = onSphere(radius * (0.7 + R() * 0.3));
+    cl.add(x, Math.abs(y) * 0.9 - 4, z, mixc(c, col(0xffffff), R()), 0, 0.12 + R() * 0.25);
+  }
+  const pts = makePoints(cl, { mode: 3, spread: 0, twinkle: 0.45, bright: 0.65 });
+  pts.material.uniforms.uForm.value = 1;
+  return pts;
+}
+
+/* ------------------------------------------------------------------ */
+/* Environment map for PBR metals (no external HDR needed)              */
+/* ------------------------------------------------------------------ */
+function studioEnv(panels) {
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(panels.bg);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: panels.bg, side: THREE.BackSide }));
+  envScene.add(box);
+  for (const p of panels.list) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(p.w, p.h), new THREE.MeshBasicMaterial({ color: p.color, side: THREE.DoubleSide }));
+    m.position.set(...p.pos); m.lookAt(0, 0, 0);
+    envScene.add(m);
+  }
+  const pm = new THREE.PMREMGenerator(renderer);
+  const rt = pm.fromScene(envScene, 0.03);
+  pm.dispose();
+  return rt.texture;
+}
+
+/* ------------------------------------------------------------------ */
+/* Planar mirror (obsidian floor) — projective reflection texture       */
+/* ------------------------------------------------------------------ */
+function makeMirrorFloor({ y, size, tint, strength, resScale }) {
+  const rt = new THREE.WebGLRenderTarget(Math.round(W * resScale), Math.round(H * resScale), { type: THREE.HalfFloatType });
+  const vcam = new THREE.PerspectiveCamera();
+  const texMat = new THREE.Matrix4();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { tMirror: { value: rt.texture }, uTexMat: { value: texMat }, uTint: { value: new THREE.Color(tint) }, uStrength: { value: strength }, uSize: { value: size } },
+    vertexShader: `
+      uniform mat4 uTexMat; varying vec4 vUv4; varying vec2 vXZ;
+      void main(){ vec4 wp = modelMatrix*vec4(position,1.0); vUv4 = uTexMat*wp; vXZ = wp.xz; gl_Position = projectionMatrix*viewMatrix*wp; }`,
+    fragmentShader: `
+      uniform sampler2D tMirror; uniform vec3 uTint; uniform float uStrength, uSize; varying vec4 vUv4; varying vec2 vXZ;
+      void main(){
+        vec3 refl = texture2D(tMirror, vUv4.xy / max(vUv4.w, 1e-4)).rgb;
+        float fall = 1.0 - smoothstep(uSize*0.18, uSize*0.5, length(vXZ));
+        gl_FragColor = vec4(uTint + refl*uStrength*fall, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+  mesh.rotation.x = -Math.PI / 2; mesh.position.y = y;
+  const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+  function update() {
+    vcam.copy(camera);
+    vcam.position.set(camera.position.x, 2 * y - camera.position.y, camera.position.z);
+    const look = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).add(camera.position);
+    look.y = 2 * y - look.y;
+    vcam.up.set(0, -1, 0);
+    vcam.lookAt(look);
+    vcam.updateMatrixWorld(); vcam.updateProjectionMatrix();
+    texMat.copy(bias).multiply(vcam.projectionMatrix).multiply(vcam.matrixWorldInverse);
+    mesh.visible = false;
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.render(scene, vcam);
+    renderer.setRenderTarget(null);
+    mesh.visible = true;
+  }
+  return { mesh, update };
+}
+
+/* ------------------------------------------------------------------ */
+/* Aurora ribbon (bio)                                                  */
+/* ------------------------------------------------------------------ */
+function makeAurora({ width, height, segs, z, y, bend, cA, cB, phase }) {
+  const geo = new THREE.PlaneGeometry(width, height, segs, 1);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    p.setZ(i, z + Math.sin(x * 0.35 + phase) * bend + Math.cos(x * 0.13 + phase * 2) * bend * 0.6);
+    p.setY(i, p.getY(i) + y);
+  }
+  geo.computeBoundingSphere();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uI: { value: 0 }, cA: { value: new THREE.Color(cA) }, cB: { value: new THREE.Color(cB) }, uPhase: { value: phase } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `
+      uniform float uTime, uI, uPhase; uniform vec3 cA, cB; varying vec2 vUv;
+      void main(){
+        float x = vUv.x*10.0;
+        float bands = 0.55 + 0.45*sin(x*1.7 + uTime*0.21 + uPhase) * sin(x*0.63 - uTime*0.13 + uPhase*1.7);
+        float curtain = 0.6 + 0.4*sin(x*7.0 + sin(x*1.3 + uTime*0.3)*2.0);
+        float v = vUv.y;
+        float shape = smoothstep(0.0, 0.42, v) * (1.0 - smoothstep(0.5, 1.0, v));
+        float edge = smoothstep(0.0, 0.08, vUv.x) * (1.0 - smoothstep(0.92, 1.0, vUv.x));
+        vec3 c = mix(cA, cB, smoothstep(0.15, 0.9, v));
+        float a = shape * bands * curtain * edge * uI;
+        gl_FragColor = vec4(c * a * 1.4, a);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  });
+  const m = new THREE.Mesh(geo, mat);
+  return m;
+}
+
+/* ------------------------------------------------------------------ */
+/* Brass gear geometry (explainer)                                      */
+/* ------------------------------------------------------------------ */
+function gearGeometry(Rad, teeth, toothH, holeR, depth, windows = 0) {
+  const s = new THREE.Shape();
+  const n = teeth;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * TAU, da = TAU / n;
+    const pts = [[Rad - toothH, a], [Rad, a + da * 0.2], [Rad, a + da * 0.48], [Rad - toothH, a + da * 0.68]];
+    pts.forEach(([r, ang], i) => {
+      const x = Math.cos(ang) * r, y = Math.sin(ang) * r;
+      if (k === 0 && i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+    });
+  }
+  s.closePath();
+  const hole = new THREE.Path(); hole.absarc(0, 0, holeR, 0, TAU, true); s.holes.push(hole);
+  for (let w = 0; w < windows; w++) {
+    const a = (w / windows) * TAU, rr = (Rad - toothH + holeR) * 0.5, wr = (Rad - toothH - holeR) * 0.28;
+    const h = new THREE.Path(); h.absarc(Math.cos(a) * rr, Math.sin(a) * rr, wr, 0, TAU, true); s.holes.push(h);
+  }
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1, curveSegments: 18 });
+  g.translate(0, 0, -depth / 2);
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+function starGeometry(rOut, rIn, depth) {
+  const s = new THREE.Shape();
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * TAU + Math.PI / 2, r = k % 2 === 0 ? rOut : rIn;
+    if (k === 0) s.moveTo(Math.cos(a) * r, Math.sin(a) * r); else s.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
+  g.translate(0, 0, -depth / 2);
+  return g;
+}
+/** Lathe figure helpers (clockwork / golden couple). */
+function latheFigure(profile, mat, segs = 40) {
+  const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
+  return new THREE.Mesh(new THREE.LatheGeometry(pts, segs), mat);
+}
+function buildMeshCouple(matMan, matWoman, matHead) {
+  const g = new THREE.Group();
+  const man = new THREE.Group();
+  man.add(latheFigure([[0, 0], [0.09, 0.0], [0.1, 0.5], [0.15, 0.62], [0.16, 0.95], [0.12, 1.05], [0.05, 1.08], [0, 1.08]], matMan));
+  const mh = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), matHead); mh.position.y = 1.2; man.add(mh);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 10), matMan);
+  arm.position.set(0.14, 0.92, 0.06); arm.rotation.z = -1.1; man.add(arm);
+  man.position.x = -0.24;
+  const woman = new THREE.Group();
+  woman.add(latheFigure([[0, 0], [0.4, 0.0], [0.36, 0.08], [0.2, 0.55], [0.11, 0.78], [0.12, 0.95], [0.07, 1.02], [0, 1.03]], matWoman));
+  const wh = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 16), matHead); wh.position.y = 1.13; woman.add(wh);
+  const bun = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), matWoman); bun.position.set(-0.04, 1.22, 0); woman.add(bun);
+  const arm2 = arm.clone(); arm2.position.set(-0.14, 0.92, 0.06); arm2.rotation.z = 1.1; woman.add(arm2);
+  woman.position.x = 0.24;
+  g.add(man, woman);
+  return g;
+}
+
+/* ================================================================== */
+/* CHANNEL MODULES                                                      */
+/* ================================================================== */
+function slices(n, type, from = 0, to = 1, spread = 0.6) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const o = lerp(from, to, (i + 1) / n);
+    out.push({ at: o * spread + (1 - spread) - 1e-4, type, pitch: i });
+  }
+  return out;
+}
+
+/* ------------------------------ physics ----------------------------- */
+function buildPhysics() {
+  const pal = {
+    tree: col(0x00b8d4), tip: col(0xb8fbff), garland: col(0xffd60a), orn1: col(0xffd60a), orn2: col(0xff3b30), orn3: col(0xe8fdff),
+    star: col(0xfff1a8), trim: col(0xffd60a), sleigh: col(0xff3b30), sack: col(0xffb340), suit: col(0xff3b30), belt: col(0xffd60a),
+    skin: col(0xffd7b5), beard: col(0xffffff), deer: col(0xffb648), antler: col(0xfff1c4), nose: col(0xff2a1f), rein: col(0xffd60a),
+    globeBase: col(0x0d7fa0), globeTrim: col(0xffd60a), glass: col(0x47e5ff), glassHi: col(0xffffff), groundSnow: col(0xd8fbff),
+    pine: col(0x00c7d9), man: col(0x7fe9ff), woman: col(0xff6a5c), womanHi: col(0xffd0c8),
+  };
+  scene.background = new THREE.Color(0x0b0f19);
+  scene.add(starfield(2200, 60, 0x9feaff));
+  const v = (x, y, z) => vortexStart(x * 0.1, 0.8, z * 0.1);
+  const A = makePoints(particleTree(cnt(46000), pal, v), { mode: 0, spread: 0.65, idle: 0.3, twinkle: 0.15, bright: 0.42, size: 0.8 });
+  const near = (x, y, z) => { const [a, b, c] = onSphere(0.9 + R() * 1.4); return [x + a, y + b + 0.6, z + c]; };
+  const Adet = makePoints(particleOrnaments(26, cnt(420), pal, near), { mode: 1, spread: 0.9, twinkle: 0.35, bright: 1.3 });
+  const Agrp = new THREE.Group(); Agrp.add(A, Adet); scene.add(Agrp);
+  const vb = (x, y, z) => vortexStart(0.8, 0.3, 0, 5, 8);
+  const B = makePoints(particleSanta(cnt(22000), pal, vb), { mode: 0, spread: 0.6, idle: 0.5, bright: 0.7, size: 0.85 });
+  const Bdet = makePoints(particleReindeer(cnt(17000), pal, (x, y, z) => vortexStart(2.8, 0.2, 0, 4, 7)), { mode: 0, spread: 0.75, idle: 0.22, bright: 0.6, size: 0.85 });
+  const Bgrp = new THREE.Group(); Bgrp.add(B, Bdet); scene.add(Bgrp);
+  const trailCl = new Cloud();
+  for (let i = 0; i < cnt(1400); i++) { const d = Math.pow(R(), 1.6) * 3.2; trailCl.add(-1.6 - d, -1.05 + (R() - 0.5) * 0.18 * (1 + d), (R() < 0.5 ? -0.62 : 0.62) + (R() - 0.5) * 0.2 * (1 + d), mixc(pal.garland, pal.glassHi, R()), R(), (0.035 + R() * 0.03) * (1 - d / 4)); }
+  const trail = makePoints(trailCl, { mode: 1, spread: 0.0, twinkle: 0.9, bright: 0.45 }); Bgrp.add(trail);
+  const G = makePoints(particleGlobe(cnt(16000), pal, (x, y, z) => vortexStart(0, 0.4, 0, 4.5, 7)), { mode: 3, spread: 0.8, twinkle: 0.12, bright: 0.6 });
+  const Cs = makePoints(particleGlobeScenery(cnt(7000), pal, (x, y, z) => [x, -1.35, z]), { mode: 1, spread: 0.7 });
+  const Cd = makePoints(particleCouple(cnt(5200), pal, (x, y, z) => vortexStart(0, -0.6, 0, 0.6, 1.4)), { mode: 0, spread: 0.6, bright: 1.2 });
+  const Gin = new THREE.Group(); Gin.add(Cs);
+  const dancers = new THREE.Group(); dancers.add(Cd); Gin.add(dancers);
+  const Ggrp = new THREE.Group(); Ggrp.add(G, Gin); scene.add(Ggrp);
+  const gsnow = makeGlobeSnow({ count: cnt(2400), radius: GLOBE_R, center: GLOBE_C, tint: 0xe8fdff }); Ggrp.add(gsnow);
+  const snow = makeSnow({ count: cnt(6000), box: 10, tint: 0xd9fbff, size: 0.055 }); scene.add(snow);
+  return {
+    milestones: {
+      A: slices(8, 'pop', 0, 1, 0.65),
+      Adet: [...slices(26, 'pop', 0, 26 / 27.2, 0.9), { at: 0.995, type: 'chime', pitch: 12 }],
+      B: slices(6, 'pop', 0, 1, 0.6),
+      Bdet: [...slices(4, 'pop', 0, 1, 0.75), { at: 0.99, type: 'sparkle', pitch: 9 }],
+      G: slices(6, 'chime', 0, 1, 0.8),
+      C: slices(5, 'pop', 0, 1, 0.6),
+    },
+    update(T, st) {
+      setForm(A, st.A.form, st.A.vis, T); setForm(Adet, st.Adet.form, st.Adet.vis, T);
+      Agrp.rotation.y = T * (MODE === 'short' ? 0.22 : 0.07);
+      setForm(B, st.B.form, st.B.vis, T); setForm(Bdet, st.Bdet.form, st.Bdet.vis, T);
+      placeSleighGroup(Bgrp, st, T);
+      trail.material.uniforms.uForm.value = 1; trail.material.uniforms.uTime.value = T;
+      trail.material.uniforms.uVis.value = st.B.vis * sstep(0.25, 0.7, st.union) * sstep(0.95, 1, st.B.form);
+      trail.visible = trail.material.uniforms.uVis.value > 0.01;
+      setForm(G, st.G.form, st.G.vis, T); setForm(Cs, st.C.form, st.C.vis, T); setForm(Cd, st.C.form, st.C.vis, T);
+      dancers.rotation.y = st.danceAngle; dancers.position.y = Math.sin(st.danceAngle * 2) * 0.03 * st.dance;
+      Ggrp.rotation.y = T * 0.05;
+      updTime(gsnow, T, st.gsnow * st.G.vis, { uSwirl: 0.3 + st.dance * 1.2 });
+      updTime(snow, T, st.snow);
+    },
+  };
+}
+/** Shared sleigh/B-group placement: solo (centered) vs union (orbit around the tree). */
+function placeSleighGroup(grp, st, T) {
+  const solo = { x: lerp(0.1, -1.05, sstep(0, 0.35, st.Bdet.form)), y: 0.1, z: 0 };
+  const u = st.unionLayout;
+  const a = st.orbit;
+  const Rr = 4.0;
+  const groundY = TREE_BASE + 1.05 * 0.52;
+  const flightY = 1.3 + Math.sin(a * 1.7) * 0.55;
+  const ox = Math.cos(a) * Rr, oz = Math.sin(a) * Rr, oy = lerp(groundY, flightY, easeOutCubic(st.union));
+  grp.position.set(lerp(solo.x, ox, u), lerp(solo.y + Math.sin(T * 1.3) * 0.08, oy, u), lerp(solo.z, oz, u));
+  const s = lerp(1, 0.52, u);
+  grp.scale.setScalar(s);
+  grp.rotation.set(0, lerp(-0.35, -(a + Math.PI / 2), u), lerp(0, 0.12 * st.union, u));
+}
+
+/* ------------------------------ bio --------------------------------- */
+function particlePine(n, pal, scale = 1, ox = 0, oz = 0) {
+  const cl = new Cloud();
+  const base = TREE_BASE, top = TREE_TOP + 0.3;
+  const nt = Math.floor(n * 0.07);
+  for (let i = 0; i < nt; i++) {
+    const t = R(), y = lerp(base, top, t), th = R() * TAU, r = (0.16 - t * 0.12) * scale;
+    cl.add(ox + Math.cos(th) * r, base + (y - base) * scale, oz + Math.sin(th) * r, mixc(pal.trunk, pal.tree, t), t * 0.3, 0.04, ox, base, oz);
+  }
+  const levels = 13, nb = n - nt;
+  const perLevel = Math.floor(nb / levels);
+  for (let l = 0; l < levels; l++) {
+    const lt = l / (levels - 1);
+    const yl = lerp(base + 0.7, top - 0.35, lt);
+    const L = (2.5 * (1 - lt) + 0.25) * scale;
+    const branches = 7 + (l % 2);
+    for (let i = 0; i < perLevel; i++) {
+      const b = Math.floor(R() * branches);
+      const th = (b / branches) * TAU + l * 0.9;
+      const s = Math.pow(R(), 0.7);
+      const needle = R() < 0.62;
+      let r = s * L, y = yl + 0.22 * s * scale - 0.55 * s * s * scale * (1 - lt * 0.5);
+      let a = th + Math.sin(s * 3 + l) * 0.08;
+      if (needle) { a += (R() - 0.5) * 0.2 * (1 - s * 0.5); y += (R() - 0.5) * 0.14 * scale; r += (R() - 0.3) * 0.12 * scale; }
+      const x = ox + Math.cos(a) * r, z = oz + Math.sin(a) * r;
+      const py = base + (y - base) * scale;
+      const c = mixc(pal.tree, s > 0.85 ? pal.frost : pal.tip, Math.pow(s, 2.2));
+      const rootY = base + (yl - base) * scale;
+      cl.add(x, py, z, c, clamp(lt * 0.62 + s * 0.38, 0, 1), needle ? 0.035 : 0.05, ox, rootY, oz);
+    }
+  }
+  return cl;
+}
+function particleBerries(n, pal) {
+  const cl = new Cloud();
+  const clusters = 34;
+  const per = Math.floor(n / clusters);
+  for (let k = 0; k < clusters; k++) {
+    const t = (k + 0.5) / clusters;
+    const [x, y, z] = treeSurfacePoint(0.04 + t * 0.9, k * 2.399963 + 1.1, 0.95);
+    const c = k % 4 === 3 ? pal.gold : pal.berry;
+    const ord = (k + 0.3) / clusters;
+    for (let i = 0; i < per; i++) {
+      const sub = Math.floor(R() * 3), ang = sub * 2.1;
+      const cx = x + Math.cos(ang) * 0.09, cz = z + Math.sin(ang) * 0.09, cy = y - sub * 0.05;
+      const [dx, dy, dz] = onSphere(0.07);
+      cl.add(cx + dx, cy + dy, cz + dz, c, ord + R() * 0.2 / clusters, 0.04, cx, cy, cz);
+    }
+    cl.add(x, y, z, c, ord, 0.5, x, y, z);
+  }
+  return cl;
+}
+function particleCrystal(n, pal) {
+  const cl = new Cloud();
+  const arms = 6, Lm = 2.3;
+  const nPlate = Math.floor(n * 0.12);
+  for (let i = 0; i < nPlate; i++) {
+    const k = Math.floor(R() * 6), a0 = k / 6 * TAU, a1 = (k + 1) / 6 * TAU, t = R(), f = Math.sqrt(R()) * 0.42;
+    const x = lerp(Math.cos(a0), Math.cos(a1), t) * f, y = lerp(Math.sin(a0), Math.sin(a1), t) * f, z = (R() - 0.5) * 0.06;
+    cl.add(x, y, z, mixc(pal.ice, pal.white, R() * 0.6), f / Lm, 0.04, 0, 0, 0);
+  }
+  const rest = n - nPlate;
+  for (let i = 0; i < rest; i++) {
+    const arm = Math.floor(R() * arms), base = arm / arms * TAU;
+    const isSide = R() < 0.55;
+    let r, off = 0, a = base;
+    if (!isSide) { r = R() * Lm; }
+    else {
+      const node = 0.35 + Math.floor(R() * 5) * 0.36;
+      const sideLen = (Lm - node) * 0.48 * (0.6 + R() * 0.4);
+      const s = R() * sideLen, sideDir = R() < 0.5 ? -1 : 1;
+      const ax = Math.cos(base) * node + Math.cos(base + sideDir * 1.0472) * s;
+      const ay = Math.sin(base) * node + Math.sin(base + sideDir * 1.0472) * s;
+      r = Math.hypot(ax, ay); a = Math.atan2(ay, ax); off = s;
+    }
+    const thick = 0.035 * (1 - r / Lm * 0.6);
+    const x = Math.cos(a) * r + (R() - 0.5) * thick * 2, y = Math.sin(a) * r + (R() - 0.5) * thick * 2;
+    const ridge = (1 - Math.min(1, off * 3)) * 0.05 * (1 - r / Lm);
+    const z = (R() - 0.5) * 0.04 + (R() < 0.5 ? ridge : -ridge);
+    const c = mixc(pal.ice, r / Lm > 0.85 ? pal.emerald : pal.white, Math.pow(r / Lm, 2) * 0.7 + R() * 0.2);
+    cl.add(x, y, z, c, clamp(r / Lm * 0.95 + R() * 0.05, 0, 1), 0.035 + (r < 0.4 ? 0.02 : 0), 0, 0, 0);
+  }
+  return cl;
+}
+function buildBio() {
+  const pal = {
+    tree: col(0x0f9d48), tip: col(0x34c759), frost: col(0xbfeaff), trunk: col(0x0a4d2a), berry: col(0xff2d55), gold: col(0xffc94a),
+    ice: col(0x8fd3ff), white: col(0xf2fbff), emerald: col(0x34c759),
+    globeBase: col(0x3a7fb0), globeTrim: col(0x8fd3ff), glass: col(0x6fc7ff), glassHi: col(0xffffff), groundSnow: col(0xcfe9ff),
+    pine: col(0x14a85a), man: col(0x7dffb0), woman: col(0xff5c85), womanHi: col(0xffc2d2), skin: col(0xf6fff9),
+  };
+  scene.background = new THREE.Color(0x0d1117);
+  scene.add(starfield(1600, 60, 0xbfe9ff));
+  const gcl = new Cloud();
+  for (let i = 0; i < cnt(9000); i++) {
+    const r = Math.sqrt(R()) * 11, th = R() * TAU;
+    gcl.add(Math.cos(th) * r, TREE_BASE - 0.02 + (R() - 0.5) * 0.04, Math.sin(th) * r, mixc(col(0x123a2a), col(0x3fa0ff), R() * 0.35), 0, 0.05);
+  }
+  const ground = makePoints(gcl, { mode: 3, spread: 0, twinkle: 0.3, bright: 0.55 }); ground.material.uniforms.uForm.value = 1; scene.add(ground);
+  const A = makePoints(particlePine(cnt(44000), pal), { mode: 1, spread: 0.72, twinkle: 0.12, bright: 0.6, size: 0.85 });
+  const Adet = makePoints(particleBerries(cnt(9000), pal), { mode: 3, spread: 0.92, twinkle: 0.45, bright: 1.4 });
+  const Agrp = new THREE.Group(); Agrp.add(A, Adet); scene.add(Agrp);
+  const crystal = makePoints(particleCrystal(cnt(26000), pal), { mode: 1, spread: 0.75, twinkle: 0.25, bright: 0.6 });
+  const Bgrp = new THREE.Group(); Bgrp.add(crystal); scene.add(Bgrp);
+  const auroras = [
+    makeAurora({ width: 34, height: 9, segs: 140, z: -16, y: H > W ? 8.4 : 5.9, bend: 2.4, cA: 0x34c759, cB: 0xa855f7, phase: 0.3 }),
+    makeAurora({ width: 28, height: 7, segs: 120, z: -13, y: H > W ? 7.4 : 5.0, bend: 1.8, cA: 0x2ee6a6, cB: 0x6e5bff, phase: 2.1 }),
+  ];
+  const sky = new THREE.Group(); auroras.forEach((m) => sky.add(m)); scene.add(sky);
+  const forestCl = new Cloud();
+  const bgp = [[-7.5, -8.0, 0.75], [7.2, -8.5, 0.8], [-3.8, -11.5, 0.65], [3.6, -12.0, 0.7], [-11, -5.5, 0.6], [10.8, -6.0, 0.62]];
+  bgp.forEach(([x, z, s]) => {
+    const c = particlePine(cnt(5200), pal, s, x, z);
+    for (let i = 0; i < c.count; i++) {
+      forestCl.add(c.pos[i * 3], c.pos[i * 3 + 1], c.pos[i * 3 + 2], new THREE.Color(c.col[i * 3] * 0.7, c.col[i * 3 + 1] * 0.7, c.col[i * 3 + 2] * 0.7), c.order[i], c.size[i] * 1.2, c.start[i * 3], c.start[i * 3 + 1], c.start[i * 3 + 2]);
+    }
+  });
+  const forest = makePoints(forestCl, { mode: 1, spread: 0.7, twinkle: 0.12 }); scene.add(forest);
+  const G = makePoints(particleGlobe(cnt(17000), pal, (x, y, z) => [x, y, z]), { mode: 3, spread: 0.82, twinkle: 0.1 });
+  const Cs = makePoints(particleGlobeScenery(cnt(6500), pal, (x, y, z) => [x, -1.35, z]), { mode: 1, spread: 0.7 });
+  const Cd = makePoints(particleCouple(cnt(6000), pal, (x, y, z) => [x * 0.2, -1.35, z * 0.2]), { mode: 1, spread: 0.6, bright: 1.35 });
+  const miniAurora = makeAurora({ width: 3.4, height: 1.6, segs: 60, z: -0.9, y: 1.0, bend: 0.25, cA: 0x34c759, cB: 0xa855f7, phase: 1.2 });
+  const Gin = new THREE.Group(); Gin.add(Cs, miniAurora);
+  const dancers = new THREE.Group(); dancers.add(Cd); Gin.add(dancers);
+  const Ggrp = new THREE.Group(); Ggrp.add(G, Gin); scene.add(Ggrp);
+  const gsnow = makeGlobeSnow({ count: cnt(2200), radius: GLOBE_R, center: GLOBE_C, tint: 0xdfffee }); Ggrp.add(gsnow);
+  const spores = makeSnow({ count: cnt(5000), box: 11, tint: 0x9dffc9, size: 0.05, speed: 0.7 }); scene.add(spores);
+  return {
+    milestones: {
+      A: slices(7, 'drop', 0, 1, 0.72),
+      Adet: [...slices(34, 'pop', 0, 1, 0.92)],
+      B: [...slices(6, 'crystal', 0, 1, 0.75)],
+      Bdet: [{ at: 0.25, type: 'shimmer', pitch: 4 }, { at: 0.6, type: 'shimmer', pitch: 7 }, { at: 0.95, type: 'chime', pitch: 11 }],
+      G: slices(6, 'crystal', 0, 1, 0.82),
+      C: slices(5, 'drop', 0, 1, 0.6),
+    },
+    beforeRender() { sky.rotation.y = CAM_TH; },
+    update(T, st) {
+      setForm(A, st.A.form, st.A.vis, T); setForm(Adet, st.Adet.form, st.Adet.vis, T);
+      A.material.uniforms.uBright.value = 0.6 * (1 + 0.12 * Math.sin(T * 0.9));
+      Agrp.rotation.y = T * (MODE === 'short' ? 0.16 : 0.05);
+      setForm(crystal, st.B.form, st.B.vis, T);
+      const u = st.unionLayout;
+      const a = st.orbit;
+      Bgrp.position.set(lerp(0, Math.cos(a) * 3.6, u), lerp(0.7, 3.4 + Math.sin(a * 1.3) * 0.3, u), lerp(0, Math.sin(a) * 3.6, u));
+      Bgrp.scale.setScalar(lerp(1, 0.34, u));
+      Bgrp.rotation.set(Math.sin(T * 0.21) * 0.25 * (1 - u), T * (MODE === 'short' ? 0.35 : 0.12), Math.sin(T * 0.17) * 0.12);
+      const ai = st.Bdet.form * st.Bdet.vis;
+      auroras.forEach((m, i) => { m.material.uniforms.uTime.value = T; m.material.uniforms.uI.value = ai * (0.85 + 0.15 * Math.sin(T * 0.4 + i)); m.visible = ai > 0.01; });
+      setForm(forest, st.union, st.B.vis * u, T);
+      setForm(G, st.G.form, st.G.vis, T); setForm(Cs, st.C.form, st.C.vis, T); setForm(Cd, st.C.form, st.C.vis, T);
+      miniAurora.material.uniforms.uTime.value = T; miniAurora.material.uniforms.uI.value = sstep(0.4, 1, st.C.form) * st.C.vis * (0.6 + 0.4 * st.dance);
+      miniAurora.visible = miniAurora.material.uniforms.uI.value > 0.01;
+      dancers.rotation.y = st.danceAngle; dancers.position.y = Math.sin(st.danceAngle * 2) * 0.03 * st.dance;
+      Ggrp.rotation.y = T * 0.04;
+      updTime(gsnow, T, st.gsnow * st.G.vis, { uSwirl: 0.25 + st.dance });
+      updTime(spores, T, st.snow);
+    },
+  };
+}
+
+/* ------------------------------ explainer --------------------------- */
+function buildExplainer() {
+  scene.background = new THREE.Color(0x141414);
+  scene.fog = new THREE.FogExp2(0x141414, 0.022);
+  const env = studioEnv({
+    bg: 0x0b0b0b,
+    list: [
+      { w: 12, h: 6, pos: [0, 10, 4], color: 0xfff4e0 }, { w: 6, h: 10, pos: [-11, 2, 3], color: 0xffd9a0 },
+      { w: 5, h: 8, pos: [10, 3, -6], color: 0xcfe8ff }, { w: 8, h: 8, pos: [6, 3, 10], color: 0xffffff }, { w: 14, h: 2, pos: [0, -2, -12], color: 0x553311 },
+    ],
+  });
+  scene.environment = env;
+  const brass = new THREE.MeshStandardMaterial({ color: 0xf0c060, metalness: 1, roughness: 0.26, envMapIntensity: 1.5 });
+  const brassDark = new THREE.MeshStandardMaterial({ color: 0xc8933a, metalness: 1, roughness: 0.34, envMapIntensity: 1.3 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xd4dee8, metalness: 1, roughness: 0.22, envMapIntensity: 1.4 });
+  const iron = new THREE.MeshStandardMaterial({ color: 0x2c3239, metalness: 0.85, roughness: 0.45 });
+  const bulbMat = new THREE.MeshStandardMaterial({ color: 0x332211, emissive: 0xffa53a, emissiveIntensity: 0, roughness: 0.3 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0xcfe8ff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0, depthWrite: false, envMapIntensity: 2.2 });
+  scene.add(new THREE.HemisphereLight(0xffe2b8, 0x1a1208, 0.55));
+  const key = new THREE.DirectionalLight(0xffe6c4, 2.4); key.position.set(5, 9, 6); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x7cc8ff, 1.2); rim.position.set(-7, 4, -6); scene.add(rim);
+  const warm = new THREE.PointLight(0xffa53a, 0, 14, 1.6); warm.position.set(0, 1, 2.5); scene.add(warm);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(160, 64), new THREE.MeshStandardMaterial({ color: 0x1b1712, metalness: 0.15, roughness: 0.8 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = TREE_BASE - 0.02; scene.add(floor);
+  // warm workshop bokeh
+  const bk = new Cloud();
+  for (let i = 0; i < 260; i++) { const a = R() * TAU, r = 16 + R() * 14; bk.add(Math.cos(a) * r, -1 + R() * 9, Math.sin(a) * r, mixc(col(0xff9500), col(0xffe2b0), R()), 0, 0.35 + R() * 0.55); }
+  const bokeh = makePoints(bk, { mode: 3, spread: 0, twinkle: 0.2, bright: 0.22 }); bokeh.material.uniforms.uForm.value = 1; scene.add(bokeh);
+
+  // A: clockwork gear tree
+  const Agrp = new THREE.Group(); scene.add(Agrp);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, TREE_TOP - TREE_BASE + 0.4, 18), steel);
+  shaft.position.y = (TREE_TOP + TREE_BASE) / 2; Agrp.add(shaft);
+  const tiers = [];
+  const NT = 9;
+  for (let k = 0; k < NT; k++) {
+    const t = k / (NT - 1);
+    const r = 2.35 * (1 - t) + 0.35;
+    const g = new THREE.Mesh(gearGeometry(r, Math.round(14 + r * 9), 0.13 + r * 0.03, 0.13, 0.16, r > 0.9 ? 5 : 0), k % 2 ? brassDark : brass);
+    const holder = new THREE.Group(); holder.add(g);
+    const y = lerp(TREE_BASE + 0.45, TREE_TOP - 0.25, t);
+    holder.userData = { y, r, k };
+    Agrp.add(holder); tiers.push(holder);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.22, 16), steel); g.add(hub);
+  }
+  const bulbs = [];
+  tiers.forEach((h, k) => {
+    const nb = Math.max(4, Math.round(h.userData.r * 5));
+    for (let i = 0; i < nb; i++) {
+      const a = (i / nb) * TAU + k * 0.37;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), bulbMat.clone());
+      b.position.set(Math.cos(a) * (h.userData.r - 0.12), 0.14, Math.sin(a) * (h.userData.r - 0.12));
+      h.children[0].add(b);
+      const ord = (k + i / nb) / NT;
+      b.userData.order = ord; bulbs.push(b);
+    }
+  });
+  const star = new THREE.Mesh(starGeometry(0.5, 0.22, 0.12), new THREE.MeshStandardMaterial({ color: 0xffcf6a, metalness: 1, roughness: 0.2, emissive: 0xff9500, emissiveIntensity: 0 }));
+  star.position.y = TREE_TOP + 0.55; Agrp.add(star);
+  const starGlow = new Cloud();
+  for (let i = 0; i < 16; i++) starGlow.add(0, TREE_TOP + 0.55, 0, col(0xffb84d), 0, 0.2 + R() * 0.3);
+  const starHalo = makePoints(starGlow, { mode: 3, spread: 0, twinkle: 0.3, bright: 0.9 }); Agrp.add(starHalo);
+  // tungsten halos (one per bulb) — positions updated per frame from bulb world positions
+  const haloGeo = new THREE.BufferGeometry();
+  const haloPos = new Float32Array(bulbs.length * 3);
+  haloGeo.setAttribute('position', new THREE.BufferAttribute(haloPos, 3));
+  const haloA = new Float32Array(bulbs.length);
+  haloGeo.setAttribute('aA', new THREE.BufferAttribute(haloA, 1));
+  haloGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50);
+  const haloMat = new THREE.ShaderMaterial({
+    uniforms: { uPx: { value: PX } },
+    vertexShader: `attribute float aA; uniform float uPx; varying float vA; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); gl_PointSize = clamp(0.55*uPx/max(0.1,-mv.z),1.0,90.0); gl_Position = projectionMatrix*mv; vA = aA; }`,
+    fragmentShader: `varying float vA; void main(){ vec2 c=gl_PointCoord-0.5; float r=dot(c,c)*4.0; if(r>1.0||vA<0.01) discard; float a=1.0-r; gl_FragColor=vec4(vec3(1.0,0.62,0.25)*a*a*vA, a*a*vA);
+      #include <colorspace_fragment>
+    }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const halos = new THREE.Points(haloGeo, haloMat); halos.frustumCulled = false; scene.add(halos);
+
+  // B: X-ray steel polar locomotive (local +x forward) — exploded-view assembly
+  const Bgrp = new THREE.Group(); scene.add(Bgrp);
+  const train = new THREE.Group(); Bgrp.add(train);
+  const parts = [];
+  const xray = (mesh, color = 0x38bdf8) => {
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 28), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.45 }));
+    mesh.add(e); return mesh;
+  };
+  const addPart = (mesh, pos, rot, explode, order) => {
+    mesh.position.set(...pos); if (rot) mesh.rotation.set(...rot);
+    mesh.userData = { home: new THREE.Vector3(...pos), explode: new THREE.Vector3(...explode), order, homeRot: mesh.rotation.clone() };
+    train.add(mesh); parts.push(mesh); return mesh;
+  };
+  const wheels = [];
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.12, 32);
+  const wheelOrders = [0.02, 0.06, 0.1, 0.14, 0.18, 0.22];
+  [-0.95, 0.05, 1.05].forEach((x, i) => {
+    for (const z of [-0.62, 0.62]) {
+      const w = new THREE.Group();
+      const disc = xray(new THREE.Mesh(wheelGeo, steel)); disc.rotation.x = Math.PI / 2; w.add(disc);
+      for (let s = 0; s < 8; s++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.05), iron); sp.rotation.z = (s / 8) * Math.PI; sp.position.z = z > 0 ? 0.04 : -0.04; w.add(sp); }
+      const rimT = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 32), brass); rimT.position.z = z > 0 ? 0.06 : -0.06; w.add(rimT);
+      addPart(w, [x, -2.1, z], null, [0, -0.6, z * 4.5], wheelOrders[i * 2 + (z > 0 ? 1 : 0)]);
+      wheels.push(w);
+    }
+  });
+  addPart(xray(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 1.0), iron)), [0.05, -1.72, 0], null, [0, -3.5, 0], 0.3);
+  addPart(xray(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 2.4, 32), steel)), [0.55, -1.0, 0], [0, 0, Math.PI / 2], [3.5, 1.5, 0], 0.45);
+  addPart(xray(new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.66, 0.35, 32), iron)), [1.78, -1.0, 0], [0, 0, Math.PI / 2], [5.0, 0.5, 0], 0.52);
+  for (let i = 0; i < 4; i++) addPart(new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass), [-0.3 + i * 0.6, -1.0, 0], [0, Math.PI / 2, 0], [0, 3 + i, 0], 0.56 + i * 0.01);
+  addPart(xray(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.14, 0.75, 20), iron)), [1.35, -0.18, 0], null, [0, 5, 0], 0.68);
+  addPart(new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 12, 0, TAU, 0, Math.PI / 2), brass), [0.35, -0.42, 0], null, [0, 4.5, 0], 0.72);
+  const cab = addPart(xray(new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.25, 1.15), steel)), [-1.15, -0.95, 0], null, [-4.5, 1.0, 0], 0.8);
+  addPart(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.09, 1.4), brassDark), [-1.15, -0.28, 0], null, [-3, 4, 0], 0.88);
+  const cow = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.62, 4), iron); cow.rotation.set(0, Math.PI / 4, -Math.PI / 2);
+  const cowG = new THREE.Group(); cowG.add(cow);
+  addPart(cowG, [2.05, -1.95, 0], null, [4, -1, 0], 0.93);
+  const lamp = addPart(new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 16), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffd08a, emissiveIntensity: 0.0 })), [1.98, -0.45, 0], [0, 0, Math.PI / 2], [3, 3, 0], 0.98);
+  // Bdet: pistons, rods, firebox, steam
+  const pistons = [];
+  for (const z of [-0.72, 0.72]) {
+    const cyl = xray(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.7, 18), brass));
+    cyl.rotation.z = Math.PI / 2; cyl.position.set(1.55, -1.82, z); cyl.userData = { home: cyl.position.clone(), explode: new THREE.Vector3(1.5, 0, z * 5) };
+    train.add(cyl);
+    const rod = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.05), steel); train.add(rod);
+    pistons.push({ cyl, rod, z });
+  }
+  const fire = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.8), new THREE.MeshStandardMaterial({ color: 0x1a0a00, emissive: 0xff5a00, emissiveIntensity: 0 }));
+  fire.position.set(-0.7, -1.55, 0); train.add(fire);
+  const fireLight = new THREE.PointLight(0xff6a10, 0, 6, 1.5); fireLight.position.set(-0.7, -1.4, 0.9); train.add(fireLight);
+  const steamCl = new Cloud();
+  for (let i = 0; i < cnt(1800); i++) steamCl.add(0, 0, 0, mixc(col(0xe8eef5), col(0xffd9a0), R() * 0.3), R(), 0.25 + R() * 0.35);
+  const steamGeo = new THREE.BufferGeometry();
+  steamGeo.setAttribute('position', new THREE.Float32BufferAttribute(steamCl.pos, 3));
+  steamGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(steamCl.seed, 1));
+  steamGeo.setAttribute('aSize', new THREE.Float32BufferAttribute(steamCl.size, 1));
+  steamGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50);
+  const steamMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uAmt: { value: 0 }, uPx: { value: PX }, uOrigin: { value: new THREE.Vector3(1.35, 0.25, 0) } },
+    vertexShader: `attribute float aSeed; attribute float aSize; uniform float uTime, uAmt, uPx; uniform vec3 uOrigin; varying float vA;
+      void main(){ float f = fract(uTime*0.45 + aSeed); vec3 p = uOrigin + vec3(-f*1.6 + sin(aSeed*40.0)*0.15*f, f*1.9, cos(aSeed*23.0)*0.35*f);
+        vec4 mv = modelViewMatrix*vec4(p,1.0); gl_PointSize = clamp(aSize*(0.4+f*1.6)*uPx/max(0.1,-mv.z),1.0,120.0); gl_Position = projectionMatrix*mv;
+        vA = uAmt * smoothstep(aSeed-0.1, aSeed, uAmt) * (1.0-f) * smoothstep(0.0,0.06,f) * 0.22; }`,
+    fragmentShader: `varying float vA; void main(){ vec2 c=gl_PointCoord-0.5; float r=dot(c,c)*4.0; if(r>1.0||vA<0.002) discard; float a=1.0-r; gl_FragColor=vec4(vec3(0.95,0.93,0.9), a*vA);
+      #include <colorspace_fragment>
+    }`,
+    transparent: true, depthWrite: false,
+  });
+  const steam = new THREE.Points(steamGeo, steamMat); steam.frustumCulled = false; train.add(steam);
+  // circular track (union only)
+  const track = new THREE.Group();
+  const TR = 4.3;
+  for (const rr of [TR - 0.34, TR + 0.34]) { const rail = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.035, 6, 180), steel); rail.rotation.x = Math.PI / 2; rail.position.y = TREE_BASE + 0.03; track.add(rail); }
+  for (let i = 0; i < 90; i++) { const a = (i / 90) * TAU; const tie = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.05, 1.0), brassDark); tie.position.set(Math.cos(a) * TR, TREE_BASE + 0.0, Math.sin(a) * TR); tie.rotation.y = -a; track.add(tie); }
+  scene.add(track);
+
+  // G: music-box snow globe
+  const Ggrp = new THREE.Group(); scene.add(Ggrp);
+  const gParts = [];
+  const addG = (mesh, pos, explode, order) => { mesh.position.set(...pos); mesh.userData = { home: new THREE.Vector3(...pos), explode: new THREE.Vector3(...explode), order }; Ggrp.add(mesh); gParts.push(mesh); return mesh; };
+  addG(new THREE.Mesh(new THREE.CylinderGeometry(1.95, 2.1, 0.35, 64), brassDark), [0, -2.42, 0], [0, -2, 0], 0.0);
+  addG(new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.6, 64), brass), [0, -1.95, 0], [0, -3, 0], 0.15);
+  addG(new THREE.Mesh(new THREE.TorusGeometry(1.76, 0.06, 10, 64), brass), [0, -1.64, 0], [0, 3, 0], 0.3).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU; const gm = new THREE.Mesh(gearGeometry(0.28, 12, 0.06, 0.05, 0.05), brass); gm.rotation.set(0, 0, 0);
+    const holder = new THREE.Group(); holder.add(gm); gm.rotation.x = Math.PI / 2;
+    holder.rotation.y = -a + Math.PI / 2;
+    addG(holder, [Math.cos(a) * 1.9, -1.95, Math.sin(a) * 1.9], [Math.cos(a) * 3, 0, Math.sin(a) * 3], 0.35 + i * 0.04);
+  }
+  const keyG = new THREE.Group();
+  const keyShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 12), brass); keyShaft.rotation.z = Math.PI / 2; keyShaft.position.x = 0.25; keyG.add(keyShaft);
+  const keyBow = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 10, 24), brass); keyBow.position.x = 0.55; keyBow.rotation.y = Math.PI / 2; keyG.add(keyBow);
+  addG(keyG, [2.0, -1.95, 0], [4, 0, 0], 0.6);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_R, 64, 40, 0, TAU, 0, Math.PI * 0.82), glass);
+  dome.position.set(...GLOBE_C); Ggrp.add(dome);
+  const domeSpark = makePoints(particleGlobe(cnt(5000), { globeBase: col(0x000000), globeTrim: col(0x000000), glass: col(0xffcf8a), glassHi: col(0xffffff) }, (x, y, z) => [x, y, z]), { mode: 3, spread: 0.7, twinkle: 0.5, bright: 0.55 });
+  Ggrp.add(domeSpark);
+  const Gin = new THREE.Group(); Ggrp.add(Gin);
+  const turntable = new THREE.Mesh(gearGeometry(1.0, 30, 0.07, 0.1, 0.08, 6), brass); turntable.position.y = -1.42; Gin.add(turntable);
+  const crystal = new THREE.MeshStandardMaterial({ color: 0xe8f6ff, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.72, envMapIntensity: 2.5 });
+  const couple = buildMeshCouple(brass, brass, crystal); couple.position.y = -1.36; couple.scale.setScalar(1.05); Gin.add(couple);
+  const gsnow = makeGlobeSnow({ count: cnt(1800), radius: GLOBE_R, center: GLOBE_C, tint: 0xfff1dc }); Ggrp.add(gsnow);
+  const snow = makeSnow({ count: cnt(2500), box: 10, tint: 0xffe8c8, size: 0.045 }); scene.add(snow);
+
+  const explode = (mesh, p, vis) => {
+    const e = easeOutBack(p);
+    mesh.position.copy(mesh.userData.home).addScaledVector(mesh.userData.explode, 1 - e);
+    mesh.visible = p > 0.001 && vis > 0.01;
+    const s = lerp(0.6, 1, easeOutCubic(p)); mesh.scale.setScalar(s);
+  };
+  return {
+    milestones: {
+      A: slices(9, 'click', 0, 1, 0.75),
+      Adet: [...slices(12, 'pop', 0, 0.92, 0.9), { at: 0.995, type: 'chime', pitch: 12 }],
+      B: slices(8, 'click', 0, 1, 0.7),
+      Bdet: [{ at: 0.3, type: 'click', pitch: 2 }, { at: 0.5, type: 'click', pitch: 4 }, { at: 0.7, type: 'steam', pitch: 0 }, { at: 0.95, type: 'chime', pitch: 9 }],
+      G: slices(6, 'click', 0, 1, 0.7),
+      C: [{ at: 0.4, type: 'chime', pitch: 5 }, { at: 0.8, type: 'chime', pitch: 9 }, { at: 0.99, type: 'sparkle', pitch: 12 }],
+    },
+    update(T, st) {
+      const aVis = st.A.vis;
+      const spin = st.Adet.form;
+      tiers.forEach((h) => {
+        const { y, k } = h.userData;
+        const p = partP(st.A.form, k / (NT - 1), 0.75);
+        const e = easeOutBounce(p);
+        h.position.y = lerp(y + 4.5, y, e);
+        h.visible = p > 0.001 && aVis > 0.01;
+        h.scale.setScalar(lerp(1, 0.3, 1 - aVis));
+        h.rotation.y = (k % 2 ? -1 : 1) * T * (0.12 + k * 0.025) * spin + k * 0.4;
+      });
+      shaft.visible = st.A.form > 0.02 && aVis > 0.01; shaft.scale.y = clamp(st.A.form * 1.5, 0.01, 1) * aVis;
+      let lit = 0;
+      bulbs.forEach((b, i) => {
+        const p = partP(st.Adet.form, b.userData.order * 0.92, 0.9);
+        const flick = 0.85 + 0.15 * Math.sin(T * 3.1 + i * 1.7);
+        b.material.emissiveIntensity = p * 3.2 * flick * aVis;
+        b.scale.setScalar(p > 0 && p < 1 ? 1 + 0.6 * Math.sin(p * Math.PI) : 1);
+        lit += p;
+        const wp = new THREE.Vector3(); b.getWorldPosition(wp);
+        haloPos[i * 3] = wp.x; haloPos[i * 3 + 1] = wp.y; haloPos[i * 3 + 2] = wp.z;
+        haloA[i] = p * aVis * (b.parent.parent.visible ? 1 : 0) * 0.9 * flick;
+      });
+      haloGeo.attributes.position.needsUpdate = true; haloGeo.attributes.aA.needsUpdate = true;
+      warm.intensity = (lit / bulbs.length) * 26 * aVis;
+      const sp = partP(st.Adet.form, 1, 0.9) > 0 ? sstep(0.92, 1, st.Adet.form) : 0;
+      star.visible = sp > 0.01 && aVis > 0.01; star.scale.setScalar(easeOutBack(sp) * aVis + 0.0001); star.rotation.y = T * 0.8;
+      star.material.emissiveIntensity = sp * 1.4;
+      starHalo.material.uniforms.uVis.value = sp * aVis; starHalo.material.uniforms.uTime.value = T; starHalo.material.uniforms.uForm.value = 1; starHalo.visible = sp > 0.01;
+      Agrp.rotation.y = T * (MODE === 'short' ? 0.12 : 0.04);
+      // train
+      const bv = st.B.vis;
+      parts.forEach((m) => explode(m, partP(st.B.form, m.userData.order, 0.7), bv));
+      const det = st.Bdet.form;
+      const u = st.unionLayout;
+      const travel = st.orbit * TR * u;
+      const wheelAng = -(travel / 0.42) - det * T * 2.4 * (1 - u);
+      wheels.forEach((w) => { w.rotation.z = wheelAng; });
+      pistons.forEach(({ cyl, rod, z }, i) => {
+        const p = partP(det, i * 0.25, 0.6);
+        cyl.position.copy(cyl.userData.home).addScaledVector(cyl.userData.explode, 1 - easeOutBack(p));
+        cyl.visible = p > 0.001 && bv > 0.01;
+        const crank = new THREE.Vector3(0.05 + Math.cos(wheelAng + (z > 0 ? 0 : Math.PI / 2)) * 0.26, -2.1 + Math.sin(wheelAng + (z > 0 ? 0 : Math.PI / 2)) * 0.26, z * 0.95);
+        const cross = new THREE.Vector3(1.22, -1.82, z * 0.95);
+        rod.position.copy(crank).add(cross).multiplyScalar(0.5);
+        rod.scale.x = crank.distanceTo(cross) / 1.5;
+        rod.rotation.z = Math.atan2(cross.y - crank.y, cross.x - crank.x);
+        rod.visible = p > 0.6 && bv > 0.01;
+      });
+      const fireK = sstep(0.4, 0.9, det) * bv;
+      fire.material.emissiveIntensity = fireK * (2.2 + 0.5 * Math.sin(T * 7.3) + 0.3 * Math.sin(T * 13.1)); fire.visible = st.B.form > 0.5 && bv > 0.01;
+      fireLight.intensity = fireK * 9;
+      lamp.material.emissiveIntensity = sstep(0.8, 1, det) * 3;
+      steamMat.uniforms.uTime.value = T; steamMat.uniforms.uAmt.value = sstep(0.55, 1, det) * bv; steam.visible = steamMat.uniforms.uAmt.value > 0.01;
+      const a = st.orbit;
+      Bgrp.position.set(lerp(0, Math.cos(a) * TR, u), lerp(0, 0, u), lerp(0, Math.sin(a) * TR, u));
+      Bgrp.scale.setScalar(lerp(1, 0.5, u));
+      Bgrp.rotation.y = lerp(-0.45 + Math.sin(T * 0.1) * 0.1, -(a + Math.PI / 2), u);
+      // keep wheels on the floor at any scale: bottom of wheels (local y = -2.52) stays at y = -2.55
+      Bgrp.position.y = -2.55 + 2.52 * Bgrp.scale.y;
+      track.visible = u > 0.5 && bv > 0.01; track.scale.setScalar(lerp(0.8, 1, sstep(0, 0.4, st.union)));
+      // music box
+      const gv = st.G.vis;
+      gParts.forEach((m) => explode(m, partP(st.G.form, m.userData.order, 0.7), gv));
+      const domeK = sstep(0.6, 1, st.G.form) * gv;
+      glass.opacity = 0.2 * domeK; dome.visible = domeK > 0.01;
+      setForm(domeSpark, sstep(0.45, 1, st.G.form), gv * (1 - 0.6 * sstep(0.9, 1, st.G.form)) + 0.0001, T);
+      const cp = st.C.form * gv;
+      turntable.visible = cp > 0.01; turntable.scale.setScalar(easeOutBack(sstep(0, 0.4, st.C.form)) + 0.0001);
+      couple.visible = cp > 0.01;
+      couple.position.y = lerp(-2.6, -1.36, easeOutCubic(sstep(0.3, 1, st.C.form)));
+      couple.scale.setScalar(lerp(0.2, 1.05, easeOutBack(sstep(0.3, 1, st.C.form))));
+      turntable.rotation.y = st.danceAngle * 0.5;
+      couple.rotation.y = st.danceAngle;
+      couple.children[0].rotation.y = Math.sin(st.danceAngle * 2) * 0.3 * st.dance;
+      couple.children[1].rotation.y = -Math.sin(st.danceAngle * 2) * 0.3 * st.dance;
+      keyG.rotation.x = st.danceAngle * 1.7;
+      Ggrp.rotation.y = T * 0.04;
+      updTime(gsnow, T, st.gsnow * gv, { uSwirl: 0.3 + st.dance });
+      updTime(snow, T, st.snow * 0.8);
+    },
+  };
+}
+
+/* ------------------------------ wealth ------------------------------ */
+function buildWealth() {
+  scene.background = new THREE.Color(0x090d16);
+  const env = studioEnv({
+    bg: 0x05070d,
+    list: [
+      { w: 12, h: 3, pos: [0, 11, 0], color: 0xffffff }, { w: 3, h: 12, pos: [-10, 2, 4], color: 0xffe7a8 },
+      { w: 3, h: 12, pos: [10, 2, 4], color: 0xfff6e0 }, { w: 14, h: 4, pos: [0, 2, -12], color: 0x2a3a66 }, { w: 6, h: 2, pos: [0, -6, 8], color: 0x6b5520 },
+    ],
+  });
+  scene.environment = env;
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffc94a, metalness: 1, roughness: 0.16, envMapIntensity: 1.35 });
+  const goldDark = new THREE.MeshStandardMaterial({ color: 0xc7922c, metalness: 1, roughness: 0.24 });
+  const crystalMat = new THREE.MeshStandardMaterial({ color: 0xf2f7ff, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.22, depthWrite: false, envMapIntensity: 3.0 });
+  scene.add(new THREE.HemisphereLight(0xfff1c8, 0x0a0f1e, 0.35));
+  const key = new THREE.DirectionalLight(0xfff3d6, 1.6); key.position.set(4, 10, 6); scene.add(key);
+  const spot = new THREE.SpotLight(0xffe6a8, 0, 30, 0.42, 0.6, 1.2); spot.position.set(0, 12, 4); spot.target.position.set(0, 1, 0); scene.add(spot, spot.target);
+  const mirror = makeMirrorFloor({ y: TREE_BASE, size: 60, tint: 0x020306, strength: 0.42, resScale: 0.5 });
+  scene.add(mirror.mesh);
+  // A: liquid gold tree (lathe tiers, revealed by a rising clipping plane)
+  const prof = [[0.0, 0]];
+  const tiersN = 5;
+  for (let k = 0; k < tiersN; k++) {
+    const t0 = k / tiersN, y0 = lerp(0.15, 5.4, t0), y1 = lerp(0.15, 5.4, (k + 1) / tiersN) + 0.25;
+    const rB = 2.2 * (1 - t0) + 0.35;
+    prof.push([0.22, y0], [rB, y0 + 0.08], [rB * 0.96, y0 + 0.18], [rB * 0.32, y1]);
+  }
+  prof.push([0.06, 6.0], [0, 6.05]);
+  const treeGeo = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 96);
+  const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+  const goldTreeMat = gold.clone(); goldTreeMat.clippingPlanes = [clip]; goldTreeMat.side = THREE.DoubleSide;
+  const tree = new THREE.Mesh(treeGeo, goldTreeMat); tree.position.y = TREE_BASE;
+  const Agrp = new THREE.Group(); Agrp.add(tree); scene.add(Agrp);
+  const profR = (y) => { for (let i = 1; i < prof.length; i++) { if (y <= prof[i][1]) { const [r0, y0] = prof[i - 1], [r1, y1] = prof[i]; return lerp(r0, r1, (y - y0) / Math.max(1e-4, y1 - y0)); } } return 0; };
+  const moltenCl = new Cloud();
+  for (let i = 0; i < cnt(1600); i++) { const a = R() * TAU; moltenCl.add(Math.cos(a), 0, Math.sin(a), mixc(col(0xffb020), col(0xfff3c0), R()), 0, 0.06 + R() * 0.05); }
+  const molten = makePoints(moltenCl, { mode: 3, spread: 0, twinkle: 0.6, bright: 1.3 }); molten.material.uniforms.uForm.value = 1; Agrp.add(molten);
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(1, 64), gold.clone()); puddle.rotation.x = -Math.PI / 2; puddle.position.y = TREE_BASE + 0.01; Agrp.add(puddle);
+  // Adet: crown star + glints
+  const starMat = gold.clone(); starMat.emissive = new THREE.Color(0xffb020); starMat.emissiveIntensity = 0.8;
+  const star = new THREE.Mesh(starGeometry(0.5, 0.21, 0.12), starMat); star.position.y = TREE_BASE + 6.45; Agrp.add(star);
+  const glCl = new Cloud();
+  for (let i = 0; i < cnt(1400); i++) { const y = R() * 5.6, a = R() * TAU, r = profR(y) + 0.03; glCl.add(Math.cos(a) * r, TREE_BASE + y, Math.sin(a) * r, mixc(col(0xfff2c2), col(0xffffff), R()), y / 5.6, 0.04 + R() * 0.05); }
+  for (let i = 0; i < 12; i++) glCl.add(0, TREE_BASE + 6.45, 0, col(0xfff0b0), 1, 0.2 + R() * 0.25);
+  const glints = makePoints(glCl, { mode: 3, spread: 0.8, twinkle: 0.9, bright: 1.1 }); Agrp.add(glints);
+  // B: crystal orbs with gold stardust
+  const Bgrp = new THREE.Group(); scene.add(Bgrp);
+  const orbs = [];
+  const orbSpots = [[-2.6, 0.35, 0.6, 0.55], [2.7, 0.2, 0.4, 0.6], [-1.3, 1.6, -1.2, 0.45], [1.4, 1.75, -1.0, 0.5], [0, 0.15, 1.6, 0.62], [-3.4, 2.1, -2.2, 0.4], [3.3, 2.3, -2.0, 0.42]];
+  orbSpots.forEach(([x, y, z, r], i) => {
+    const g = new THREE.Group();
+    const sphere = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), crystalMat); g.add(sphere);
+    const dust = new Cloud();
+    for (let k = 0; k < cnt(900); k++) { const [a, b, c] = onSphere(r * 0.8 * Math.cbrt(R())); dust.add(a, b, c, mixc(col(0xffc94a), col(0xfff6d8), R()), 0, 0.025 + R() * 0.02); }
+    const dp = makePoints(dust, { mode: 3, spread: 0, twinkle: 0.7, bright: 1.0 }); dp.material.uniforms.uForm.value = 1; g.add(dp);
+    const capR = 0.12 * r / 0.5;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(capR, capR * 1.2, 0.1, 20), gold); cap.position.y = r + 0.03; g.add(cap);
+    g.userData = { home: new THREE.Vector3(x, y, z), r, order: i / (orbSpots.length - 1), dust: dp };
+    Bgrp.add(g); orbs.push(g);
+  });
+  const leafSnow = makeSnow({ count: cnt(1700), box: 10, tint: 0xffd36a, size: 0.04, speed: 0.8 }); scene.add(leafSnow);
+  // G: obsidian & gold snow globe
+  const Ggrp = new THREE.Group(); scene.add(Ggrp);
+  const pedestal = latheFigure([[0, 0], [2.0, 0], [2.05, 0.1], [1.7, 0.25], [1.6, 0.7], [1.75, 0.85], [1.75, 0.95], [0, 0.95]], goldDark, 96);
+  pedestal.position.y = TREE_BASE + 0.0; Ggrp.add(pedestal);
+  const obs = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.08, 64), new THREE.MeshStandardMaterial({ color: 0x05060a, metalness: 0.9, roughness: 0.12 }));
+  obs.position.y = TREE_BASE + 0.99; Ggrp.add(obs);
+  const domeMat = crystalMat.clone();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(GLOBE_R, 64, 40, 0, TAU, 0, Math.PI * 0.8), domeMat); dome.position.set(...GLOBE_C); Ggrp.add(dome);
+  const ringCl = new Cloud();
+  for (let i = 0; i < cnt(3800); i++) { const k = i + 0.5, n = cnt(3800), phi = Math.acos(1 - 2 * k / n), th = Math.PI * (1 + Math.sqrt(5)) * k; const y = Math.cos(phi) * GLOBE_R; if (GLOBE_C[1] + y < -1.55) continue; ringCl.add(Math.cos(th) * Math.sin(phi) * GLOBE_R, GLOBE_C[1] + y, Math.sin(th) * Math.sin(phi) * GLOBE_R, mixc(col(0xfff2c8), col(0xffffff), R()), (y / GLOBE_R + 1) / 2, 0.03); }
+  const domeForm = makePoints(ringCl, { mode: 3, spread: 0.75, twinkle: 0.5, bright: 0.7 }); Ggrp.add(domeForm);
+  const Gin = new THREE.Group(); Ggrp.add(Gin);
+  const couple = buildMeshCouple(gold, gold, gold); couple.position.y = -1.55; Gin.add(couple);
+  const stardust = makeGlobeSnow({ count: cnt(2600), radius: GLOBE_R, center: GLOBE_C, tint: 0xffd36a, size: 0.04 }); Ggrp.add(stardust);
+  const goldSet = (m, k) => { m.visible = k > 0.01; };
+  return {
+    milestones: {
+      A: [{ at: 0.2, type: 'shimmer', pitch: 2 }, { at: 0.45, type: 'shimmer', pitch: 4 }, { at: 0.7, type: 'shimmer', pitch: 6 }, { at: 0.97, type: 'chime', pitch: 9 }],
+      Adet: [{ at: 0.35, type: 'shimmer', pitch: 5 }, { at: 0.7, type: 'shimmer', pitch: 8 }, { at: 0.99, type: 'chime', pitch: 12 }],
+      B: orbSpots.map((_, i) => ({ at: (i / (orbSpots.length - 1)) * 0.65 + 0.35 * 0.364, type: 'clink', pitch: 5 + i })),
+      Bdet: [{ at: 0.3, type: 'shimmer', pitch: 3 }, { at: 0.75, type: 'shimmer', pitch: 7 }],
+      G: [{ at: 0.3, type: 'clink', pitch: 2 }, { at: 0.6, type: 'shimmer', pitch: 6 }, { at: 0.99, type: 'chime', pitch: 10 }],
+      C: [{ at: 0.5, type: 'shimmer', pitch: 7 }, { at: 0.99, type: 'chime', pitch: 12 }],
+    },
+    beforeRender() { mirror.update(); },
+    update(T, st) {
+      const av = st.A.vis;
+      const f = st.A.form;
+      const level = lerp(-0.05, 6.1, easeOutCubic(f));
+      clip.constant = TREE_BASE + level + (1 - av) * -6.5;
+      tree.visible = f > 0.005 && av > 0.01;
+      const rising = f > 0.005 && f < 0.999 && av > 0.5;
+      molten.visible = rising;
+      if (rising) { molten.scale.set(profR(level) + 0.02, 1, profR(level) + 0.02); molten.position.y = TREE_BASE + level; molten.material.uniforms.uTime.value = T; molten.material.uniforms.uVis.value = 1; }
+      const pk = Math.sin(clamp(f, 0, 1) * Math.PI);
+      puddle.visible = pk > 0.02 && av > 0.01; puddle.scale.setScalar(0.4 + pk * 2.4);
+      const sp = sstep(0.75, 1, st.Adet.form) * av;
+      star.visible = sp > 0.01; star.scale.setScalar(easeOutBack(sp) + 0.0001); star.rotation.y = T * 0.6;
+      spot.intensity = st.Adet.form * 260 * av;
+      setForm(glints, st.Adet.form, av, T);
+      gold.envMapIntensity = 1.35 + st.Adet.form * 0.5;
+      Agrp.rotation.y = T * (MODE === 'short' ? 0.18 : 0.05);
+      // orbs
+      const u = st.unionLayout; const a0 = st.orbit;
+      orbs.forEach((g, i) => {
+        const p = partP(st.B.form, g.userData.order, 0.65);
+        const h = g.userData.home;
+        const ang = a0 + (i / orbs.length) * TAU;
+        const ux = Math.cos(ang) * 3.2, uz = Math.sin(ang) * 3.2, uy = 0.8 + Math.sin(ang * 2 + T * 0.3) * 0.9 + i * 0.12;
+        const tx = lerp(h.x, ux, u), ty = lerp(h.y, uy, u), tz = lerp(h.z, uz, u);
+        g.position.set(tx, ty + (1 - easeOutBounce(p)) * 7.5, tz);
+        g.visible = p > 0.001 && st.B.vis > 0.01;
+        g.scale.setScalar(lerp(1, 0.75, u) * (0.2 + 0.8 * st.B.vis));
+        g.userData.dust.material.uniforms.uTime.value = T; g.userData.dust.material.uniforms.uVis.value = st.B.vis;
+        g.rotation.y = T * 0.2 + i;
+      });
+      updTime(leafSnow, T, Math.max(st.Bdet.form * st.Bdet.vis, st.snow));
+      // globe
+      const gv = st.G.vis;
+      pedestal.visible = st.G.form > 0.01 && gv > 0.01;
+      const pe = easeOutBack(sstep(0, 0.35, st.G.form));
+      pedestal.scale.set(pe, sstep(0, 0.35, st.G.form) + 0.001, pe);
+      obs.visible = pedestal.visible && st.G.form > 0.3; obs.scale.setScalar(easeOutBack(sstep(0.3, 0.45, st.G.form)) + 0.001);
+      setForm(domeForm, sstep(0.4, 1, st.G.form), gv * (1 - 0.65 * sstep(0.95, 1, st.G.form)) + 0.0001, T);
+      domeMat.opacity = 0.2 * sstep(0.75, 1, st.G.form) * gv; dome.visible = domeMat.opacity > 0.005;
+      const cp = sstep(0, 1, st.C.form) * gv;
+      couple.visible = cp > 0.01;
+      couple.scale.setScalar(easeOutBack(cp) * 1.1 + 0.0001);
+      couple.position.y = lerp(-2.0, -1.55, easeOutCubic(cp));
+      couple.rotation.y = st.danceAngle;
+      couple.children[0].rotation.y = Math.sin(st.danceAngle * 2) * 0.3 * st.dance;
+      couple.children[1].rotation.y = -Math.sin(st.danceAngle * 2) * 0.3 * st.dance;
+      Ggrp.rotation.y = T * 0.035;
+      updTime(stardust, T, st.gsnow * gv, { uSwirl: 0.4 + st.dance * 1.3 });
+      goldSet(Ggrp, gv);
+    },
+  };
+}
+
+/* ================================================================== */
+/* Plans (shorts + 1-hour master)                                       */
+/* ================================================================== */
+/** hw/hh: half width / half height of the subject to keep in frame (+ margin). */
+const FRAMINGS = {
+  A: { target: [0, 0.65, 0], hw: 2.9, hh: 4.0 },
+  B: { target: [0.2, 0.25, 0], hw: 3.4, hh: 2.4 },
+  G: { target: [0, 0.3, 0], hw: 2.7, hh: 3.1 },
+  U: { target: [0, 0.6, 0], hw: 4.5, hh: 3.9 },
+  Gc: { target: [0, 0.1, 0], hw: 2.35, hh: 2.6 },
+};
+function shortPlan(n, D) {
+  const end = D;
+  const one = [[0, 1]];
+  const P = {
+    1: { focus: 'A', tracks: { A: [[0, 0.36], [12, 1]], snow: [[0, 0], [12, 0], [16, 0.5]], Bvis: [[0, 0]], Gvis: [[0, 0]] } },
+    2: { focus: 'B', tracks: { B: [[0, 0.46], [11, 1]], snow: [[0, 0], [13, 0], [17, 0.5]], Avis: [[0, 0]], Gvis: [[0, 0]] } },
+    3: { focus: 'A', tracks: { A: one, Adet: [[0, 0.05], [18.5, 0.9, 'lin'], [21, 1]], spin: one, snow: [[0, 0.25], [22, 0.6]], Bvis: [[0, 0]], Gvis: [[0, 0]] } },
+    4: { focus: 'B', tracks: { B: one, Bdet: [[0, 0.3], [15, 1]], snow: [[0, 0.2], [18, 0.6]], Avis: [[0, 0]], Gvis: [[0, 0]] } },
+    5: { focus: 'U', tracks: { A: one, Adet: one, B: one, Bdet: one, unionLayout: one, union: [[0, 0.12], [6, 1]], orbit: [[0, 0.6], [end, 0.6 + end * 0.36, 'lin']], snow: [[0, 0.5], [8, 1]], Gvis: [[0, 0]] } },
+    6: { focus: 'G', tracks: { G: [[0, 0.36], [11, 1]], gsnow: [[0, 0], [13, 0], [18, 0.35]], Avis: [[0, 0]], Bvis: [[0, 0]] } },
+    7: { focus: 'G', tracks: { G: one, C: [[0, 0.32], [13, 1]], gsnow: [[0, 0.1], [16, 0.5]], Avis: [[0, 0]], Bvis: [[0, 0]] } },
+    8: { focus: 'Gc', tracks: { G: one, C: one, dance: [[0, 0.3], [4, 1]], danceAngle: [[0, 0.4], [end, 0.4 + end * 0.42, 'lin']], gsnow: [[0, 0.6], [3, 1]], Avis: [[0, 0]], Bvis: [[0, 0]] } },
+  }[n];
+  return { focusName: P.focus, tracks: P.tracks };
+}
+function masterPlan() {
+  const L = 900;
+  const t1 = L, t2 = 2 * L, t3 = 3 * L, END = 4 * L;
+  return {
+    tracks: {
+      A: [[0, 0], [150, 1], [t1 + 5, 1], [t1 + 6, 0], [t3, 0], [t3 + 130, 1]],
+      Adet: [[150, 0], [330, 1], [t1 + 5, 1], [t1 + 6, 0], [t3 + 130, 0], [t3 + 210, 1]],
+      Avis: [[0, 1], [t1 - 6, 1], [t1 + 4, 0], [t3 - 1, 0], [t3 + 1, 1]],
+      B: [[0, 0], [t1, 0], [t1 + 150, 1], [t2 + 5, 1], [t2 + 6, 0], [t3, 0], [t3 + 130, 1]],
+      Bdet: [[t1 + 150, 0], [t1 + 350, 1], [t2 + 5, 1], [t2 + 6, 0], [t3 + 130, 0], [t3 + 220, 1]],
+      Bvis: [[0, 0], [t1 - 3, 0], [t1 - 1, 1], [t2 - 6, 1], [t2 + 4, 0], [t3 - 1, 0], [t3 + 1, 1]],
+      G: [[t2, 0], [t2 + 150, 1]],
+      C: [[t2 + 150, 0], [t2 + 350, 1]],
+      Gvis: [[0, 0], [t2 - 3, 0], [t2 - 1, 1], [t3 - 6, 1], [t3 + 4, 0]],
+      dance: [[t2 + 350, 0], [t2 + 380, 1]],
+      danceAngle: [[t2 + 350, 0], [t3, (t3 - t2 - 350) * 0.3, 'lin']],
+      gsnow: [[t2 + 330, 0], [t2 + 380, 1]],
+      unionLayout: [[0, 0], [t3 - 2, 0], [t3 - 1, 1]],
+      union: [[t3 + 220, 0], [t3 + 260, 1]],
+      orbit: [[t3, 0.4], [END, 0.4 + L * 0.11, 'lin']],
+      snow: [[0, 0.35], [t3, 0.35], [t3 + 240, 1]],
+      spin: [[0, 1]],
+      focus: [[0, 0], [t1 - 5, 0], [t1 + 5, 1], [t2 - 5, 1], [t2 + 5, 2], [t3 - 5, 2], [t3 + 5, 3]],
+      fade: [[0, 0], [3, 1], [END - 6, 1], [END, 0]],
+    },
+  };
+}
+
+/* ================================================================== */
+/* Camera                                                               */
+/* ================================================================== */
+const _t = new THREE.Vector3();
+let CAM_TH = 0;
+function fitDistance(fr) {
+  const vf = THREE.MathUtils.degToRad(camera.fov);
+  const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+  return Math.max(fr.hh / Math.tan(vf / 2), fr.hw / Math.tan(hf / 2)) + Math.min(fr.hw, 3) * 0.5;
+}
+function placeCamera(T, st) {
+  let fr;
+  if (MODE === 'short') fr = FRAMINGS[PLAN.focusName];
+  else {
+    const order = ['A', 'B', 'G', 'U'];
+    const i = clamp(Math.floor(st.focus), 0, 3), k = st.focus - i;
+    const a = FRAMINGS[order[i]], b = FRAMINGS[order[Math.min(3, i + 1)]];
+    fr = { target: a.target.map((v, j) => lerp(v, b.target[j], k)), hw: lerp(a.hw, b.hw, k), hh: lerp(a.hh, b.hh, k) };
+  }
+  const isShort = MODE === 'short';
+  const th = (isShort ? 0.55 + T * 0.11 : 0.4 + T * 0.028 + 0.35 * Math.sin(T * 0.0041));
+  const el = (isShort ? 0.16 + 0.05 * Math.sin(T * 0.4) : 0.17 + 0.09 * Math.sin(T * 0.0093) + 0.03 * Math.sin(T * 0.031));
+  const push = isShort ? lerp(1.08, 0.96, clamp(T / DUR, 0, 1)) : 1 + 0.07 * Math.sin(T * 0.0061) + 0.03 * Math.sin(T * 0.027);
+  const d = fitDistance(fr) * push;
+  CAM_TH = th;
+  _t.set(...fr.target);
+  camera.position.set(_t.x + Math.sin(th) * Math.cos(el) * d, _t.y + Math.sin(el) * d, _t.z + Math.cos(th) * Math.cos(el) * d);
+  camera.lookAt(_t);
+}
+
+/* ================================================================== */
+/* Shorts overlays (badge 0–2s + silent bridge at the end)              */
+/* ================================================================== */
+function fitText(text, maxW, px, minPx, weight) {
+  let s = px;
+  while (s > minPx) { ctx2d.font = `${weight} ${Math.round(s)}px -apple-system, "Segoe UI", Roboto, sans-serif`; if (ctx2d.measureText(text).width <= maxW) break; s -= 1; }
+  ctx2d.font = `${weight} ${Math.round(s)}px -apple-system, "Segoe UI", Roboto, sans-serif`;
+}
+function drawOverlay(t) {
+  const S = W / 720;
+  const accent = CFG.accentCss || '#00F0FF';
+  ctx2d.save();
+  ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+  if (CFG.badge && t < 2.0) {
+    const a = t > 1.7 ? Math.max(0, (2.0 - t) / 0.3) : 1;
+    ctx2d.globalAlpha = a;
+    fitText(CFG.badge, W * 0.5, 30 * S, 16 * S, 900);
+    const tw = ctx2d.measureText(CFG.badge).width + 44 * S, th = 50 * S, bx = (W - tw) / 2, by = H * 0.115;
+    ctx2d.fillStyle = 'rgba(6,9,16,0.72)';
+    ctx2d.beginPath(); ctx2d.roundRect(bx, by, tw, th, th / 2); ctx2d.fill();
+    ctx2d.strokeStyle = accent; ctx2d.lineWidth = 2.4 * S; ctx2d.stroke();
+    ctx2d.fillStyle = '#ffffff';
+    ctx2d.fillText(CFG.badge, W / 2, by + th / 2 + 1 * S);
+  }
+  const bridgeDur = CFG.bridgeSeconds || 2.8;
+  if (CFG.bridge && t >= DUR - bridgeDur) {
+    const k = clamp((t - (DUR - bridgeDur)) / 0.35, 0, 1);
+    ctx2d.globalAlpha = k;
+    const bw = W * 0.84, bh = 132 * S, bx = (W - bw) / 2, by = H * 0.62;
+    ctx2d.fillStyle = 'rgba(6,9,16,0.84)';
+    ctx2d.beginPath(); ctx2d.roundRect(bx, by, bw, bh, 26 * S); ctx2d.fill();
+    ctx2d.strokeStyle = accent; ctx2d.lineWidth = 2.6 * S; ctx2d.stroke();
+    // vector down-chevron (no emoji-font dependency on CI runners)
+    const bounce = Math.sin(t * 7) * 4 * S;
+    const cx = bx + 46 * S, cy = by + 44 * S + bounce;
+    ctx2d.strokeStyle = accent; ctx2d.lineWidth = 6 * S; ctx2d.lineCap = 'round'; ctx2d.lineJoin = 'round';
+    ctx2d.beginPath(); ctx2d.moveTo(cx, cy - 16 * S); ctx2d.lineTo(cx, cy + 14 * S); ctx2d.moveTo(cx - 12 * S, cy + 3 * S); ctx2d.lineTo(cx, cy + 15 * S); ctx2d.lineTo(cx + 12 * S, cy + 3 * S); ctx2d.stroke();
+    fitText(CFG.bridge, bw - 120 * S, 30 * S, 15 * S, 900);
+    ctx2d.fillStyle = '#ffffff';
+    ctx2d.fillText(CFG.bridge, W / 2 + 20 * S, by + 44 * S);
+    if (CFG.trigger) {
+      const line = `Comment "${CFG.trigger}"`;
+      fitText(line, bw - 60 * S, 34 * S, 16 * S, 900);
+      ctx2d.fillStyle = accent;
+      ctx2d.fillText(line, W / 2, by + 96 * S);
+    }
+  }
+  ctx2d.restore();
+}
+
+/* ================================================================== */
+/* Events (shorts SFX) — computed analytically by scanning the plan     */
+/* ================================================================== */
+function computeEvents() {
+  const out = [];
+  if (MODE !== 'short') return out;
+  const dt = 1 / FPS;
+  const comps = [['A', (s) => s.A.form], ['Adet', (s) => s.Adet.form], ['B', (s) => s.B.form], ['Bdet', (s) => s.Bdet.form], ['G', (s) => s.G.form], ['C', (s) => s.C.form]];
+  let prev = stateAt(0);
+  let prevOrbit = prev.orbit, prevDance = prev.danceAngle;
+  for (let t = dt; t <= DUR - 0.25; t += dt) {
+    const cur = stateAt(t);
+    for (const [name, get] of comps) {
+      const a = get(prev), b = get(cur);
+      if (b <= a) continue;
+      for (const m of CH.milestones[name] || []) {
+        if (a < m.at && b >= m.at) out.push({ t, type: m.type, pitchIndex: m.pitch, intensity: 0.75 });
+      }
+    }
+    if (prev.union < 0.2 && cur.union >= 0.2) out.push({ t, type: 'whoosh', pitchIndex: 0, intensity: 0.9 });
+    if (PLAN.focusName === 'U' && Math.floor((cur.orbit + 0.6) / Math.PI) > Math.floor((prevOrbit + 0.6) / Math.PI) && t > 2) out.push({ t, type: 'whoosh', pitchIndex: 1, intensity: 0.6 });
+    if (cur.dance > 0.5 && Math.floor(cur.danceAngle / (Math.PI / 2)) > Math.floor(prevDance / (Math.PI / 2))) out.push({ t, type: 'shimmer', pitchIndex: 4 + (out.length % 5), intensity: 0.5 });
+    prev = cur; prevOrbit = cur.orbit; prevDance = cur.danceAngle;
+  }
+  if (CFG.bridge) out.push({ t: DUR - (CFG.bridgeSeconds || 2.8), type: 'sparkle', pitchIndex: 7, intensity: 0.55 });
+  out.sort((x, y) => x.t - y.t);
+  // de-clutter: max one event per 70 ms
+  const thinned = [];
+  for (const e of out) if (!thinned.length || e.t - thinned[thinned.length - 1].t > 0.07) thinned.push(e);
+  return thinned;
+}
+
+/* ================================================================== */
+/* Init / render API                                                    */
+/* ================================================================== */
+let QUALITY = 1;
+const cnt = (n) => Math.max(16, Math.round(n * QUALITY));
+
+window.init = (cfg) => {
+  CFG = cfg;
+  W = cfg.width; H = cfg.height; FPS = cfg.fps; MODE = cfg.mode || 'short';
+  DUR = MODE === 'short' ? cfg.seconds : cfg.masterSeconds || 3600;
+  QUALITY = cfg.quality || 1;
+  R = mulberry(cfg.seed || 2026);
+  cv.width = W; cv.height = H;
+  glCanvas = document.createElement('canvas');
+  glCanvas.width = W; glCanvas.height = H;
+  renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.localClippingEnabled = true;
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(H > W ? 46 : 38, W / H, 0.1, 200);
+  PX = H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+  const builders = { physics: buildPhysics, bio: buildBio, explainer: buildExplainer, wealth: buildWealth };
+  CH = builders[cfg.channel]();
+  for (const m of pointMats) m.uniforms.uPx.value = PX;
+  scene.traverse((o) => { if (o.material && o.material.uniforms && o.material.uniforms.uPx) o.material.uniforms.uPx.value = PX; });
+  PLAN = MODE === 'short' ? shortPlan(cfg.short, DUR) : masterPlan();
+  EVENTS = computeEvents();
+};
+
+function renderAt(T, tLocal) {
+  const st = stateAt(T);
+  for (const m of pointMats) m.uniforms.uTime.value = T;
+  CH.update(T, st);
+  placeCamera(T, st);
+  camera.updateMatrixWorld();
+  if (CH.beforeRender) CH.beforeRender();
+  renderer.render(scene, camera);
+  if (MODE === 'short') {
+    ctx2d.clearRect(0, 0, W, H);
+    ctx2d.drawImage(glCanvas, 0, 0, W, H);
+    drawOverlay(tLocal);
+    return cv;
+  }
+  if (st.fade < 0.999) {
+    ctx2d.clearRect(0, 0, W, H);
+    ctx2d.drawImage(glCanvas, 0, 0, W, H);
+    ctx2d.fillStyle = `rgba(0,0,0,${(1 - st.fade).toFixed(4)})`;
+    ctx2d.fillRect(0, 0, W, H);
+    return cv;
+  }
+  return glCanvas;
+}
+
+/** Shorts: frame index from 0. Master: absolute frame index from the start of the hour. */
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const f = startFrame + i;
+    const T = f / FPS;
+    const src = renderAt(T, T);
+    out.push(src.toDataURL('image/jpeg', MODE === 'short' ? 0.92 : 0.9).slice(23));
+  }
+  return out;
+};
+window.getEvents = () => EVENTS;
+window.ready = true;
+</script>

@@ -16,6 +16,9 @@
     "analytics": "tsx src/analytics.ts",
     "telegram:monitor": "tsx src/telegram-monitor.ts",
     "ideas": "tsx src/idea-factory.ts",
+    "holiday:render": "tsx src/render-holiday.ts",
+    "holiday:preview": "tsx src/holiday/preview.ts",
+    "holiday:publish": "tsx src/publish-holiday.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

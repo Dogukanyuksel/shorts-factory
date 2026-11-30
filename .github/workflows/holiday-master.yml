@@ -1,0 +1,180 @@
+name: Holiday 1-Hour Master (Zero-Text 3D Ambience — render 4×15 min in parallel, stitch, publish FIRST)
+
+# Spec: docs/Y-LABS-HOLIDAY-SERIES.md §2/§4
+# - Each channel's 1-hour master is rendered as 4 × 15-min 1920×1080 30fps CRF-18 slices on separate runners,
+#   concatenated losslessly (scene state is a pure function of time → seamless joins) and published BEFORE any holiday Short.
+# - Daily schedule auto-renders only channels that are in season and still have no master in state/holiday.json.
+
+on:
+  schedule:
+    - cron: "13 2 * * *"
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Hangi kanal(lar)?"
+        type: choice
+        default: all
+        options: [all, physics, explainer, bio, wealth]
+      privacy:
+        description: "Ana video gizlilik durumu"
+        type: choice
+        default: public
+        options: [public, unlisted, private]
+      dry_run:
+        description: "Sadece render + stitch (YouTube'a yükleme yok, MP4 artifact olarak kalır)"
+        type: boolean
+        default: false
+      force:
+        description: "Ana video zaten yayındaysa bile yeniden render/yayınla"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: holiday-master
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      channels: ${{ steps.plan.outputs.channels }}
+      segments: ${{ steps.plan.outputs.segments }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hangi kanalların ana videosu eksik?
+        id: plan
+        env:
+          INPUT_CHANNEL: ${{ inputs.channel || 'all' }}
+          FORCE: ${{ inputs.force == true && 'true' || 'false' }}
+          HOLIDAY_MODE: ${{ vars.HOLIDAY_MODE || 'auto' }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const all = ["physics", "explainer", "bio", "wealth"];
+            const want = process.env.INPUT_CHANNEL === "all" ? all : [process.env.INPUT_CHANNEL];
+            const today = new Date().toISOString().slice(0, 10);
+            const mode = (process.env.HOLIDAY_MODE || "auto").toLowerCase();
+            const inSeason = mode === "on" || (mode !== "off" && today >= "2026-11-30" && today <= "2027-01-06");
+            let done = [];
+            try { done = JSON.parse(fs.readFileSync("state/holiday.json", "utf8")).published.filter((r) => r.kind === "master" && r.videoId).map((r) => r.channel); } catch {}
+            const isDispatch = process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
+            const list = (isDispatch || inSeason) ? want.filter((c) => process.env.FORCE === "true" || !done.includes(c)) : [];
+            console.log("Render edilecek kanallar:", list.join(", ") || "(yok)");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `channels=${JSON.stringify(list)}\nsegments=${JSON.stringify([0, 1, 2, 3])}\n`);
+          '
+
+  render:
+    needs: plan
+    if: needs.plan.outputs.channels != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        channel: ${{ fromJSON(needs.plan.outputs.channels) }}
+        segment: ${{ fromJSON(needs.plan.outputs.segments) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Bağımlılıklar + Chromium
+        run: |
+          npm ci
+          npx playwright-core install chromium --with-deps
+      - name: Segment render (15 dk, 1920×1080 30fps, CRF 18)
+        run: npx tsx src/render-holiday.ts --channel ${{ matrix.channel }} --segment ${{ matrix.segment }} --segments 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-${{ matrix.channel }}-seg${{ matrix.segment }}
+          path: out/holiday/${{ matrix.channel }}/master-seg-${{ matrix.segment }}.mp4
+          retention-days: 3
+          compression-level: 0
+
+  publish:
+    needs: [plan, render]
+    if: needs.plan.outputs.channels != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        channel: ${{ fromJSON(needs.plan.outputs.channels) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Bağımlılıklar + Chromium
+        run: |
+          npm ci
+          npx playwright-core install chromium --with-deps
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: master-${{ matrix.channel }}-seg*
+          path: out/holiday/${{ matrix.channel }}
+          merge-multiple: true
+      - name: Segmentleri kayıpsız birleştir + 1 saatlik müzik (-14 LUFS)
+        run: npx tsx src/render-holiday.ts --channel ${{ matrix.channel }} --stitch --segments 4
+      - name: Ana videoyu yayınla (yerelleştirilmiş başlık/açıklama + kapak)
+        id: publish
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_CLIENT_ID_PHYSICS: ${{ secrets.YOUTUBE_CLIENT_ID_PHYSICS }}
+          YOUTUBE_CLIENT_SECRET_PHYSICS: ${{ secrets.YOUTUBE_CLIENT_SECRET_PHYSICS }}
+          YOUTUBE_REFRESH_TOKEN_PHYSICS: ${{ secrets.YOUTUBE_REFRESH_TOKEN_PHYSICS }}
+          YOUTUBE_CLIENT_ID_EXPLAINER: ${{ secrets.YOUTUBE_CLIENT_ID_EXPLAINER }}
+          YOUTUBE_CLIENT_SECRET_EXPLAINER: ${{ secrets.YOUTUBE_CLIENT_SECRET_EXPLAINER }}
+          YOUTUBE_REFRESH_TOKEN_EXPLAINER: ${{ secrets.YOUTUBE_REFRESH_TOKEN_EXPLAINER }}
+          YOUTUBE_CLIENT_ID_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_ID_EXPANSION }}
+          YOUTUBE_CLIENT_SECRET_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_SECRET_EXPANSION }}
+          YOUTUBE_CLIENT_ID_WEALTH: ${{ secrets.YOUTUBE_CLIENT_ID_WEALTH }}
+          YOUTUBE_CLIENT_SECRET_WEALTH: ${{ secrets.YOUTUBE_CLIENT_SECRET_WEALTH }}
+          YOUTUBE_REFRESH_TOKEN_WEALTH: ${{ secrets.YOUTUBE_REFRESH_TOKEN_WEALTH }}
+          YOUTUBE_CLIENT_ID_BIO: ${{ secrets.YOUTUBE_CLIENT_ID_BIO }}
+          YOUTUBE_CLIENT_SECRET_BIO: ${{ secrets.YOUTUBE_CLIENT_SECRET_BIO }}
+          YOUTUBE_REFRESH_TOKEN_BIO: ${{ secrets.YOUTUBE_REFRESH_TOKEN_BIO }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
+          YOUTUBE_PRIVACY: ${{ inputs.privacy || 'public' }}
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+          FORCE_PUBLISH: ${{ inputs.force == true && 'true' || 'false' }}
+        run: npx tsx src/publish-holiday.ts --channel ${{ matrix.channel }} --kind master
+      - name: Tatil durumunu (state/holiday.json) güvenli kaydet
+        if: always() && steps.publish.outcome != 'skipped' && inputs.dry_run != true
+        run: |
+          if [ -f state/holiday.json ]; then
+            npx tsx src/safe-git-push.ts state/holiday.json "chore(holiday): ${{ matrix.channel }} 1 saatlik ana video yayinlandi"
+          fi
+      - name: Dry-run çıktısını sakla
+        if: inputs.dry_run == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: master-final-${{ matrix.channel }}
+          path: |
+            out/holiday/${{ matrix.channel }}/master.mp4
+            out/holiday/${{ matrix.channel }}/master-thumb.jpg
+          retention-days: 3
+          compression-level: 0
+      - name: Hata durumunda Telegram uyarısı
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
+        run: |
+          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+            curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+              -d "chat_id=${TELEGRAM_CHAT_ID}" \
+              --data-urlencode "text=❌ [Y-LABS] ${{ matrix.channel }} 1 saatlik tatil ana videosu başarısız: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null || true
+          fi

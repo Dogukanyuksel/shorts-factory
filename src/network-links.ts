@@ -53,7 +53,7 @@ export function buildInstagramYouTubeCallout(channel: NetworkChannelId, hasDeepD
 export function buildAntiApathyCtaBlock(channel: NetworkChannelId, pillarUrl?: string): string {
   const cur = NETWORK_CHANNELS[channel];
   const lines = [
-    `⚡ Part 2 drops in 48 hours showing the exact fix — if you're not subscribed, the algorithm may bury it: ${cur.ytUrl}?sub_confirmation=1`,
+    `⚡ A new 3D breakdown drops every day — subscribe so the algorithm doesn't bury the next one: ${cur.ytUrl}?sub_confirmation=1`,
     `💾 Hit like to save this simulation to your feed.`,
   ];
   if (pillarUrl) {

@@ -1,6 +1,6 @@
 # Y-LABS OS v2.2 — 4-Channel Autonomous Production Spec
 
-> **Living Single Source of Truth:** Static architectural rules, channel brand kits, voice identities, and policy contracts live in Git (`CLAUDE.md` + `docs/Y-LABS-OS.md` + **ACTIVE: `docs/Y-LABS-JAN30-SPRINT.md` v2.4**). Daily publish logs, analytics snapshots, and queues stay strictly in `state/`. Every research finding and production lesson evolves this OS.
+> **Living Single Source of Truth:** Static architectural rules, channel brand kits, voice identities, and policy contracts live in Git (`CLAUDE.md` + `docs/Y-LABS-OS.md` + **ACTIVE: `docs/Y-LABS-JAN30-SPRINT.md` v2.4** + **ACTIVE SEASONAL: `docs/Y-LABS-HOLIDAY-SERIES.md`** (Nov 30 → Jan 6: zero-voice 1-hour 3D masters published first, then 8 interleaved music+SFX Shorts per channel)). Daily publish logs, analytics snapshots, and queues stay strictly in `state/`. Every research finding and production lesson evolves this OS.
 
 ## 1. Strategic Objective & YPP Thresholds `[RESMİ]`
 - **4-Channel Simultaneous Growth:** All 4 channels run in parallel in US Prime Time (English / Tier-1 RPM).

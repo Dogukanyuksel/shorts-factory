@@ -123,7 +123,7 @@ async function main() {
                   const winStart = durVal * 0.66, winEnd = durVal * 0.84;
                   const alpha = t < winStart + 0.3 ? (t - winStart) / 0.3 : t > winEnd - 0.3 ? (winEnd - t) / 0.3 : 1;
                   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-                  const boxW = W * 0.78, boxH = 96 * S, bx = (W - boxW) * 0.5, by = H * 0.655;
+                  const boxW = W * 0.78, boxH = 72 * S, bx = (W - boxW) * 0.5, by = H * 0.655;
                   ctx.fillStyle = "rgba(6, 10, 20, 0.97)";
                   ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 20 * S); ctx.fill();
                   ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.6 * S; ctx.stroke();
@@ -133,9 +133,7 @@ async function main() {
                   fitText(ctx, pollText, boxW - 28 * S, 19, 12, S, 800);
                   ctx.fillStyle = "#ffffff";
                   ctx.fillText(pollText, W * 0.5, by + 58 * S);
-                  fitText(ctx, "SUBSCRIBE FOR TOMORROW'S WINNER 🔔", boxW - 28 * S, 14, 11, S, 800);
-                  ctx.fillStyle = "#38bdf8";
-                  ctx.fillText("SUBSCRIBE FOR TOMORROW'S WINNER 🔔", W * 0.5, by + 82 * S);
+                  // Mid-video "subscribe" prompts are banned (Holiday spec §6A.2 — retention drop-off)
                 }
                 // 2026 Viewed-vs-Swiped-Away Kancası: ilk 1.75 sn sessiz kanca pill'i
                 if (t <= 1.75) {

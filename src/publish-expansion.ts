@@ -415,7 +415,7 @@ async function main() {
     const token = await refreshAccessToken({ clientId, clientSecret, refreshToken });
     const comment = latestPillar
       ? `Which stage surprised you most? Full 8-min 3D breakdown here 👉 ${latestPillar.url}`
-      : `Which stage surprised you most? Part 2 drops in 48 hours showing the exact fix — hit like to save this simulation to your feed!`;
+      : `Which stage surprised you most? Hit like to save this simulation to your feed!`;
     await postYouTubeTopLevelComment(uploaded.videoId, comment, token);
     const plId = await ensureYouTubePlaylist(meta.playlistTitle, `${meta.brandName} — Daily 3D Visual Breakdowns`, token);
     if (plId) await addVideoToPlaylist(plId, uploaded.videoId, token);
