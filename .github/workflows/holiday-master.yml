@@ -67,6 +67,7 @@ jobs:
           INPUT_CHANNEL: ${{ inputs.channel || 'all' }}
           FORCE: ${{ inputs.force == true && 'true' || 'false' }}
           HOLIDAY_MODE: ${{ vars.HOLIDAY_MODE || 'auto' }}
+          HOLIDAY_CHANNELS: ${{ vars.HOLIDAY_CHANNELS || 'physics,explainer' }}
           HAS_PHYSICS: ${{ (secrets.YOUTUBE_CLIENT_ID != '' || secrets.YOUTUBE_CLIENT_ID_PHYSICS != '') && secrets.YOUTUBE_REFRESH_TOKEN_PHYSICS != '' }}
           HAS_EXPLAINER: ${{ (secrets.YOUTUBE_CLIENT_ID != '' || secrets.YOUTUBE_CLIENT_ID_EXPLAINER != '') && secrets.YOUTUBE_REFRESH_TOKEN_EXPLAINER != '' }}
           HAS_BIO: ${{ (secrets.YOUTUBE_CLIENT_ID_EXPANSION != '' || secrets.YOUTUBE_CLIENT_ID_BIO != '') && secrets.YOUTUBE_REFRESH_TOKEN_BIO != '' }}
@@ -76,8 +77,8 @@ jobs:
         run: |
           node -e '
             const fs = require("fs");
-            const all = ["physics", "explainer", "bio", "wealth"];
-            const want = process.env.INPUT_CHANNEL === "all" ? all : [process.env.INPUT_CHANNEL];
+            const all = (process.env.HOLIDAY_CHANNELS || "physics,explainer").split(",").map((c) => c.trim()).filter(Boolean); // bio + wealth cancelled 2026-11-30
+            const want = process.env.INPUT_CHANNEL === "all" ? all : [process.env.INPUT_CHANNEL].filter((c) => all.includes(c));
             const today = new Date().toISOString().slice(0, 10);
             const mode = (process.env.HOLIDAY_MODE || "auto").toLowerCase();
             const inSeason = mode === "on" || (mode !== "off" && today >= "2026-11-30" && today <= "2027-01-06");
