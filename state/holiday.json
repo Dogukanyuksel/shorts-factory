@@ -1,8 +1,17 @@
 {
-  "published": [],
+  "published": [
+    {
+      "id": "holiday-physics-master-1h",
+      "channel": "physics",
+      "kind": "master",
+      "title": "Christmas Tree & Santa 3D (1 Hour) | Relaxing Christmas Ambience & Soft Music",
+      "videoId": "K8TbqvCLdsU",
+      "url": "https://www.youtube.com/watch?v=K8TbqvCLdsU",
+      "publishedAt": "2026-11-30T12:24:33.978Z"
+    }
+  ],
   "removedVideoIds": [
     "1m9ljeSLd0A",
-    "K8TbqvCLdsU",
     "tOKJEh9ITcc"
   ]
 }
