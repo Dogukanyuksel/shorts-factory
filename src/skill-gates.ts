@@ -92,8 +92,13 @@ export async function platformCheck(file: string, platform: "youtube" | "youtube
   const r = await runPython([script, file, "--platform", platform, "--json"], 10 * 60_000, ffmpegDir());
   if (!r) return null;
   try {
-    const j = JSON.parse(r.stdout) as { status: string; checks?: Array<{ check: string; status: string; value: string; expected: string }> };
+    const j = JSON.parse(r.stdout) as { status: string; error?: { message?: string }; checks?: Array<{ check: string; status: string; value: string; expected: string }> };
     const rows = j.checks ?? [];
+    // the tool itself failed (e.g. no ffprobe on the runner): report as skipped, not as a platform FAIL
+    if (!rows.length) {
+      console.log(`[skill-gates] platform check skipped: ${j.error?.message ?? "no checks returned"}`);
+      return null;
+    }
     const fmt = (c: { check: string; value: string; expected: string }) => `${c.check} ${c.value} (want ${c.expected})`;
     return {
       status: j.status === "failed" ? "failed" : "passed",

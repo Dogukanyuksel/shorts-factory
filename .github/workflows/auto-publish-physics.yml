@@ -72,7 +72,7 @@ jobs:
         if: steps.check_secrets.outputs.ready == 'true'
         run: |
           npm ci
-          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
           npx playwright-core install chromium --with-deps
 
       - name: Kokoro-82M nöral ses modelini önbellekle

@@ -52,7 +52,7 @@ jobs:
       - name: Chromium & espeak-ng kur
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq espeak-ng
+          sudo apt-get install -y -qq espeak-ng ffmpeg
           npx playwright-core install chromium
 
       - name: Tatil 3D serisi slotu (1 saatlik ana video yayındaysa aralıklı Short — docs/Y-LABS-HOLIDAY-SERIES.md)
