@@ -230,7 +230,7 @@ function buildScene() {
   scene.background = new THREE.Color(0x141414);
   scene.fog = new THREE.FogExp2(0x141414, 0.032);
 
-  camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
+  camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 100);
   camera.position.set(0.4, 7.6, 5.4);
   camera.lookAt(0, -0.2, -1.0);
 
@@ -777,13 +777,13 @@ function renderSceneAt(tSec) {
 
   // Pose B (X-Ray Cutaway Straight & Lock): Rear axle 3/4 view showing pinion, ring, carrier, side gears
   const orbitB = Math.sin((t - lStraight.start) * 0.42) * 0.35;
-  const camBx = 1.65 + orbitB, camBy = 2.45, camBz = 5.55;
-  const lookBx = -0.10, lookBy = -0.08, lookBz = 0.0;
+  const camBx = 1.75 + orbitB, camBy = 2.65, camBz = 6.25;
+  const lookBx = -0.10, lookBy = -0.15, lookBz = 0.0;
 
-  // Pose C (Turn Split Macro): Tight framing on glowing spider gears + both axle shafts
+  // Pose C (Turn Split Macro): Clean framing on glowing spider gears with zero text overlap
   const orbitC = Math.sin((t - lTurn.start) * 0.55) * 0.42;
-  const camCx = 0.65 + orbitC, camCy = 1.75, camCz = 4.55;
-  const lookCx = 0.0, lookCy = -0.05, lookCz = 0.0;
+  const camCx = 0.70 + orbitC, camCy = 2.05, camCz = 5.45;
+  const lookCx = 0.0, lookCy = -0.18, lookCz = 0.0;
 
   // Blend B -> C during cutaway, then A <-> cutaway
   const cutCamX = lerp(camBx, camCx, macroIn);
@@ -826,20 +826,20 @@ function renderSceneAt(tSec) {
   ctx.fillStyle = botVig;
   ctx.fillRect(0, H * 0.56, W, H * 0.44);
 
-  // === 5. 3D-PROJECTED ENGINEERING CALLOUT LABELS ===
+  // === 5. 3D-PROJECTED ENGINEERING CALLOUT LABELS (Zero-Overlap Margin Anchors) ===
   // Phase 1 & 4: Short Inner Arc vs Long Outer Arc
   if (chassisOpacity > 0.15) {
     const pIn = project3D(-3.6, -0.9, -2.9);
     const pOut = project3D(2.3, -0.9, -2.9);
     if (pIn.visible) {
-      drawCallout(pIn.x, pIn.y, pIn.x + 10 * S, pIn.y - 64 * S, 'SHORT INNER ARC', '#38bdf8', chassisOpacity, S);
+      drawCallout(pIn.x, pIn.y, W * 0.26, H * 0.245, 'SHORT INNER ARC', '#38bdf8', chassisOpacity, S);
     }
     if (pOut.visible) {
-      drawCallout(pOut.x, pOut.y, pOut.x - 10 * S, pOut.y - 72 * S, 'LONG OUTER ARC', '#FF9500', chassisOpacity, S);
+      drawCallout(pOut.x, pOut.y, W * 0.74, H * 0.245, 'LONG OUTER ARC', '#FF9500', chassisOpacity, S);
     }
   }
 
-  // Phase 2 & 3: Internal Differential Gears
+  // Phase 2 & 3: Internal Differential Gears (anchored strictly in clear upper/lower bands)
   if (xrayFactor > 0.25) {
     const pRing = project3D(-0.74, 1.12, 0);
     const pSpider = project3D(0, 0.52, 0.35);
@@ -847,15 +847,15 @@ function renderSceneAt(tSec) {
 
     const introAlpha = xrayFactor * (1 - macroIn);
     if (pRing.visible && introAlpha > 0.08) {
-      drawCallout(pRing.x, pRing.y, pRing.x - 50 * S, pRing.y - 52 * S, 'RING GEAR', '#ffffff', introAlpha, S);
+      drawCallout(pRing.x, pRing.y, W * 0.24, H * 0.245, 'RING GEAR', '#ffffff', introAlpha, S);
     }
     if (pPinion.visible && introAlpha > 0.08) {
-      drawCallout(pPinion.x, pPinion.y, pPinion.x + 70 * S, pPinion.y - 48 * S, 'PINION & SHAFT', '#38bdf8', introAlpha, S);
+      drawCallout(pPinion.x, pPinion.y, W * 0.74, H * 0.542, 'PINION & SHAFT', '#38bdf8', introAlpha, S);
     }
     if (pSpider.visible) {
       const spLabel = turnBlend > 0.25 ? 'SPIDER GEARS: SPINNING!' : 'SPIDER GEARS: LOCKED';
       const spColor = turnBlend > 0.25 ? '#FF9500' : '#ffffff';
-      drawCallout(pSpider.x, pSpider.y, pSpider.x + 88 * S, pSpider.y - 76 * S, spLabel, spColor, xrayFactor, S);
+      drawCallout(pSpider.x, pSpider.y, W * 0.70, H * 0.245, spLabel, spColor, xrayFactor, S);
     }
   }
 
