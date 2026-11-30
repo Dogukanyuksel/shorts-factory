@@ -38,6 +38,7 @@ import {
 } from "./derive-shorts.js";
 import { getNarrativeLongformBySlug } from "./longform-narrative.js";
 import { runPolicyGuard } from "./policy-guard.js";
+import { runSkillGates } from "./skill-gates.js";
 import { runVideoQc } from "./qc.js";
 import {
   assertThreeJsScene,
@@ -320,6 +321,7 @@ async function main() {
       }
       console.log(`✅ [qc] GEÇTİ: ${qc.width}x${qc.height}, ${qc.durationSec.toFixed(1)}s, ${(qc.fileSizeBytes / 1024 / 1024).toFixed(1)} MB`);
       const funnel = buildFunnelMetadata(derivedItem);
+      await runSkillGates({ file: mp4Path, platform: "youtube-shorts", title: derivedItem.title, thumbText: derivedItem.hook, hook: derivedItem.hook, label: `short ${channel} ${derivedItem.id}` });
       const derivedPolicy = runPolicyGuard({
         channel,
         title: derivedItem.title,
@@ -575,6 +577,7 @@ async function main() {
   console.log(
     `✅ [qc] GEÇTİ: ${qc.width}x${qc.height}, ${qc.durationSec.toFixed(1)}s, ${(qc.fileSizeBytes / 1024 / 1024).toFixed(1)} MB, H.264+AAC`,
   );
+  await runSkillGates({ file: mp4Path, platform: "youtube-shorts", title: job.title, hook: "hook" in job && typeof job.hook === "string" ? job.hook : undefined, label: `short ${channel} ${job.id}` });
 
   if (dryRun) {
     console.log(`\n[auto-publish] DRY-RUN tamamlandı (YouTube'a yüklenmedi).`);

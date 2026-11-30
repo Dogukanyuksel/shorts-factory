@@ -24,6 +24,7 @@ import {
 } from "./network-links.js";
 import { hoursSinceLastPublish, resolveMinGapHours } from "./devops.js";
 import { ensureSensitiveDisclaimer, runPolicyGuard } from "./policy-guard.js";
+import { runSkillGates } from "./skill-gates.js";
 import { runVideoQc } from "./qc.js";
 import { syncPublishedStateFromRemote } from "./state-sync.js";
 import { synthesizeVoice } from "./voice.js";
@@ -382,6 +383,7 @@ async function main() {
   const qc = await runVideoQc(mp4Path);
   if (!qc.ok) throw new Error(`QC Gate REDDETTİ: ${qc.errors.join(" | ")}`);
   console.log(`✅ [expansion-qc] ${job.id}: ${qc.width}x${qc.height}, ${qc.durationSec.toFixed(1)}s`);
+  await runSkillGates({ file: mp4Path, platform: "youtube-shorts", title: job.title, label: `short ${channel} ${job.id}` });
 
   if (dryRun) {
     console.log(`[expansion] DRY-RUN tamamlandı: ${mp4Path}`);
