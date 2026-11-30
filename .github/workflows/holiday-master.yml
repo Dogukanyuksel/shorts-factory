@@ -38,9 +38,14 @@ on:
         description: "Ana video zaten yayındaysa bile yeniden render/yayınla"
         type: boolean
         default: false
+      artifacts_run_id:
+        description: "Render'ı atla: bu run ID'deki segment artifact'larından birleştir + yayınla (kurtarma)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: holiday-master
@@ -52,7 +57,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       channels: ${{ steps.plan.outputs.channels }}
-      segments: ${{ steps.plan.outputs.segments }}
+      render: ${{ steps.plan.outputs.render }}
     steps:
       - uses: actions/checkout@v4
       - name: Hangi kanalların ana videosu eksik?
@@ -66,6 +71,7 @@ jobs:
           HAS_BIO: ${{ (secrets.YOUTUBE_CLIENT_ID_EXPANSION != '' || secrets.YOUTUBE_CLIENT_ID_BIO != '') && secrets.YOUTUBE_REFRESH_TOKEN_BIO != '' }}
           HAS_WEALTH: ${{ (secrets.YOUTUBE_CLIENT_ID_EXPANSION != '' || secrets.YOUTUBE_CLIENT_ID_WEALTH != '') && secrets.YOUTUBE_REFRESH_TOKEN_WEALTH != '' }}
           IS_DRY: ${{ inputs.dry_run == true && 'true' || 'false' }}
+          ARTIFACTS_RUN_ID: ${{ inputs.artifacts_run_id || '' }}
         run: |
           node -e '
             const fs = require("fs");
@@ -82,20 +88,22 @@ jobs:
             if (skipped.length) console.log("::warning::YouTube secret eksik, master atlandı:", skipped.join(", "));
             const list = (isDispatch || inSeason) ? want.filter((c) => hasCreds(c) && (process.env.FORCE === "true" || !done.includes(c))) : [];
             console.log("Render edilecek kanallar:", list.join(", ") || "(yok)");
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `channels=${JSON.stringify(list)}\nsegments=${JSON.stringify([0, 1, 2, 3])}\n`);
+            // Mesh-heavy explainer scene renders ~2x slower on SwiftShader → 8 × 7.5-min slices keep every job far below the 6 h runner limit
+            const segCount = (c) => (c === "explainer" ? 8 : 4);
+            const render = process.env.ARTIFACTS_RUN_ID ? [] : list.flatMap((c) => Array.from({ length: segCount(c) }, (_, i) => ({ channel: c, segment: i, segments: segCount(c) })));
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `channels=${JSON.stringify(list)}\nrender=${JSON.stringify(render)}\n`);
           '
 
   render:
     needs: plan
-    if: needs.plan.outputs.channels != '[]'
+    if: needs.plan.outputs.render != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 16
+      max-parallel: 20
       matrix:
-        channel: ${{ fromJSON(needs.plan.outputs.channels) }}
-        segment: ${{ fromJSON(needs.plan.outputs.segments) }}
+        include: ${{ fromJSON(needs.plan.outputs.render) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -106,8 +114,8 @@ jobs:
         run: |
           npm ci
           npx playwright-core install chromium --with-deps
-      - name: Segment render (15 dk, 1920×1080 30fps, CRF 18)
-        run: npx tsx src/render-holiday.ts --channel ${{ matrix.channel }} --segment ${{ matrix.segment }} --segments 4
+      - name: Segment render (1920×1080 30fps, CRF 18)
+        run: npx tsx src/render-holiday.ts --channel ${{ matrix.channel }} --segment ${{ matrix.segment }} --segments ${{ matrix.segments }}
       - uses: actions/upload-artifact@v4
         with:
           name: master-${{ matrix.channel }}-seg${{ matrix.segment }}
@@ -117,7 +125,8 @@ jobs:
 
   publish:
     needs: [plan, render]
-    if: needs.plan.outputs.channels != '[]'
+    # A slow/failed slice of ONE channel must not block the other channels' masters
+    if: ${{ !cancelled() && needs.plan.outputs.channels != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -142,8 +151,14 @@ jobs:
           pattern: master-${{ matrix.channel }}-seg*
           path: out/holiday/${{ matrix.channel }}
           merge-multiple: true
+          run-id: ${{ inputs.artifacts_run_id || github.run_id }}
+          github-token: ${{ github.token }}
       - name: Segmentleri kayıpsız birleştir + 1 saatlik müzik (-14 LUFS)
-        run: npx tsx src/render-holiday.ts --channel ${{ matrix.channel }} --stitch --segments 4
+        run: |
+          SEGS=$(ls out/holiday/${{ matrix.channel }}/master-seg-*.mp4 2>/dev/null | wc -l)
+          echo "Segment sayısı: $SEGS"
+          if [ "$SEGS" != "4" ] && [ "$SEGS" != "8" ]; then echo "::error::${{ matrix.channel }} için eksik segment ($SEGS)"; exit 1; fi
+          npx tsx src/render-holiday.ts --channel ${{ matrix.channel }} --stitch --segments "$SEGS"
       - name: Ana videoyu yayınla (yerelleştirilmiş başlık/açıklama + kapak)
         id: publish
         env:
