@@ -106,8 +106,8 @@ window.renderFrame = function (t) {
 
   const lShrink = getLine('shrink', 1);
   const lRest = getLine('restore', 4);
-  const dehyd = smooth(t, lShrink.start, lRest.start - 0.4);
-  const rehyd = easeOutCubic(smooth(t, lRest.start, lRest.end));
+  const dehyd = smooth(lShrink.start, lRest.start - 0.4, t);
+  const rehyd = easeOutCubic(smooth(lRest.start, lRest.end, t));
   const dry = clamp(dehyd * (1 - rehyd * 0.95), 0, 1);
 
   const cortexScale = lerp(1.0, 0.76, dry);
@@ -150,4 +150,15 @@ window.renderFrame = function (t) {
     ],
   });
 };
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
 </script>

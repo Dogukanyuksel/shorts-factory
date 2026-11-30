@@ -133,9 +133,9 @@ window.renderFrame = function (t) {
   const lMid = getLine('mid', 3);
   const lHigh = getLine('high', 4);
 
-  const pLow = easeOutCubic(smooth(t, lLow.start, lLow.end));
-  const pMid = easeOutCubic(smooth(t, lMid.start, lMid.end));
-  const pHigh = easeOutCubic(smooth(t, lHigh.start, lHigh.end));
+  const pLow = easeOutCubic(smooth(lLow.start, lLow.end, t));
+  const pMid = easeOutCubic(smooth(lMid.start, lMid.end, t));
+  const pHigh = easeOutCubic(smooth(lHigh.start, lHigh.end, t));
 
   // Heights over 36-year window: 1% -> 1.43x, 8% -> 16x (4 doublings), 12% -> 64x (6 doublings)
   const heights = [
@@ -186,4 +186,15 @@ window.renderFrame = function (t) {
     ],
   });
 };
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
 </script>

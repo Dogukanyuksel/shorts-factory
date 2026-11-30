@@ -119,7 +119,7 @@ window.renderFrame = function (t) {
   const p = clamp(t / DUR, 0, 1);
 
   const lFlux = getLine('flux', 2);
-  const boost = smooth(t, lFlux.start, lFlux.end);
+  const boost = smooth(lFlux.start, lFlux.end, t);
   const fieldAngle = t * (2.6 + boost * 5.2);
 
   rotorGrp.rotation.z = fieldAngle - 0.18;
@@ -154,4 +154,15 @@ window.renderFrame = function (t) {
     ],
   });
 };
+// Pipeline API (src/render-explainer.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
 </script>

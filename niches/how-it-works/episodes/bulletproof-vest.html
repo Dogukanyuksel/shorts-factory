@@ -114,8 +114,8 @@ window.renderFrame = function (t) {
 
   const lImp = getLine('impact', 2);
   const lFlat = getLine('flatten', 4);
-  const approach = smooth(t, 0, lImp.start);
-  const catchP = smooth(t, lImp.start, lFlat.end);
+  const approach = smooth(0, lImp.start, t);
+  const catchP = smooth(lImp.start, lFlat.end, t);
   const deform = Math.sin(catchP * Math.PI * 0.72);
 
   // Bullet travels in along -Z, embeds and flattens into mushroom shape
@@ -167,4 +167,15 @@ window.renderFrame = function (t) {
     ],
   });
 };
+// Pipeline API (src/render-explainer.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
 </script>
