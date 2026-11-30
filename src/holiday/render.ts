@@ -195,22 +195,22 @@ export async function stitchMaster(channel: HolidayChannelId, opts: { segments?:
   const paths = Array.from({ length: segments }, (_, i) => segmentPath(channel, i));
   for (const p of paths) if (!existsSync(p)) throw new Error(`Eksik master segmenti: ${p}`);
   await writeFile(list, paths.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join("\n") + "\n");
-  const video = join(dir, "master-video.mp4");
-  await runFfmpeg(["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", "-movflags", "+faststart", video]);
-  const dur = await probeDurationSec(video);
-  console.log(`[holiday-master] Görüntü birleştirildi: ${(dur / 60).toFixed(2)} dk — müzik sentezleniyor...`);
+  // Duration from the slices themselves — no intermediate 1-hour video copy (masters can be ~8 GB; runner disks are small)
+  let dur = 0;
+  for (const p of paths) dur += await probeDurationSec(p);
+  console.log(`[holiday-master] ${segments} segment = ${(dur / 60).toFixed(2)} dk — müzik sentezleniyor...`);
   const pcm = join(dir, "master-music.pcm");
   await renderPlaylistToFile(channel, dur, pcm);
   const out = join(dir, "master.mp4");
   const ln = await measureLoudnorm(pcm);
   await runFfmpeg([
-    "-y", "-i", video, "-f", "s16le", "-ar", String(SAMPLE_RATE), "-ac", "2", "-i", pcm,
+    "-y", "-f", "concat", "-safe", "0", "-i", list, "-f", "s16le", "-ar", String(SAMPLE_RATE), "-ac", "2", "-i", pcm,
     "-map", "0:v", "-map", "1:a", "-c:v", "copy",
     "-af", `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${ln.input_i}:measured_TP=${ln.input_tp}:measured_LRA=${ln.input_lra}:measured_thresh=${ln.input_thresh}:offset=${ln.target_offset}:linear=true,alimiter=limit=0.84:level=false`,
     "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
     "-shortest", "-movflags", "+faststart", out,
   ]);
-  await Promise.all([pcm, video, list].map((p) => rm(p, { force: true })));
+  await Promise.all([pcm, list].map((p) => rm(p, { force: true })));
   const st = await stat(out);
   console.log(`[holiday-master] TAMAM: ${out} (${(st.size / 1024 / 1024).toFixed(0)} MB)`);
   return out;
