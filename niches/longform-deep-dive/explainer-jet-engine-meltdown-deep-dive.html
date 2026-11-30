@@ -1284,23 +1284,9 @@
 
     y += 34 * S;
 
-    // Live Caption Pill
+    // Beat caption is drawn bottom-left over the stage by the Clear Mechanics caption overlay (src/clear-captions.ts)
     const isFailure = beat.actKind === 'failure';
-    const pillCol = isFailure ? '#ef4444' : '#facc15';
-    const pillBg = isFailure ? 'rgba(239, 68, 68, 0.16)' : 'rgba(250, 204, 21, 0.14)';
-    ctx.fillStyle = pillBg;
-    ctx.strokeStyle = pillCol;
-    ctx.lineWidth = 1.6;
-    roundRect(ix, y, iw, 42 * S, 12 * S);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = pillCol;
-    ctx.textAlign = 'center';
-    fitFont(beat.caption || '', 17 * S, iw - 20 * S, '900');
-    ctx.fillText(beat.caption || '', ix + iw * 0.5, y + 21 * S);
-
-    y += 66 * S;
+    y += 8 * S;
 
     // Narration Subtitle Box
     ctx.fillStyle = 'rgba(15, 23, 42, 0.65)';
@@ -1442,14 +1428,7 @@
     // Bottom caption pill (above H*0.78)
     const capPillH = 66 * S;
     const capPillY = H * 0.78 - capPillH - 12 * S;
-    const isCyan = beat.actIndex % 2 === 1;
-    ctx.fillStyle = isCyan ? '#38bdf8' : '#facc15';
-    roundRect(safeL, capPillY, safeW, capPillH, 16 * S);
-    ctx.fill();
-
-    ctx.fillStyle = '#050814';
-    fitFont(beat.caption || '', 34 * S, safeW - 32 * S, '900');
-    ctx.fillText(beat.caption || '', safeCx, capPillY + capPillH * 0.5);
+    // caption pill replaced by the bottom-left Clear Mechanics word captions (src/clear-captions.ts)
 
     // Last 1.2s CTA Subscribe banner
     const timeRem = DUR - t;
@@ -1548,6 +1527,11 @@
     } else {
       drawTurbofanCutaway(stageCx, stageCy, stageS, t);
     }
+
+    // Zoom signal for the caption overlay: close-up phases hide the bottom-left caption
+    const ZOOM_PHASES = { 'hot-core-glow': 1, 'compressor-stages': 1, 'combustor-flame': 1, 'blade-cooling-pores': 1, 'blade-containment': 1 };
+    const zoomIn = ZOOM_PHASES[phase] ? smooth(0, 0.6, localT) * (1 - smooth(beat.end - beat.start - 0.4, beat.end - beat.start, localT)) : 0;
+    window.__ylabsZoom = zoomIn;
 
     const tel = getTelemetry(phase, t);
 
