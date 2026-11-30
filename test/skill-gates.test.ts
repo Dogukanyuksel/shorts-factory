@@ -33,3 +33,15 @@ test("narration money reads as dollars without eating punctuation", async () => 
   assert.equal(applyPhoneticOverrides("$100K salary"), "100 thousand dollars salary");
   assert.equal(applyPhoneticOverrides("Can $100 a month"), "Can 100 dollars a month");
 });
+
+test("cold open flash-forwards into the failure act's second beat", async () => {
+  const { coldOpenSceneTime, COLD_OPEN_SECONDS } = await import("../src/render-narrative.js");
+  const timed = [
+    { actKind: "hook", start: 0, end: 10 },
+    { actKind: "failure", start: 100, end: 110 },
+    { actKind: "failure", start: 112, end: 122 },
+  ];
+  assert.equal(coldOpenSceneTime(timed, 300), 113.2);
+  assert.equal(coldOpenSceneTime([{ actKind: "hook", start: 0, end: 10 }], 100), 62);
+  assert.ok(coldOpenSceneTime([{ actKind: "failure", start: 99, end: 100 }], 100) <= 100 - COLD_OPEN_SECONDS);
+});

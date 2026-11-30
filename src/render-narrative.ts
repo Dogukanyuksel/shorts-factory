@@ -164,7 +164,7 @@ export async function renderNarrativeLongformVideo(
           let frameIdx = 0;
           const orig = HTMLCanvasElement.prototype.toDataURL;
           HTMLCanvasElement.prototype.toDataURL = function (...args) {
-            if (this.id === "c") {
+            if (this.id === "c" && !globalThis.__coldOpen) {
               const tSec = frameIdx / fpsVal;
               frameIdx++;
               const ctx = this.getContext("2d");
@@ -217,6 +217,10 @@ export async function renderNarrativeLongformVideo(
     ff.stdin.end();
     await ffDone;
 
+    // Cold open (all channels): 2.6 s flash-forward to the failure act's most dramatic moment, labelled
+    // "COMING UP", before the hook — the viewer sees the payoff first and stays to reach it.
+    const coldOpen = await renderColdOpen(page, spec, timed, totalSec, fps, tmpDir);
+
     const events: SoundEvent[] = await page.evaluate(
       () => (globalThis as unknown as { getEvents: () => SoundEvent[] }).getEvents(),
     );
@@ -253,6 +257,18 @@ export async function renderNarrativeLongformVideo(
       "-t", totalSec.toFixed(2), "-movflags", "+faststart",
       mp4Path,
     ]);
+
+    let shift = 0;
+    if (coldOpen) {
+      try {
+        await prependColdOpen(mp4Path, coldOpen, fps, tmpDir);
+        shift = coldOpen.seconds;
+        console.log(`🎬 [narrative-longform] Cold open eklendi: ${coldOpen.seconds}s "COMING UP" (sahne t=${coldOpen.sceneT.toFixed(1)}s).`);
+      } catch (coErr) {
+        console.warn("[narrative-longform] Cold open eklenemedi, video olduğu gibi kalıyor:", coErr);
+      }
+    }
+    const outTotalSec = totalSec + shift;
 
     // 1280×720 Yüksek-CTR Kapak Görseli (Thumbnail) — doruk anından otomatik üretilir
     const thumbnailPath = join(outDir, `${spec.id}-thumb.jpg`);
@@ -397,7 +413,7 @@ export async function renderNarrativeLongformVideo(
         const ms = totalMs % 1000;
         return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
       };
-      return `${i + 1}\n${fmtSrt(b.start)} --> ${fmtSrt(b.end)}\n${b.text}\n`;
+      return `${i + 1}\n${fmtSrt(b.start + shift)} --> ${fmtSrt(b.end + shift)}\n${b.text}\n`;
     });
     const srtPath = join(outDir, `${spec.id}.srt`);
     await writeFile(srtPath, srtLines.join("\n"), "utf8");
@@ -408,7 +424,7 @@ export async function renderNarrativeLongformVideo(
     for (const b of timed) {
       if (!seenActs.has(b.actIndex)) {
         seenActs.add(b.actIndex);
-        chapters.push({ timestamp: seenActs.size === 1 ? "00:00" : fmtTimestamp(b.start), title: b.actTitle });
+        chapters.push({ timestamp: seenActs.size === 1 ? "00:00" : fmtTimestamp(b.start + shift), title: b.actTitle });
       }
     }
     const chaptersText = chapters.map((c) => `${c.timestamp} ${c.title}`).join("\n");
@@ -423,7 +439,7 @@ export async function renderNarrativeLongformVideo(
           slug: spec.slug,
           channel: spec.channel,
           title: spec.title,
-          durationSec: Math.round(totalSec),
+          durationSec: Math.round(outTotalSec),
           resolution: "1920x1080",
           fps,
           chapters,
@@ -434,7 +450,7 @@ export async function renderNarrativeLongformVideo(
         2,
       ),
     );
-    console.log(`✅ [narrative-longform] TAMAM: ${mp4Path} (${fmtTimestamp(totalSec)}, 1920x1080, CC: ${srtPath})`);
+    console.log(`✅ [narrative-longform] TAMAM: ${mp4Path} (${fmtTimestamp(outTotalSec)}, 1920x1080, CC: ${srtPath})`);
 
     return {
       episodeId: spec.id,
@@ -444,7 +460,7 @@ export async function renderNarrativeLongformVideo(
       thumbnailPath,
       jsonPath,
       title: spec.title,
-      durationSec: Math.round(totalSec),
+      durationSec: Math.round(outTotalSec),
       chapters,
       descriptionBase,
       tags: spec.tags,
@@ -453,6 +469,121 @@ export async function renderNarrativeLongformVideo(
     await browser.close();
     await rm(tmpDir, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+export const COLD_OPEN_SECONDS = 2.6;
+
+/** Scene time for the cold open: 1.2 s into the failure act's second beat (its first is a bridge), else 62%. */
+export function coldOpenSceneTime(timed: Array<{ actKind: string; start: number; end: number }>, totalSec: number): number {
+  const failure = timed.filter((b) => b.actKind === "failure");
+  const pick = failure[1] ?? failure[0];
+  const t = pick ? pick.start + 1.2 : totalSec * 0.62;
+  return Math.max(0, Math.min(totalSec - COLD_OPEN_SECONDS - 0.1, t));
+}
+
+type ColdOpen = { rawPath: string; pcmPath: string; seconds: number; sceneT: number };
+
+export async function renderColdOpen(
+  page: import("playwright-core").Page,
+  spec: NarrativeLongformSpec,
+  timed: Array<{ actKind: string; start: number; end: number; caption: string }>,
+  totalSec: number,
+  fps: number,
+  tmpDir: string,
+): Promise<ColdOpen | null> {
+  try {
+    const sceneT = coldOpenSceneTime(timed, totalSec);
+    const failure = timed.filter((b) => b.actKind === "failure");
+    const tease = ((failure[1] ?? failure[0])?.caption || "WAIT FOR THIS").toUpperCase();
+    const accent = /^#[0-9a-f]{6}$/i.test(spec.accentHex) ? spec.accentHex : "#ff9500";
+    await page.addScriptTag({
+      content: `(() => {
+        const prev = HTMLCanvasElement.prototype.toDataURL;
+        const TEASE = ${JSON.stringify(tease)};
+        const ACC = ${JSON.stringify(accent)};
+        HTMLCanvasElement.prototype.toDataURL = function (...args) {
+          if (this.id === "c" && globalThis.__coldOpen) {
+            const ctx = this.getContext("2d");
+            if (ctx) {
+              const W = this.width, H = this.height, S = H / 1080;
+              const k = globalThis.__coldOpenK || 0;
+              ctx.save();
+              ctx.fillStyle = "rgba(0,0,0," + (0.18 + 0.5 * Math.max(0, k - 0.82) / 0.18) + ")";
+              ctx.fillRect(0, 0, W, H);
+              ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round";
+              ctx.font = "900 " + Math.round(40 * S) + "px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+              ctx.lineWidth = 8 * S; ctx.strokeStyle = "rgba(6,6,6,0.96)";
+              ctx.strokeText("COMING UP", W * 0.045, H * 0.80);
+              ctx.fillStyle = "#ffffff"; ctx.fillText("COMING UP", W * 0.045, H * 0.80);
+              let px = Math.round(76 * S);
+              for (;;) { ctx.font = "900 " + px + "px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"; if (ctx.measureText(TEASE).width <= W * 0.6 || px < 30) break; px -= 2; }
+              ctx.lineWidth = Math.max(4, px * 0.17); ctx.strokeText(TEASE, W * 0.045, H * 0.925);
+              ctx.fillStyle = ACC; ctx.fillText(TEASE, W * 0.045, H * 0.925);
+              ctx.restore();
+            }
+          }
+          return prev.apply(this, args);
+        };
+      })();`,
+    });
+    const frames = Math.round(COLD_OPEN_SECONDS * fps);
+    const start = Math.round(sceneT * fps);
+    const rawPath = join(tmpDir, "coldopen.mp4");
+    const ff = spawn(ffmpegPath, ["-y", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-pix_fmt", "yuv420p", rawPath], { stdio: ["pipe", "ignore", "pipe"] });
+    let err = "";
+    ff.stderr.on("data", (d) => { err = (err + String(d)).slice(-600); });
+    const done = new Promise<void>((ok, no) => ff.on("close", (c) => (c === 0 ? ok() : no(new Error(`ffmpeg cold open ${c}: ${err}`)))));
+    await page.evaluate("globalThis.__coldOpen = true");
+    for (let f = 0; f < frames; f += 15) {
+      const n = Math.min(15, frames - f);
+      const out: string[] = [];
+      for (let i = 0; i < n; i++) {
+        await page.evaluate(`globalThis.__coldOpenK = ${(f + i) / frames}`);
+        const [img] = (await page.evaluate(`window.renderBatch(${start + f + i}, 1)`)) as string[];
+        out.push(img);
+      }
+      for (const img of out) {
+        const b = Buffer.from(img, "base64");
+        if (!ff.stdin.write(b)) await new Promise((ok) => ff.stdin.once("drain", ok));
+      }
+    }
+    await page.evaluate("globalThis.__coldOpen = false");
+    ff.stdin.end();
+    await done;
+    // whoosh → impact under the cold open (same SFX engine as the episode)
+    const sfx = synthesizeEventsPcm(
+      [
+        { t: 0.05, type: "win", pitchIndex: 9, intensity: 0.85 },
+        { t: COLD_OPEN_SECONDS - 0.45, type: "break", pitchIndex: 3, intensity: 0.75 },
+      ] as SoundEvent[],
+      COLD_OPEN_SECONDS,
+      SAMPLE_RATE,
+    );
+    const pcmPath = join(tmpDir, "coldopen.pcm");
+    await writeFile(pcmPath, Buffer.from(sfx.buffer, sfx.byteOffset, sfx.byteLength));
+    return { rawPath, pcmPath, seconds: COLD_OPEN_SECONDS, sceneT };
+  } catch (err) {
+    console.warn("[narrative-longform] Cold open render atlandı:", err);
+    await page.evaluate("globalThis.__coldOpen = false").catch(() => undefined);
+    return null;
+  }
+}
+
+export async function prependColdOpen(mp4Path: string, co: ColdOpen, fps: number, tmpDir: string): Promise<void> {
+  const mainPath = join(tmpDir, "main.mp4");
+  await copyFile(mp4Path, mainPath);
+  await runCmd(ffmpegPath, [
+    "-y", "-i", co.rawPath, "-f", "s16le", "-ar", String(SAMPLE_RATE), "-ac", "2", "-i", co.pcmPath, "-i", mainPath,
+    "-filter_complex",
+    `[0:v]scale=1920:1080:flags=lanczos,setsar=1,fps=${fps},format=yuv420p,trim=duration=${co.seconds},setpts=PTS-STARTPTS[cv];` +
+      `[1:a]aresample=48000,aformat=sample_rates=48000:channel_layouts=stereo,atrim=duration=${co.seconds},asetpts=PTS-STARTPTS,volume=0.9[ca];` +
+      `[2:v]setsar=1,fps=${fps},format=yuv420p[mv];[2:a]aresample=48000,aformat=sample_rates=48000:channel_layouts=stereo[ma];` +
+      `[cv][ca][mv][ma]concat=n=2:v=1:a=1[v][a]`,
+    "-map", "[v]", "-map", "[a]",
+    "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-r", String(fps),
+    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart",
+    mp4Path,
+  ]);
 }
 
 /**
