@@ -115,8 +115,8 @@ window.renderFrame = function (t) {
 
   const lVess = getLine('vessels', 1);
   const lDopa = getLine('dopamine', 3);
-  const constrict = smooth(t, lVess.start, lVess.end);
-  const dopaSurge = easeOutCubic(smooth(t, lDopa.start, lDopa.end + 2));
+  const constrict = smooth(lVess.start, lVess.end, t);
+  const dopaSurge = easeOutCubic(smooth(lDopa.start, lDopa.end + 2, t));
 
   iceCube.rotation.y = t * 0.28;
   iceCube.rotation.x = Math.sin(t * 0.4) * 0.1;
@@ -162,4 +162,15 @@ window.renderFrame = function (t) {
     ],
   });
 };
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
 </script>

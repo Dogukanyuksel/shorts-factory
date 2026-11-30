@@ -126,9 +126,9 @@ window.renderFrame = function (t) {
   const lDeploy = getLine('deploy', 3);
   const lVent = getLine('vent', 4);
 
-  const igniteP = smooth(t, lIgnite.start, lIgnite.start + 0.6);
-  const deployP = easeOutBack(smooth(t, lDeploy.start, lDeploy.start + 0.85));
-  const ventP = smooth(t, lVent.start, lVent.end);
+  const igniteP = smooth(lIgnite.start, lIgnite.start + 0.6, t);
+  const deployP = easeOutBack(smooth(lDeploy.start, lDeploy.start + 0.85, t));
+  const ventP = smooth(lVent.start, lVent.end, t);
 
   const bagScale = clamp(0.14 + deployP * 0.92 - ventP * 0.28, 0.14, 1.15);
   airbagMesh.scale.setScalar(bagScale);
@@ -168,4 +168,15 @@ window.renderFrame = function (t) {
     ],
   });
 };
+// Pipeline API (src/render-explainer.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
 </script>

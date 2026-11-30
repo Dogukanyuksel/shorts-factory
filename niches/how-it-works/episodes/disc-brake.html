@@ -136,9 +136,9 @@ window.renderFrame = function (t) {
   const lHeat = getLine('heat', 3);
   const lVents = getLine('vents', 4);
 
-  const clampP = smooth(t, lClamp.start, lClamp.start + 0.9);
-  const heatP = smooth(t, lHeat.start, lHeat.end) * (1 - smooth(t, lVents.start, lVents.end) * 0.45);
-  const spinRate = lerp(9.5, 1.4, smooth(t, lClamp.start, DUR));
+  const clampP = smooth(lClamp.start, lClamp.start + 0.9, t);
+  const heatP = smooth(lHeat.start, lHeat.end, t) * (1 - smooth(lVents.start, lVents.end, t) * 0.45);
+  const spinRate = lerp(9.5, 1.4, smooth(lClamp.start, DUR, t));
 
   rotorGrp.rotation.z -= spinRate * 0.025 + t * 0.0;
   rotorGrp.rotation.z = -(t * 6.5 - clampP * Math.max(0, t - lClamp.start) * 4.2);
@@ -165,7 +165,7 @@ window.renderFrame = function (t) {
 
   const active = LINES.find((l) => t >= l.start && t <= l.end) || SCRIPT[Math.min(SCRIPT.length - 1, Math.floor(p * SCRIPT.length))];
   const tempC = Math.round(90 + heatP * 540);
-  const kmh = Math.round(lerp(140, 0, smooth(t, lClamp.start, lVents.end)));
+  const kmh = Math.round(lerp(140, 0, smooth(lClamp.start, lVents.end, t)));
   drawStudioHud(ctx, {
     width: W,
     height: H,
@@ -181,4 +181,15 @@ window.renderFrame = function (t) {
     ],
   });
 };
+// Pipeline API (src/render-explainer.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
 </script>

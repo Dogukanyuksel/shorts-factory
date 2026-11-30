@@ -1,0 +1,132 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: What a $5 Daily Coffee Really Costs Over 30 Years
+  Curiosity structure: question hook → open loop ("wait for the last number") → 3 reveals → payoff.
+  Numbers: $5 × 365 = $1,825/yr; future value of $1,825/yr at 7%: 10 y ≈ $25,215 · 20 y ≈ $74,817 · 30 y ≈ $172,391.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, easeOutCubic } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your $5 coffee doesn't cost $5. So what does it actually cost you over 30 years?", caption: "$5 ISN'T $5" },
+  { id: 'loop', text: 'Watch these three stacks. The last number is the one nobody expects.', caption: 'WAIT FOR THE LAST NUMBER' },
+  { id: 'year', text: 'Five dollars a day adds up to about one thousand eight hundred dollars a year.', caption: '$1,825 A YEAR' },
+  { id: 'ten', text: 'Invest that instead at seven percent, and after ten years you have about twenty-five thousand.', caption: '10 YEARS ≈ $25K' },
+  { id: 'thirty', text: 'After thirty years, it grows to about one hundred seventy-two thousand dollars.', caption: '30 YEARS ≈ $172K' },
+  { id: 'verdict', text: "It's not a reason to skip coffee. It's a reason to know what every daily habit really costs you.", caption: 'KNOW THE REAL PRICE' },
+];
+// future value of $1,825/yr at 7% (end-of-year deposits)
+const FV = (years) => 1825 * ((Math.pow(1.07, years) - 1) / 0.07);
+const STACKS = [{ years: 10, x: -1.9 }, { years: 20, x: 0 }, { years: 30, x: 1.9 }];
+const COIN_VALUE = 2500; // one coin in a stack = $2,500
+
+let W = 720, H = 1280, FPS = 60, DUR = 28, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let stacks = [], cup = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 40, fogDensity: 0.02, floorY: -2.4 });
+  const { scene } = stage;
+  mats = createMaterials('wealth');
+  const baseGeo = new THREE.BoxGeometry(6.2, 0.3, 2.4);
+  const base = new THREE.Mesh(baseGeo, mats.darkMetal);
+  base.position.set(0, -2.25, 0); scene.add(base);
+  const be = addXrayEdges(baseGeo, 0xffd60a, 0.35); be.position.copy(base.position); scene.add(be);
+  const coinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.07, 40);
+  stacks = STACKS.map((sp) => {
+    const n = Math.round(FV(sp.years) / COIN_VALUE);
+    const coins = [];
+    for (let i = 0; i < n; i++) {
+      const c = new THREE.Mesh(coinGeo, mats.gold);
+      c.position.set(sp.x + Math.sin(i * 1.7) * 0.025, -2.06 + i * 0.075, Math.cos(i * 2.3) * 0.025);
+      c.visible = false; scene.add(c); coins.push(c);
+    }
+    return { ...sp, coins, n };
+  });
+  // coffee cup (the "$5") at the front
+  cup = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.3, 0.8, 32, 1, true), mats.steel);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.08, 32), mats.darkMetal);
+  lid.position.y = 0.42; body.position.y = 0;
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.33, 0.3, 32, 1, true), mats.gold);
+  cup.add(body, lid, sleeve);
+  cup.position.set(-2.9, -1.68, 1.0);
+  scene.add(cup);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 28;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('year', 2).start), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.2, getLine('ten', 3).start), type: 'bounce', intensity: 0.85 },
+    { t: Math.max(0.3, getLine('thirty', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.9 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lTen = getLine('ten', 3), lThirty = getLine('thirty', 4), lYear = getLine('year', 2);
+  // 10-year stack fills during 'ten', 20- and 30-year stacks during 'thirty'
+  const fill = [
+    easeOutCubic(smooth(lTen.start, lTen.end, t)),
+    easeOutCubic(smooth(lThirty.start, lThirty.start + (lThirty.end - lThirty.start) * 0.5, t)),
+    easeOutCubic(smooth(lThirty.start, lThirty.end, t)),
+  ];
+  stacks.forEach((s, i) => {
+    const show = Math.floor(s.n * fill[i]);
+    s.coins.forEach((c, k) => { c.visible = k < show; c.rotation.y = t * 0.6 + k * 0.3; });
+  });
+  cup.rotation.y = t * 0.8;
+  cup.position.y = -1.68 + Math.sin(t * 2.2) * 0.04;
+  // camera: starts on the cup (the hook), then pulls back to the stacks
+  const k = smooth(0.4, lYear.start + 0.6, t);
+  const topY = -2.06 + stacks[2].n * 0.075 * fill[2];
+  const cam = new THREE.Vector3(lerp(-1.6, Math.sin(0.3 + t * 0.02) * 1.4, k), lerp(-0.9, 1.0 + topY * 0.35, k), lerp(4.2, 12.5, k));
+  stage.camera.position.copy(cam);
+  stage.camera.lookAt(lerp(-2.9, 0, k), lerp(-1.6, Math.max(0, topY * 0.5), k), lerp(1.0, 0, k));
+  stage.renderTo(ctx, W, H);
+  const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: "WHAT $5 A DAY REALLY COSTS", subtitle: 'INVESTED AT 7% INSTEAD', progress: p,
+    metrics: [
+      { label: '10 YEARS', value: money(FV(10) * fill[0]), color: '#30D158' },
+      { label: '20 YEARS', value: money(FV(20) * fill[1]), color: '#30D158' },
+      { label: '30 YEARS', value: money(FV(30) * fill[2]), color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

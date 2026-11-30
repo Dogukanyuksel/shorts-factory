@@ -34,6 +34,17 @@ export const EXPANSION_CHANNEL_META: Record<
 
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
+  // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  {
+    id: "wealth-coffee-30-years",
+    channel: "wealth",
+    episode: "wealth-coffee-30-years",
+    title: "Your $5 Coffee Costs $172,000 Over 30 Years. Here's the Math #shorts",
+    description:
+      "$5 a day is $1,825 a year. Invested at 7% instead, that becomes about $25,215 after 10 years, $74,817 after 20 and $172,391 after 30. Not a reason to skip coffee — a reason to know what daily habits really cost.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #compoundinterest #investing #personalfinance",
+    tags: ["compound interest", "latte factor", "investing", "wealth mechanics", "shorts"],
+    categoryId: "27",
+  },
   {
     id: "wealth-compound-20-vs-35",
     channel: "wealth",
