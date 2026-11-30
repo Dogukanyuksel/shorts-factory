@@ -147,7 +147,18 @@ export function createStudioStage({
     scene.add(floorGroup);
   }
 
+  // Zoom signal for overlays (Clear Mechanics captions hide during close-ups): 0 = widest shot so far,
+  // 1 = camera ≥ ~35% closer (or narrower FOV) than that. Frames render in order, so this is deterministic.
+  let widestReach = 0;
+  function publishZoom() {
+    const reach = camera.position.length() * Math.tan((camera.fov * Math.PI) / 360);
+    if (reach > widestReach) widestReach = reach;
+    const closer = widestReach / Math.max(1e-6, reach) - 1;
+    globalThis.__ylabsZoom = clamp((closer - 0.12) / 0.23, 0, 1);
+  }
+
   function composite(ctx, W, H) {
+    publishZoom();
     renderer.render(scene, camera);
     ctx.drawImage(glCanvas, 0, 0, W, H);
     // Subtle studio vignette for depth & HUD legibility

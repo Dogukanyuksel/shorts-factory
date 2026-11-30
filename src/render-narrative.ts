@@ -11,6 +11,7 @@ import type { DerivedShortQueueItem } from "./derive-shorts.js";
 import type { NarrativeBeat, NarrativeLongformSpec } from "./longform-narrative.js";
 import { synthesizeVoice } from "./voice.js";
 import { attachLocalEngines, CHROMIUM_RENDER_ARGS } from "./webgl-helper.js";
+import { buildClearBeatCaptionSnippet, buildClearWordCaptionSnippet } from "./clear-captions.js";
 import { buildWordCaptionCanvasSnippet } from "./word-captions.js";
 
 const require = createRequire(import.meta.url);
@@ -152,6 +153,28 @@ export async function renderNarrativeLongformVideo(
         accent: spec.accentHex,
       },
     );
+
+    // Clear Mechanics: anatomy-kapak tipografisiyle sol-alt beat altyazısı; sahne yakın plana (zoom) geçince söner
+    if (spec.channel === "explainer") {
+      const capSnippet = buildClearBeatCaptionSnippet(timed, spec.accentHex || "#FF9500", fps);
+      await page.addScriptTag({
+        content: `(() => {
+          const fpsVal = ${JSON.stringify(fps)};
+          ${capSnippet}
+          let frameIdx = 0;
+          const orig = HTMLCanvasElement.prototype.toDataURL;
+          HTMLCanvasElement.prototype.toDataURL = function (...args) {
+            if (this.id === "c") {
+              const tSec = frameIdx / fpsVal;
+              frameIdx++;
+              const ctx = this.getContext("2d");
+              if (ctx) drawBeatCaption(ctx, tSec, this.width, this.height);
+            }
+            return orig.apply(this, args);
+          };
+        })();`,
+      });
+    }
 
     const totalFrames = Math.ceil(totalSec * fps);
     console.log(`[narrative-longform] ${totalSec.toFixed(1)}s @ ${fps}fps (${totalFrames} kare, doğal 16:9) çiziliyor...`);
@@ -489,7 +512,10 @@ export async function renderDerivedShortVideo(
       },
     );
 
-    const wordCapSnippet = buildWordCaptionCanvasSnippet(timed, spec.accentHex || "#FF9500");
+    const wordCapSnippet =
+      spec.channel === "explainer"
+        ? buildClearWordCaptionSnippet(timed, spec.accentHex || "#FF9500", fps)
+        : buildWordCaptionCanvasSnippet(timed, spec.accentHex || "#FF9500");
     await page.addScriptTag({
       content: `(() => {
         const fpsVal = ${JSON.stringify(fps)};

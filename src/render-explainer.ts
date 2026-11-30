@@ -8,7 +8,7 @@ import { chromium } from "playwright-core";
 import { applyIntroSubBass, synthesizeBackgroundMusicPcm, synthesizeEventsPcm, trimSilence, type SoundEvent } from "./audio.js";
 import { synthesizeVoice } from "./voice.js";
 import { attachLocalEngines, CHROMIUM_RENDER_ARGS } from "./webgl-helper.js";
-import { buildWordCaptionCanvasSnippet } from "./word-captions.js";
+import { buildClearWordCaptionSnippet } from "./clear-captions.js";
 
 const require = createRequire(import.meta.url);
 const ffmpegPath: string = require("ffmpeg-static");
@@ -107,7 +107,7 @@ async function main() {
       { width, height, fps, duration: totalSec, lines: timed },
     );
 
-    const wordCapSnippet = buildWordCaptionCanvasSnippet(timed, "#FF9500");
+    const wordCapSnippet = buildClearWordCaptionSnippet(timed, "#FF9500", fps);
     if (epBadge || pollLine || timed.length > 0) {
       await page.addScriptTag({
         content: `(() => {

@@ -17,6 +17,7 @@ Each channel has a **unique signature US English neural voice** (`src/voice.ts`,
 - **`explainer` → Clear Mechanics:** YT `@clearmechanicsshorts` | IG `@clearmechanics.lab`
   - **Voice:** `am_michael` (Male, 1.00x — Engineering Documentary) | **Long-form Act-2 Co-Host:** `af_sarah`
   - **Brand Kit:** BG `#141414`, Primary `#FF9500`, Accent `#FFFFFF` + `#38bdf8`. Three.js WebGL PBR exploded views, X-ray metal, callouts.
+  - **Type (2026-11-30):** every Clear Mechanics Short + long-form caption uses the anatomy-thumbnail type (900 sans, thick dark stroke, white line over orange line), always **bottom-left**, and fades out while the camera is zoomed in (`src/clear-captions.ts`, zoom signal `globalThis.__ylabsZoom`). Long-form thumbnail A = anatomy blueprint when `niches/anatomy/<slug>/build.mjs` exists (`src/anatomy-thumb.ts`).
 - **`wealth` → Wealth Mechanics (\$12–\$22 RPM):** YT `@wealthmechanicsshorts` | IG `@wealthmechanics.hq`
   - **Voice:** `af_bella` (Female, **Grade A-**, 0.98x — Sharp Financial Analyst) | **Long-form Act-2 Co-Host:** `am_adam`
   - **Brand Kit:** BG `#090D16`, Primary `#FFD60A`, Accent `#30D158`. Compound curves, odometer counters, clean financial math.
