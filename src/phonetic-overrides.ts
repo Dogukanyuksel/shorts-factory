@@ -38,6 +38,12 @@ export const PHONETIC_OVERRIDES: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bgyroscopic\b/gi, "jy-roh-skop-ik"],
   [/\bstoichiometric\b/gi, "stoy-kee-oh-met-rik"],
   [/\b60fps\b/gi, "sixty frames per second"],
+  [/\bSoudelor\b/g, "Soo-deh-lor"],
+
+  // Money: "$100,000" → "100,000 dollars", "$100K" → "100 thousand dollars" (the TTS front-end reads digits)
+  [/\$(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s?[kK]\b/g, "$1 thousand dollars"],
+  [/\$(\d{1,3}(?:,\d{3})*(?:\.\d+)?)\s?[mM]\b/g, "$1 million dollars"],
+  [/\$(\d{1,3}(?:,\d{3})*(?:\.\d+)?)/g, "$1 dollars"],
 ];
 
 /**

@@ -109,6 +109,18 @@ jobs:
           FORCE_PUBLISH: ${{ inputs.force == true && 'true' || 'false' }}
         run: npm run publish:longform:explainer
 
+      - name: Test render çıktısını indirilebilir yap (yalnızca dry run)
+        if: always() && inputs.dry_run == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: longform-explainer-dry-run
+          path: |
+            out/*.mp4
+            out/*.jpg
+            out/*.srt
+          retention-days: 3
+          if-no-files-found: warn
+
       - name: Yayın durumunu (state/published.json) güvenli kaydet
         if: always() && (steps.publish.outcome == 'success' || steps.publish.outcome == 'failure') && inputs.dry_run != true
         run: |

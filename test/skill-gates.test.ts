@@ -26,3 +26,10 @@ test("title lint runs the installed yt-package skill and strips #shorts", async 
   if (!t) return; // python3 unavailable on this machine: the gate is advisory and skips
   assert.ok(t.score >= 60, `score ${t.score}`);
 });
+
+test("narration money reads as dollars without eating punctuation", async () => {
+  const { applyPhoneticOverrides } = await import("../src/phonetic-overrides.js");
+  assert.equal(applyPhoneticOverrides("You finally earn $100,000, but"), "You finally earn 100,000 dollars, but");
+  assert.equal(applyPhoneticOverrides("$100K salary"), "100 thousand dollars salary");
+  assert.equal(applyPhoneticOverrides("Can $100 a month"), "Can 100 dollars a month");
+});

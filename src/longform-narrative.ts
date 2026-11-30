@@ -798,7 +798,7 @@ export const NARRATIVE_LONGFORM_SPECS: NarrativeLongformSpec[] = [
         actTitle: "1. Sound Made Visible",
         visualPhase: "sand-scatter-432",
         caption: "2,600 GRAINS · 432 HZ",
-        text: "Scatter two thousand six hundred golden sand grains randomly across a dark metal plate, then play one pure frequency.",
+        text: "You can't see sound. But play one note under 2,600 grains of sand, and they never stay random. Why?",
       },
       {
         id: "s1-hook-2",
@@ -1134,7 +1134,7 @@ export const NARRATIVE_LONGFORM_SPECS: NarrativeLongformSpec[] = [
         actTitle: "1. The Point of No Return",
         visualPhase: "event-horizon-glow",
         caption: "ESCAPE VELOCITY > LIGHT",
-        text: "A black hole is not a cosmic vacuum cleaner — it is a region where mass bends spacetime so steeply that even light cannot climb out.",
+        text: "Fall into a black hole, and you would die before you ever reach the center. But not the way you think.",
       },
       {
         id: "b1-hook-2",
@@ -1286,7 +1286,7 @@ export const NARRATIVE_LONGFORM_SPECS: NarrativeLongformSpec[] = [
     categoryId: "27",
     nextEpisodeTeaser: "Next up on Wealth Mechanics: How $10,000 Survived Every Stock Market Crash in History.",
     beats: [
-      { id: "w1-hook-1", actIndex: 0, actKind: "hook", actTitle: "1. The Time Multiplier", visualPhase: "time-race-preview", caption: "$100/MO VS $500/MO", text: "Can investing one hundred dollars a month at age twenty actually beat five hundred dollars a month at thirty-five? Watch the curves race." },
+      { id: "w1-hook-1", actIndex: 0, actKind: "hook", actTitle: "1. The Time Multiplier", visualPhase: "time-race-preview", caption: "$100/MO VS $500/MO", text: "Can $100 a month at 20 beat $500 a month at 35? Every year you wait costs you more than you think." },
       { id: "w1-hook-2", actIndex: 0, actKind: "hook", actTitle: "1. The Time Multiplier", visualPhase: "rule-of-72-grid", caption: "72 ÷ RATE = DOUBLING YEARS", text: "The secret is the Rule of Seventy-Two: divide seventy-two by your return rate to know instantly when your money doubles." },
       { id: "w1-hook-3", actIndex: 0, actKind: "hook", actTitle: "1. The Time Multiplier", visualPhase: "exponential-knee", caption: "THE AGE-50 INFLECTION KNEE", text: "For the first decade compounding looks boring — then past the inflection knee, your interest starts earning more than your paycheck." },
       { id: "w2-bridge", actIndex: 1, actKind: "mechanism", actTitle: "2. The Silent Wealth Killers", visualPhase: "inflation-drain", caption: "SILENT EROSION: 3.8%/YR", isBridge: true, text: "If compounding builds wealth automatically, what silently drains it in reverse? Meet the three invisible leaks." },
@@ -1355,7 +1355,7 @@ export const NARRATIVE_LONGFORM_SPECS: NarrativeLongformSpec[] = [
     categoryId: "28",
     nextEpisodeTeaser: "Next up on Bio Mechanics: What Happens to Your Body Every Hour Without Sleep.",
     beats: [
-      { id: "bio1-hook-1", actIndex: 0, actKind: "hook", actTitle: "1. The 100,000-Beat Engine", visualPhase: "heart-cutaway-live", caption: "100,000 BEATS • 7,200 L/DAY", text: "Every twenty-four hours, your fist-sized heart fires one hundred thousand electrical beats and pumps over seven thousand two hundred liters of blood." },
+      { id: "bio1-hook-1", actIndex: 0, actKind: "hook", actTitle: "1. The 100,000-Beat Engine", visualPhase: "heart-cutaway-live", caption: "100,000 BEATS • 7,200 L/DAY", text: "Your heart will beat about 100,000 times today, and it never stops to rest. But what actually keeps it going?" },
       { id: "bio1-hook-2", actIndex: 0, actKind: "hook", actTitle: "1. The 100,000-Beat Engine", visualPhase: "alveoli-gas-exchange", caption: "480 MILLION ALVEOLI SACS", text: "Beside it, four hundred eighty million microscopic lung sacs pass fresh oxygen across a wall fifty times thinner than a human hair." },
       { id: "bio1-hook-3", actIndex: 0, actKind: "hook", actTitle: "1. The 100,000-Beat Engine", visualPhase: "circulatory-sync", caption: "CLOSED-LOOP OXYGEN TURBINE", text: "Together, heart and lungs form a closed-loop biological turbine that never shuts down for a single second of your life." },
       { id: "bio2-bridge", actIndex: 1, actKind: "mechanism", actTitle: "2. The 0.2-Second Alarm System", visualPhase: "amygdala-adrenaline-surge", caption: "0.2 SEC FIGHT-OR-FLIGHT", isBridge: true, text: "Now watch what happens when sudden danger, caffeine, or liquid sugar hijacks this precision machinery." },
@@ -1425,7 +1425,7 @@ export const NARRATIVE_LONGFORM_SPECS: NarrativeLongformSpec[] = [
     nextEpisodeTeaser: "Next up on Wealth Mechanics: The Exact Net Worth Math Behind Renting vs Buying in 2026.",
     beats: [
       // ACT 1 — The Hidden Trap Most People Miss (8 beats)
-      { id: "wt1-1", actIndex: 0, actKind: "hook", actTitle: "1. The Hidden Trap Most People Miss", visualPhase: "paycheck-split-50-30-20", caption: "$100K SALARY • $0 LEFT", text: "You finally cross a one hundred thousand dollar salary, yet you still feel stressed before payday. That is not bad luck — it is four invisible leaks built into modern cash flow." },
+      { id: "wt1-1", actIndex: 0, actKind: "hook", actTitle: "1. The Hidden Trap Most People Miss", visualPhase: "paycheck-split-50-30-20", caption: "$100K SALARY • $0 LEFT", text: "You finally earn $100,000, but you still feel broke before payday? It's not bad luck. It's 4 hidden leaks." },
       { id: "wt1-2", actIndex: 0, actKind: "hook", actTitle: "1. The Hidden Trap Most People Miss", visualPhase: "paycheck-split-50-30-20", caption: "GROSS VS REAL NET", text: "First, your gross paycheck is an illusion. Before you buy a single coffee, federal tax, payroll tax, and state withholding carve away nearly twenty-eight percent right at the source." },
       { id: "wt1-3", actIndex: 0, actKind: "hook", actTitle: "1. The Hidden Trap Most People Miss", visualPhase: "paycheck-split-50-30-20", caption: "$6,000 REAL TAKE-HOME", text: "That leaves roughly six thousand dollars a month in real take-home pay. It feels generous on day one, which is exactly why lifestyle creep attacks quietly on day two." },
       { id: "wt1-4", actIndex: 0, actKind: "hook", actTitle: "1. The Hidden Trap Most People Miss", visualPhase: "time-race-preview", caption: "LIFESTYLE CREEP MATH", text: "A slightly nicer apartment adds six hundred dollars a month. A financed car adds seven hundred fifty. Subscriptions, delivery fees, and insurance quietly swallow another nine hundred." },
@@ -1513,7 +1513,7 @@ export const NARRATIVE_LONGFORM_SPECS: NarrativeLongformSpec[] = [
     nextEpisodeTeaser: "Next up on Bio Mechanics: How 60 Seconds of Freezing Water Rewires Your Dopamine Baseline.",
     beats: [
       // ACT 1 — Hour 0 to 16: The Adenosine Dam Builds (7 beats)
-      { id: "bs1-1", actIndex: 0, actKind: "hook", actTitle: "1. Hour 0–16: The Hidden Adenosine Dam", visualPhase: "caffeine-adenosine-block", caption: "HOUR 0: THE CLOCK STARTS", text: "The exact second your eyes open in the morning, a biological countdown begins inside your skull. Every single thought burns energy and leaves behind a microscopic chemical exhaust called adenosine." },
+      { id: "bs1-1", actIndex: 0, actKind: "hook", actTitle: "1. Hour 0–16: The Hidden Adenosine Dam", visualPhase: "caffeine-adenosine-block", caption: "HOUR 0: THE CLOCK STARTS", text: "Stay awake for 24 hours, and your brain starts acting drunk. But why does one lost night hit you so hard?" },
       { id: "bs1-2", actIndex: 0, actKind: "hook", actTitle: "1. Hour 0–16: The Hidden Adenosine Dam", visualPhase: "caffeine-adenosine-block", caption: "SLEEP PRESSURE RISES", text: "Hour by hour, adenosine molecules lock onto receptors across your cortex, turning up sleep pressure. By hour twelve, your brain is already preparing for its nightly shutdown." },
       { id: "bs1-3", actIndex: 0, actKind: "hook", actTitle: "1. Hour 0–16: The Hidden Adenosine Dam", visualPhase: "caffeine-adenosine-block", caption: "CAFFEINE ONLY MASKS IT", text: "So you pour another cup of coffee. Caffeine does not erase adenosine — it simply plugs the receptor keyhole while exhausted chemistry piles up higher behind the dam." },
       { id: "bs1-4", actIndex: 0, actKind: "hook", actTitle: "1. Hour 0–16: The Hidden Adenosine Dam", visualPhase: "heart-cutaway-live", caption: "HOUR 16: CORTISOL DRIFT", text: "At hour sixteen, your circadian rhythm drops your core body temperature to invite sleep. When you force yourself awake instead, your adrenal glands begin leaking emergency cortisol." },
@@ -1601,7 +1601,7 @@ export const NARRATIVE_LONGFORM_SPECS: NarrativeLongformSpec[] = [
     nextEpisodeTeaser: "Next up on Kinetic Lab HQ: What Happens If the Sun Instantly Turns Into a Black Hole.",
     beats: [
       // ACT 1 — The Cosmic Speed Limit (7 beats)
-      { id: "sl1-1", actIndex: 0, actKind: "hook", actTitle: "1. The Cosmic Speed Limit (299,792 km/s)", visualPhase: "photon-sphere", caption: "299,792 KM/S WALL", text: "You can always push an engine harder, add more fuel, and go faster — right? Wrong. The universe has a hard speed limit built directly into spacetime itself." },
+      { id: "sl1-1", actIndex: 0, actKind: "hook", actTitle: "1. The Cosmic Speed Limit (299,792 km/s)", visualPhase: "photon-sphere", caption: "299,792 KM/S WALL", text: "Why can't you keep pushing a rocket until it passes light speed? You would never get there, and the reason is strange." },
       { id: "sl1-2", actIndex: 0, actKind: "hook", actTitle: "1. The Cosmic Speed Limit (299,792 km/s)", visualPhase: "photon-sphere", caption: "7.5× EARTH PER SECOND", text: "Light rockets at nearly three hundred thousand kilometers every single second. That is seven and a half laps around Earth in the time it takes you to blink." },
       { id: "sl1-3", actIndex: 0, actKind: "hook", actTitle: "1. The Cosmic Speed Limit (299,792 km/s)", visualPhase: "gravitational-lensing", caption: "1.3 SEC TO MOON • 8 MIN SUN", text: "Yet across deep space, even light feels painfully slow. A beam takes one point three seconds to reach the Moon and over eight full minutes to reach the Sun." },
       { id: "sl1-4", actIndex: 0, actKind: "hook", actTitle: "1. The Cosmic Speed Limit (299,792 km/s)", visualPhase: "gravitational-lensing", caption: "LIGHT SPEED IS CONSTANT", text: "Here is Einstein's mind-bending discovery. If you sprint forward with a flashlight, the beam does not travel faster — every observer measures the exact same speed of light." },
@@ -1676,6 +1676,101 @@ export const NARRATIVE_LONGFORM_SPECS: NarrativeLongformSpec[] = [
   // CLEAR MECHANICS — 8–10 MIN PILLAR DEEP DIVE: JET ENGINE 1,700°C MELTDOWN
   // =========================================================================
   {
+    id: "narrative-explainer-taipei-101-damper",
+    slug: "explainer-taipei-101-damper-deep-dive",
+    channel: "explainer",
+    brandName: "CLEAR MECHANICS",
+    accentHex: "#ff9500",
+    title: "Why a 660-Ton Steel Ball Hangs Inside Taipei 101",
+    descriptionLead:
+      "Near the top of Taipei 101 hangs a 660-ton steel ball: 41 stacked plates, 5.5 meters wide, on 8 cables from the 92nd floor. In this 3D engineering deep dive we tune it to the tower's ~7-second sway, watch it swing against the wind, turn motion into heat in 8 hydraulic dampers, remove it to see the sway stack up, and replay Typhoon Soudelor (2015), when it swung a record 1 meter. Sway and swing are computed from a two-mass tuned-damper model (motion drawn ×12).",
+    tags: ["taipei 101", "tuned mass damper", "skyscraper", "engineering", "how it works", "clear mechanics"],
+    categoryId: "28",
+    nextEpisodeTeaser: "Next up on Clear Mechanics: another machine you use every day without seeing it.",
+    beats: [
+      // ACT 1 — open loop: the ball, the typhoon, the promise
+      { id: "tm1-1", actIndex: 0, actKind: "hook", actTitle: "1. The Ball That Swings on Purpose", visualPhase: "ball-hook", caption: "660-TON BALL, 90 FLOORS UP", text: "You'd never guess why engineers hung a 660-ton steel ball 90 floors up. But in 2015, a typhoon swung it a full meter." },
+      { id: "tm1-2", actIndex: 0, actKind: "hook", actTitle: "1. The Ball That Swings on Purpose", visualPhase: "tower-overview", caption: "IT SWINGS AGAINST THE WIND", text: "This is Taipei 101, five hundred and eight meters tall. The ball is not decoration. It moves when the tower moves." },
+      { id: "tm1-3", actIndex: 0, actKind: "hook", actTitle: "1. The Ball That Swings on Purpose", visualPhase: "tower-overview", caption: "IT MOVES THE OTHER WAY", text: "When the wind pushes the building one way, the ball swings back the other way. And the whole tower calms down." },
+      { id: "tm1-3b", actIndex: 0, actKind: "hook", actTitle: "1. The Ball That Swings on Purpose", visualPhase: "tower-overview", caption: "TOURISTS WATCH IT SWING", text: "It hangs right next to the observation floors. Visitors stand at the railing and watch it like an exhibit." },
+      { id: "tm1-3c", actIndex: 0, actKind: "hook", actTitle: "1. The Ball That Swings on Purpose", visualPhase: "tower-overview", caption: "IT EVEN HAS A MASCOT", text: "It even has a cartoon mascot, the Damper Baby. But the engineering behind it is no joke." },
+      { id: "tm1-4", actIndex: 0, actKind: "hook", actTitle: "1. The Ball That Swings on Purpose", visualPhase: "sway-wind", caption: "WHY 1 METER WAS GOOD NEWS", text: "By the end of this video, you'll know why that one-meter swing was good news. And what the people inside would feel without it." },
+      { id: "tm1-4b", actIndex: 0, actKind: "hook", actTitle: "1. The Ball That Swings on Purpose", visualPhase: "sway-wind", caption: "THEN WE SWITCH IT OFF", text: "We'll build the physics step by step. Then we'll switch the damper off and watch what happens." },
+      // ACT 2 — mechanism (Act-2 co-host)
+      { id: "tm2-bridge", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "sway-wind", caption: "TALL TOWERS SWAY", isBridge: true, text: "Start with the problem. Tall buildings never stand perfectly still. In wind, they sway like a ruler flicked on a desk." },
+      { id: "tm2-1", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "sway-wind", caption: "ONE SWAY ≈ 7 SECONDS", text: "Taipei 101 has its own rhythm: one full sway roughly every seven seconds. Gusts that match that rhythm pile up, push after push." },
+      { id: "tm2-1b", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "sway-wind", caption: "RESONANCE = TIMED PUSHES", text: "The key idea is resonance. Think of pushing a kid on a swing." },
+      { id: "tm2-1c", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "sway-wind", caption: "SMALL PUSHES ADD UP", text: "Small pushes, perfectly timed, add up to a huge swing. Wind gusts can do the same thing to a tower." },
+      { id: "tm2-1d", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "sway-wind", caption: "VORTEX SHEDDING", text: "Wind also peels off the sides of a tower in swirling vortices. Those vortices can rock a building side to side." },
+      { id: "tm2-2", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "damper-reveal", caption: "41 STEEL PLATES", text: "So engineers built a pendulum. Forty-one steel plates, each about five inches thick. Stacked, they form a ball five and a half meters wide." },
+      { id: "tm2-3", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "damper-reveal", caption: "8 CABLES, ANY DIRECTION", text: "Eight thick steel cables hang it from the ninety-second floor. It can swing in any direction the wind comes from." },
+      { id: "tm2-3b", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "damper-reveal", caption: "FLOORS 87–92", text: "The whole assembly spans the eighty-seventh to the ninety-second floors. It cost around four million dollars." },
+      { id: "tm2-4", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "out-of-phase", caption: "TUNED TO THE TOWER", text: "The secret is tuning. The pendulum's swing is timed to the tower's own seven-second rhythm." },
+      { id: "tm2-5", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "out-of-phase", caption: "IT TAKES THE PUSH BACK", text: "So when the tower leans one way, the ball lags behind. Then it pulls the other way. Every push the wind gives, the pendulum quietly takes back." },
+      { id: "tm2-5b", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "out-of-phase", caption: "WRONG TUNING = USELESS", text: "Engineers call this a tuned mass damper. Tune it too fast or too slow, and it barely helps." },
+      { id: "tm2-6", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "hydraulic-heat", caption: "MOTION → HEAT", text: "Underneath, eight hydraulic dampers grab the ball like giant shock absorbers. They squeeze oil through narrow passages." },
+      { id: "tm2-7", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "hydraulic-heat", caption: "ENERGY ENDS AS HEAT", text: "That is where the wind's energy finally goes. Not into the steel frame, but into slightly warmer hydraulic oil." },
+      { id: "tm2-7b", actIndex: 1, actKind: "mechanism", actTitle: "2. Tuned to the Tower", visualPhase: "hydraulic-heat", caption: "NOT TOO LOOSE, NOT TOO STIFF", text: "Too little damping, and the ball just swings on its own. Too much, and it locks to the tower. The dampers sit in between." },
+      // ACT 3 — failure: the same tower without it
+      { id: "tm3-bridge", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "twin-compare", caption: "NOW REMOVE THE DAMPER", isBridge: true, text: "Now let's take the damper away. Same tower, same wind, side by side." },
+      { id: "tm3-1", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "twin-compare", caption: "THE SWAY KEEPS STACKING", text: "Without the pendulum, each gust stacks on the last one. The top keeps rocking long after the gust has passed." },
+      { id: "tm3-1b", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "twin-compare", caption: "10 MINUTES OF WIND", text: "Look at the numbers after ten minutes of steady wind. The damped tower adds up to far less sway." },
+      { id: "tm3-2", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "twin-compare", caption: "SWAY CUT ≈ 40%", text: "In our model, the damper cuts the average sway by close to forty percent. That matches the up to forty percent quoted for Taipei 101." },
+      { id: "tm3-3", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "twin-compare", caption: "COMFORT, NOT COLLAPSE", text: "Here's the twist. The tower would still stand. The damper exists for people: sway you can feel makes you dizzy and seasick." },
+      { id: "tm3-3b", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "twin-compare", caption: "YOU FEEL ACCELERATION", text: "Engineers measure this as acceleration on the top floors. Feel enough of it, and you can't work, sleep, or stand comfortably." },
+      { id: "tm3-4", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "typhoon-2015", caption: "1 METER IN A TYPHOON", text: "Which brings us back to 2015. Typhoon Soudelor hit Taipei. The ball swung one full meter, its biggest move on record." },
+      { id: "tm3-4b", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "typhoon-2015", caption: "MILLIONS LOST POWER", text: "Soudelor was strong enough to cut power to millions of homes across Taiwan." },
+      { id: "tm3-5", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "typhoon-2015", caption: "THE BALL TOOK THE HIT", text: "That meter was the damper doing its job. Motion that would have rocked the floors went into the ball instead." },
+      { id: "tm3-6", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "typhoon-2015", caption: "BUMPERS AT 1.5 M", text: "And if it ever swings too far? A ring of hydraulic bumpers catches it at about one and a half meters." },
+      { id: "tm3-6b", actIndex: 2, actKind: "failure", actTitle: "3. Remove the Damper", visualPhase: "typhoon-2015", caption: "STILL INSIDE ITS LIMITS", text: "One meter of swing, one and a half meters of room. The damper stayed well inside its limits." },
+      // ACT 4 — synthesis: the same idea at every scale
+      { id: "tm4-bridge", actIndex: 3, actKind: "comparison", actTitle: "4. Same Idea, Every Scale", visualPhase: "shanghai-compare", caption: "NOT THE BIGGEST", isBridge: true, text: "Taipei's golden ball is the famous one. But it is not the biggest." },
+      { id: "tm4-1", actIndex: 3, actKind: "comparison", actTitle: "4. Same Idea, Every Scale", visualPhase: "shanghai-compare", caption: "1,000 TONS, MAGNETIC BRAKE", text: "Shanghai Tower hides a damper of about one thousand tons. Instead of oil, it brakes with magnets and eddy currents. Nothing even touches." },
+      { id: "tm4-2", actIndex: 3, actKind: "comparison", actTitle: "4. Same Idea, Every Scale", visualPhase: "shanghai-compare", caption: "SAME IDEA, EVERY SCALE", text: "It's the same idea as your car's shock absorbers. Don't fight the motion. Move its energy somewhere harmless." },
+      { id: "tm4-2b", actIndex: 3, actKind: "comparison", actTitle: "4. Same Idea, Every Scale", visualPhase: "shanghai-compare", caption: "1977: 400-TON PIONEER", text: "Back in 1977, New York's Citicorp Center added a four-hundred-ton concrete damper. It was one of the first in a skyscraper." },
+      { id: "tm4-2c", actIndex: 3, actKind: "comparison", actTitle: "4. Same Idea, Every Scale", visualPhase: "shanghai-compare", caption: "BURJ: SHAPE, NOT BALL", text: "Burj Khalifa, the tallest building on Earth, skips the giant ball. Its stepped shape breaks up the wind's vortices instead." },
+      { id: "tm4-2d", actIndex: 3, actKind: "comparison", actTitle: "4. Same Idea, Every Scale", visualPhase: "shanghai-compare", caption: "EVEN BRIDGES WOBBLE", text: "London's Millennium Bridge wobbled under walking crowds when it opened in 2000. Dampers fixed that too." },
+      { id: "tm4-2e", actIndex: 3, actKind: "comparison", actTitle: "4. Same Idea, Every Scale", visualPhase: "series-outro", caption: "SHAPE · STIFFEN · SWING", text: "So there are three ways to fight sway. Shape the building, stiffen it, or hang a mass that moves against it." },
+      { id: "tm4-3", actIndex: 3, actKind: "comparison", actTitle: "4. Same Idea, Every Scale", visualPhase: "series-outro", caption: "SOMETHING SWINGS SO YOU DON'T", text: "So next time a tall building feels perfectly still, remember: something up there is swinging so you don't." },
+      { id: "tm4-outro", actIndex: 3, actKind: "comparison", actTitle: "4. Same Idea, Every Scale", visualPhase: "series-outro", caption: "SUBSCRIBE FOR THE NEXT ONE", text: "Subscribe to Clear Mechanics. Next, we take apart another machine you use every day without seeing it." },
+    ],
+    derivedShorts: [
+      {
+        shortIndex: 0,
+        slugSuffix: "short-1-typhoon-meter",
+        hook: "1 METER IN A TYPHOON",
+        partLabel: "PART 1 / 3 · FULL DEEP DIVE ↓",
+        title: "Taipei 101's 660-Ton Ball Hit Its Record Swing in 2015 #shorts",
+        descriptionLead: "In 2015 Typhoon Soudelor swung Taipei 101's 660-ton damper a record 1 meter — the pendulum soaking up motion so the floors didn't.",
+        tags: ["taipei 101", "tuned mass damper", "typhoon", "shorts"],
+        beatIds: ["tm1-1", "tm3-4", "tm3-5"],
+        ctaText: "WATCH THE FULL DEEP DIVE ↓",
+      },
+      {
+        shortIndex: 1,
+        slugSuffix: "short-2-remove-damper",
+        hook: "SAME TOWER, NO DAMPER",
+        partLabel: "PART 2 / 3 · FULL DEEP DIVE ↓",
+        title: "Same Skyscraper, Same Wind: With vs Without a 660-Ton Damper #shorts",
+        descriptionLead: "Side by side, same gusts: without the tuned mass damper, each push stacks on the last and the top keeps rocking.",
+        tags: ["skyscraper", "engineering", "physics", "shorts"],
+        beatIds: ["tm3-bridge", "tm3-1", "tm3-2"],
+        ctaText: "WATCH THE FULL DEEP DIVE ↓",
+      },
+      {
+        shortIndex: 2,
+        slugSuffix: "short-3-tuned-pendulum",
+        hook: "TUNED TO 7 SECONDS",
+        partLabel: "PART 3 / 3 · FULL DEEP DIVE ↓",
+        title: "Why This 660-Ton Ball Swings Against the Wind on Purpose #shorts",
+        descriptionLead: "Timed to the tower's own ~7-second sway, the pendulum lags behind and pulls back — then 8 hydraulic dampers turn the motion into heat.",
+        tags: ["pendulum", "resonance", "engineering", "shorts"],
+        beatIds: ["tm2-4", "tm2-5", "tm2-6"],
+        ctaText: "WATCH THE FULL DEEP DIVE ↓",
+      },
+    ],
+  },
+  {
     id: "narrative-explainer-jet-engine-meltdown",
     slug: "explainer-jet-engine-meltdown-deep-dive",
     channel: "explainer",
@@ -1686,10 +1781,10 @@ export const NARRATIVE_LONGFORM_SPECS: NarrativeLongformSpec[] = [
       "Inside a modern commercial jet engine, combustion burns at 1,700°C — 300 degrees hotter than the melting point of the metal turbine blades themselves. In this 8-minute engineering deep dive, we slice open a high-bypass turbofan to reveal 40:1 compression, single-crystal superalloys, laser-drilled cooling pores, and what triggers a violent compressor stall.",
     tags: ["jet engine", "engineering", "how it works", "turbofan", "clear mechanics"],
     categoryId: "28",
-    nextEpisodeTeaser: "Next up on Clear Mechanics: What Actually Snaps Inside a Car Engine at 10,000 RPM.",
+    nextEpisodeTeaser: "Next up on Clear Mechanics: another machine taken apart in 3D.",
     beats: [
       // ACT 1 — The 1,700°C Engineering Paradox (7 beats)
-      { id: "jm1-1", actIndex: 0, actKind: "hook", actTitle: "1. The 1,700°C Impossible Paradox", visualPhase: "fan-intake-overview", caption: "1,700°C INSIDE METAL", text: "Every time you board a commercial flight, the engine outside your window burns three hundred degrees hotter than the melting point of its own metal blades." },
+      { id: "jm1-1", actIndex: 0, actKind: "hook", actTitle: "1. The 1,700°C Impossible Paradox", visualPhase: "fan-intake-overview", caption: "1,700°C INSIDE METAL", text: "The engine outside your airplane window burns 300 degrees hotter than its blades can survive. So why don't they fail?" },
       { id: "jm1-2", actIndex: 0, actKind: "hook", actTitle: "1. The 1,700°C Impossible Paradox", visualPhase: "fan-intake-overview", caption: "1.2 TONS OF AIR / SEC", text: "That massive titanium front fan swallows over one point two tons of freezing air every single second — enough to empty an entire squash court in half a blink." },
       { id: "jm1-3", actIndex: 0, actKind: "hook", actTitle: "1. The 1,700°C Impossible Paradox", visualPhase: "bypass-ratio-cutaway", caption: "90% BYPASS THRUST", text: "Here is the first shock most passengers miss: nearly ninety percent of the air never even enters the fiery engine core. The front fan pushes cold bypass air straight out the back." },
       { id: "jm1-4", actIndex: 0, actKind: "hook", actTitle: "1. The 1,700°C Impossible Paradox", visualPhase: "bypass-ratio-cutaway", caption: "COLD AIR = QUIET POWER", text: "Moving a giant volume of cold air gently creates far more thrust per drop of fuel than blasting a skinny jet of supersonic exhaust." },
