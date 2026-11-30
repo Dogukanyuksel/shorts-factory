@@ -1,17 +1,6 @@
 {
   "published": [
     {
-      "id": "name-physics-youtube-2026-11-30-victoria",
-      "channel": "physics",
-      "platform": "youtube",
-      "name": "victoria",
-      "display": "VICTORIA",
-      "votes": 0,
-      "videoId": "4nnmLr-zJwQ",
-      "url": "https://youtube.com/shorts/4nnmLr-zJwQ",
-      "publishedAt": "2026-11-30T14:15:09.087Z"
-    },
-    {
       "id": "name-physics-instagram-2026-11-30-victoria",
       "channel": "physics",
       "platform": "instagram",
@@ -22,17 +11,6 @@
       "url": "",
       "instagramMediaId": "18172076776510886",
       "publishedAt": "2026-11-30T14:15:11.454Z"
-    },
-    {
-      "id": "name-explainer-youtube-2026-11-30-victoria",
-      "channel": "explainer",
-      "platform": "youtube",
-      "name": "victoria",
-      "display": "VICTORIA",
-      "votes": 0,
-      "videoId": "2PFht3DZxnY",
-      "url": "https://youtube.com/shorts/2PFht3DZxnY",
-      "publishedAt": "2026-11-30T15:08:16.823Z"
     },
     {
       "id": "name-explainer-instagram-2026-11-30-victoria",
@@ -46,5 +24,9 @@
       "instagramMediaId": "17982832767148456",
       "publishedAt": "2026-11-30T15:08:19.881Z"
     }
+  ],
+  "removedVideoIds": [
+    "4nnmLr-zJwQ",
+    "2PFht3DZxnY"
   ]
 }

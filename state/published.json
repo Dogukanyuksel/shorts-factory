@@ -545,22 +545,6 @@
       "instagramMediaId": "18123005648027722"
     },
     {
-      "id": "name-physics-youtube-2026-11-30-victoria",
-      "channel": "physics",
-      "title": "VICTORIA in 100,000 Glowing Particles",
-      "videoId": "4nnmLr-zJwQ",
-      "url": "https://youtube.com/shorts/4nnmLr-zJwQ",
-      "publishedAt": "2026-11-30T14:15:09.087Z"
-    },
-    {
-      "id": "name-explainer-youtube-2026-11-30-victoria",
-      "channel": "explainer",
-      "title": "VICTORIA, Built From 1,000 Brass Gears",
-      "videoId": "2PFht3DZxnY",
-      "url": "https://youtube.com/shorts/2PFht3DZxnY",
-      "publishedAt": "2026-11-30T15:08:16.823Z"
-    },
-    {
       "id": "narrative-physics-optical-illusions",
       "channel": "physics",
       "title": "Why Your Brain Lies to You: 4 Optical Illusions Explained by Physics (Deep Dive)",
@@ -571,6 +555,8 @@
   ],
   "removedVideoIds": [
     "8lygGYdluxk",
-    "nt2UkecCJw0"
+    "nt2UkecCJw0",
+    "4nnmLr-zJwQ",
+    "2PFht3DZxnY"
   ]
 }

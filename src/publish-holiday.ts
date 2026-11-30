@@ -30,6 +30,7 @@ import {
   buildShortPinnedComment,
   getHolidaySeries,
   IG_COMMENT_TRIGGER,
+  isHolidayChannel,
   isHolidaySeasonActive,
   MASTER_SECONDS,
   MASTER_TAGS,
@@ -287,6 +288,10 @@ async function runShortSlot(sr: HolidaySeries, dryRun: boolean, privacy: Privacy
     console.log("[holiday] Sezon penceresi dışında — normal içerik.");
     return false;
   }
+  if (!isHolidayChannel(channel)) {
+    console.log(`[holiday] ${sr.brandName} tatil serisinde değil (HOLIDAY_CHANNELS) — standart içerik.`);
+    return false;
+  }
   syncPublishedStateFromRemote(HOLIDAY_STATE_PATH);
   const st = await loadHolidayState();
   const master = findMaster(st, channel);
@@ -426,6 +431,10 @@ async function runShortSlot(sr: HolidaySeries, dryRun: boolean, privacy: Privacy
 /* ------------------------------------------------------------------ */
 async function runMaster(sr: HolidaySeries, dryRun: boolean, privacy: PrivacyStatus, force: boolean): Promise<void> {
   const channel = sr.channel;
+  if (!isHolidayChannel(channel)) {
+    console.log(`[holiday] ${sr.brandName} tatil serisinde değil (HOLIDAY_CHANNELS) — 1 saatlik video yüklenmez.`);
+    return;
+  }
   syncPublishedStateFromRemote(HOLIDAY_STATE_PATH);
   const st = await loadHolidayState();
   const existing = findMaster(st, channel);

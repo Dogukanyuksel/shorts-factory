@@ -323,6 +323,16 @@ export function buildIgTriggerReply(sr: HolidaySeries, masterUrl: string): strin
 /* ------------------------------------------------------------------ */
 export const HOLIDAY_WINDOW = { start: "2026-11-30", end: "2027-01-06" };
 
+/**
+ * Channels that run the holiday series. Bio + Wealth were cancelled on 2026-11-30 (unverified channels rejected
+ * the 1-hour masters; owner decided they stay on the standard narrated pipeline). Override: HOLIDAY_CHANNELS=a,b.
+ */
+export const HOLIDAY_CHANNELS_DEFAULT = ["physics", "explainer"] as const;
+export function isHolidayChannel(channel: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  const list = (env.HOLIDAY_CHANNELS || HOLIDAY_CHANNELS_DEFAULT.join(",")).split(",").map((c) => c.trim().toLowerCase()).filter(Boolean);
+  return list.includes(channel);
+}
+
 export function isHolidaySeasonActive(now: Date = new Date(), env: NodeJS.ProcessEnv = process.env): boolean {
   const mode = (env.HOLIDAY_MODE || "auto").trim().toLowerCase();
   if (mode === "off") return false;

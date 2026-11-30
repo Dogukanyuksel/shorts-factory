@@ -191,3 +191,12 @@ test("ölü link koruması: ana video yoksa zamanlanmış Short bekletilir, geli
   assert.equal(shortsToRelease(st, "bio", master).length, 1);
   assert.equal(shortsToRelease(st, "bio", undefined).length, 0);
 });
+
+test("holiday series runs only on physics + explainer (bio/wealth cancelled 2026-11-30)", async () => {
+  const { isHolidayChannel } = await import("../src/holiday/series.js");
+  assert.equal(isHolidayChannel("physics", {}), true);
+  assert.equal(isHolidayChannel("explainer", {}), true);
+  assert.equal(isHolidayChannel("bio", {}), false);
+  assert.equal(isHolidayChannel("wealth", {}), false);
+  assert.equal(isHolidayChannel("bio", { HOLIDAY_CHANNELS: "physics,bio" }), true);
+});

@@ -117,24 +117,6 @@
       "publishedAt": "2026-11-29T20:56:08.274Z"
     },
     {
-      "id": "holiday-bio-01-pine",
-      "channel": "bio",
-      "title": "A Glowing Pine Grows From Living Light",
-      "videoId": "xS2EcjVQ9l4",
-      "url": "https://youtube.com/shorts/xS2EcjVQ9l4",
-      "publishedAt": "2026-11-30T12:32:32.125Z",
-      "instagramMediaId": "18364484575218257"
-    },
-    {
-      "id": "holiday-wealth-01-gold-tree",
-      "channel": "wealth",
-      "title": "Liquid Gold Rises Into a Christmas Tree",
-      "videoId": "614APHamVR4",
-      "url": "https://youtube.com/shorts/614APHamVR4",
-      "publishedAt": "2026-11-30T12:48:01.132Z",
-      "instagramMediaId": "17989780152108920"
-    },
-    {
       "id": "bio-muscle-growth-tears",
       "channel": "bio",
       "title": "How Lifting Weights Actually Rebuilds Bigger Muscles #shorts",
@@ -142,5 +124,9 @@
       "url": "https://youtube.com/shorts/IyzPiHA0Eyk",
       "publishedAt": "2026-11-30T15:44:35.195Z"
     }
+  ],
+  "removedVideoIds": [
+    "xS2EcjVQ9l4",
+    "614APHamVR4"
   ]
 }
