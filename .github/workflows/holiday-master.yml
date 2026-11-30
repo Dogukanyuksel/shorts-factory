@@ -45,7 +45,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write
 
 concurrency:
   # per-channel queue: a manual run for one channel never waits behind (or duplicates) another channel
@@ -197,6 +197,18 @@ jobs:
           if [ -f state/holiday.json ]; then
             npx tsx src/safe-git-push.ts state/holiday.json "chore(holiday): ${{ matrix.channel }} 1 saatlik ana video yayinlandi"
           fi
+      - name: Ana video yayında → kanalın ilk tatil Short'unu HEMEN başlat (cron beklenmez)
+        if: success() && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "${{ matrix.channel }}" in
+            physics) WF=auto-publish-physics.yml ;;
+            explainer) WF=auto-publish-explainer.yml ;;
+            bio) WF=auto-publish-bio.yml ;;
+            wealth) WF=auto-publish-wealth.yml ;;
+          esac
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/${WF}/dispatches" -f ref=main && echo "▶️ ${WF} tetiklendi"
       - name: Dry-run çıktısını sakla
         if: inputs.dry_run == true
         uses: actions/upload-artifact@v4

@@ -15,7 +15,7 @@
 | Frame-0 hook | Every Short starts mid-formation (35–46 %) with the hero object already moving |
 | Master FIRST | `publish-holiday.ts --kind short` refuses to upload a holiday Short until `state/holiday.json` has that channel's master; until then the slot falls back to regular content |
 | Interleaved order | Shorts 1→8 exactly as listed below; `HOLIDAY_SHORTS_PER_DAY` (repo variable, default **1**) → the other daily slot keeps regular content flowing |
-| Never publish immediately, fixed daily hour | Shorts upload `private` + `publishAt` = channel slot (physics 16:47, explainer 16:53, bio 16:59, wealth 17:05 UTC; ≥ 90 min processing buffer) |
+| Never publish immediately, fixed daily hour | Shorts upload `private` + `publishAt` = channel slot (2 fixed daily US prime-time slots per channel: physics 16:47 & 21:17, explainer 16:53 & 21:23, bio 16:59 & 21:29, wealth 17:05 & 21:35 UTC; ≥ 90 min processing buffer). The master job dispatches the channel's Shorts workflow the moment its master is live. |
 | Auto-pinned comment | Comment text from §2 is posted by the channel as soon as the Short is live (next slot run). **Platform limit:** the YouTube Data API cannot *pin* comments or set the **Related Video** field → a Telegram message with a one-click Studio link is sent for each Short. |
 | IG `Comment CHRISTMAS` funnel | Caption trigger + automatic public reply with the master link to every `CHRISTMAS` comment (≤ 15 / run, de-duplicated in `state/holiday.json`) |
 | Titles ≤ 50 chars, zero hashtags in title | Enforced by tests; uploads use `preserveText` so `#shorts` is **not** appended and description hashtags stay |

@@ -89,13 +89,15 @@ test("sezon penceresi + HOLIDAY_MODE + günlük kota", () => {
   assert.equal(resolveHolidayShortsPerDay({ HOLIDAY_SHORTS_PER_DAY: "9" }), 1);
 });
 
-test("nextPublishSlot: kanalın sabit ABD prime-time saati, en az 90 dk ileride", () => {
+test("nextPublishSlot: 2 sabit ABD prime-time saati (aynı gün yakalanır), en az 90 dk ileride", () => {
   const sr = HOLIDAY_SERIES.physics;
   const now = new Date("2026-12-01T14:07:00Z");
   const slot = nextPublishSlot(sr, now);
   assert.equal(slot.toISOString(), "2026-12-01T16:47:00.000Z");
   const late = nextPublishSlot(sr, new Date("2026-12-01T16:00:00Z"));
-  assert.equal(late.toISOString(), "2026-12-02T16:47:00.000Z");
+  assert.equal(late.toISOString(), "2026-12-01T21:17:00.000Z");
+  const night = nextPublishSlot(sr, new Date("2026-12-01T20:30:00Z"));
+  assert.equal(night.toISOString(), "2026-12-02T16:47:00.000Z");
 });
 
 test("yayın sırası: master yoksa Short yok, 1→8 sırası, günlük sayaç, bekleyen yorumlar", () => {
