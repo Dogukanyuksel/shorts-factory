@@ -53,6 +53,8 @@ import {
   refreshAccessToken,
   uploadVideoToYouTube,
   uploadYouTubeThumbnail,
+  getLongUploadsStatus,
+  waitForAcceptance,
   YouTubeScopeError,
   type PrivacyStatus,
   type YouTubeCredentials,
@@ -260,6 +262,10 @@ async function runShortSlot(sr: HolidaySeries, dryRun: boolean, privacy: Privacy
   await answerIgTriggers(sr, st, master, ig, dryRun);
 
   const perDay = resolveHolidayShortsPerDay();
+  if (perDay === 0) {
+    console.log("[holiday] Tatil serisi yalnızca uzun videoda (HOLIDAY_SHORTS_PER_DAY=0) — Short slotu isim oyunu/normal içeriğe bırakılıyor.");
+    return false;
+  }
   if (!dryRun && holidayShortsUploadedToday(st, channel) >= perDay) {
     console.log(`[holiday] Bugünün tatil Short kotası (${perDay}) dolu — bu slot normal içerik.`);
     return false;
@@ -404,6 +410,16 @@ async function runMaster(sr: HolidaySeries, dryRun: boolean, privacy: PrivacySta
   const creds = resolveHolidayYouTubeCreds(channel);
   if (!creds.clientId || !creds.clientSecret || !creds.refreshToken) throw new Error(`YouTube kimlik bilgileri eksik (${channel})`);
   await assertChannelLock(channel, creds);
+  // >15 min videos are silently REJECTED after upload on unverified channels → check first, never record a dead master
+  const longStatus = await getLongUploadsStatus(await refreshAccessToken(creds));
+  if (longStatus !== "allowed") {
+    const msg = `${sr.brandName}: 1 saatlik video YÜKLENMEDİ — kanal 15 dk üstü yüklemeye kapalı (longUploadsStatus=${longStatus}). ` +
+      `Kanal sahibi hesapla https://www.youtube.com/verify adresinden telefon doğrulaması yapın; sistem bir sonraki günlük çalışmada otomatik yükler. ` +
+      `Elle yüklemek için MP4 bu çalışmanın "master-final-${channel}" artifact'ında.`;
+    await writePublishNotice(`⚠️ ${msg}`);
+    await telegram(`⚠️ <b>${esc(msg)}</b>`);
+    return;
+  }
   const up = await uploadVideoToYouTube(
     videoPath,
     {
@@ -413,6 +429,14 @@ async function runMaster(sr: HolidaySeries, dryRun: boolean, privacy: PrivacySta
     creds,
   );
   const url = `https://www.youtube.com/watch?v=${up.videoId}`;
+  try {
+    await waitForAcceptance(up.videoId, await refreshAccessToken(creds));
+  } catch (err) {
+    const msg = `${sr.brandName}: YouTube 1 saatlik videoyu işleme sırasında reddetti — ${err instanceof Error ? err.message : err}. Kayıt yapılmadı, Short'lar bu videoya link vermeyecek.`;
+    await writePublishNotice(`⚠️ ${msg}`);
+    await telegram(`⚠️ <b>${esc(msg)}</b>`);
+    return;
+  }
   const rec: HolidayRecord = { id: `holiday-${channel}-master-1h`, channel, kind: "master", title: sr.masterTitle, videoId: up.videoId, url, publishedAt: new Date().toISOString() };
   st.published = st.published.filter((r) => !(r.channel === channel && r.kind === "master"));
   st.published.push(rec);

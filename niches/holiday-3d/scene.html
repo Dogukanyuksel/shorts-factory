@@ -91,6 +91,7 @@ function stateAt(T) {
     spin: g('spin', 0),
     focus: g('focus'),
     fade: g('fade', 1),
+    N: { form: g('N'), vis: g('Nvis', 1) },
   };
 }
 
@@ -1407,6 +1408,121 @@ function buildWealth() {
 }
 
 /* ================================================================== */
+/* "YOUR NAME IN 3D" (comment-voted name) — physics particles / brass gears */
+/* ================================================================== */
+/** Rasterizes the name and returns world-space sample points (centered, width ≈ widthWorld). */
+function sampleText(text, widthWorld, targetSamples) {
+  const c = document.createElement('canvas'); c.width = 1800; c.height = 420;
+  const g = c.getContext('2d');
+  let px = 330;
+  do { g.font = `900 ${px}px -apple-system, "Segoe UI", Roboto, "DejaVu Sans", sans-serif`; px -= 6; } while (g.measureText(text).width > 1700 && px > 60);
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 900, 215);
+  const img = g.getImageData(0, 0, 1800, 420).data;
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, area = 0;
+  for (let y = 0; y < 420; y += 2) for (let x = 0; x < 1800; x += 2) if (img[(y * 1800 + x) * 4 + 3] > 128) { area++; minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const step = Math.max(2, Math.round(Math.sqrt((area * 4) / targetSamples)));
+  const scale = widthWorld / Math.max(1, maxX - minX);
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const pts = [];
+  for (let y = minY; y <= maxY; y += step) for (let x = minX; x <= maxX; x += step) {
+    if (img[(y * 1800 + x) * 4 + 3] > 128) pts.push([(x - cx) * scale, -(y - cy) * scale, (x - minX) / Math.max(1, maxX - minX)]);
+  }
+  return { pts, cell: step * scale, height: (maxY - minY) * scale };
+}
+const NAME_Y = 0.55;
+function nameWidth(text) { return clamp(1.25 * text.length, 3.6, 7.2); }
+function buildNamePhysics() {
+  scene.background = new THREE.Color(0x0b0f19);
+  scene.add(starfield(2200, 60, 0x9feaff));
+  const text = CFG.text || 'YOUR NAME';
+  const { pts, cell } = sampleText(text, nameWidth(text), cnt(16000));
+  const cl = new Cloud();
+  const cA = col(0x00f0ff), cB = col(0xffffff), cC = col(0xffd60a), red = col(0xff3b30);
+  const per = Math.max(1, Math.round(cnt(42000) / Math.max(1, pts.length)));
+  for (const [x, y, u] of pts) {
+    for (let k = 0; k < per; k++) {
+      const jx = x + (R() - 0.5) * cell, jy = y + (R() - 0.5) * cell, jz = (R() - 0.5) * 0.34;
+      const c = R() < 0.03 ? red : u < 0.5 ? mixc(cA, cB, u * 2) : mixc(cB, cC, (u - 0.5) * 2);
+      const s0 = vortexStart(0, NAME_Y, 0, 5.5, 9);
+      cl.add(jx, NAME_Y + jy, jz, c, clamp(u * 0.92 + R() * 0.08, 0, 1), 0.04 + R() * 0.03, s0[0], s0[1], s0[2]);
+    }
+  }
+  const N = makePoints(cl, { mode: 0, spread: 0.7, idle: 0.45, twinkle: 0.2, bright: 0.34, size: 0.8 });
+  const grp = new THREE.Group(); grp.add(N); scene.add(grp);
+  const snow = makeSnow({ count: cnt(5000), box: 10, tint: 0xd9fbff, size: 0.05 }); scene.add(snow);
+  return {
+    milestones: { N: slices(Math.max(3, text.length), 'pop', 0, 1, 0.7) },
+    update(T, st) {
+      setForm(N, st.N.form, st.N.vis, T);
+      N.material.uniforms.uBright.value = 0.34 * (1 + 0.25 * sstep(0.98, 1, st.N.form) * (0.5 + 0.5 * Math.sin(T * 2.4)));
+      grp.rotation.y = Math.sin(T * 0.4) * 0.28;
+      updTime(snow, T, st.snow);
+    },
+  };
+}
+function buildNameExplainer() {
+  scene.background = new THREE.Color(0x141414);
+  scene.fog = new THREE.FogExp2(0x141414, 0.02);
+  scene.environment = studioEnv({
+    bg: 0x0b0b0b,
+    list: [
+      { w: 12, h: 6, pos: [0, 10, 4], color: 0xfff4e0 }, { w: 6, h: 10, pos: [-11, 2, 3], color: 0xffd9a0 },
+      { w: 5, h: 8, pos: [10, 3, -6], color: 0xcfe8ff }, { w: 8, h: 8, pos: [6, 3, 10], color: 0xffffff },
+      { w: 14, h: 6, pos: [0, 1, 14], color: 0xfff0d6 }, { w: 6, h: 6, pos: [-8, 6, 9], color: 0xffd9a0 },
+    ],
+  });
+  scene.add(new THREE.HemisphereLight(0xffe2b8, 0x1a1208, 0.8));
+  const key = new THREE.DirectionalLight(0xffe6c4, 3.0); key.position.set(4, 7, 10); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x7cc8ff, 1.0); rim.position.set(-7, 4, -6); scene.add(rim);
+  const bk = new Cloud();
+  for (let i = 0; i < 260; i++) { const a = R() * TAU, r = 16 + R() * 14; bk.add(Math.cos(a) * r, -1 + R() * 9, Math.sin(a) * r, mixc(col(0xff9500), col(0xffe2b0), R()), 0, 0.35 + R() * 0.55); }
+  const bokeh = makePoints(bk, { mode: 3, spread: 0, twinkle: 0.2, bright: 0.22 }); bokeh.material.uniforms.uForm.value = 1; scene.add(bokeh);
+  const text = CFG.text || 'YOUR NAME';
+  const { pts, cell } = sampleText(text, nameWidth(text), cnt(1100));
+  const gr = cell * 0.62;
+  const geo = gearGeometry(gr, 9, gr * 0.28, gr * 0.28, gr * 0.5); geo.rotateX(Math.PI / 2);
+  const brass = new THREE.MeshStandardMaterial({ color: 0xf0c060, metalness: 1, roughness: 0.26, envMapIntensity: 1.5 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xd4dee8, metalness: 1, roughness: 0.22, envMapIntensity: 1.4 });
+  const half = Math.ceil(pts.length / 2);
+  const meshes = [new THREE.InstancedMesh(geo, brass, half), new THREE.InstancedMesh(geo, steel, pts.length - half)];
+  meshes.forEach((m) => { m.frustumCulled = false; scene.add(m); });
+  const info = pts.map(([x, y, u], i) => {
+    const [sx, sy, sz] = onSphere(6 + R() * 4);
+    return { x, y: NAME_Y + y, u, sx, sy: sy * 0.6 + NAME_Y, sz, dir: i % 2 ? 1 : -1, ph: R() * TAU, m: i % 2, k: Math.floor(i / 2) };
+  });
+  const dummy = new THREE.Object3D();
+  const warm = new THREE.PointLight(0xffa53a, 0, 14, 1.6); warm.position.set(0, NAME_Y, 3); scene.add(warm);
+  const snow = makeSnow({ count: cnt(2500), box: 10, tint: 0xffe8c8, size: 0.045 }); scene.add(snow);
+  return {
+    milestones: { N: slices(Math.max(3, text.length), 'click', 0, 1, 0.7) },
+    update(T, st) {
+      for (const g of info) {
+        const p = partP(st.N.form, g.u, 0.7);
+        const e = easeOutBack(p);
+        dummy.position.set(lerp(g.sx, g.x, e), lerp(g.sy, g.y, e), lerp(g.sz, 0, e));
+        dummy.rotation.set(0, 0, g.ph + g.dir * (T * 1.6 * sstep(0.95, 1, st.N.form) + (1 - p) * 9));
+        if (p <= 0) {
+          const a = T * (0.35 + g.u * 0.4) + g.ph;
+          dummy.position.set(Math.cos(a) * g.sx - Math.sin(a) * g.sz, g.sy, Math.sin(a) * g.sx + Math.cos(a) * g.sz);
+        }
+        dummy.scale.setScalar((p > 0 ? lerp(0.4, 1, easeOutCubic(p)) : 0.4) * st.N.vis);
+        dummy.updateMatrix();
+        meshes[g.m].setMatrixAt(g.k, dummy.matrix);
+      }
+      meshes.forEach((m) => { m.instanceMatrix.needsUpdate = true; });
+      warm.intensity = sstep(0.9, 1, st.N.form) * (18 + 6 * Math.sin(T * 2));
+      updTime(snow, T, st.snow * 0.8);
+    },
+  };
+}
+function namePlan(D) {
+  const w = nameWidth(CFG.text || 'YOUR NAME');
+  FRAMINGS.N = { target: [0, NAME_Y - 0.15, 0], hw: w / 2 + 0.25, hh: 1.6 };
+  return { focusName: 'N', tracks: { N: [[0, 0.38], [12, 1]], snow: [[0, 0.2], [14, 0.7]] } };
+}
+
+/* ================================================================== */
 /* Plans (shorts + 1-hour master)                                       */
 /* ================================================================== */
 /** hw/hh: half width / half height of the subject to keep in frame (+ margin). */
@@ -1416,6 +1532,7 @@ const FRAMINGS = {
   G: { target: [0, 0.3, 0], hw: 2.7, hh: 3.1 },
   U: { target: [0, 0.6, 0], hw: 4.5, hh: 3.9 },
   Gc: { target: [0, 0.1, 0], hw: 2.35, hh: 2.6 },
+  N: { target: [0, 0.55, 0], hw: 3.9, hh: 2.2 },
 };
 function shortPlan(n, D) {
   const end = D;
@@ -1472,15 +1589,16 @@ function fitDistance(fr) {
 }
 function placeCamera(T, st) {
   let fr;
-  if (MODE === 'short') fr = FRAMINGS[PLAN.focusName];
+  if (MODE !== 'master') fr = FRAMINGS[PLAN.focusName];
   else {
     const order = ['A', 'B', 'G', 'U'];
     const i = clamp(Math.floor(st.focus), 0, 3), k = st.focus - i;
     const a = FRAMINGS[order[i]], b = FRAMINGS[order[Math.min(3, i + 1)]];
     fr = { target: a.target.map((v, j) => lerp(v, b.target[j], k)), hw: lerp(a.hw, b.hw, k), hh: lerp(a.hh, b.hh, k) };
   }
-  const isShort = MODE === 'short';
-  const th = (isShort ? 0.55 + T * 0.11 : 0.4 + T * 0.028 + 0.35 * Math.sin(T * 0.0041));
+  const isShort = MODE !== 'master';
+  // Names must stay readable: gentle sway instead of a full orbit
+  const th = MODE === 'name' ? 0.32 * Math.sin(T * 0.21) : (isShort ? 0.55 + T * 0.11 : 0.4 + T * 0.028 + 0.35 * Math.sin(T * 0.0041));
   const el = (isShort ? 0.16 + 0.05 * Math.sin(T * 0.4) : 0.17 + 0.09 * Math.sin(T * 0.0093) + 0.03 * Math.sin(T * 0.031));
   const push = isShort ? lerp(1.08, 0.96, clamp(T / DUR, 0, 1)) : 1 + 0.07 * Math.sin(T * 0.0061) + 0.03 * Math.sin(T * 0.027);
   const d = fitDistance(fr) * push;
@@ -1530,8 +1648,8 @@ function drawOverlay(t) {
     fitText(CFG.bridge, bw - 120 * S, 30 * S, 15 * S, 900);
     ctx2d.fillStyle = '#ffffff';
     ctx2d.fillText(CFG.bridge, W / 2 + 20 * S, by + 44 * S);
-    if (CFG.trigger) {
-      const line = `Comment "${CFG.trigger}"`;
+    if (CFG.trigger || CFG.line2) {
+      const line = CFG.line2 || `Comment "${CFG.trigger}"`;
       fitText(line, bw - 60 * S, 34 * S, 16 * S, 900);
       ctx2d.fillStyle = accent;
       ctx2d.fillText(line, W / 2, by + 96 * S);
@@ -1545,9 +1663,9 @@ function drawOverlay(t) {
 /* ================================================================== */
 function computeEvents() {
   const out = [];
-  if (MODE !== 'short') return out;
+  if (MODE === 'master') return out;
   const dt = 1 / FPS;
-  const comps = [['A', (s) => s.A.form], ['Adet', (s) => s.Adet.form], ['B', (s) => s.B.form], ['Bdet', (s) => s.Bdet.form], ['G', (s) => s.G.form], ['C', (s) => s.C.form]];
+  const comps = [['N', (s) => s.N.form], ['A', (s) => s.A.form], ['Adet', (s) => s.Adet.form], ['B', (s) => s.B.form], ['Bdet', (s) => s.Bdet.form], ['G', (s) => s.G.form], ['C', (s) => s.C.form]];
   let prev = stateAt(0);
   let prevOrbit = prev.orbit, prevDance = prev.danceAngle;
   for (let t = dt; t <= DUR - 0.25; t += dt) {
@@ -1581,7 +1699,7 @@ const cnt = (n) => Math.max(16, Math.round(n * QUALITY));
 window.init = (cfg) => {
   CFG = cfg;
   W = cfg.width; H = cfg.height; FPS = cfg.fps; MODE = cfg.mode || 'short';
-  DUR = MODE === 'short' ? cfg.seconds : cfg.masterSeconds || 3600;
+  DUR = MODE === 'master' ? cfg.masterSeconds || 3600 : cfg.seconds;
   QUALITY = cfg.quality || 1;
   R = mulberry(cfg.seed || 2026);
   cv.width = W; cv.height = H;
@@ -1596,10 +1714,10 @@ window.init = (cfg) => {
   camera = new THREE.PerspectiveCamera(H > W ? 46 : 38, W / H, 0.1, 200);
   PX = H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
   const builders = { physics: buildPhysics, bio: buildBio, explainer: buildExplainer, wealth: buildWealth };
-  CH = builders[cfg.channel]();
+  CH = MODE === 'name' ? (cfg.channel === 'explainer' ? buildNameExplainer : buildNamePhysics)() : builders[cfg.channel]();
   for (const m of pointMats) m.uniforms.uPx.value = PX;
   scene.traverse((o) => { if (o.material && o.material.uniforms && o.material.uniforms.uPx) o.material.uniforms.uPx.value = PX; });
-  PLAN = MODE === 'short' ? shortPlan(cfg.short, DUR) : masterPlan();
+  PLAN = MODE === 'short' ? shortPlan(cfg.short, DUR) : MODE === 'name' ? namePlan(DUR) : masterPlan();
   EVENTS = computeEvents();
 };
 
@@ -1611,7 +1729,7 @@ function renderAt(T, tLocal) {
   camera.updateMatrixWorld();
   if (CH.beforeRender) CH.beforeRender();
   renderer.render(scene, camera);
-  if (MODE === 'short') {
+  if (MODE !== 'master') {
     ctx2d.clearRect(0, 0, W, H);
     ctx2d.drawImage(glCanvas, 0, 0, W, H);
     drawOverlay(tLocal);
@@ -1634,7 +1752,7 @@ window.renderBatch = (startFrame, count) => {
     const f = startFrame + i;
     const T = f / FPS;
     const src = renderAt(T, T);
-    out.push(src.toDataURL('image/jpeg', MODE === 'short' ? 0.92 : 0.9).slice(23));
+    out.push(src.toDataURL('image/jpeg', MODE === 'master' ? 0.9 : 0.92).slice(23));
   }
   return out;
 };

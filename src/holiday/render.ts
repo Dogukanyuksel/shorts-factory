@@ -35,7 +35,7 @@ export function runFfmpeg(args: string[]): Promise<void> {
 }
 
 /** Pipes rendered JPEG frames into an H.264 encoder. */
-async function encodeFrames(
+export async function encodeFrames(
   sc: OpenScene,
   opts: { startFrame: number; frames: number; fps: number; out: string; crf: number; preset: string; label: string; keyEvery: number; onFrame?: (i: number, buf: Buffer) => Promise<void> },
 ): Promise<void> {
@@ -78,7 +78,7 @@ async function encodeFrames(
 }
 
 /** Instagram corner tag (no "@" — spec §2) rendered once as a transparent PNG via Chromium. */
-async function renderIgTagPng(brandName: string, accentCss: string, out: string): Promise<void> {
+export async function renderIgTagPng(brandName: string, accentCss: string, out: string, label = "Full 1-Hour 3D Ambience on YouTube:"): Promise<void> {
   const browser = await chromium.launch({ executablePath: findChrome(), args: CHROMIUM_RENDER_ARGS });
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 120 } });
@@ -86,7 +86,7 @@ async function renderIgTagPng(brandName: string, accentCss: string, out: string)
     await page.setContent(
       `<html><body style="margin:0;background:transparent"><div style="display:inline-block;margin:24px 0 0 40px;padding:10px 22px;border-radius:26px;` +
         `background:rgba(6,9,16,0.62);border:2px solid ${accentCss};font:800 26px -apple-system,'Segoe UI',Roboto,sans-serif;color:#fff;letter-spacing:0.2px">` +
-        `Full 1-Hour 3D Ambience on YouTube: <span style="color:${accentCss}">${safe}</span></div></body></html>`,
+        `${label.replace(/[<>&"]/g, "")} <span style="color:${accentCss}">${safe}</span></div></body></html>`,
     );
     await page.screenshot({ path: out, omitBackground: true });
   } finally {

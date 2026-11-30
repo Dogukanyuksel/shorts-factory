@@ -331,9 +331,11 @@ export function isHolidaySeasonActive(now: Date = new Date(), env: NodeJS.Proces
   return day >= (env.HOLIDAY_START || HOLIDAY_WINDOW.start) && day <= (env.HOLIDAY_END || HOLIDAY_WINDOW.end);
 }
 
+/** Holiday Shorts per day. Default 0: the holiday series runs on the 1-hour long-form only (2026-11-30 decision). */
 export function resolveHolidayShortsPerDay(env: NodeJS.ProcessEnv = process.env): number {
-  const n = Number(env.HOLIDAY_SHORTS_PER_DAY);
-  return Number.isFinite(n) && n >= 1 && n <= 2 ? Math.floor(n) : 1;
+  const raw = env.HOLIDAY_SHORTS_PER_DAY;
+  const n = raw === undefined || raw === "" ? 0 : Number(raw);
+  return Number.isFinite(n) && n >= 0 && n <= 2 ? Math.floor(n) : 0;
 }
 
 /**

@@ -278,6 +278,8 @@ export interface Variant {
   tempo: number;
   pattern: number;
   repeats: number;
+  /** false → harmony-only ambient bed (used outside the holiday season) */
+  melody?: boolean;
 }
 
 export function variantFor(channel: HolidayChannelId, songIndex: number, pass: number): Variant {
@@ -304,7 +306,7 @@ export function renderSong(channel: HolidayChannelId, song: Song, v: Variant, se
     const lift = rep === v.repeats - 1 && v.repeats > 1 ? 1 : 0;
     // melody
     let bt = 0;
-    song.melody.forEach(([m, b], i) => {
+    (v.melody === false ? [] : song.melody).forEach(([m, b], i) => {
       let t = off + bt * spb;
       const swing = channel === "wealth" && b === 0.5 && Math.abs((bt % 1) - 0.5) < 0.01 ? spb * 0.16 : 0;
       t += swing;
@@ -376,9 +378,9 @@ function normalize(buf: Buf, target: number) {
 }
 
 /** Short-form bed: a single song (rotates per short) from bar 1, `seconds` long, 1.5s fade-out. */
-export function renderShortMusic(channel: HolidayChannelId, shortN: number, seconds: number): Float32Array[] {
+export function renderShortMusic(channel: HolidayChannelId, shortN: number, seconds: number, opts: { melody?: boolean } = {}): Float32Array[] {
   const idx = (shortN - 1) % SONGS.length;
-  const v = { ...variantFor(channel, idx, 0), key: 0, repeats: 2 };
+  const v = { ...variantFor(channel, idx, 0), key: 0, repeats: 2, melody: opts.melody };
   const b = renderSong(channel, SONGS[idx], v, shortN * 101);
   const n = Math.ceil(seconds * SAMPLE_RATE);
   const L = new Float32Array(n), R = new Float32Array(n);

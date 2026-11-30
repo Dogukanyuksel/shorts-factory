@@ -500,3 +500,40 @@ export async function uploadYouTubeThumbnail(videoId: string, jpegPath: string, 
     throw new Error(`YouTube kapak görseli yükleme hatası (${res.status}): ${errText.slice(0, 240)}`);
   }
 }
+
+/**
+ * channels.status.longUploadsStatus: "allowed" | "eligible" | "disallowed" | "longUploadsUnspecified".
+ * Videos over 15 minutes are REJECTED after upload unless this is "allowed" (phone-verified channel).
+ */
+export async function getLongUploadsStatus(token: string): Promise<string> {
+  const j = await ytApi<{ items?: Array<{ status?: { longUploadsStatus?: string } }> }>("GET", "channels?part=status&mine=true", token);
+  return j.items?.[0]?.status?.longUploadsStatus ?? "longUploadsUnspecified";
+}
+
+export type VideoProcessingState = { uploadStatus: string; rejectionReason?: string; failureReason?: string; processingStatus?: string };
+export async function getVideoProcessingState(videoId: string, token: string): Promise<VideoProcessingState> {
+  const j = await ytApi<{ items?: Array<{ status?: { uploadStatus?: string; rejectionReason?: string; failureReason?: string }; processingDetails?: { processingStatus?: string } }> }>(
+    "GET", `videos?part=status,processingDetails&id=${encodeURIComponent(videoId)}`, token);
+  const it = j.items?.[0];
+  return {
+    uploadStatus: it?.status?.uploadStatus ?? "missing",
+    rejectionReason: it?.status?.rejectionReason,
+    failureReason: it?.status?.failureReason,
+    processingStatus: it?.processingDetails?.processingStatus,
+  };
+}
+
+/** Polls until YouTube accepts or rejects the upload (rejected/failed → error with the reason). */
+export async function waitForAcceptance(videoId: string, token: string, timeoutMs = 15 * 60_000): Promise<VideoProcessingState> {
+  const t0 = Date.now();
+  let st: VideoProcessingState = { uploadStatus: "uploaded" };
+  while (Date.now() - t0 < timeoutMs) {
+    st = await getVideoProcessingState(videoId, token);
+    if (st.uploadStatus === "rejected" || st.uploadStatus === "failed" || st.uploadStatus === "deleted") {
+      throw new Error(`YouTube videoyu reddetti (${videoId}): ${st.uploadStatus} — ${st.rejectionReason ?? st.failureReason ?? "sebep yok"}`);
+    }
+    if (st.uploadStatus === "processed" || st.processingStatus === "succeeded") return st;
+    await new Promise((r) => setTimeout(r, 30_000));
+  }
+  return st;
+}

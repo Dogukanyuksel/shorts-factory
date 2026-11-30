@@ -84,9 +84,9 @@ test("sezon penceresi + HOLIDAY_MODE + günlük kota", () => {
   assert.equal(isHolidaySeasonActive(new Date("2027-01-07T12:00:00Z"), {}), false);
   assert.equal(isHolidaySeasonActive(new Date("2026-12-10T12:00:00Z"), { HOLIDAY_MODE: "off" }), false);
   assert.equal(isHolidaySeasonActive(new Date("2027-03-01T12:00:00Z"), { HOLIDAY_MODE: "on" }), true);
-  assert.equal(resolveHolidayShortsPerDay({}), 1);
+  assert.equal(resolveHolidayShortsPerDay({}), 0);
   assert.equal(resolveHolidayShortsPerDay({ HOLIDAY_SHORTS_PER_DAY: "2" }), 2);
-  assert.equal(resolveHolidayShortsPerDay({ HOLIDAY_SHORTS_PER_DAY: "9" }), 1);
+  assert.equal(resolveHolidayShortsPerDay({ HOLIDAY_SHORTS_PER_DAY: "9" }), 0);
 });
 
 test("nextPublishSlot: 2 sabit ABD prime-time saati (aynı gün yakalanır), en az 90 dk ileride", () => {
