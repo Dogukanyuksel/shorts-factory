@@ -55,6 +55,7 @@ import {
   uploadYouTubeThumbnail,
   getLongUploadsStatus,
   waitForAcceptance,
+  updateVideoSnippetStatus,
   YouTubeScopeError,
   type PrivacyStatus,
   type YouTubeCredentials,
@@ -240,6 +241,43 @@ async function answerIgTriggers(sr: HolidaySeries, st: HolidayState, master: Hol
   }
 }
 
+/**
+ * Self-healing: a scheduled holiday Short whose master is gone (e.g. YouTube rejected it) is held private
+ * (schedule removed) so it never goes live with a dead link; once the master is live again the Short is
+ * re-described with the new master URL and re-scheduled to the channel's next prime-time slot.
+ */
+export function shortsToHold(st: HolidayState, channel: HolidayChannelId, master: HolidayRecord | undefined, now = new Date()): HolidayRecord[] {
+  if (master) return [];
+  return st.published.filter((r) => r.channel === channel && r.kind === "short" && !r.held && r.publishAt && Date.parse(r.publishAt) > now.getTime());
+}
+export function shortsToRelease(st: HolidayState, channel: HolidayChannelId, master: HolidayRecord | undefined): HolidayRecord[] {
+  if (!master) return [];
+  return st.published.filter((r) => r.channel === channel && r.kind === "short" && r.held === true);
+}
+async function holdOrReleaseShorts(sr: HolidaySeries, st: HolidayState, master: HolidayRecord | undefined, creds: YouTubeCredentials): Promise<void> {
+  const hold = shortsToHold(st, sr.channel, master);
+  const release = shortsToRelease(st, sr.channel, master);
+  if ((!hold.length && !release.length) || !creds.refreshToken) return;
+  try {
+    const token = await refreshAccessToken(creds);
+    for (const r of [...hold, ...release]) {
+      const sh = sr.shorts.find((x) => x.id === r.id);
+      if (!sh) continue;
+      const releasing = Boolean(master);
+      const publishAt = releasing ? nextPublishSlot(sr).toISOString() : undefined;
+      const description = `${buildShortDescription(sr, sh, master?.url ?? "")}\n\n${buildYouTubeNetworkFooter(sr.channel)}`;
+      await updateVideoSnippetStatus(r.videoId, { title: sh.title, description: releasing ? description : sh.lead, tags: [...SHORTS_TAGS, sh.element.toLowerCase()], categoryId: sr.categoryId, publishAt }, token);
+      r.held = !releasing;
+      if (releasing) { r.publishAt = publishAt; delete r.commentId; } else { delete r.publishAt; }
+      await saveHolidayState(st);
+      console.log(`[holiday] ${r.id}: ${releasing ? `ana video yayında → yeniden zamanlandı (${publishAt})` : "ana video yok → yayın planı durduruldu, özelde bekletiliyor"}`);
+      await telegram(`🎄 ${esc(sr.brandName)} ${esc(r.id)}: ${releasing ? `yeniden zamanlandı → ${esc(formatTrTime(publishAt!))} (TR)` : "1 saatlik ana video reddedildiği için Short özelde bekletiliyor (ölü link yayınlanmaz)."}`);
+    }
+  } catch (err) {
+    console.warn("[holiday] Short bekletme/yeniden zamanlama uyarısı:", err instanceof Error ? err.message : err);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Short slot                                                           */
 /* ------------------------------------------------------------------ */
@@ -254,6 +292,7 @@ async function runShortSlot(sr: HolidaySeries, dryRun: boolean, privacy: Privacy
   const master = findMaster(st, channel);
   const creds = resolveHolidayYouTubeCreds(channel);
   const ig = resolveIgCreds(channel);
+  if (!dryRun) await holdOrReleaseShorts(sr, st, master, creds);
   if (!master) {
     console.log(`[holiday] ${sr.brandName}: 1 saatlik ana video henüz yayında değil — kural gereği tatil Short'u yüklenmez, normal içerik devam.`);
     return false;
