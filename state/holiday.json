@@ -1,0 +1,31 @@
+{
+  "published": [
+    {
+      "id": "holiday-wealth-master-1h",
+      "channel": "wealth",
+      "kind": "master",
+      "title": "Luxury Gold Christmas 3D Ambience (1 Hour) | Soft Holiday Jazz & Screensaver",
+      "videoId": "1m9ljeSLd0A",
+      "url": "https://www.youtube.com/watch?v=1m9ljeSLd0A",
+      "publishedAt": "2026-11-30T12:21:08.672Z"
+    },
+    {
+      "id": "holiday-bio-master-1h",
+      "channel": "bio",
+      "kind": "master",
+      "title": "Bioluminescent Winter 3D Forest (1 Hour) | Relaxing Christmas Sleep Music",
+      "videoId": "tOKJEh9ITcc",
+      "url": "https://www.youtube.com/watch?v=tOKJEh9ITcc",
+      "publishedAt": "2026-11-30T12:23:45.945Z"
+    },
+    {
+      "id": "holiday-physics-master-1h",
+      "channel": "physics",
+      "kind": "master",
+      "title": "Christmas Tree & Santa 3D (1 Hour) | Relaxing Christmas Ambience & Soft Music",
+      "videoId": "K8TbqvCLdsU",
+      "url": "https://www.youtube.com/watch?v=K8TbqvCLdsU",
+      "publishedAt": "2026-11-30T12:24:33.978Z"
+    }
+  ]
+}
