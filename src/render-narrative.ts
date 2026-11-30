@@ -1,10 +1,11 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { renderAnatomyThumbnail } from "./anatomy-thumb.js";
 import { applyIntroSubBass, synthesizeBackgroundMusicPcm, synthesizeEventsPcm, trimSilence, type SoundEvent } from "./audio.js";
 import type { DerivedShortQueueItem } from "./derive-shorts.js";
 import type { NarrativeBeat, NarrativeLongformSpec } from "./longform-narrative.js";
@@ -345,6 +346,18 @@ export async function renderNarrativeLongformVideo(
           { t: v.t, headline: v.headline },
         );
         await writeFile(join(outDir, `${spec.id}${v.suffix}`), Buffer.from(vB64, "base64"));
+      }
+      // Anatomy blueprint (niches/anatomy/<slug>/build.mjs) varsa: kapak A = izometrik mekanizma çizimi, doruk karesi → C
+      try {
+        const blueprint = join(outDir, `${spec.id}-thumb-anatomy.jpg`);
+        if (await renderAnatomyThumbnail(browser, spec.slug, blueprint, { headline: thumbHeadline, brandName: spec.brandName, accentHex: spec.accentHex })) {
+          await copyFile(thumbnailPath, join(outDir, `${spec.id}-thumb-C.jpg`));
+          await copyFile(blueprint, thumbnailPath);
+          await rm(blueprint, { force: true });
+          console.log(`📐 [narrative-longform] Anatomy blueprint kapak A olarak ayarlandı (doruk karesi → C).`);
+        }
+      } catch (anErr) {
+        console.warn("[narrative-longform] Anatomy blueprint kapak atlandı (doruk karesi kapak kalır):", anErr);
       }
       console.log(`🖼️ [narrative-longform] 3 kapak varyantı üretildi (A+B+C — Test & Compare hazır): ${thumbnailPath}`);
     } catch (thErr) {
