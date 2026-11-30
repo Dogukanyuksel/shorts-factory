@@ -19,6 +19,8 @@ import {
   isTriggerComment,
   pendingComments,
   pickNextHolidayShort,
+  shortsToHold,
+  shortsToRelease,
   resolveHolidayYouTubeCreds,
   type HolidayState,
 } from "../src/publish-holiday.js";
@@ -174,4 +176,18 @@ test("Short müziği + SFX: doğru uzunluk, sessiz değil, kırpılmamış", () 
     for (let k = a; k < a + 4000; k++) e += Math.abs(sl[k]);
     assert.ok(e > 1, `${types[i]} SFX sessiz`);
   }
+});
+
+test("ölü link koruması: ana video yoksa zamanlanmış Short bekletilir, gelince serbest bırakılır", () => {
+  const st: HolidayState = { published: [
+    { id: "holiday-bio-01-pine", channel: "bio", kind: "short", title: "t", videoId: "S", url: "", publishedAt: "2026-11-30T12:30:00Z", publishAt: "2026-11-30T16:59:00Z" },
+  ] };
+  const now = new Date("2026-11-30T14:20:00Z");
+  assert.equal(shortsToHold(st, "bio", undefined, now).length, 1);
+  const master = { id: "m", channel: "bio" as const, kind: "master" as const, title: "m", videoId: "M", url: "u", publishedAt: "x" };
+  assert.equal(shortsToHold(st, "bio", master, now).length, 0);
+  st.published[0].held = true;
+  assert.equal(shortsToHold(st, "bio", undefined, now).length, 0);
+  assert.equal(shortsToRelease(st, "bio", master).length, 1);
+  assert.equal(shortsToRelease(st, "bio", undefined).length, 0);
 });

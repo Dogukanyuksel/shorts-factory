@@ -350,7 +350,7 @@ export class YouTubeScopeError extends Error {
   }
 }
 
-async function ytApi<T>(method: "GET" | "POST", path: string, token: string, body?: unknown): Promise<T> {
+async function ytApi<T>(method: "GET" | "POST" | "PUT", path: string, token: string, body?: unknown): Promise<T> {
   const res = await fetchWithRetry(
     `https://www.googleapis.com/youtube/v3/${path}`,
     {
@@ -536,4 +536,17 @@ export async function waitForAcceptance(videoId: string, token: string, timeoutM
     await new Promise((r) => setTimeout(r, 30_000));
   }
   return st;
+}
+
+/** Updates snippet + status of an existing video (e.g. hold a scheduled Short private, or re-schedule it). */
+export async function updateVideoSnippetStatus(
+  videoId: string,
+  meta: { title: string; description: string; tags: string[]; categoryId: string; publishAt?: string },
+  token: string,
+): Promise<void> {
+  await ytApi("PUT", "videos?part=snippet,status", token, {
+    id: videoId,
+    snippet: { title: meta.title, description: meta.description.slice(0, 5000), tags: meta.tags, categoryId: meta.categoryId, defaultLanguage: "en", defaultAudioLanguage: "en" },
+    status: { privacyStatus: "private", ...(meta.publishAt ? { publishAt: meta.publishAt } : {}), selfDeclaredMadeForKids: false, embeddable: true, publicStatsViewable: true },
+  });
 }
