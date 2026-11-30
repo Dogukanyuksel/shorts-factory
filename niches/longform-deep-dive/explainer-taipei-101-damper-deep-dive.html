@@ -1,0 +1,649 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR long-form: Why a 660-Ton Steel Ball Hangs Inside Taipei 101
+  Y-LABS 3D Cinema Engine (Three.js). The tower sway and the damper swing are NOT keyframed: both come
+  from a two-degree-of-freedom tuned-mass-damper model (building mode + pendulum, Den Hartog tuning,
+  mass ratio 0.004) integrated once at init under the same wind, with and without the damper.
+  Readouts are scaled so the typhoon-phase ball swing peaks at 1.0 m (Typhoon Soudelor, Aug 2015 record).
+  window API: init(cfg) · renderBatch(start, count) · renderFrame(tSec) · getEvents() · ready
+  Zoom signal: globalThis.__ylabsZoom (1 in close-ups) → Clear Mechanics captions hide (src/clear-captions.ts).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, addXrayEdges, drawStudioHud, clamp, lerp, smooth } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const ORANGE = '#FF9500', CYAN = '#38BDF8', RED = '#FF3B30';
+const DEFAULT_BEATS = [
+  { id: 'd1', actIndex: 0, actKind: 'hook', actTitle: '1. The Ball', visualPhase: 'ball-hook', caption: '660-TON BALL, 90 FLOORS UP', text: '' },
+  { id: 'd2', actIndex: 0, actKind: 'hook', actTitle: '1. The Ball', visualPhase: 'tower-overview', caption: 'IT SWINGS AGAINST THE WIND', text: '' },
+  { id: 'd3', actIndex: 1, actKind: 'mechanism', actTitle: '2. Tuned to the Tower', visualPhase: 'damper-reveal', caption: '41 STEEL PLATES', text: '' },
+  { id: 'd4', actIndex: 1, actKind: 'mechanism', actTitle: '2. Tuned to the Tower', visualPhase: 'out-of-phase', caption: 'TUNED TO THE TOWER', text: '' },
+  { id: 'd5', actIndex: 1, actKind: 'mechanism', actTitle: '2. Tuned to the Tower', visualPhase: 'hydraulic-heat', caption: 'MOTION → HEAT', text: '' },
+  { id: 'd6', actIndex: 2, actKind: 'failure', actTitle: '3. Remove the Damper', visualPhase: 'twin-compare', caption: 'THE SWAY KEEPS STACKING', text: '' },
+  { id: 'd7', actIndex: 2, actKind: 'failure', actTitle: '3. Remove the Damper', visualPhase: 'typhoon-2015', caption: '1 METER IN A TYPHOON', text: '' },
+  { id: 'd8', actIndex: 3, actKind: 'comparison', actTitle: '4. Same Idea, Every Scale', visualPhase: 'shanghai-compare', caption: '1,000 TONS, MAGNETIC BRAKE', text: '' },
+  { id: 'd9', actIndex: 3, actKind: 'comparison', actTitle: '4. Same Idea, Every Scale', visualPhase: 'series-outro', caption: 'SUBSCRIBE FOR THE NEXT ONE', text: '' },
+];
+
+let W = 1920, H = 1080, FPS = 60, DUR = 240, ASPECT = '16:9', BRAND = 'CLEAR MECHANICS', TITLE = '';
+let BEATS = [], EVENTS = [], SHORT_META = null;
+let stage = null;
+
+// ---------------------------------------------------------------------------------------------
+// Truth model: building first mode (period 6.8 s, 1% damping) + pendulum TMD (mass ratio 0.004,
+// Den Hartog optimum f = 1/(1+mu), zeta = sqrt(3mu / 8(1+mu)^3)). Same gust history drives both runs.
+// ---------------------------------------------------------------------------------------------
+const MODEL = { period: 6.8, zetaB: 0.01, mu: 0.004, dt: 1 / 120 };
+let MU_OVERRIDE = null;
+let SIM = null; // { n, on: {xb, rel}, off: {xb}, scaleM, rmsCut }
+
+function windLevel(t) {
+  // gust envelope follows the story: calm hook → steady wind → typhoon → calm outro
+  const b = findBeat(t);
+  const ph = b.visualPhase;
+  if (ph === 'typhoon-2015') return 3.2;
+  if (ph === 'sway-wind') return 1.6;
+  if (ph === 'series-outro' || ph === 'shanghai-compare') return 0.55;
+  return 1.0;
+}
+
+function simulate() {
+  const dt = MODEL.dt;
+  const n = Math.ceil((DUR + 2) / dt) + 1;
+  const wb = (2 * Math.PI) / MODEL.period, zb = MODEL.zetaB, mu = MU_OVERRIDE || MODEL.mu;
+  const wd = wb / (1 + mu), zd = Math.sqrt((3 * mu) / (8 * Math.pow(1 + mu, 3)));
+  let seed = 20150808;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const F = new Float32Array(n);
+  let g = 0;
+  for (let i = 0; i < n; i++) {
+    g += (rnd() - 0.5) * Math.sqrt(dt) * 6 - g * dt * 0.5;
+    F[i] = g * windLevel(i * dt);
+  }
+  const run = (on) => {
+    const xbA = new Float32Array(n), relA = new Float32Array(n);
+    let xb = 0, vb = 0, xd = 0, vd = 0;
+    for (let i = 0; i < n; i++) {
+      const rel = xd - xb, relv = vd - vb;
+      const fd = on ? mu * (wd * wd * rel + 2 * zd * wd * relv) : 0;
+      const ab = F[i] - 2 * zb * wb * vb - wb * wb * xb + fd;
+      vb += ab * dt; xb += vb * dt;
+      if (on) { vd += -(wd * wd * rel + 2 * zd * wd * relv) * dt; xd += vd * dt; } else { xd = xb; vd = vb; }
+      xbA[i] = xb; relA[i] = xd - xb;
+    }
+    return { xb: xbA, rel: relA };
+  };
+  const on = run(true), off = run(false);
+  // scale: typhoon-phase peak ball swing = 1.00 m (2015 record)
+  let peakRel = 1e-9, s2on = 0, s2off = 0, cnt = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i * dt;
+    if (findBeat(t).visualPhase === 'typhoon-2015') peakRel = Math.max(peakRel, Math.abs(on.rel[i]));
+    if (t > 20) { s2on += on.xb[i] * on.xb[i]; s2off += off.xb[i] * off.xb[i]; cnt++; }
+  }
+  if (peakRel <= 1e-8) for (let i = 0; i < n; i++) peakRel = Math.max(peakRel, Math.abs(on.rel[i]));
+  void s2on; void s2off; void cnt;
+  SIM = { n, on, off, scaleM: 1.0 / peakRel, rmsCut: calibrateCut(wb, zb, mu, wd, zd) };
+}
+/** Average sway reduction: 600 s of stationary gusts (same model), independent of the video's length. */
+function calibrateCut(wb, zb, mu, wd, zd) {
+  const dt = MODEL.dt, n = Math.round(600 / dt);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const F = new Float32Array(n);
+  let g = 0;
+  for (let i = 0; i < n; i++) { g += (rnd() - 0.5) * Math.sqrt(dt) * 6 - g * dt * 0.5; F[i] = g; }
+  const rms = (on) => {
+    const keep = new Float32Array(n);
+    let xb = 0, vb = 0, xd = 0, vd = 0, s2 = 0, c = 0;
+    for (let i = 0; i < n; i++) {
+      const rel = xd - xb, relv = vd - vb;
+      const fd = on ? mu * (wd * wd * rel + 2 * zd * wd * relv) : 0;
+      vb += (F[i] - 2 * zb * wb * vb - wb * wb * xb + fd) * dt; xb += vb * dt;
+      if (on) { vd += -(wd * wd * rel + 2 * zd * wd * relv) * dt; xd += vd * dt; }
+      keep[i] = xb;
+      if (i * dt > 60) { s2 += xb * xb; c++; }
+    }
+    if (on) CAL.on = keep; else CAL.off = keep;
+    return Math.sqrt(s2 / c);
+  };
+  CAL.rmsOn = rms(true); CAL.rmsOff = rms(false); CAL.n = n;
+  return 1 - CAL.rmsOn / CAL.rmsOff;
+}
+// stationary-wind calibration run (600 s): the twin comparison plays a steady-state stretch of it
+const CAL = { on: null, off: null, rmsOn: 0, rmsOff: 0, n: 0 };
+const TWIN_GAIN = 3.0; // the comparison's wind is 3× the calibration gusts (linear model → 3× displacement)
+function sampleCal(arr, t) {
+  const f = clamp(t / MODEL.dt, 0, CAL.n - 1.001);
+  const i = Math.floor(f), k = f - i;
+  return (arr[i] * (1 - k) + arr[i + 1] * k) * TWIN_GAIN;
+}
+function sample(arr, t) {
+  const f = clamp(t / MODEL.dt, 0, SIM.n - 1.001);
+  const i = Math.floor(f), k = f - i;
+  return arr[i] * (1 - k) + arr[i + 1] * k;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Beats
+// ---------------------------------------------------------------------------------------------
+function findBeat(t) {
+  let b = BEATS[0];
+  for (let i = 0; i < BEATS.length; i++) if (t >= BEATS[i].start) b = BEATS[i];
+  return b;
+}
+function beatIndex(t) {
+  let idx = 0;
+  for (let i = 0; i < BEATS.length; i++) if (t >= BEATS[i].start) idx = i;
+  return idx;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scene
+// ---------------------------------------------------------------------------------------------
+const TOWER_H = 10.0; // 508 m
+const M_PER_UNIT = 508 / TOWER_H;
+let towerA, towerB, towerASway, towerBSway, damperGhostA, rig, ball, ballPivot, cables = [], dampers = [], bumper, windPts, windGeo;
+let shanghai, eddyMass, eddyPlates = [], heatMat, cableMat, labelSprites = [];
+let mats = null;
+
+function makeMaterials() {
+  return {
+    glass: new THREE.MeshStandardMaterial({ color: 0x1f6f78, emissive: 0x062a2e, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.25, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide }),
+    frame: new THREE.MeshStandardMaterial({ color: 0x9fb2c4, metalness: 0.65, roughness: 0.35 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x2a323d, metalness: 0.6, roughness: 0.45 }),
+    concrete: new THREE.MeshStandardMaterial({ color: 0x3a3f46, metalness: 0.05, roughness: 0.9 }),
+    gold: new THREE.MeshStandardMaterial({ color: 0xffb21a, emissive: 0x5a2c00, emissiveIntensity: 0.55, metalness: 0.55, roughness: 0.28 }),
+    goldSeam: new THREE.MeshStandardMaterial({ color: 0x7a4a00, emissive: 0x2a1400, emissiveIntensity: 0.4, metalness: 0.5, roughness: 0.5 }),
+    piston: new THREE.MeshStandardMaterial({ color: 0xd6dde6, metalness: 0.8, roughness: 0.2 }),
+    magnet: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0b4a6b, emissiveIntensity: 0.6, metalness: 0.4, roughness: 0.3 }),
+  };
+}
+
+/** Taipei 101 silhouette: podium, 8 flared 8-storey "pagoda" segments, crown, spire. */
+function buildTower(withDamper) {
+  const group = new THREE.Group();
+  const sway = new THREE.Group(); // rotated about the base for drift
+  group.add(sway);
+  const podium = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 2.2), mats.concrete);
+  podium.position.y = 0.275;
+  group.add(podium);
+  // trunk below the segments (floors 1–25)
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 2.6, 4, 1, false), mats.glass);
+  trunk.rotation.y = Math.PI / 4; trunk.position.y = 0.55 + 1.3;
+  sway.add(trunk);
+  addEdges(trunk, 0x38bdf8, 0.5);
+  let y = 0.55 + 2.6;
+  const segH = 0.72;
+  for (let i = 0; i < 8; i++) {
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.52, segH, 4, 1, false), mats.glass);
+    seg.rotation.y = Math.PI / 4; seg.position.y = y + segH / 2;
+    sway.add(seg);
+    addEdges(seg, 0x38bdf8, 0.55);
+    const ledge = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.035, 1.06), mats.frame);
+    ledge.position.y = y + segH;
+    sway.add(ledge);
+    y += segH;
+  }
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 0.55, 4), mats.glass);
+  crown.rotation.y = Math.PI / 4; crown.position.y = y + 0.275;
+  sway.add(crown); addEdges(crown, 0x38bdf8, 0.55);
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.07, TOWER_H - (y + 0.55), 12), mats.frame);
+  spire.position.y = y + 0.55 + (TOWER_H - (y + 0.55)) / 2;
+  sway.add(spire);
+  // core columns (visible through the glass)
+  for (const [x, z] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]]) {
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.06, y - 0.55, 0.06), mats.frame);
+    col.position.set(x, 0.55 + (y - 0.55) / 2, z);
+    sway.add(col);
+  }
+  let ghost = null;
+  if (withDamper) {
+    // the damper at floors 87–92 (~ 0.86–0.91 of 508 m) seen through the glass
+    const yD = TOWER_H * 0.865;
+    ghost = new THREE.Group();
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 20), mats.gold);
+    ghost.add(s);
+    ghost.position.y = yD;
+    sway.add(ghost);
+  }
+  return { group, sway, ghost };
+}
+
+function addEdges(mesh, color, opacity) {
+  const e = addXrayEdges(mesh.geometry, color, opacity);
+  mesh.add(e);
+  return e;
+}
+
+/** Close-up damper room: frame, 8 cables from the floor-92 ring, 41-plate ball, 8 dampers, bumper ring. */
+function buildRig() {
+  const g = new THREE.Group();
+  g.position.set(30, 0, 0); // separate set, far from the tower
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.25, 9), mats.concrete);
+  floor.position.y = -0.125; g.add(floor);
+  const ceiling = new THREE.Mesh(new THREE.BoxGeometry(9, 0.25, 9), mats.dark);
+  ceiling.position.y = 7.2; g.add(ceiling);
+  for (const [x, z] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.45, 7.2, 0.45), mats.frame);
+    c.position.set(x, 3.6, z); g.add(c);
+  }
+  const hangRing = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.09, 12, 64), mats.frame);
+  hangRing.rotation.x = Math.PI / 2; hangRing.position.y = 7.0; g.add(hangRing);
+  // pendulum
+  ballPivot = new THREE.Group();
+  ballPivot.position.y = 7.0;
+  g.add(ballPivot);
+  ball = new THREE.Group();
+  ball.position.y = -4.4; // ball centre below the pivot
+  ballPivot.add(ball);
+  const R = 1.375; // 5.5 m diameter at 0.5 unit/m
+  ball.add(new THREE.Mesh(new THREE.SphereGeometry(R, 64, 40), mats.gold));
+  for (let i = 1; i < 41; i += 1) {
+    // 41 stacked plates → 40 seams; draw every seam as a thin ring on the surface
+    const yy = -R + (2 * R * i) / 41;
+    const rr = Math.sqrt(Math.max(0, R * R - yy * yy)) * 1.002;
+    const seam = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.006 + (i % 5 === 0 ? 0.006 : 0), 6, 96), mats.goldSeam);
+    seam.rotation.x = Math.PI / 2; seam.position.y = yy; ball.add(seam);
+  }
+  const cradle = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.1, 12, 48), mats.dark);
+  cradle.rotation.x = Math.PI / 2; cradle.position.y = 0.95; ball.add(cradle);
+  // 8 cables (drawn as lines updated each frame)
+  cableMat = new THREE.LineBasicMaterial({ color: 0xd6dde6, transparent: true, opacity: 0.95 });
+  for (let i = 0; i < 8; i++) {
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const line = new THREE.Line(geo, cableMat);
+    cables.push({ line, a: (i / 8) * Math.PI * 2 + Math.PI / 8 });
+    g.add(line);
+  }
+  // 8 hydraulic dampers: cylinder on the floor, rod to the ball's lower cradle
+  heatMat = new THREE.MeshStandardMaterial({ color: 0x3a3f46, emissive: 0xff5a00, emissiveIntensity: 0.0, metalness: 0.6, roughness: 0.35 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const base = new THREE.Vector3(Math.cos(a) * 3.1, 0.35, Math.sin(a) * 3.1);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 1.5, 20), heatMat);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 12), mats.piston);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.5), mats.dark);
+    foot.position.copy(base); foot.position.y = 0.15;
+    g.add(body); g.add(rod); g.add(foot);
+    dampers.push({ a, base, body, rod });
+  }
+  // snubber bumper ring at ±1.5 m (0.75 units) around the ball's bottom
+  bumper = new THREE.Mesh(new THREE.TorusGeometry(1.375 * 0.55 + 0.75, 0.08, 10, 64), mats.frame);
+  bumper.rotation.x = Math.PI / 2; bumper.position.y = 7.0 - 4.4 - 1.05; g.add(bumper);
+  return g;
+}
+
+/** Shanghai Tower eddy-current damper: a 1,000 t mass block over copper plates with magnet arrays. */
+function buildShanghai() {
+  const g = new THREE.Group();
+  g.position.set(30, 0, -40);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.25, 7), mats.concrete);
+  floor.position.y = -0.125; g.add(floor);
+  eddyMass = new THREE.Group();
+  const block = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 3.2), mats.dark);
+  block.position.y = 2.2; eddyMass.add(block);
+  addEdges(block, 0x38bdf8, 0.6);
+  for (let i = 0; i < 6; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 2.6), mats.magnet);
+    m.position.set(-1.25 + i * 0.5, 1.05, 0); eddyMass.add(m);
+    eddyPlates.push(m);
+  }
+  g.add(eddyMass);
+  const copper = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.12, 3.2), new THREE.MeshStandardMaterial({ color: 0xb87333, emissive: 0x3a1a05, emissiveIntensity: 0.5, metalness: 0.7, roughness: 0.3 }));
+  copper.position.y = 0.6; g.add(copper);
+  // Taipei ball beside it for scale (660 t vs 1,000 t)
+  const tb = new THREE.Mesh(new THREE.SphereGeometry(1.375, 48, 32), mats.gold);
+  tb.position.set(-5.0, 1.375, 0); g.add(tb);
+  return g;
+}
+
+function buildWind() {
+  const N = 900;
+  windGeo = new THREE.BufferGeometry();
+  const pos = new Float32Array(N * 3);
+  windGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  windPts = new THREE.Points(windGeo, new THREE.PointsMaterial({ color: 0x9bd8ff, size: 0.05, transparent: true, opacity: 0.0, depthWrite: false }));
+  return windPts;
+}
+function updateWind(t, level, centerX) {
+  const pos = windGeo.attributes.position.array;
+  const N = pos.length / 3;
+  for (let i = 0; i < N; i++) {
+    const h = (i * 0.618034) % 1;
+    const k = (i * 0.7548776) % 1;
+    const speed = 2.5 + 3.5 * level;
+    const x = -8 + ((h * 16 + t * speed) % 16);
+    pos[i * 3] = centerX + x;
+    pos[i * 3 + 1] = 0.6 + k * 10.5;
+    pos[i * 3 + 2] = -3 + ((i * 0.381966) % 1) * 6;
+  }
+  windGeo.attributes.position.needsUpdate = true;
+  windPts.material.opacity = clamp(0.12 + level * 0.18, 0, 0.75);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 38, fogDensity: 0.012, floorY: 0, addGrid: true });
+  stage.renderer.toneMappingExposure = 1.18;
+  mats = makeMaterials();
+  const A = buildTower(true);
+  towerA = A.group; towerASway = A.sway; damperGhostA = A.ghost;
+  const B = buildTower(false);
+  towerB = B.group; towerBSway = B.sway;
+  towerB.visible = false;
+  stage.scene.add(towerA, towerB, buildRig(), buildShanghai(), buildWind());
+  rig = stage.scene.children.find((c) => c.position.x === 30 && c.position.z === 0);
+  shanghai = stage.scene.children.find((c) => c.position.x === 30 && c.position.z === -40);
+  const fill = new THREE.PointLight(0xffd59a, 30, 26);
+  fill.position.set(34, 6, 6); stage.scene.add(fill);
+  const fill2 = new THREE.PointLight(0x9bd8ff, 22, 26);
+  fill2.position.set(26, 5, -34); stage.scene.add(fill2);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Camera per phase (blended over the first 1.4 s of each beat from the previous beat's shot)
+// ---------------------------------------------------------------------------------------------
+const ZOOM_PHASES = { 'damper-reveal': 1, 'out-of-phase': 1, 'hydraulic-heat': 1 };
+function shotFor(phase, lt, idx) {
+  const portrait = H > W;
+  const orbit = 0.05 * lt;
+  switch (phase) {
+    case 'ball-hook': {
+      // first 5 s deliver the thumbnail promise: the gold ball inside the glass, then pull out to the tower
+      const k = smooth(4.0, 9.0, lt);
+      const close = { pos: [30 + 7.5 * Math.sin(0.5 + orbit), 3.4, 7.5 * Math.cos(0.5 + orbit)], tgt: [30, 2.7, 0], fov: portrait ? 52 : 36 };
+      const wide = { pos: [6.5, 7.5, 12.5], tgt: [0, 6.2, 0], fov: portrait ? 56 : 38 };
+      return mixShot(close, wide, k);
+    }
+    case 'tower-overview':
+      return { pos: [Math.sin(0.6 + orbit) * (portrait ? 17 : 15), 6.2, Math.cos(0.6 + orbit) * (portrait ? 17 : 15)], tgt: [0, 5.0, 0], fov: portrait ? 56 : 38 };
+    case 'sway-wind':
+      return { pos: [9.5, 7.0, 11.5], tgt: [0, 5.4, 0], fov: portrait ? 56 : 38 };
+    case 'damper-reveal':
+      return { pos: [30 + Math.sin(0.9 + orbit * 2) * 9.5, 5.0 - lt * 0.05, Math.cos(0.9 + orbit * 2) * 9.5], tgt: [30, 3.0, 0], fov: portrait ? 56 : 40 };
+    case 'out-of-phase':
+      return { pos: [30 + 2.0, 4.0, 10.5], tgt: [30, 2.6, 0], fov: portrait ? 56 : 40 };
+    case 'hydraulic-heat':
+      return { pos: [30 + 2.4, 2.1, 6.8], tgt: [30, 1.0, 0], fov: portrait ? 56 : 40 };
+    case 'twin-compare':
+      return { pos: [0, 6.0, portrait ? 21 : 17.5], tgt: [0, 5.2, 0], fov: portrait ? 58 : 40 };
+    case 'typhoon-2015':
+      return idx % 2 === 0
+        ? { pos: [30 - 2.6, 4.6, 8.6], tgt: [30, 2.5, 0], fov: portrait ? 56 : 40 }
+        : { pos: [8.5, 8.0, 12.5], tgt: [0, 6.0, 0], fov: portrait ? 56 : 38 };
+    case 'shanghai-compare':
+      return { pos: [30 - 1.0, 6.4, -40 + 12.5], tgt: [30 - 1.8, 1.2, -40], fov: portrait ? 60 : 42 };
+    case 'series-outro':
+    default:
+      return { pos: [Math.sin(2.2 + orbit) * 16, 7.5, Math.cos(2.2 + orbit) * 16], tgt: [0, 5.6, 0], fov: portrait ? 56 : 38 };
+  }
+}
+function mixShot(a, b, k) {
+  return { pos: a.pos.map((v, i) => lerp(v, b.pos[i], k)), tgt: a.tgt.map((v, i) => lerp(v, b.tgt[i], k)), fov: lerp(a.fov, b.fov, k) };
+}
+function cameraAt(t) {
+  const idx = beatIndex(t);
+  const b = BEATS[idx];
+  const lt = t - b.start;
+  const cur = shotFor(b.visualPhase, lt, idx);
+  if (idx === 0) return { shot: cur, zoom: ZOOM_PHASES[b.visualPhase] ? 1 : 0 };
+  const p = BEATS[idx - 1];
+  const prev = shotFor(p.visualPhase, b.start - p.start, idx - 1);
+  const k = smooth(0, 1.4, lt);
+  const zPrev = ZOOM_PHASES[p.visualPhase] ? 1 : 0, zCur = ZOOM_PHASES[b.visualPhase] ? 1 : 0;
+  return { shot: p.visualPhase === b.visualPhase ? cur : mixShot(prev, cur, k), zoom: lerp(zPrev, zCur, k) };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Frame
+// ---------------------------------------------------------------------------------------------
+const SWAY_VIS = 0.9; // radians of visual lean per metre of model drift (exaggerated; factor shown in the card)
+const SWAY_FACTOR = Math.round((SWAY_VIS * TOWER_H * M_PER_UNIT) / 50) * 50; // drawn top travel ÷ real drift
+function renderAt(t) {
+  const b = findBeat(t);
+  const idx = beatIndex(t);
+  const lt = t - b.start;
+  const phase = b.visualPhase;
+  const xbOn = sample(SIM.on.xb, t) * SIM.scaleM;
+  const relOn = sample(SIM.on.rel, t) * SIM.scaleM;
+  const twinNow = phase === 'twin-compare';
+  const twinStart = (BEATS.find((x) => x.visualPhase === 'twin-compare') || b).start;
+  const xbOff = twinNow ? sampleCal(CAL.off, 200 + t - twinStart) * SIM.scaleM : sample(SIM.off.xb, t) * SIM.scaleM;
+  const xbTwinOn = twinNow ? sampleCal(CAL.on, 200 + t - twinStart) * SIM.scaleM : 0;
+  const level = windLevel(t);
+
+  // towers
+  const twin = phase === 'twin-compare';
+  towerB.visible = twin;
+  towerA.position.x = twin ? 2.6 : 0;
+  towerB.position.x = -2.6;
+  towerASway.rotation.z = -(twinNow ? xbTwinOn : xbOn) * SWAY_VIS;
+  towerBSway.rotation.z = -xbOff * SWAY_VIS;
+  if (damperGhostA) damperGhostA.position.x = relOn * 0.16;
+
+  // damper rig: pendulum angle from the model's relative swing (L = 4.4 units ≈ 8.8 m drawn)
+  const swingUnits = relOn * 0.5; // 0.5 unit per metre
+  ballPivot.rotation.z = -Math.asin(clamp(swingUnits / 4.4, -0.6, 0.6));
+  ballPivot.rotation.x = 0.18 * Math.asin(clamp(sample(SIM.on.rel, t * 0.73 + 3) * SIM.scaleM * 0.5 / 4.4, -0.6, 0.6));
+  rig.updateMatrixWorld(true);
+  const centre = new THREE.Vector3();
+  ball.getWorldPosition(centre);
+  rig.worldToLocal(centre);
+  for (const c of cables) {
+    const top = new THREE.Vector3(Math.cos(c.a) * 1.7, 7.0, Math.sin(c.a) * 1.7);
+    const att = new THREE.Vector3(centre.x + Math.cos(c.a) * 1.0, centre.y + 1.0, centre.z + Math.sin(c.a) * 1.0);
+    c.line.geometry.setFromPoints([top, att]);
+  }
+  const speed = Math.abs(sample(SIM.on.rel, t + 0.05) - sample(SIM.on.rel, t - 0.05)) * SIM.scaleM * 10;
+  for (const d of dampers) {
+    const end = new THREE.Vector3(centre.x + Math.cos(d.a) * 1.05, centre.y - 0.95, centre.z + Math.sin(d.a) * 1.05);
+    const dir = end.clone().sub(d.base);
+    const len = dir.length();
+    const mid = d.base.clone().add(dir.clone().multiplyScalar(0.32));
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    d.body.position.copy(mid); d.body.quaternion.copy(q);
+    d.rod.position.copy(d.base.clone().add(dir.clone().multiplyScalar(0.78))); d.rod.quaternion.copy(q);
+    d.rod.scale.y = clamp((len * 0.5) / 1.6, 0.6, 1.4);
+  }
+  const heatTarget = phase === 'hydraulic-heat' || phase === 'typhoon-2015' ? clamp(0.25 + speed * 2.2, 0, 1.6) : 0.05;
+  heatMat.emissiveIntensity = heatTarget;
+  bumper.material.emissive = new THREE.Color(Math.abs(relOn) > 0.85 ? 0xff3b30 : 0x000000);
+  bumper.material.emissiveIntensity = Math.abs(relOn) > 0.85 ? 0.8 : 0;
+
+  // Shanghai eddy-current mass slides; magnets brighten with speed
+  eddyMass.position.x = Math.sin(t * 0.9) * 1.1;
+  const eddyV = Math.abs(Math.cos(t * 0.9));
+  for (const m of eddyPlates) m.material.emissiveIntensity = 0.3 + eddyV * 1.2;
+
+  // only the sets on screen (current or blending-from phase) are drawn
+  const RIG_PHASES = { 'ball-hook': 1, 'damper-reveal': 1, 'out-of-phase': 1, 'hydraulic-heat': 1, 'typhoon-2015': 1 };
+  const prevPhase = idx > 0 ? BEATS[idx - 1].visualPhase : phase;
+  const blending = lt < 1.4;
+  rig.visible = Boolean(RIG_PHASES[phase] || (blending && RIG_PHASES[prevPhase]));
+  shanghai.visible = phase === 'shanghai-compare' || (blending && prevPhase === 'shanghai-compare');
+  const towerPhase = (ph) => !RIG_PHASES[ph] && ph !== 'shanghai-compare';
+  towerA.visible = towerPhase(phase) || phase === 'ball-hook' || phase === 'typhoon-2015' || (blending && towerPhase(prevPhase));
+
+  // wind
+  const windOn = phase === 'sway-wind' || phase === 'twin-compare' || phase === 'tower-overview' || (phase === 'typhoon-2015' && idx % 2 === 1);
+  windPts.visible = windOn;
+  if (windOn) updateWind(t, level, 0);
+
+  // camera
+  const cam = cameraAt(t);
+  stage.camera.position.set(cam.shot.pos[0], cam.shot.pos[1], cam.shot.pos[2]);
+  stage.camera.fov = cam.shot.fov;
+  stage.camera.aspect = W / H;
+  stage.camera.updateProjectionMatrix();
+  stage.camera.lookAt(cam.shot.tgt[0], cam.shot.tgt[1], cam.shot.tgt[2]);
+
+  stage.composite(ctx, W, H);
+  globalThis.__ylabsZoom = cam.zoom; // override the kit's distance-based guess: this scene knows its close-ups
+
+  // telemetry (compact, never spoken paragraphs)
+  const drift = Math.abs(twin ? xbOff : xbOn) * 100;
+  const tel = {
+    wind: phase === 'typhoon-2015' ? 'TYPHOON' : level > 1.2 ? 'STRONG' : level > 0.8 ? 'STEADY' : 'CALM',
+    drift: twin ? `${(CAL.rmsOn * TWIN_GAIN * SIM.scaleM * 100).toFixed(1)} cm` : `${(Math.abs(xbOn) * 100).toFixed(1)} cm`,
+    driftOff: `${(CAL.rmsOff * TWIN_GAIN * SIM.scaleM * 100).toFixed(1)} cm`,
+    swing: `${(Math.abs(relOn) * 100).toFixed(0)} cm`,
+    cut: `${Math.round(SIM.rmsCut * 100)}%`,
+  };
+  if (H > W) drawPortraitHud(b, t, tel, twin); else drawTelemetryCard(b, t, tel, twin, drift);
+  drawTwinLabels(twin);
+  if (phase === 'shanghai-compare') drawWorldLabels([[25, 3.3, -40, 'TAIPEI 101 · 660 t', ORANGE], [30, 4.0, -40, 'SHANGHAI TOWER · ~1,000 t', CYAN]]);
+}
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function fit(text, px, maxW, weight, family) {
+  let p = Math.round(px);
+  for (;;) { ctx.font = `${weight} ${p}px ${family || '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'}`; if (ctx.measureText(text).width <= maxW || p <= 9) break; p -= 1; }
+}
+
+function drawTelemetryCard(b, t, tel, twin) {
+  const S = H / 1080;
+  const w = 330 * S, x = W - w - 36 * S, y = 36 * S;
+  const rows = twin
+    ? [['AVG SWAY · DAMPER', tel.drift, ORANGE], ['AVG SWAY · NONE', tel.driftOff, RED], ['SWAY CUT (MODEL)', tel.cut, CYAN]]
+    : [['WIND', tel.wind, CYAN], ['TOWER DRIFT', tel.drift, '#ffffff'], ['BALL SWING', tel.swing, ORANGE], ['SWAY CUT (MODEL)', tel.cut, CYAN]];
+  const h = (64 + rows.length * 46) * S;
+  ctx.save();
+  ctx.fillStyle = 'rgba(12, 12, 12, 0.78)'; ctx.strokeStyle = 'rgba(255, 149, 0, 0.35)'; ctx.lineWidth = 1.5 * S;
+  rr(x, y, w, h, 16 * S); ctx.fill(); ctx.stroke();
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillStyle = ORANGE; fit(BRAND, 15 * S, w * 0.6, '900'); ctx.fillText(BRAND, x + 20 * S, y + 26 * S);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#9ca3af';
+  const ts = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  fit(ts, 14 * S, w * 0.3, '700', 'ui-monospace, monospace'); ctx.fillText(ts, x + w - 20 * S, y + 26 * S);
+  // act progress
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = i <= b.actIndex ? ORANGE : 'rgba(255,255,255,0.14)';
+    rr(x + 20 * S + i * ((w - 40 * S) / 4), y + 44 * S, (w - 40 * S) / 4 - 6 * S, 4 * S, 2 * S); ctx.fill();
+  }
+  let yy = y + 78 * S;
+  for (const [label, val, col] of rows) {
+    ctx.textAlign = 'left'; ctx.fillStyle = '#9ca3af'; fit(label, 13 * S, w * 0.55, '800', 'ui-monospace, monospace'); ctx.fillText(label, x + 20 * S, yy);
+    ctx.textAlign = 'right'; ctx.fillStyle = col; fit(val, 21 * S, w * 0.4, '900', 'ui-monospace, monospace'); ctx.fillText(val, x + w - 20 * S, yy);
+    yy += 46 * S;
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.4)'; const note = `MODEL · SWAY DRAWN ×${SWAY_FACTOR}`;
+  fit(note, 11 * S, w - 40 * S, '700', 'ui-monospace, monospace');
+  ctx.fillText(note, x + 20 * S, y + h - 16 * S);
+  ctx.restore();
+}
+
+function drawPortraitHud(b, t, tel, twin) {
+  const metrics = twin
+    ? [{ label: 'AVG · DAMPER', value: tel.drift, color: ORANGE }, { label: 'AVG · NONE', value: tel.driftOff, color: RED }, { label: 'SWAY CUT', value: tel.cut, color: CYAN }]
+    : [{ label: 'TOWER DRIFT', value: tel.drift, color: '#ffffff' }, { label: 'BALL SWING', value: tel.swing, color: ORANGE }, { label: 'SWAY CUT', value: tel.cut, color: CYAN }];
+  const hook = (SHORT_META && SHORT_META.hook) || 'TAIPEI 101 · 660-TON DAMPER';
+  drawStudioHud(ctx, { W, H, channel: 'explainer', title: hook, subtitle: (SHORT_META && SHORT_META.partLabel) || BRAND, metrics, progress: clamp(t / Math.max(1, DUR), 0, 1) });
+  const rem = DUR - t;
+  if (SHORT_META && SHORT_META.ctaText && rem <= 2.4) {
+    const S = W / 720;
+    const a = clamp((2.4 - rem) / 0.3, 0, 1);
+    ctx.save(); ctx.globalAlpha = a;
+    const bw = W * 0.8, bh = 54 * S, bx = (W - bw) / 2, by = H * 0.70;
+    ctx.fillStyle = 'rgba(8,8,8,0.94)'; rr(bx, by, bw, bh, 24 * S); ctx.fill();
+    ctx.strokeStyle = CYAN; ctx.lineWidth = 2.2 * S; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    fit(SHORT_META.ctaText, 19 * S, bw - 30 * S, '900'); ctx.fillText(SHORT_META.ctaText, W / 2, by + bh / 2);
+    ctx.restore();
+  }
+}
+
+function drawWorldLabels(list) {
+  const S = Math.min(W, H) / 1080;
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const [x, y, z, text, col] of list) {
+    const v = new THREE.Vector3(x, y, z).project(stage.camera);
+    const sx = (v.x * 0.5 + 0.5) * W, sy = (-v.y * 0.5 + 0.5) * H;
+    fit(text, 30 * S, 520 * S, '900');
+    ctx.lineWidth = 6 * S; ctx.strokeStyle = 'rgba(6,6,6,0.95)'; ctx.strokeText(text, sx, sy);
+    ctx.fillStyle = col; ctx.fillText(text, sx, sy);
+  }
+  ctx.restore();
+}
+function drawTwinLabels(twin) {
+  if (!twin) return;
+  const S = Math.min(W, H) / 1080;
+  const proj = (x, y) => { const v = new THREE.Vector3(x, y, 0).project(stage.camera); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H]; };
+  const labels = [[-2.6, 'NO DAMPER', RED], [2.6, 'WITH DAMPER', ORANGE]];
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const [x, text, col] of labels) {
+    const [sx, sy] = proj(x, 10.9);
+    fit(text, 30 * S, 400 * S, '900');
+    ctx.lineWidth = 6 * S; ctx.strokeStyle = 'rgba(6,6,6,0.95)'; ctx.lineJoin = 'round'; ctx.strokeText(text, sx, sy);
+    ctx.fillStyle = col; ctx.fillText(text, sx, sy);
+  }
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Audio events (deterministic): beat accents, typhoon hits, bumper contacts
+// ---------------------------------------------------------------------------------------------
+function buildEvents() {
+  const evs = [];
+  BEATS.forEach((b, i) => {
+    const t0 = clamp(b.start + 0.08, 0.05, Math.max(0.1, DUR - 0.1));
+    if (b.visualPhase === 'typhoon-2015') evs.push({ t: t0, type: 'break', pitchIndex: 2 + (i % 4), intensity: 0.9 });
+    else if (b.visualPhase === 'series-outro') evs.push({ t: t0, type: 'win', pitchIndex: 10, intensity: 0.9 });
+    else if (b.isBridge) evs.push({ t: t0, type: 'win', pitchIndex: 6 + b.actIndex, intensity: 0.7 });
+    else evs.push({ t: t0, type: 'bounce', pitchIndex: 2 + (i % 7), intensity: 0.6 });
+  });
+  evs.sort((a, b) => a.t - b.t);
+  return evs;
+}
+
+// ---------------------------------------------------------------------------------------------
+// window API
+// ---------------------------------------------------------------------------------------------
+window.init = (cfg = {}) => {
+  W = Math.max(160, Math.round(cfg.width || 1920));
+  H = Math.max(160, Math.round(cfg.height || 1080));
+  FPS = Math.max(1, Number(cfg.fps) || 60);
+  ASPECT = cfg.aspect === '9:16' || H > W ? '9:16' : '16:9';
+  DUR = Math.max(1, Number(cfg.duration) || 240);
+  TITLE = cfg.title || TITLE;
+  BRAND = cfg.brand || BRAND;
+  SHORT_META = cfg.shortMeta || null;
+  MU_OVERRIDE = Number(cfg.tmdMu) > 0 ? Number(cfg.tmdMu) : null;
+  const src = Array.isArray(cfg.beats) && cfg.beats.length ? cfg.beats : DEFAULT_BEATS;
+  BEATS = src.map((b, i) => ({
+    id: b.id || `b-${i}`,
+    actIndex: Number.isFinite(b.actIndex) ? b.actIndex : 0,
+    actKind: b.actKind || 'hook',
+    actTitle: b.actTitle || '',
+    visualPhase: b.visualPhase || 'tower-overview',
+    caption: b.caption || '',
+    text: b.text || '',
+    isBridge: Boolean(b.isBridge),
+    start: Number.isFinite(b.start) ? b.start : (i * DUR) / src.length,
+    end: Number.isFinite(b.end) ? b.end : ((i + 1) * DUR) / src.length,
+  }));
+  cv.width = W; cv.height = H;
+  if (stage) { stage.renderer.dispose(); stage = null; cables = []; dampers = []; eddyPlates = []; }
+  buildScene();
+  simulate();
+  EVENTS = buildEvents();
+};
+window.renderFrame = (tSec) => renderAt(clamp(Number(tSec) || 0, 0, DUR));
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  const n = Math.max(0, Math.floor(count || 0)), s = Math.max(0, Math.floor(startFrame || 0));
+  for (let i = 0; i < n; i++) {
+    renderAt((s + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.getEvents = () => EVENTS;
+window.getModel = () => (SIM ? { rmsCut: SIM.rmsCut, scaleM: SIM.scaleM, mu: MU_OVERRIDE || MODEL.mu, period: MODEL.period } : null);
+window.ready = true;
+</script>
