@@ -1,0 +1,125 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: You Spend 30 Minutes a Day With Your Eyes Shut
+  Curiosity structure: question hook → open loop ("your brain hides something") → mechanism → payoff.
+  Facts: ~15 blinks/min, each ~0.1–0.15 s → 16 waking hours ≈ 14,400 blinks ≈ 24–36 min eyes closed;
+  "blink suppression" dampens visual processing during each blink so the world doesn't seem to go dark;
+  screen use lowers blink rate, contributing to dry eyes.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, drawStudioHud, clamp, lerp, smooth } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "You spend 30 minutes a day with your eyes shut while awake. But why don't you ever notice?", caption: '30 MIN A DAY, EYES SHUT' },
+  { id: 'loop', text: 'Your brain is hiding something from you every few seconds.', caption: 'YOUR BRAIN HIDES IT' },
+  { id: 'rate', text: 'You blink about fifteen times a minute. Each blink lasts around a tenth of a second.', caption: '15 BLINKS A MINUTE' },
+  { id: 'total', text: 'That is over fourteen thousand blinks a day. Add them up, and your eyes are shut for about half an hour.', caption: '≈ 14,400 BLINKS' },
+  { id: 'suppress', text: 'But your brain turns down vision during every blink, so the world never seems to go dark.', caption: 'BLINK SUPPRESSION' },
+  { id: 'verdict', text: 'Staring at a screen can cut your blink rate sharply. That is why your eyes feel dry tonight.', caption: 'SCREENS CUT BLINKING' },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 28, LINES = [], EVENTS = [];
+let stage = null, built = false;
+let eye, lidTop, lidBot, iris, pupil;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.02, floorY: -2.6 });
+  const mats = createMaterials('bio');
+  eye = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1.5, 64, 48), new THREE.MeshStandardMaterial({ color: 0xf3f1ec, roughness: 0.25, metalness: 0.0 }));
+  iris = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), new THREE.MeshStandardMaterial({ color: 0x2f8f5b, emissive: 0x0b3a22, emissiveIntensity: 0.6, roughness: 0.4 }));
+  iris.position.z = 1.43;
+  pupil = new THREE.Mesh(new THREE.CircleGeometry(0.26, 48), new THREE.MeshBasicMaterial({ color: 0x050505 }));
+  pupil.position.z = 1.45;
+  const lidMat = new THREE.MeshStandardMaterial({ color: 0xd99a86, roughness: 0.6, side: THREE.DoubleSide });
+  lidTop = new THREE.Mesh(new THREE.SphereGeometry(1.58, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), lidMat);
+  lidBot = new THREE.Mesh(new THREE.SphereGeometry(1.58, 64, 32, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), lidMat);
+  eye.add(ball, iris, pupil, lidTop, lidBot);
+  eye.position.y = 0.3;
+  stage.scene.add(eye);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.02, 8, 96), mats.glow(0x34c759, 0.6));
+  ring.position.y = 0.3; stage.scene.add(ring);
+  built = true;
+}
+
+/** 0 = open, 1 = shut. A blink every 4 s (15/min) lasting 0.12 s of closure, eased. */
+function blinkAt(t) {
+  const period = 4.0, phase = (t + 1.3) % period;
+  const c = 0.12;
+  if (phase > c + 0.12) return 0;
+  return Math.sin(Math.min(1, phase / (c + 0.12)) * Math.PI);
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 28;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [];
+  for (let t = 0; t < DUR; t += 4) EVENTS.push({ t: Math.max(0.05, t + 2.7), type: 'bounce', intensity: 0.45 });
+  EVENTS.push({ t: Math.max(0.2, getLine('total', 3).start), type: 'win', intensity: 0.85 });
+  EVENTS.push({ t: Math.max(0.3, getLine('verdict', 5).start), type: 'break', intensity: 0.8 });
+  EVENTS.sort((a, b) => a.t - b.t);
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lSup = getLine('suppress', 4), lVerd = getLine('verdict', 5), lTotal = getLine('total', 3);
+  // screen-staring in the last beat: blinks get rarer (every 8 s instead of 4)
+  const slow = smooth(lVerd.start, lVerd.start + 0.5, t);
+  const b = slow > 0.5 ? blinkAt(t * 0.5) : blinkAt(t);
+  lidTop.rotation.x = lerp(-1.35, 0.02, b);
+  lidBot.rotation.x = lerp(1.35, -0.02, b);
+  eye.rotation.y = Math.sin(t * 0.4) * 0.25;
+  eye.rotation.x = Math.sin(t * 0.3) * 0.08;
+  pupil.scale.setScalar(1 + 0.15 * Math.sin(t * 0.7));
+  const k = smooth(0.2, 3.0, t);
+  stage.camera.position.set(Math.sin(t * 0.05) * 1.2, lerp(0.4, 0.8, k), lerp(4.2, 7.2, k));
+  stage.camera.lookAt(0, 0.3, 0);
+  stage.renderTo(ctx, W, H);
+  // blink suppression beat: darken the frame during each blink to show what your brain hides
+  if (t >= lSup.start && t <= lSup.end && b > 0.05) {
+    ctx.save(); ctx.fillStyle = `rgba(0,0,0,${0.85 * b})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
+  const blinks = Math.round(14400 * smooth(lTotal.start, lTotal.end, t));
+  const minutes = (blinks * 0.12 / 60).toFixed(0);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHERE 30 MINUTES DISAPPEAR', subtitle: 'ONE WAKING DAY · 16 HOURS', progress: p,
+    metrics: [
+      { label: 'BLINKS / MIN', value: slow > 0.5 ? '≈ 7 (SCREEN)' : '≈ 15', color: slow > 0.5 ? '#FF2D55' : '#34C759' },
+      { label: 'BLINKS TODAY', value: blinks.toLocaleString('en-US'), color: '#ffffff' },
+      { label: 'EYES SHUT', value: `${minutes} MIN`, color: '#34C759' },
+    ],
+  });
+};
+
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

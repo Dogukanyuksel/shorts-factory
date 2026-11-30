@@ -1,0 +1,125 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: How a 1% Fee Costs $187,000
+  Curiosity structure: question hook → open loop ("only one number differs") → reveals → payoff.
+  Numbers: $100,000 for 30 years at 7% → $761,226; at 6% (7% minus a 1% yearly fee) → $574,349; gap $186,876 (24.5%).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, easeOutCubic } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'A 1% fee sounds tiny. But over 30 years it can cost you $187,000. How?', caption: '1% = $187,000?' },
+  { id: 'loop', text: 'Two identical portfolios. Only one number is different. Watch the gap open.', caption: 'ONLY ONE NUMBER DIFFERS' },
+  { id: 'start', text: 'Both start with one hundred thousand dollars, earning seven percent a year.', caption: '$100K AT 7%' },
+  { id: 'fee', text: 'One pays a one percent yearly fee, so it really grows at six percent.', caption: '1% FEE → 6% GROWTH' },
+  { id: 'gap', text: 'After thirty years, one has about seven hundred sixty-one thousand. The other, five hundred seventy-four.', caption: '$761K VS $574K' },
+  { id: 'verdict', text: 'The fee quietly took about a quarter of the final balance. Always check what you are paying.', caption: 'FEES COMPOUND TOO' },
+];
+const VAL = (rate, years) => 100000 * Math.pow(1 + rate, years);
+const UNIT = 100000; // one unit of tower height = $100K
+
+let W = 720, H = 1280, FPS = 60, DUR = 28, LINES = [], EVENTS = [];
+let stage = null, built = false;
+let towerA, towerB, gapSlab, capA, capB;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function tower(x, mat, color) {
+  const g = new THREE.Group();
+  const geo = new THREE.BoxGeometry(1.1, 1, 1.1);
+  const m = new THREE.Mesh(geo, mat);
+  const e = addXrayEdges(geo, color, 0.5);
+  m.position.y = 0.5; e.position.y = 0.5;
+  g.add(m, e); g.position.set(x, -2.08, 0);
+  stage.scene.add(g);
+  return { g, m, e };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 40, fogDensity: 0.02, floorY: -2.4 });
+  const mats = createMaterials('wealth');
+  const baseGeo = new THREE.BoxGeometry(5.2, 0.3, 2.4);
+  const base = new THREE.Mesh(baseGeo, mats.darkMetal);
+  base.position.set(0, -2.25, 0); stage.scene.add(base);
+  const be = addXrayEdges(baseGeo, 0xffd60a, 0.35); be.position.copy(base.position); stage.scene.add(be);
+  towerA = tower(-1.0, mats.gold, 0xffd60a);
+  towerB = tower(1.0, mats.emerald, 0x30d158);
+  capA = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 1.2), mats.glow(0xffd60a, 0.95)); stage.scene.add(capA);
+  capB = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 1.2), mats.glow(0x30d158, 0.95)); stage.scene.add(capB);
+  // the money the fee removed: a red ghost block on top of the 6% tower
+  gapSlab = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1, 1.1), mats.glow(0xff3b30, 0.38));
+  stage.scene.add(gapSlab);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 28;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('start', 2).start), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.2, getLine('fee', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('gap', 4).start + 0.8), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.9 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lStart = getLine('start', 2), lGap = getLine('gap', 4);
+  // years advance from 0 to 30 between 'start' and the end of 'gap'
+  const years = 30 * easeOutCubic(smooth(lStart.start, lGap.end, t));
+  const hA = VAL(0.07, years) / UNIT * 0.55, hB = VAL(0.06, years) / UNIT * 0.55;
+  towerA.m.scale.y = hA; towerA.e.scale.y = hA; towerA.m.position.y = hA / 2; towerA.e.position.y = hA / 2;
+  towerB.m.scale.y = hB; towerB.e.scale.y = hB; towerB.m.position.y = hB / 2; towerB.e.position.y = hB / 2;
+  capA.position.set(-1.0, -2.08 + hA + 0.04, 0);
+  capB.position.set(1.0, -2.08 + hB + 0.04, 0);
+  const gapH = Math.max(0.001, hA - hB);
+  gapSlab.scale.y = gapH; gapSlab.position.set(1.0, -2.08 + hB + gapH / 2, 0);
+  gapSlab.visible = t > getLine('fee', 3).start;
+  // camera rises with the towers
+  const top = -2.08 + hA;
+  const ang = Math.sin(t * 0.25) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * lerp(7.5, 11.5, p), lerp(0.2, top * 0.6 + 1.2, smooth(0, DUR, t)), Math.cos(ang) * lerp(7.5, 11.5, p));
+  stage.camera.lookAt(0, Math.max(-0.6, top * 0.5), 0);
+  stage.renderTo(ctx, W, H);
+  const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'HOW 1% EATS $187,000', subtitle: `$100,000 · YEAR ${Math.round(years)}`, progress: p,
+    metrics: [
+      { label: 'NO FEE · 7%', value: money(VAL(0.07, years)), color: '#FFD60A' },
+      { label: '1% FEE · 6%', value: money(VAL(0.06, years)), color: '#30D158' },
+      { label: 'FEE TOOK', value: money(VAL(0.07, years) - VAL(0.06, years)), color: '#FF3B30' },
+    ],
+  });
+};
+
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -1,0 +1,128 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: Why Your Stomach Acid Doesn't Digest You
+  Curiosity structure: question hook → open loop ("a shield you rebuild") → mechanism → payoff.
+  Facts: gastric acid (HCl) reaches about pH 1.5–3.5; surface mucous cells secrete mucus + bicarbonate that
+  keeps the wall near neutral; the surface lining is renewed every few days; when the barrier breaks down
+  (e.g. H. pylori, NSAIDs) acid reaches the wall and peptic ulcers can form.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your stomach acid could eat through a metal coin. So why doesn't it digest you before lunch?", caption: 'ACID THAT EATS METAL' },
+  { id: 'loop', text: 'The answer is a shield you rebuild every few days, without ever noticing.', caption: 'A SHIELD YOU REBUILD' },
+  { id: 'acid', text: 'Stomach acid can reach pH one point five. Strong enough to break down tough proteins and kill most bacteria.', caption: 'pH 1.5 HYDROCHLORIC ACID' },
+  { id: 'mucus', text: 'But the cells lining your stomach pump out thick mucus loaded with bicarbonate. It neutralizes acid right at the wall.', caption: 'MUCUS + BICARBONATE' },
+  { id: 'renew', text: 'And that lining keeps replacing itself. The surface cells are renewed every few days.', caption: 'NEW LINING EVERY FEW DAYS' },
+  { id: 'verdict', text: "When that shield breaks down, acid reaches the wall. That's how many stomach ulcers begin.", caption: 'WHEN THE SHIELD FAILS' },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 28, LINES = [], EVENTS = [];
+let stage = null, built = false;
+let wall, mucus, acid, bubbles = [], breach;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.02, floorY: -2.6 });
+  const mats = createMaterials('bio');
+  // stomach wall: an opened half-shell (cutaway) so the inside is visible
+  const wallGeo = new THREE.SphereGeometry(2.2, 64, 40, Math.PI, Math.PI); // back half: a cutaway open toward the camera
+  wall = new THREE.Mesh(wallGeo, new THREE.MeshStandardMaterial({ color: 0xc2475d, emissive: 0x3a0a14, emissiveIntensity: 0.5, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide }));
+  wall.position.y = 0.4;
+  stage.scene.add(wall);
+  // mucus shield: translucent layer just inside the wall
+  mucus = new THREE.Mesh(new THREE.SphereGeometry(2.05, 64, 40, Math.PI, Math.PI), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0c4a6e, emissiveIntensity: 0.7, transparent: true, opacity: 0.0, roughness: 0.2, side: THREE.DoubleSide, depthWrite: false }));
+  mucus.position.y = 0.4;
+  stage.scene.add(mucus);
+  // acid pool
+  acid = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.2, 0.9, 64), new THREE.MeshStandardMaterial({ color: 0xe8ff3a, emissive: 0x6b7a00, emissiveIntensity: 0.9, transparent: true, opacity: 0.55, roughness: 0.1 }));
+  acid.position.y = -1.05;
+  stage.scene.add(acid);
+  for (let i = 0; i < 40; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.05 + (i % 3) * 0.02, 12, 8), mats.glow(0xf4ff8a, 0.8));
+    b.userData = { a: i * 2.4, r: 0.3 + ((i * 0.37) % 1.2), s: 0.4 + (i % 5) * 0.12 };
+    stage.scene.add(b); bubbles.push(b);
+  }
+  // ulcer breach in the final beat
+  breach = new THREE.Mesh(new THREE.CircleGeometry(0.32, 32), new THREE.MeshBasicMaterial({ color: 0xff2d55, transparent: true, opacity: 0 }));
+  breach.position.set(1.2, -0.2, -1.65); breach.lookAt(0, 0.4, 0);
+  stage.scene.add(breach);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 28;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('acid', 2).start), type: 'bounce', intensity: 0.75 },
+    { t: Math.max(0.2, getLine('mucus', 3).start), type: 'win', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('renew', 4).start), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.5), type: 'break', intensity: 1.0 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lMucus = getLine('mucus', 3), lRenew = getLine('renew', 4), lVerd = getLine('verdict', 5);
+  const shield = smooth(lMucus.start, lMucus.start + 1.6, t) * (1 - 0.75 * smooth(lVerd.start, lVerd.start + 1.5, t));
+  mucus.material.opacity = 0.42 * shield;
+  // renewal: a bright sweep travels around the lining during 'renew'
+  const sweep = smooth(lRenew.start, lRenew.end, t);
+  mucus.material.emissiveIntensity = 0.7 + 1.2 * Math.max(0, Math.sin(sweep * Math.PI));
+  mucus.material.color.setHSL(0.55, 0.8, 0.6 + 0.15 * Math.sin(sweep * Math.PI));
+  acid.scale.y = 1 + Math.sin(t * 2.2) * 0.04;
+  bubbles.forEach((b) => {
+    const u = b.userData, ph = (t * u.s + u.a) % 1;
+    b.position.set(Math.cos(u.a) * u.r, -1.4 + ph * 1.1, Math.sin(u.a) * u.r);
+    b.visible = ph < 0.95;
+  });
+  breach.material.opacity = 0.85 * smooth(lVerd.start + 0.4, lVerd.start + 1.4, t) * (0.75 + 0.25 * Math.sin(t * 6));
+  wall.material.emissiveIntensity = 0.5 + 0.4 * smooth(lVerd.start, lVerd.end, t);
+  // camera: hook starts close on the acid, then pulls out to the cutaway
+  const k = smooth(0.3, getLine('acid', 2).start + 0.5, t);
+  const ang = Math.sin(t * 0.12) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * lerp(3.0, 7.4, k), lerp(0.2, 2.2, k), Math.cos(ang) * lerp(3.0, 7.4, k));
+  stage.camera.lookAt(0, lerp(-1.0, -0.2, k), 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: "WHY ACID DOESN'T DIGEST YOU", subtitle: 'STOMACH CUTAWAY', progress: p,
+    metrics: [
+      { label: 'ACID', value: 'pH 1.5', color: '#FF2D55' },
+      { label: 'AT THE WALL', value: shield > 0.5 ? '≈ NEUTRAL' : 'EXPOSED', color: shield > 0.5 ? '#34C759' : '#FF2D55' },
+      { label: 'LINING', value: 'RENEWS IN DAYS', color: '#7DD3FC' },
+    ],
+  });
+};
+
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

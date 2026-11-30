@@ -46,6 +46,16 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     categoryId: "27",
   },
   {
+    id: "wealth-one-percent-fee",
+    channel: "wealth",
+    episode: "wealth-one-percent-fee",
+    title: "A 1% Fee Sounds Tiny. Over 30 Years It Costs $187,000 #shorts",
+    description:
+      "Two $100,000 portfolios, 30 years, 7% returns. One pays a 1% yearly fee, so it grows at 6%: about $574,349 instead of $761,226 — a $186,876 gap, roughly a quarter of the final balance. Fees compound too.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #investing #fees #compoundinterest",
+    tags: ["investment fees", "expense ratio", "compound interest", "wealth mechanics", "shorts"],
+    categoryId: "27",
+  },
+  {
     id: "wealth-compound-20-vs-35",
     channel: "wealth",
     episode: "wealth-compound-20-vs-35",
@@ -147,6 +157,27 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
   },
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
+  // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  {
+    id: "bio-stomach-acid-shield",
+    channel: "bio",
+    episode: "bio-stomach-acid-shield",
+    title: "pH 1.5 Acid Lives in Your Stomach. Why Doesn't It Digest You? #shorts",
+    description:
+      "Stomach acid can reach pH 1.5 — strong enough to break down tough proteins and kill most bacteria. The lining survives behind mucus loaded with bicarbonate, and its surface cells are renewed every few days. When that barrier breaks down, acid reaches the wall: that is how many ulcers begin.\n\n(Educational anatomy visualization — not medical advice.)\n\n#shorts #stomach #digestion #humanbody",
+    tags: ["stomach acid", "digestion", "human body", "bio mechanics", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "bio-blink-half-hour",
+    channel: "bio",
+    episode: "bio-blink-half-hour",
+    title: "Your Eyes Are Shut 30 Minutes a Day. Your Brain Hides It #shorts",
+    description:
+      "About 15 blinks a minute, each around a tenth of a second: over 14,000 blinks in a waking day, roughly half an hour with your eyes shut. Your brain turns down vision during every blink (blink suppression), so the world never seems to go dark. Screens cut your blink rate — one reason eyes feel dry.\n\n(Educational anatomy visualization — not medical advice.)\n\n#shorts #eyes #brain #humanbody",
+    tags: ["blinking", "eyes", "brain", "bio mechanics", "shorts"],
+    categoryId: "27",
+  },
   {
     id: "bio-heart-100k-beats",
     channel: "bio",
