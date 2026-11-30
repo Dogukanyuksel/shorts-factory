@@ -37,7 +37,7 @@ concurrency:
 jobs:
   publish-physics:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - name: Repo indir
         uses: actions/checkout@v4
@@ -82,9 +82,35 @@ jobs:
           path: ~/.cache/kokoro-82m
           key: kokoro-82m-onnx-q8-v1
 
+      - name: Tatil 3D serisi slotu (1 saatlik ana video yayındaysa aralıklı Short — docs/Y-LABS-HOLIDAY-SERIES.md)
+        id: holiday
+        if: steps.check_secrets.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_CLIENT_ID_PHYSICS: ${{ secrets.YOUTUBE_CLIENT_ID_PHYSICS }}
+          YOUTUBE_CLIENT_SECRET_PHYSICS: ${{ secrets.YOUTUBE_CLIENT_SECRET_PHYSICS }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN_PHYSICS }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID_PHYSICS }}
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          META_ACCESS_TOKEN_PHYSICS: ${{ secrets.META_ACCESS_TOKEN_PHYSICS }}
+          YOUTUBE_PRIVACY: ${{ inputs.privacy || 'public' }}
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+          SYNC_INSTAGRAM_ONLY: ${{ inputs.sync_instagram_only == true && 'true' || 'false' }}
+          # Gecikmiş cron + watchdog tetiklemesi aynı slotta 2. videoyu yayınlamasın
+          MIN_PUBLISH_GAP_HOURS: "2"
+          FORCE_PUBLISH: ${{ inputs.force == true && 'true' || 'false' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
+          HOLIDAY_MODE: ${{ vars.HOLIDAY_MODE || 'auto' }}
+          HOLIDAY_SHORTS_PER_DAY: ${{ vars.HOLIDAY_SHORTS_PER_DAY || '1' }}
+        run: npx tsx src/publish-holiday.ts --channel physics --kind short
+
       - name: Render al ve YouTube + Instagram'a yükle
         id: publish
-        if: steps.check_secrets.outputs.ready == 'true'
+        if: steps.check_secrets.outputs.ready == 'true' && steps.holiday.outputs.handled != 'true'
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -115,6 +141,16 @@ jobs:
           fi
           if [ -f state/youtube-quota.json ]; then
             npx tsx src/safe-git-push.ts state/youtube-quota.json "chore(quota): YouTube kota durumu guncellendi"
+          fi
+
+      - name: Tatil serisi durumunu (state/holiday.json) güvenli kaydet
+        if: always() && steps.holiday.outcome != 'skipped' && inputs.dry_run != true
+        run: |
+          if [ -f state/holiday.json ]; then
+            npx tsx src/safe-git-push.ts state/holiday.json "chore(holiday): physics tatil serisi durumu guncellendi"
+          fi
+          if [ -f state/published.json ]; then
+            npx tsx src/safe-git-push.ts state/published.json "chore(holiday): physics tatil short kaydi"
           fi
 
       - name: Bilgi notu (ör. kota doldu) varsa Telegram'a ilet

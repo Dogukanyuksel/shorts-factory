@@ -123,7 +123,7 @@ export function buildFunnelMetadata(item: DerivedShortQueueItem): {
     `${item.descriptionLead}\n\n` +
     `🎬 Watch the full 8-min 3D breakdown here: ${item.parentUrl}\n` +
     `(${item.parentTitle})\n\n` +
-    `⚡ Part 2 drops in 48 hours showing the exact fix — if you're not subscribed, the algorithm may bury it.\n` +
+    `⚡ A new 3D breakdown drops every day — subscribe so the algorithm doesn't bury the next one.\n` +
     `💾 Hit like to save this simulation to your feed.\n` +
     `#shorts #${item.channel === "explainer" ? "howitworks #engineering" : "physics #simulation"}`;
 

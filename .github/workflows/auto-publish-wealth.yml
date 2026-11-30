@@ -29,7 +29,7 @@ concurrency:
 jobs:
   publish-wealth:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,7 +55,29 @@ jobs:
           sudo apt-get install -y -qq espeak-ng
           npx playwright-core install chromium
 
+      - name: Tatil 3D serisi slotu (1 saatlik ana video yayındaysa aralıklı Short — docs/Y-LABS-HOLIDAY-SERIES.md)
+        id: holiday
+        continue-on-error: true
+        env:
+          YOUTUBE_CLIENT_ID_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_ID_EXPANSION }}
+          YOUTUBE_CLIENT_SECRET_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_SECRET_EXPANSION }}
+          YOUTUBE_CLIENT_ID_WEALTH: ${{ secrets.YOUTUBE_CLIENT_ID_WEALTH }}
+          YOUTUBE_CLIENT_SECRET_WEALTH: ${{ secrets.YOUTUBE_CLIENT_SECRET_WEALTH }}
+          YOUTUBE_REFRESH_TOKEN_WEALTH: ${{ secrets.YOUTUBE_REFRESH_TOKEN_WEALTH }}
+          IG_USER_ID_WEALTH: ${{ secrets.IG_USER_ID_WEALTH }}
+          META_ACCESS_TOKEN_WEALTH: ${{ secrets.META_ACCESS_TOKEN_WEALTH }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
+          YOUTUBE_PRIVACY: ${{ inputs.privacy || 'public' }}
+          # Zamanlayıcı + gecikmiş cron aynı slotta 2 short yayınlamasın
+          MIN_PUBLISH_GAP_HOURS: "2"
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+          HOLIDAY_MODE: ${{ vars.HOLIDAY_MODE || 'auto' }}
+          HOLIDAY_SHORTS_PER_DAY: ${{ vars.HOLIDAY_SHORTS_PER_DAY || '1' }}
+        run: npx tsx src/publish-holiday.ts --channel wealth --kind short
+
       - name: Wealth Mechanics Short üret ve yayınla
+        if: steps.holiday.outputs.handled != 'true'
         env:
           YOUTUBE_CLIENT_ID_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_ID_EXPANSION }}
           YOUTUBE_CLIENT_SECRET_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_SECRET_EXPANSION }}
@@ -77,6 +99,16 @@ jobs:
         run: |
           if [ -f state/published-expansion.json ]; then
             npx tsx src/safe-git-push.ts state/published-expansion.json "chore(publish): wealth mechanics short yayinlandi"
+          fi
+
+      - name: Tatil serisi durumunu (state/holiday.json) güvenli kaydet
+        if: always() && steps.holiday.outcome != 'skipped' && inputs.dry_run != true
+        run: |
+          if [ -f state/holiday.json ]; then
+            npx tsx src/safe-git-push.ts state/holiday.json "chore(holiday): wealth tatil serisi durumu guncellendi"
+          fi
+          if [ -f state/published-expansion.json ]; then
+            npx tsx src/safe-git-push.ts state/published-expansion.json "chore(holiday): wealth tatil short kaydi"
           fi
 
       - name: Hata durumunda Telegram bildirimi

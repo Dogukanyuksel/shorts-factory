@@ -1,4 +1,4 @@
-import { readFile, stat } from "node:fs/promises";
+import { open, readFile, stat } from "node:fs/promises";
 import { fetchWithRetry } from "./devops.js";
 import { detectQuotaReason, YouTubeAuthError, YouTubeQuotaError } from "./youtube-quota.js";
 
@@ -16,6 +16,15 @@ export type YouTubeUploadMetadata = {
   tags: string[];
   categoryId: string;
   privacyStatus: PrivacyStatus;
+  /** Scheduled release (RFC3339). YouTube requires privacyStatus "private" until then. */
+  publishAt?: string;
+  /** Localized title/description per BCP-47 language (YouTube `localizations` part). */
+  localizations?: Record<string, { title: string; description: string }>;
+  /**
+   * Keep title/description exactly as written (no "#shorts" appended to the title, description
+   * hashtags kept). Tags are still de-duplicated and trimmed to the 500-char budget.
+   */
+  preserveText?: boolean;
 };
 
 export type YouTubeUploadResult = {
@@ -35,14 +44,16 @@ const TAG_CHAR_BUDGET = 480;
  *   tekrarlar atılır, 500 karakter sınırına kadar doldurulur.
  * - Uzun videolarda hiç hashtag kalmaz.
  */
-export function cleanYouTubeMetadata(meta: { title: string; description: string; tags: string[] }) {
+export function cleanYouTubeMetadata(meta: { title: string; description: string; tags: string[]; preserveText?: boolean }) {
   const isShort = /#shorts\b/i.test(meta.title) || /#shorts\b/i.test(meta.description);
   const extracted: string[] = [];
   const strip = (text: string) =>
-    text.replace(HASHTAG_RE, (_m, pre: string, word: string) => {
-      if (word.toLowerCase() !== "shorts") extracted.push(word);
-      return pre;
-    });
+    meta.preserveText
+      ? text
+      : text.replace(HASHTAG_RE, (_m, pre: string, word: string) => {
+          if (word.toLowerCase() !== "shorts") extracted.push(word);
+          return pre;
+        });
 
   const title = strip(meta.title).replace(/\s{2,}/g, " ").trim();
   let description = strip(meta.description)
@@ -51,14 +62,14 @@ export function cleanYouTubeMetadata(meta: { title: string; description: string;
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
-  if (isShort) description = `${description}\n\n#shorts`.trim();
+  if (isShort && !meta.preserveText) description = `${description}\n\n#shorts`.trim();
 
   // Etiketler: önce mevcutlar, sonra hashtag'lerden gelenler (camelCase/bitişik kelimeler okunur hale)
   const humanize = (w: string) => w.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").trim();
   const seen = new Set<string>();
   const tags: string[] = [];
   let used = 0;
-  for (const raw of [...meta.tags, ...extracted.map(humanize), ...(isShort ? ["shorts"] : [])]) {
+  for (const raw of [...meta.tags, ...extracted.map(humanize), ...(isShort && !meta.preserveText ? ["shorts"] : [])]) {
     const t = raw.replace(/[<>,#"]/g, "").trim();
     const key = t.toLowerCase().replace(/[\s_-]+/g, ""); // "exponential growth" = "exponentialgrowth"
     if (!t || seen.has(key)) continue;
@@ -69,7 +80,8 @@ export function cleanYouTubeMetadata(meta: { title: string; description: string;
     used += cost;
   }
 
-  return { title: isShort && !/#shorts\b/i.test(title) ? `${title} #shorts` : title, description, tags, isShort };
+  const finalTitle = isShort && !meta.preserveText && !/#shorts\b/i.test(title) ? `${title} #shorts` : title;
+  return { title: finalTitle, description, tags, isShort };
 }
 
 export function buildYouTubeVideoPayload(meta: YouTubeUploadMetadata) {
@@ -85,12 +97,88 @@ export function buildYouTubeVideoPayload(meta: YouTubeUploadMetadata) {
       defaultAudioLanguage: "en",
     },
     status: {
-      privacyStatus: meta.privacyStatus,
+      privacyStatus: meta.publishAt ? "private" : meta.privacyStatus,
+      ...(meta.publishAt ? { publishAt: meta.publishAt } : {}),
       selfDeclaredMadeForKids: false,
       embeddable: true,
       publicStatsViewable: true,
     },
+    ...(meta.localizations && Object.keys(meta.localizations).length
+      ? {
+          localizations: Object.fromEntries(
+            Object.entries(meta.localizations).map(([lang, l]) => [lang, { title: l.title.slice(0, 100), description: l.description.slice(0, 5000) }]),
+          ),
+        }
+      : {}),
   };
+}
+
+/** Files above this size are uploaded in resumable chunks (1-hour masters are multiple GB). */
+export const CHUNKED_UPLOAD_THRESHOLD = 128 * 1024 * 1024;
+const UPLOAD_CHUNK = 64 * 1024 * 1024; // multiple of 256 KiB as required by YouTube
+
+async function uploadInChunks(uploadUrl: string, filePath: string, size: number, accessToken: string): Promise<string> {
+  const fh = await open(filePath, "r");
+  try {
+    let offset = 0;
+    let failures = 0;
+    while (offset < size) {
+      const len = Math.min(UPLOAD_CHUNK, size - offset);
+      const chunk = Buffer.alloc(len);
+      await fh.read(chunk, 0, len, offset);
+      let res: Response;
+      try {
+        res = await fetch(uploadUrl, {
+          method: "PUT",
+          headers: {
+            authorization: `Bearer ${accessToken}`,
+            "content-type": "video/mp4",
+            "content-length": String(len),
+            "content-range": `bytes ${offset}-${offset + len - 1}/${size}`,
+          },
+          body: chunk,
+          signal: AbortSignal.timeout(600_000),
+        });
+      } catch (err) {
+        if (++failures > 5) throw err;
+        await new Promise((r) => setTimeout(r, 5000 * failures));
+        offset = await queryUploadOffset(uploadUrl, size, accessToken);
+        continue;
+      }
+      if (res.status === 308) {
+        const range = res.headers.get("range");
+        offset = range ? Number(range.split("-")[1]) + 1 : 0;
+        console.log(`[youtube] parçalı yükleme %${((offset / size) * 100).toFixed(0)}`);
+        continue;
+      }
+      const text = await res.text();
+      if (res.ok) return text;
+      const quotaReason = detectQuotaReason(res.status, text);
+      if (quotaReason) throw new YouTubeQuotaError(quotaReason, `YouTube kotası/limiti doldu (${quotaReason}).`);
+      if (res.status >= 500 && ++failures <= 5) {
+        await new Promise((r) => setTimeout(r, 5000 * failures));
+        offset = await queryUploadOffset(uploadUrl, size, accessToken);
+        continue;
+      }
+      throw new Error(`YouTube parçalı yükleme hatası (${res.status}): ${text.slice(0, 500)}`);
+    }
+    throw new Error("YouTube parçalı yükleme tamamlanmadan bitti.");
+  } finally {
+    await fh.close();
+  }
+}
+
+async function queryUploadOffset(uploadUrl: string, size: number, accessToken: string): Promise<number> {
+  const res = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { authorization: `Bearer ${accessToken}`, "content-length": "0", "content-range": `bytes */${size}` },
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (res.status === 308) {
+    const range = res.headers.get("range");
+    return range ? Number(range.split("-")[1]) + 1 : 0;
+  }
+  return 0;
 }
 
 export async function refreshAccessToken(creds: YouTubeCredentials): Promise<string> {
@@ -140,7 +228,7 @@ export async function uploadVideoToYouTube(
   const payload = buildYouTubeVideoPayload(meta);
 
   const initRes = await fetchWithRetry(
-    "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+    `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=${payload.localizations ? "snippet,status,localizations" : "snippet,status"}`,
     {
       method: "POST",
       headers: {
@@ -166,6 +254,13 @@ export async function uploadVideoToYouTube(
   const uploadUrl = initRes.headers.get("location");
   if (!uploadUrl) {
     throw new Error("YouTube resumable init yanıtında Location başlığı eksik.");
+  }
+
+  if (fileStat.size > CHUNKED_UPLOAD_THRESHOLD) {
+    const finalText = await uploadInChunks(uploadUrl, filePath, fileStat.size, accessToken);
+    const up = JSON.parse(finalText) as { id?: string };
+    if (!up.id) throw new Error(`YouTube yükleme yanıtında video ID yok: ${finalText.slice(0, 300)}`);
+    return { videoId: up.id, url: `https://youtube.com/shorts/${up.id}` };
   }
 
   const videoBytes = await readFile(filePath);
