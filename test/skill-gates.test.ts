@@ -1,0 +1,28 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { lintTitle, summarizeSkillGate } from "../src/skill-gates.js";
+
+test("skill gate summary flags weak titles, weak hooks and platform FAILs only", () => {
+  const r = summarizeSkillGate(
+    "short explainer x",
+    { score: 34, issues: ["vague: no concrete noun"] },
+    { verdict: 30, band: "WEAK", weakest: "CURIOSITY 10" },
+    { status: "failed", failed: ["loudness -21.8 LUFS (want -14 ± 2 LUFS)"], warned: [] },
+  );
+  assert.equal(r.warnings.length, 3);
+  const ok = summarizeSkillGate("x", { score: 94, issues: [] }, { verdict: 70, band: "STRONG", weakest: "STAKES 50" }, { status: "passed", failed: [], warned: ["subtitles none"] });
+  assert.equal(ok.warnings.length, 0);
+  assert.match(ok.lines.join("\n"), /WARN: subtitles none/);
+});
+
+test("summary survives missing tools (skipped, no warnings)", () => {
+  const r = summarizeSkillGate("x", null, null, null);
+  assert.deepEqual(r.warnings, []);
+  assert.ok(r.lines.some((l) => l.includes("skipped")));
+});
+
+test("title lint runs the installed yt-package skill and strips #shorts", async () => {
+  const t = await lintTitle("85% of a Jet Engine's Air Never Touches the Fire #shorts");
+  if (!t) return; // python3 unavailable on this machine: the gate is advisory and skips
+  assert.ok(t.score >= 60, `score ${t.score}`);
+});

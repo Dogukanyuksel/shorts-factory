@@ -7,6 +7,7 @@ import { EXPANSION_CHANNEL_META, type ExpansionChannelId } from "./catalog-expan
 import { pickNarrativeLongform } from "./longform-narrative.js";
 import { buildYouTubeNetworkFooter } from "./network-links.js";
 import { ensureSensitiveDisclaimer, runPolicyGuard } from "./policy-guard.js";
+import { runSkillGates } from "./skill-gates.js";
 import { runVideoQc } from "./qc.js";
 import { renderNarrativeLongformVideo } from "./render-narrative.js";
 import {
@@ -114,6 +115,7 @@ async function main() {
     throw new Error(`QC Gate REDDETTİ: ${qc.errors.join(" | ")}`);
   }
   console.log(`✅ [longform-expansion-qc] ${spec.id}: ${qc.width}x${qc.height}, ${qc.durationSec.toFixed(1)}s`);
+  await runSkillGates({ file: rendered.mp4Path, platform: "youtube", title: spec.title, thumbText: spec.derivedShorts[0]?.hook, hook: spec.beats[0]?.text, label: `longform ${channel} ${spec.id}` });
 
   if (dryRun) {
     console.log(`[longform-expansion] DRY-RUN tamamlandı: ${rendered.mp4Path}`);

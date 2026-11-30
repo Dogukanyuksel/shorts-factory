@@ -7,6 +7,7 @@ import { assertUploadChannel, ChannelMismatchError } from "./channel-guard.js";
 import { enqueueDerivedShorts } from "./derive-shorts.js";
 import { pickNarrativeLongform } from "./longform-narrative.js";
 import { runPolicyGuard } from "./policy-guard.js";
+import { runSkillGates } from "./skill-gates.js";
 import { runVideoQc } from "./qc.js";
 import { renderLongformVideo } from "./render-longform.js";
 import { renderNarrativeLongformVideo } from "./render-narrative.js";
@@ -155,6 +156,7 @@ async function main() {
     throw new Error(`QC Gate REDDETTİ (yayın durduruldu): ${qc.errors.join(" | ")}`);
   }
   console.log(`✅ [qc] GEÇTİ: ${qc.width}x${qc.height}, ${qc.durationSec.toFixed(1)}s, ${(qc.fileSizeBytes / 1024 / 1024).toFixed(1)} MB`);
+  await runSkillGates({ file: rendered.mp4Path, platform: "youtube", title: rendered.title, thumbText: narrativeSpec?.derivedShorts[0]?.hook, hook: narrativeSpec?.beats[0]?.text, label: `longform ${channel}` });
 
   const shortsLinks = buildLinkedShortsSection(state, channel);
   const fullDescription =
