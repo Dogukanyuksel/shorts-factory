@@ -24,7 +24,7 @@
 | 3D-only gate | Scene is Three.js (`data-engine="three"`), `assertThreeJsScene` runs before every render |
 
 **Season switch:** repo variable `HOLIDAY_MODE` = `auto` (default, window above) | `on` | `off`.
-**Manual master run:** Actions → *Holiday 1-Hour Master* → `channel=all` (also runs daily at 02:13 UTC for channels still missing a master).
+**Fully autonomous:** *Holiday 1-Hour Master* starts by itself when the engine lands on `main` and re-checks daily at 02:13 UTC; it only renders in-season channels that have YouTube secrets and no master yet (manual dispatch remains available for `force` re-renders).
 **Local QA:** `npx tsx src/holiday/preview.ts --channel bio --short 4 --times 0,10,28` · `npx tsx src/render-holiday.ts --channel wealth --short 1`.
 
 ---

@@ -6,6 +6,16 @@ name: Holiday 1-Hour Master (Zero-Text 3D Ambience — render 4×15 min in paral
 # - Daily schedule auto-renders only channels that are in season and still have no master in state/holiday.json.
 
 on:
+  # Fully autonomous: starts by itself as soon as the holiday engine lands on main, then re-checks daily.
+  # The plan job only renders channels that are in season, have YouTube credentials and still have no master,
+  # so repeated triggers never re-render or re-upload anything.
+  push:
+    branches: [main]
+    paths:
+      - "niches/holiday-3d/**"
+      - "src/holiday/**"
+      - "src/publish-holiday.ts"
+      - ".github/workflows/holiday-master.yml"
   schedule:
     - cron: "13 2 * * *"
   workflow_dispatch:
@@ -51,6 +61,11 @@ jobs:
           INPUT_CHANNEL: ${{ inputs.channel || 'all' }}
           FORCE: ${{ inputs.force == true && 'true' || 'false' }}
           HOLIDAY_MODE: ${{ vars.HOLIDAY_MODE || 'auto' }}
+          HAS_PHYSICS: ${{ (secrets.YOUTUBE_CLIENT_ID != '' || secrets.YOUTUBE_CLIENT_ID_PHYSICS != '') && secrets.YOUTUBE_REFRESH_TOKEN_PHYSICS != '' }}
+          HAS_EXPLAINER: ${{ (secrets.YOUTUBE_CLIENT_ID != '' || secrets.YOUTUBE_CLIENT_ID_EXPLAINER != '') && secrets.YOUTUBE_REFRESH_TOKEN_EXPLAINER != '' }}
+          HAS_BIO: ${{ (secrets.YOUTUBE_CLIENT_ID_EXPANSION != '' || secrets.YOUTUBE_CLIENT_ID_BIO != '') && secrets.YOUTUBE_REFRESH_TOKEN_BIO != '' }}
+          HAS_WEALTH: ${{ (secrets.YOUTUBE_CLIENT_ID_EXPANSION != '' || secrets.YOUTUBE_CLIENT_ID_WEALTH != '') && secrets.YOUTUBE_REFRESH_TOKEN_WEALTH != '' }}
+          IS_DRY: ${{ inputs.dry_run == true && 'true' || 'false' }}
         run: |
           node -e '
             const fs = require("fs");
@@ -62,7 +77,10 @@ jobs:
             let done = [];
             try { done = JSON.parse(fs.readFileSync("state/holiday.json", "utf8")).published.filter((r) => r.kind === "master" && r.videoId).map((r) => r.channel); } catch {}
             const isDispatch = process.env.GITHUB_EVENT_NAME === "workflow_dispatch";
-            const list = (isDispatch || inSeason) ? want.filter((c) => process.env.FORCE === "true" || !done.includes(c)) : [];
+            const hasCreds = (c) => process.env.IS_DRY === "true" || process.env["HAS_" + c.toUpperCase()] === "true";
+            const skipped = want.filter((c) => !hasCreds(c));
+            if (skipped.length) console.log("::warning::YouTube secret eksik, master atlandı:", skipped.join(", "));
+            const list = (isDispatch || inSeason) ? want.filter((c) => hasCreds(c) && (process.env.FORCE === "true" || !done.includes(c))) : [];
             console.log("Render edilecek kanallar:", list.join(", ") || "(yok)");
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `channels=${JSON.stringify(list)}\nsegments=${JSON.stringify([0, 1, 2, 3])}\n`);
           '
