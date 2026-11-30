@@ -337,13 +337,20 @@ export function resolveHolidayShortsPerDay(env: NodeJS.ProcessEnv = process.env)
 }
 
 /**
- * Next scheduled publish time for a holiday Short: the channel's fixed daily US prime-time slot.
- * Always ≥ minLeadMinutes in the future so YouTube finishes HD/VP9 processing before release.
+ * Next scheduled publish time for a holiday Short. Two fixed daily US prime-time slots per channel
+ * (primary + 4h30 later, e.g. physics 16:47 & 21:17 UTC = 11:47 AM & 4:17 PM ET) so a Short whose
+ * upload misses the first slot still goes live the SAME US day. Always ≥ minLeadMinutes ahead
+ * so YouTube finishes HD/VP9 processing before release.
  */
 export function nextPublishSlot(sr: HolidaySeries, now: Date = new Date(), minLeadMinutes = 90): Date {
-  const slot = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), sr.publishHourUtc, sr.publishMinuteUtc));
-  while (slot.getTime() - now.getTime() < minLeadMinutes * 60_000) slot.setUTCDate(slot.getUTCDate() + 1);
-  return slot;
+  const earliest = now.getTime() + minLeadMinutes * 60_000;
+  for (let day = 0; day < 3; day++) {
+    for (const offsetMin of [0, 270]) {
+      const slot = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + day, sr.publishHourUtc, sr.publishMinuteUtc + offsetMin));
+      if (slot.getTime() >= earliest) return slot;
+    }
+  }
+  return new Date(earliest);
 }
 
 export function getHolidaySeries(channel: string): HolidaySeries {
