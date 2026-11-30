@@ -21,7 +21,11 @@ export function findChrome(): string | undefined {
 
 export type HolidaySceneConfig = {
   channel: HolidayChannelId;
-  mode: "short" | "master";
+  mode: "short" | "master" | "name";
+  /** name mode: the voted name rendered in 3D */
+  text?: string;
+  /** overrides the bridge second line (default: Comment "<trigger>") */
+  line2?: string;
   width: number;
   height: number;
   fps: number;

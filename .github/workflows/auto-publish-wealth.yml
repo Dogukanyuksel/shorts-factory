@@ -73,7 +73,7 @@ jobs:
           MIN_PUBLISH_GAP_HOURS: "2"
           DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
           HOLIDAY_MODE: ${{ vars.HOLIDAY_MODE || 'auto' }}
-          HOLIDAY_SHORTS_PER_DAY: ${{ vars.HOLIDAY_SHORTS_PER_DAY || '1' }}
+          HOLIDAY_SHORTS_PER_DAY: ${{ vars.HOLIDAY_SHORTS_PER_DAY || '0' }}
         run: npx tsx src/publish-holiday.ts --channel wealth --kind short
 
       - name: Wealth Mechanics Short üret ve yayınla

@@ -209,15 +209,16 @@ jobs:
             wealth) WF=auto-publish-wealth.yml ;;
           esac
           gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/${WF}/dispatches" -f ref=main && echo "▶️ ${WF} tetiklendi"
-      - name: Dry-run çıktısını sakla
-        if: inputs.dry_run == true
+      - name: 1 saatlik MP4'ü indirilebilir sakla (elle yükleme / yedek)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: master-final-${{ matrix.channel }}
+          if-no-files-found: ignore
           path: |
             out/holiday/${{ matrix.channel }}/master.mp4
             out/holiday/${{ matrix.channel }}/master-thumb.jpg
-          retention-days: 3
+          retention-days: 7
           compression-level: 0
       - name: Hata durumunda Telegram uyarısı
         if: failure()
