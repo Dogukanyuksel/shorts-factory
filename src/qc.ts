@@ -82,6 +82,12 @@ export async function runVideoQc(filePath: string, opts: QcOptions = {}): Promis
   if (parsed.durationSec < cfg.minSec || parsed.durationSec > cfg.maxSec) {
     errors.push(`Video süresi sınır dışında (${parsed.durationSec.toFixed(1)}s; ${cfg.minSec}–${cfg.maxSec}s arası olmalı).`);
   }
+  if (parsed.durationSec > 0) {
+    const ranges = await centerLumaRanges(filePath, parsed.durationSec);
+    if (isEmptyCenter(ranges)) {
+      errors.push(`Görüntünün ortası boş (3D sahne çizilmemiş; parlaklık aralıkları ${ranges.join("/")}) — yalnızca HUD var, yayın engellendi.`);
+    }
+  }
 
   return {
     ok: errors.length === 0,
@@ -89,4 +95,33 @@ export async function runVideoQc(filePath: string, opts: QcOptions = {}): Promis
     ...parsed,
     errors,
   };
+}
+
+/** Brightness range (YMAX − YMIN) of the frame centre (60% × 40%, below the top HUD) at one timestamp. */
+function centerLumaRange(filePath: string, atSec: number): Promise<number> {
+  return new Promise((resolve) => {
+    const p = spawn(ffmpegPath, ["-hide_banner", "-ss", atSec.toFixed(2), "-i", filePath, "-frames:v", "1", "-vf", "crop=iw*0.6:ih*0.4:iw*0.2:ih*0.3,signalstats,metadata=print", "-f", "null", "-"], { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    p.stderr.on("data", (d) => { err += String(d); });
+    p.on("error", () => resolve(-1));
+    p.on("close", () => {
+      const lo = err.match(/YMIN=(\d+)/), hi = err.match(/YMAX=(\d+)/);
+      resolve(lo && hi ? Number(hi[1]) - Number(lo[1]) : -1);
+    });
+  });
+}
+
+export async function centerLumaRanges(filePath: string, durationSec: number): Promise<number[]> {
+  const out: number[] = [];
+  for (const k of [0.35, 0.55, 0.75]) out.push(await centerLumaRange(filePath, durationSec * k));
+  return out;
+}
+
+/**
+ * A rendered 3D scene always has real contrast in the middle of the frame (measured: 159–252).
+ * A scene that drew nothing (e.g. NaN camera) leaves only the flat background there (measured: 4).
+ * Empty only when every sample was measured and all are flat; probe failures (-1) never block.
+ */
+export function isEmptyCenter(ranges: number[]): boolean {
+  return ranges.length > 0 && ranges.every((r) => r >= 0 && r < 40);
 }
