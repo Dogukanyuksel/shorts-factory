@@ -566,6 +566,21 @@
       },
       "publishedAt": "2026-12-01T04:44:30.925Z",
       "instagramMediaId": "17996534721099711"
+    },
+    {
+      "id": "explainer-bulletproof-vest",
+      "channel": "explainer",
+      "title": "How Fabric Thinner Than a Book Stops a Bullet #shorts",
+      "videoId": "M6u4ea9Ou60",
+      "url": "https://youtube.com/shorts/M6u4ea9Ou60",
+      "poll": {
+        "optionAKey": "jet-engine",
+        "optionBKey": "mri-scanner",
+        "optionA": "Jet Engine",
+        "optionB": "MRI Scanner"
+      },
+      "publishedAt": "2026-12-01T05:18:30.290Z",
+      "instagramMediaId": "17938070538146777"
     }
   ],
   "removedVideoIds": [
