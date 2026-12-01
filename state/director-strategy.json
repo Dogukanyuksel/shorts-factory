@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-11-30T08:44:59.919Z",
+  "updatedAt": "2026-12-01T02:41:45.702Z",
   "physics": {
     "boostedNiches": [
       "pi-collisions",
-      "ames-window-illusion",
-      "spin-illusion"
+      "spin-illusion",
+      "duel-balls"
     ],
     "cooledNiches": [
       "galileo-vacuum-drop",
@@ -13,14 +13,14 @@
     "topWinningTitles": [
       "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
       "These Two Blocks Calculate Pi Just By Colliding #shorts",
-      "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts"
+      "Your Mind Can Reverse This Spinning Cylinder #shorts"
     ]
   },
   "explainer": {
     "topWinningTitles": [
       "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
       "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-      "To Turn Left on a Motorcycle, You Must Steer RIGHT First (3D) #shorts"
+      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
     ],
     "highSaveTopics": []
   }
