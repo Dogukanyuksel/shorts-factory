@@ -566,6 +566,21 @@
       },
       "publishedAt": "2026-12-01T04:41:03.545Z",
       "instagramMediaId": "17913443685605280"
+    },
+    {
+      "id": "black-hole-eat-seed119",
+      "channel": "physics",
+      "title": "Can One Growing Black Hole Devour Every Orbit? #shorts",
+      "videoId": "ZB3v2sAWKvM",
+      "url": "https://youtube.com/shorts/ZB3v2sAWKvM",
+      "poll": {
+        "optionAKey": "gravity-funnel",
+        "optionBKey": "gravity-compare",
+        "optionA": "3D Gravity Funnel",
+        "optionB": "Moon vs Earth vs Jupiter"
+      },
+      "publishedAt": "2026-12-01T04:44:30.925Z",
+      "instagramMediaId": "17996534721099711"
     }
   ],
   "removedVideoIds": [
