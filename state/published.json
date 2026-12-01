@@ -581,6 +581,20 @@
       },
       "publishedAt": "2026-12-01T05:18:30.290Z",
       "instagramMediaId": "17938070538146777"
+    },
+    {
+      "id": "gravity-funnel-seed120",
+      "channel": "physics",
+      "title": "2,000 Particles Bending Into a 3D Wormhole Funnel #shorts",
+      "videoId": "JtewDMFfp24",
+      "url": "https://youtube.com/shorts/JtewDMFfp24",
+      "poll": {
+        "optionAKey": "spiral-escape",
+        "optionBKey": "giant-vs-swarm",
+        "optionA": "Rainbow Spiral",
+        "optionB": "1 Giant vs 100 Balls"
+      },
+      "publishedAt": "2026-12-01T22:38:58.172Z"
     }
   ],
   "removedVideoIds": [
