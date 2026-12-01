@@ -595,6 +595,21 @@
         "optionB": "1 Giant vs 100 Balls"
       },
       "publishedAt": "2026-12-01T22:38:58.172Z"
+    },
+    {
+      "id": "explainer-airbag",
+      "channel": "explainer",
+      "title": "How a Car Airbag Inflates in Just 30 Milliseconds #shorts",
+      "videoId": "krEzj_U-Flw",
+      "url": "https://youtube.com/shorts/krEzj_U-Flw",
+      "poll": {
+        "optionAKey": "fiber-optic",
+        "optionBKey": "hydraulic-press",
+        "optionA": "Fiber Optic",
+        "optionB": "Hydraulic Press"
+      },
+      "publishedAt": "2026-12-01T22:41:26.536Z",
+      "instagramMediaId": "18156520225550988"
     }
   ],
   "removedVideoIds": [
