@@ -37,3 +37,26 @@ test("kit smooth() is always called as smooth(edge0, edge1, t)", () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test("QC flags a video whose centre is empty (scene drew nothing) but never on probe failure", async () => {
+  const { isEmptyCenter } = await import("../src/qc.js");
+  assert.equal(isEmptyCenter([4, 4, 4]), true);
+  assert.equal(isEmptyCenter([4, 161, 4]), false);
+  assert.equal(isEmptyCenter([-1, -1, -1]), false);
+  assert.equal(isEmptyCenter([]), false);
+});
+
+test("scenes never read .x/.y off the kit's microShake() (it returns a number)", () => {
+  const bad: string[] = [];
+  for (const dir of [...DIRS, "niches"]) {
+    for (const f of readdirSync(dir).filter((x) => x.endsWith(".html"))) {
+      const html = readFileSync(join(dir, f), "utf8");
+      if (/microShake\(/.test(html) && /\bshake\.(x|y)\b/.test(html)) bad.push(`${dir}/${f}`);
+    }
+  }
+  for (const p of NICHE_SCENES) {
+    const html = readFileSync(p, "utf8");
+    if (/microShake\(/.test(html) && /\bshake\.(x|y)\b/.test(html)) bad.push(p);
+  }
+  assert.deepEqual(bad, []);
+});

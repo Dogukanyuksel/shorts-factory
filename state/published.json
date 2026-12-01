@@ -553,21 +553,6 @@
       "publishedAt": "2026-11-30T15:34:07.852Z"
     },
     {
-      "id": "explainer-bulletproof-vest",
-      "channel": "explainer",
-      "title": "How Fabric Thinner Than a Book Stops a Bullet #shorts",
-      "videoId": "CnzSnhklObA",
-      "url": "https://youtube.com/shorts/CnzSnhklObA",
-      "poll": {
-        "optionAKey": "jet-engine",
-        "optionBKey": "mri-scanner",
-        "optionA": "Jet Engine",
-        "optionB": "MRI Scanner"
-      },
-      "publishedAt": "2026-12-01T04:41:03.545Z",
-      "instagramMediaId": "17913443685605280"
-    },
-    {
       "id": "black-hole-eat-seed119",
       "channel": "physics",
       "title": "Can One Growing Black Hole Devour Every Orbit? #shorts",
@@ -584,9 +569,10 @@
     }
   ],
   "removedVideoIds": [
-    "8lygGYdluxk",
-    "nt2UkecCJw0",
+    "2PFht3DZxnY",
     "4nnmLr-zJwQ",
-    "2PFht3DZxnY"
+    "8lygGYdluxk",
+    "CnzSnhklObA",
+    "nt2UkecCJw0"
   ]
 }

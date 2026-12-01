@@ -145,7 +145,7 @@ window.renderFrame = function (t) {
 
   const shake = microShake(t, lImp.start, 0.45, 0.16);
   const camA = lerp(-0.72, 0.62, p);
-  stage.camera.position.set(Math.sin(camA) * 7.4 + shake.x, 0.55 + shake.y, Math.cos(camA) * 7.4);
+  stage.camera.position.set(Math.sin(camA) * 7.4 + shake, 0.55 + shake * 0.6, Math.cos(camA) * 7.4);
   stage.camera.lookAt(0, 0, -0.5);
 
   stage.renderTo(ctx, W, H);
