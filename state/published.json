@@ -625,6 +625,21 @@
       },
       "publishedAt": "2026-12-02T12:28:06.105Z",
       "instagramMediaId": "18112096526342612"
+    },
+    {
+      "id": "explainer-disc-brake",
+      "channel": "explainer",
+      "title": "How Disc Brakes Stop a 2-Ton Car in Seconds #shorts",
+      "videoId": "SvGpjGi3ez8",
+      "url": "https://youtube.com/shorts/SvGpjGi3ez8",
+      "poll": {
+        "optionAKey": "electric-motor",
+        "optionBKey": "barcode-scanner",
+        "optionA": "Electric Motor",
+        "optionB": "Barcode Scanner"
+      },
+      "publishedAt": "2026-12-02T12:50:30.313Z",
+      "instagramMediaId": "17996522622073044"
     }
   ],
   "removedVideoIds": [
