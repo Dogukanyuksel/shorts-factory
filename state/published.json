@@ -648,6 +648,21 @@
       "videoId": "E-leU1OCWB4",
       "url": "https://www.youtube.com/watch?v=E-leU1OCWB4",
       "publishedAt": "2026-12-02T17:58:52.062Z"
+    },
+    {
+      "id": "explainer-electric-motor",
+      "channel": "explainer",
+      "title": "How Electric Motors Deliver Instant 100% Torque #shorts",
+      "videoId": "rWctdZiNZxc",
+      "url": "https://youtube.com/shorts/rWctdZiNZxc",
+      "poll": {
+        "optionAKey": "barcode-scanner",
+        "optionBKey": "induction-cooktop",
+        "optionA": "Barcode Scanner",
+        "optionB": "Induction Cooktop"
+      },
+      "publishedAt": "2026-12-02T17:59:16.620Z",
+      "instagramMediaId": "18136783645690530"
     }
   ],
   "removedVideoIds": [
