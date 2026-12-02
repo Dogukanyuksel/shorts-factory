@@ -50,6 +50,36 @@ export type PhysicsJob = {
   categoryId: string;
 };
 
+/**
+ * Kanal sahibinin / izleyici oylamasının SABİTLEDİĞİ sıradaki işler (en yüksek öncelik).
+ * - Huni, oylama, director boost ve normal sıradan ÖNCE seçilir; yayınlanınca listeden otomatik düşer.
+ * - Söz verilmiş iş olduğu için 3D kapısından muaftır; policy kapısı (YPP) yine uygulanır.
+ * - Her giriş özgün başlık + hook + anlatım + yeni seed taşımalıdır (klon değil).
+ */
+export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
+  {
+    // 1 Aralık anketinde (JtewDMFfp24) B şıkkı "1 Giant vs 100 Balls" — kanal sahibi kararıyla sıradaki Kinetic Lab videosu.
+    id: "giant-vs-swarm-seed203",
+    channel: "physics",
+    niche: "giant-vs-swarm",
+    seed: 203,
+    seconds: 30,
+    hook: "YOU VOTED: 1 GIANT VS 100 BALLS",
+    narration:
+      "You asked for the rematch. One heavy giant against a hundred tiny balls, brand new starting positions. The giant carries forty-five times more mass, but every hit hands a little momentum to the swarm. Keep your eye on the fastest tiny ball. Does the giant ever stop, or does the swarm finally win?",
+    title: "100 Tiny Balls Gang Up on 1 Giant — Who Wins? #shorts",
+    description:
+      "You voted for it: the giant vs swarm rematch with brand-new starting positions. A 45x heavier sphere shares its momentum with 100 light particles through elastic collisions — watch where the energy ends up.\n\nComment A or B under this video to pick what Kinetic Lab simulates next!\n\n#shorts #physics #simulation #momentum #science",
+    tags: ["physics simulation", "momentum transfer", "elastic collision", "giant vs swarm", "shorts"],
+    categoryId: "28",
+  },
+];
+
+/** Sabitlenmiş ve henüz yayınlanmamış ilk işi döndürür (yoksa null). */
+export function pickPinnedJob(channel: ChannelId, publishedIds: Set<string>): PublishJob | null {
+  return PINNED_JOBS.find((j) => j.channel === channel && !publishedIds.has(j.id)) ?? null;
+}
+
 /** Tüm Shorts videoları ilk 0.1 sn'den itibaren dinamik nöral seslendirme alır (sessiz Short üretilmez). */
 export const SILENT_NICHES: ReadonlySet<PhysicsNiche> = new Set<PhysicsNiche>();
 
