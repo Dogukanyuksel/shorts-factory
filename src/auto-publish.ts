@@ -9,6 +9,7 @@ import {
   getEngagementKit,
   pickJobByKey,
   pickNextJob,
+  pickPinnedJob,
   type ChannelId,
   type PublishJob,
 } from "./catalog.js";
@@ -303,9 +304,13 @@ async function main() {
 
   const publishedIds = new Set(state.published.map((r) => r.id));
 
+  // ÖNCELİK 0: Kanal sahibinin / izleyici oyunun sabitlediği iş (huni, oylama ve sıradan önce gelir)
+  const pinnedJob = pickPinnedJob(channel, publishedIds);
+  if (pinnedJob) console.log(`📌 [auto-publish] Sabitlenmiş iş öne alındı: ${pinnedJob.id}`);
+
   // ÖNCELİK 1: Yayınlanmış 4-perdeli uzun videodan türetilmiş Vitrin Short huni kuyruğu
   const derivedQueue = await loadDerivedShortsQueue();
-  const derivedItem = pickNextDerivedShort(derivedQueue, channel, publishedIds);
+  const derivedItem = pinnedJob ? null : pickNextDerivedShort(derivedQueue, channel, publishedIds);
   if (derivedItem) {
     const parentSpec = getNarrativeLongformBySlug(derivedItem.parentSlug);
     const parentHtmlPath = parentSpec ? resolve("niches", "longform-deep-dive", `${parentSpec.slug}.html`) : "";
@@ -547,7 +552,7 @@ async function main() {
     }
   }
 
-  const job = votedJob ?? directorBoostedJob ?? pickNextJob(channel, publishedIds, isJobEligible);
+  const job = pinnedJob ?? votedJob ?? directorBoostedJob ?? pickNextJob(channel, publishedIds, isJobEligible);
 
   if (!job) {
     console.log(`[auto-publish] ⏸️ "${channel}" kanalı için uygun (3D PBR + politika uyumlu) yeni video kalmadı — yeni 3D sahne eklenene kadar bekleniyor.`);
@@ -559,7 +564,8 @@ async function main() {
     job.channel === "physics"
       ? resolve("niches", job.niche, "scene.html")
       : resolve("niches", "how-it-works", "episodes", `${job.episode}.html`);
-  await assertThreeJsScene(jobScenePath, job.id);
+  // Sabitlenmiş (söz verilmiş) iş 3D kapısından muaf; policy kapısı aşağıda yine uygulanır.
+  if (job !== pinnedJob) await assertThreeJsScene(jobScenePath, job.id);
 
   console.log(`\n[auto-publish] Kanal=${channel} | Video=${job.id}`);
   console.log(`[auto-publish] Başlık: ${job.title}`);

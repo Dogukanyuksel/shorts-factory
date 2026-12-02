@@ -134,3 +134,19 @@ test("Tüm fizik videoları anlatımlı olmalı (sessiz Short yasak)", async () 
   }
   assert.equal(voicedCount, CURATED_PHYSICS_JOBS.length, `Tüm küratörlü fizik işleri anlatımlı olmalı: ${voicedCount}`);
 });
+
+test("sabitlenmiş iş: önce o seçilir, yayınlanınca düşer, policy kapısından geçer", async () => {
+  const { pickPinnedJob, PINNED_JOBS } = await import("../src/catalog.js");
+  const { runPolicyGuard } = await import("../src/policy-guard.js");
+  const first = PINNED_JOBS.find((j) => j.channel === "physics");
+  assert.ok(first);
+  assert.equal(pickPinnedJob("physics", new Set())?.id, first.id);
+  assert.notEqual(pickPinnedJob("physics", new Set([first.id]))?.id, first.id);
+  assert.equal(pickPinnedJob("explainer", new Set())?.channel ?? "explainer", "explainer");
+  const ids = new Set(PINNED_JOBS.map((j) => j.id));
+  assert.equal(ids.size, PINNED_JOBS.length);
+  for (const j of PINNED_JOBS) {
+    const pol = runPolicyGuard({ channel: j.channel, title: j.title, description: j.description, recentTitles: [] });
+    assert.ok(pol.ok, `${j.id}: ${pol.errors.join(" | ")}`);
+  }
+});
