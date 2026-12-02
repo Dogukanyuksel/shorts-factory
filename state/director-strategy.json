@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-01T02:41:45.702Z",
+  "updatedAt": "2026-12-02T03:08:08.613Z",
   "physics": {
     "boostedNiches": [
       "pi-collisions",
@@ -7,8 +7,8 @@
       "duel-balls"
     ],
     "cooledNiches": [
-      "galileo-vacuum-drop",
-      "necker-cube-illusion"
+      "necker-cube-illusion",
+      "black-hole-eat"
     ],
     "topWinningTitles": [
       "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
@@ -18,8 +18,8 @@
   },
   "explainer": {
     "topWinningTitles": [
-      "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
       "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
+      "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
       "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
     ],
     "highSaveTopics": []
