@@ -663,6 +663,21 @@
       },
       "publishedAt": "2026-12-02T17:59:16.620Z",
       "instagramMediaId": "18136783645690530"
+    },
+    {
+      "id": "giant-vs-swarm-seed203",
+      "channel": "physics",
+      "title": "100 Tiny Balls Gang Up on 1 Giant — Who Wins? #shorts",
+      "videoId": "lppCBqE6Mn8",
+      "url": "https://youtube.com/shorts/lppCBqE6Mn8",
+      "poll": {
+        "optionAKey": "pi-collisions",
+        "optionBKey": "sorting-race",
+        "optionA": "Blocks Calculate Pi",
+        "optionB": "Sorting Race"
+      },
+      "publishedAt": "2026-12-02T19:20:09.325Z",
+      "instagramMediaId": "18011798367005927"
     }
   ],
   "removedVideoIds": [
