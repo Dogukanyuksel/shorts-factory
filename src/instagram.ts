@@ -278,8 +278,42 @@ export async function fetchInstagramComments(
   return (json.data || []).map((c) => (c.text || "").trim()).filter(Boolean);
 }
 
+const VOTE_STOPWORDS = new Set([
+  "the", "and", "for", "with", "from", "into", "your", "you", "this", "that", "inside", "how", "what", "why",
+  "does", "work", "works", "vs", "versus", "one", "sync", "effect", "test", "real", "full", "physics",
+]);
+
+function voteTokens(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (w.length > 4 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
+}
+
+/** Şık adının ayırt edici anahtar kelimeleri (≥4 harf, tekil, dolgu kelimeleri hariç). */
+function labelKeywords(label: string): Set<string> {
+  return new Set(voteTokens(label).filter((w) => w.length >= 4 && !VOTE_STOPWORDS.has(w) && !/^\d+$/.test(w)));
+}
+
+/** Yorumda tek harfli A/B oyu var mı? ("A", "a!", "A please", "definitely A", "A 🔥", "AAA", "Team B") */
+function letterVote(raw: string, letter: "A" | "B"): boolean {
+  const lower = letter.toLowerCase();
+  const words = raw.replace(/[^A-Za-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+  if (words.length === 0) return false;
+  const isLetter = (w: string) => new RegExp(`^${letter}+$`).test(w);
+  // Çok kısa yorum: küçük harf de olur ("a!", "b pls")
+  if (words.length <= 2 && words.some((w) => new RegExp(`^(${letter}+|${lower}+)$`).test(w))) return true;
+  if (letter === "B") return words.some(isLetter);
+  // "A" cümle başında büyük harfli artikel olabilir ("A great video"): yalnız ilk kelime değilse say
+  return words.slice(1).some(isLetter);
+}
+
 /**
  * Yorumlardaki A ve B oylarını sayar (kendi "VOTE NEXT..." bot yorumumuzu otomatik eler).
+ * Kabul edilenler: tek harf (A / a! / AAA / "A please" / "definitely A"), "option A" / "vote A",
+ * ve şık adındaki ayırt edici bir kelime (büyük/küçük harf ve tekil/çoğul fark etmez: "metronomes", "monty hall").
  */
 export function tallyABVotes(
   comments: string[],
@@ -288,8 +322,9 @@ export function tallyABVotes(
 ): { votesA: number; votesB: number; winner: "A" | "B" | null } {
   let votesA = 0;
   let votesB = 0;
-  const normA = labelA.toLowerCase();
-  const normB = labelB.toLowerCase();
+  const kwA = labelKeywords(labelA);
+  const kwB = labelKeywords(labelB);
+  for (const w of [...kwA]) if (kwB.has(w)) { kwA.delete(w); kwB.delete(w); }
 
   for (const raw of comments) {
     const t = raw.trim();
@@ -297,14 +332,15 @@ export function tallyABVotes(
     // Kendi anket yorumumuzu sayma
     if (low.includes("vote next") || (low.includes("a)") && low.includes("b)"))) continue;
 
+    const toks = new Set(voteTokens(t));
     const pickA =
-      /^a\b[\s)!.:,-]*$/i.test(t) ||
-      /\boption\s*a\b|\bvote\s*a\b|^a\)/i.test(low) ||
-      (normA.length >= 4 && low.includes(normA));
+      letterVote(t, "A") ||
+      /\b(option|vote|team|pick|choose)\s*a\b|^a\)/i.test(low) ||
+      [...kwA].some((w) => toks.has(w));
     const pickB =
-      /^b\b[\s)!.:,-]*$/i.test(t) ||
-      /\boption\s*b\b|\bvote\s*b\b|^b\)/i.test(low) ||
-      (normB.length >= 4 && low.includes(normB));
+      letterVote(t, "B") ||
+      /\b(option|vote|team|pick|choose)\s*b\b|^b\)/i.test(low) ||
+      [...kwB].some((w) => toks.has(w));
 
     if (pickA && !pickB) votesA++;
     else if (pickB && !pickA) votesB++;
