@@ -421,6 +421,87 @@
       ],
       "ctaText": "WATCH FULL 4-ILLUSION DEEP DIVE ↓",
       "enqueuedAt": "2026-11-30T15:34:07.855Z"
+    },
+    {
+      "id": "narrative-physics-sound-geometry-short-1-sound-geometry",
+      "channel": "physics",
+      "parentEpisodeId": "narrative-physics-sound-geometry",
+      "parentSlug": "resonance-and-sound-geometry-deep-dive",
+      "parentVideoId": "E-leU1OCWB4",
+      "parentTitle": "How 1 Pure Frequency Sculpts 2,600 Sand Grains Into Geometry",
+      "parentUrl": "https://www.youtube.com/watch?v=E-leU1OCWB4",
+      "shortIndex": 0,
+      "hook": "SOUND TURNS SAND TO ART",
+      "partLabel": "PART 1 / 3 · FULL 4-MIN VIDEO ↓",
+      "title": "2,600 Sand Grains Snapping Into Sound Geometry #shorts",
+      "descriptionLead": "Play 432 Hz, 864 Hz, and 1,440 Hz on a vibrating metal plate and watch random sand snap into mathematical symmetry.",
+      "tags": [
+        "chladni",
+        "cymatics",
+        "sound waves",
+        "shorts"
+      ],
+      "beatIds": [
+        "s1-hook-1",
+        "s1-hook-2",
+        "s1-hook-3"
+      ],
+      "ctaText": "PART 2: WHY IT HAPPENS → SUBSCRIBE",
+      "enqueuedAt": "2026-12-02T17:58:52.064Z"
+    },
+    {
+      "id": "narrative-physics-sound-geometry-short-2-silent-nodes",
+      "channel": "physics",
+      "parentEpisodeId": "narrative-physics-sound-geometry",
+      "parentSlug": "resonance-and-sound-geometry-deep-dive",
+      "parentVideoId": "E-leU1OCWB4",
+      "parentTitle": "How 1 Pure Frequency Sculpts 2,600 Sand Grains Into Geometry",
+      "parentUrl": "https://www.youtube.com/watch?v=E-leU1OCWB4",
+      "shortIndex": 1,
+      "hook": "THE HIDDEN EQUATION IN SOUND",
+      "partLabel": "PART 2 / 3 · FULL 4-MIN VIDEO ↓",
+      "title": "Why Sand Only Hides on Silent Nodal Lines #shorts",
+      "descriptionLead": "Slice the metal plate sideways: sand gets launched off vibrating antinodes and settles along the silent standing-wave nodes.",
+      "tags": [
+        "standing waves",
+        "physics",
+        "chladni equation",
+        "shorts"
+      ],
+      "beatIds": [
+        "s2-bridge",
+        "s2-nodes",
+        "s2-equation"
+      ],
+      "ctaText": "PART 3: RESONANCE SHATTER → SUBSCRIBE",
+      "enqueuedAt": "2026-12-02T17:58:52.064Z"
+    },
+    {
+      "id": "narrative-physics-sound-geometry-short-3-resonance-shatter",
+      "channel": "physics",
+      "parentEpisodeId": "narrative-physics-sound-geometry",
+      "parentSlug": "resonance-and-sound-geometry-deep-dive",
+      "parentVideoId": "E-leU1OCWB4",
+      "parentTitle": "How 1 Pure Frequency Sculpts 2,600 Sand Grains Into Geometry",
+      "parentUrl": "https://www.youtube.com/watch?v=E-leU1OCWB4",
+      "shortIndex": 2,
+      "hook": "WHEN SOUND SHATTERS SOLID MATTER",
+      "partLabel": "PART 3 / 3 · FULL 4-MIN VIDEO ↓",
+      "title": "How 1 Matched Frequency Snaps a Solid Structure #shorts",
+      "descriptionLead": "When every wave arrives in phase with a structure's natural frequency, amplitude snowballs until the elastic limit snaps.",
+      "tags": [
+        "resonance",
+        "physics",
+        "waves",
+        "shorts"
+      ],
+      "beatIds": [
+        "s3-bridge",
+        "s3-shatter",
+        "s4-compare"
+      ],
+      "ctaText": "WATCH FULL 4-MIN DEEP DIVE ↓",
+      "enqueuedAt": "2026-12-02T17:58:52.064Z"
     }
   ]
 }
