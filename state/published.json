@@ -610,6 +610,21 @@
       },
       "publishedAt": "2026-12-01T22:41:26.536Z",
       "instagramMediaId": "18156520225550988"
+    },
+    {
+      "id": "double-pendulum-seed104",
+      "channel": "physics",
+      "title": "Released 0.001 Radians Apart — Chaos Theory in Action #shorts",
+      "videoId": "7tsMXNIEm1c",
+      "url": "https://youtube.com/shorts/7tsMXNIEm1c",
+      "poll": {
+        "optionAKey": "metronome-sync",
+        "optionBKey": "monty-hall",
+        "optionA": "32 Metronomes Sync",
+        "optionB": "Monty Hall Paradox"
+      },
+      "publishedAt": "2026-12-02T12:28:06.105Z",
+      "instagramMediaId": "18112096526342612"
     }
   ],
   "removedVideoIds": [
