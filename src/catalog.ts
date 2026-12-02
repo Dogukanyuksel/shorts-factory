@@ -1568,11 +1568,64 @@ function formatEpisodeLabel(slug: string): string {
  * - Instagram otomatik ilk yorum + YouTube açıklama anketi
  * - Clear Mechanics seri bölüm numarası (EP. 03 vb.)
  */
-export function getEngagementKit(job: PublishJob): EngagementKit {
+/**
+ * Anketi yalnız YAYINLANABİLİR işlerden kurmak için bağlam: izleyiciye sunulan her şık, kazanırsa
+ * gerçekten yayınlanabilmeli (3D kapısı + policy). Verilmezse eski (sabit sıra) davranış korunur.
+ */
+export type PollContext = {
+  publishedIds: Set<string>;
+  isEligible: (candidate: PublishJob) => boolean;
+};
+
+/** Ankette sunulabilecek ilk 2 farklı uygun şıkkı (anahtar + iş) sıradaki işlerden seçer. */
+function pickEligiblePollKeys(job: PublishJob, ctx: PollContext): string[] {
+  const keys: string[] = [];
+  const takenIds = new Set<string>([job.id]);
   if (job.channel === "physics") {
     const idx = PHYSICS_ROTATION.indexOf(job.niche);
-    const keyA = PHYSICS_ROTATION[(idx + 1) % PHYSICS_ROTATION.length];
-    const keyB = PHYSICS_ROTATION[(idx + 3) % PHYSICS_ROTATION.length];
+    for (let o = 1; o < PHYSICS_ROTATION.length && keys.length < 2; o++) {
+      const key = PHYSICS_ROTATION[(idx + o) % PHYSICS_ROTATION.length];
+      if (key === job.niche) continue;
+      const cand = pickJobByKey("physics", key, ctx.publishedIds);
+      if (cand && !takenIds.has(cand.id) && ctx.isEligible(cand)) {
+        keys.push(key);
+        takenIds.add(cand.id);
+      }
+    }
+    return keys;
+  }
+  const epIdx = Math.max(0, EXPLAINER_JOBS.findIndex((e) => e.id === job.id));
+  for (let o = 1; o < EXPLAINER_JOBS.length && keys.length < 2; o++) {
+    const cand = EXPLAINER_JOBS[(epIdx + o) % EXPLAINER_JOBS.length];
+    if (!ctx.publishedIds.has(cand.id) && !takenIds.has(cand.id) && ctx.isEligible(cand)) {
+      keys.push(cand.episode);
+      takenIds.add(cand.id);
+    }
+  }
+  return keys;
+}
+
+export function getEngagementKit(job: PublishJob, pollCtx?: PollContext): EngagementKit {
+  const pollKeys = pollCtx ? pickEligiblePollKeys(job, pollCtx) : null;
+  if (pollKeys && pollKeys.length < 2) {
+    // Kazanırsa yayınlanabilecek 2 şık yok → izleyiciye tutulamayacak söz verme: anket yok.
+    const commentPrompt = "What should we simulate next? Tell us below & Subscribe so you don't miss it! 🔔";
+    return {
+      episodeNumber: job.channel === "physics" ? Math.max(1, job.seed - 100) : Math.max(1, EXPLAINER_JOBS.findIndex((e) => e.id === job.id) + 1),
+      introCta: job.channel === "physics" ? PHYSICS_CTAS[job.niche] : `EP. ${String(Math.max(1, EXPLAINER_JOBS.findIndex((e) => e.id === job.id) + 1)).padStart(2, "0")}`,
+      optionAKey: "",
+      optionBKey: "",
+      optionA: "",
+      optionB: "",
+      pollLine: "",
+      commentPrompt,
+      enrichedDescription: `${job.description}\n\n${commentPrompt}`,
+    };
+  }
+  if (job.channel === "physics") {
+    const idx = PHYSICS_ROTATION.indexOf(job.niche);
+    const keyA = (pollKeys?.[0] as PhysicsNiche | undefined) ?? PHYSICS_ROTATION[(idx + 1) % PHYSICS_ROTATION.length];
+    const keyB = (pollKeys?.[1] as PhysicsNiche | undefined) ?? PHYSICS_ROTATION[(idx + 3) % PHYSICS_ROTATION.length];
     const optA = PHYSICS_LABELS[keyA];
     const optB = PHYSICS_LABELS[keyB];
     const pollLine = `A) ${optA}  •  B) ${optB}`;
@@ -1593,8 +1646,8 @@ export function getEngagementKit(job: PublishJob): EngagementKit {
   }
 
   const epIdx = Math.max(0, EXPLAINER_JOBS.findIndex((e) => e.id === job.id));
-  const nextA = EXPLAINER_JOBS[(epIdx + 1) % EXPLAINER_JOBS.length];
-  const nextB = EXPLAINER_JOBS[(epIdx + 2) % EXPLAINER_JOBS.length];
+  const nextA = (pollKeys && EXPLAINER_JOBS.find((e) => e.episode === pollKeys[0])) || EXPLAINER_JOBS[(epIdx + 1) % EXPLAINER_JOBS.length];
+  const nextB = (pollKeys && EXPLAINER_JOBS.find((e) => e.episode === pollKeys[1])) || EXPLAINER_JOBS[(epIdx + 2) % EXPLAINER_JOBS.length];
   const optA = formatEpisodeLabel(nextA.episode);
   const optB = formatEpisodeLabel(nextB.episode);
   const pollLine = `A) ${optA}  •  B) ${optB}`;
@@ -1631,6 +1684,9 @@ export function pickJobByKey(
   const niche = key as PhysicsNiche;
   const curated = CURATED_PHYSICS_JOBS.find((j) => j.niche === niche && !publishedIds.has(j.id));
   if (curated) return curated;
+
+  // Klon üretici kapalıyken oylama da onu açamaz (YouTube Help 1311392 koruması).
+  if (process.env.ALLOW_INFINITE_PHYSICS !== "true") return null;
 
   for (let seed = 300; seed < 9000; seed++) {
     const id = `${niche}-seed${seed}`;

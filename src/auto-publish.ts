@@ -11,6 +11,7 @@ import {
   pickNextJob,
   pickPinnedJob,
   type ChannelId,
+  type EngagementKit,
   type PublishJob,
 } from "./catalog.js";
 export type { ChannelId };
@@ -128,8 +129,7 @@ export async function saveState(state: PublishState, statePath = STATE_PATH): Pr
   await writeFile(statePath, `${JSON.stringify(state, null, 2)}\n`, "utf8");
 }
 
-async function renderJob(job: PublishJob): Promise<string> {
-  const kit = getEngagementKit(job);
+async function renderJob(job: PublishJob, kit: EngagementKit = getEngagementKit(job)): Promise<string> {
   if (job.channel === "physics") {
     await runTsx([
       "src/render.ts",
@@ -305,8 +305,19 @@ async function main() {
   const publishedIds = new Set(state.published.map((r) => r.id));
 
   // ÖNCELİK 0: Kanal sahibinin / izleyici oyunun sabitlediği iş (huni, oylama ve sıradan önce gelir)
-  const pinnedJob = pickPinnedJob(channel, publishedIds);
-  if (pinnedJob) console.log(`📌 [auto-publish] Sabitlenmiş iş öne alındı: ${pinnedJob.id}`);
+  let pinnedJob = pickPinnedJob(channel, publishedIds);
+  if (pinnedJob) {
+    const pinnedScene =
+      pinnedJob.channel === "physics"
+        ? resolve("niches", pinnedJob.niche, "scene.html")
+        : resolve("niches", "how-it-works", "episodes", `${pinnedJob.episode}.html`);
+    if (!isLegacy2DAllowed() && !isThreeJsSceneFileSync(pinnedScene)) {
+      await writePublishNotice(`📌 Sabitlenmiş iş (${pinnedJob.id}) 3D değil — CLAUDE.md 3D-only kuralı gereği atlandı; sahneyi 3D'ye çevirin.`);
+      pinnedJob = null;
+    } else {
+      console.log(`📌 [auto-publish] Sabitlenmiş iş öne alındı: ${pinnedJob.id}`);
+    }
+  }
 
   // ÖNCELİK 1: Yayınlanmış 4-perdeli uzun videodan türetilmiş Vitrin Short huni kuyruğu
   const derivedQueue = await loadDerivedShortsQueue();
@@ -526,6 +537,9 @@ async function main() {
 
   if (votedJob && !isJobEligible(votedJob)) {
     console.log(`⏭️ [3D/POLICY-GATE] Oylanan iş (${votedJob.id}) 3D veya politika kapısından geçmedi — atlanıyor.`);
+    await writePublishNotice(
+      `🗳️ ${channel}: anket kazananı (${votedJob.id}) 3D/policy kapısından geçmediği için yayınlanamadı — sahneyi 3D'ye çevirip PINNED_JOBS'a ekleyin.`,
+    );
     votedJob = null;
   }
 
@@ -564,12 +578,14 @@ async function main() {
     job.channel === "physics"
       ? resolve("niches", job.niche, "scene.html")
       : resolve("niches", "how-it-works", "episodes", `${job.episode}.html`);
-  // Sabitlenmiş (söz verilmiş) iş 3D kapısından muaf; policy kapısı aşağıda yine uygulanır.
-  if (job !== pinnedJob) await assertThreeJsScene(jobScenePath, job.id);
+  await assertThreeJsScene(jobScenePath, job.id);
+
+  // Anket şıkları yalnız kazanırsa gerçekten yayınlanabilecek (3D + policy) işlerden seçilir.
+  const kit = getEngagementKit(job, { publishedIds: new Set([...publishedIds, job.id]), isEligible: isJobEligible });
 
   console.log(`\n[auto-publish] Kanal=${channel} | Video=${job.id}`);
   console.log(`[auto-publish] Başlık: ${job.title}`);
-  const mp4Path = await renderJob(job);
+  const mp4Path = await renderJob(job, kit);
 
   if (!existsSync(mp4Path)) {
     throw new Error(`Render sonrası MP4 bulunamadı: ${mp4Path}`);
@@ -605,7 +621,6 @@ async function main() {
     );
   }
 
-  const kit = getEngagementKit(job);
   const latestPillar = [...state.published]
     .reverse()
     .find((r) => r.channel === channel && r.id.startsWith("narrative-") && !/-short-\d+/.test(r.id));
@@ -656,12 +671,16 @@ async function main() {
     title: job.title,
     videoId: result.videoId,
     url: result.url,
-    poll: {
-      optionAKey: kit.optionAKey,
-      optionBKey: kit.optionBKey,
-      optionA: kit.optionA,
-      optionB: kit.optionB,
-    },
+    ...(kit.pollLine
+      ? {
+          poll: {
+            optionAKey: kit.optionAKey,
+            optionBKey: kit.optionBKey,
+            optionA: kit.optionA,
+            optionB: kit.optionB,
+          },
+        }
+      : {}),
     publishedAt: new Date().toISOString(),
   };
   state.published.push(record);

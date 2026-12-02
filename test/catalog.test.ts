@@ -150,3 +150,45 @@ test("sabitlenmiş iş: önce o seçilir, yayınlanınca düşer, policy kapıs�
     assert.ok(pol.ok, `${j.id}: ${pol.errors.join(" | ")}`);
   }
 });
+
+test("tallyABVotes: şık adı / tek harf varyasyonları sayılır, artikel ve sohbet sayılmaz", () => {
+  const A = "32 Metronomes Sync";
+  const B = "Monty Hall Paradox";
+  const cases: Array<[string, "A" | "B" | null]> = [
+    ["A", "A"], ["a!", "A"], ["A please", "A"], ["definitely A", "A"], ["A 🔥", "A"], ["AAA", "A"],
+    ["I vote A", "A"], ["Option A", "A"], ["32 Metronomes Sync", "A"], ["metronomes", "A"], ["Metronome sync!!", "A"],
+    ["B", "B"], ["b pls", "B"], ["monty hall", "B"], ["Monty Hall Paradox please", "B"], ["the paradox one", "B"],
+    ["A great video!", null], ["a great video, thanks", null], ["Love it", null], ["Barcode", null],
+    ["VOTE NEXT SIMULATION 👇\nA) 32 Metronomes Sync\nB) Monty Hall Paradox", null],
+  ];
+  for (const [c, want] of cases) assert.equal(tallyABVotes([c], A, B).winner, want, `"${c}"`);
+});
+
+test("getEngagementKit + anket bağlamı: şıklar yalnız uygun (yayınlanabilir) işlerden seçilir, yoksa anket yok", () => {
+  const job = CURATED_PHYSICS_JOBS[0];
+  const allowed = new Set(CURATED_PHYSICS_JOBS.filter((j) => j.id !== job.id).slice(-2).map((j) => j.niche));
+  const kit = getEngagementKit(job, {
+    publishedIds: new Set([job.id]),
+    isEligible: (c) => c.channel === "physics" && allowed.has(c.niche),
+  });
+  assert.ok(kit.pollLine.length > 0);
+  assert.ok(allowed.has(kit.optionAKey as never) && allowed.has(kit.optionBKey as never));
+  assert.notEqual(kit.optionAKey, kit.optionBKey);
+
+  const none = getEngagementKit(job, { publishedIds: new Set([job.id]), isEligible: () => false });
+  assert.equal(none.pollLine, "");
+  assert.ok(!/comment a or b/i.test(none.commentPrompt));
+
+  const ex = EXPLAINER_JOBS[0];
+  const exKit = getEngagementKit(ex, { publishedIds: new Set([ex.id]), isEligible: (c) => c.id === EXPLAINER_JOBS[5].id || c.id === EXPLAINER_JOBS[7].id });
+  assert.deepEqual([exKit.optionAKey, exKit.optionBKey].sort(), [EXPLAINER_JOBS[5].episode, EXPLAINER_JOBS[7].episode].sort());
+});
+
+test("pickJobByKey: klon üretici kapalıyken oylama da klon üretemez", () => {
+  const prev = process.env.ALLOW_INFINITE_PHYSICS;
+  delete process.env.ALLOW_INFINITE_PHYSICS;
+  const niche = CURATED_PHYSICS_JOBS[0].niche;
+  const allCurated = new Set(CURATED_PHYSICS_JOBS.filter((j) => j.niche === niche).map((j) => j.id));
+  assert.equal(pickJobByKey("physics", niche, allCurated), null);
+  if (prev !== undefined) process.env.ALLOW_INFINITE_PHYSICS = prev;
+});
