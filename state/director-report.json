@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-02T03:08:08.613Z",
-  "healthy": true,
+  "generatedAt": "2026-12-03T07:53:24.848Z",
+  "healthy": false,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 28,
-      "shortsCount": 21,
-      "longformCount": 5,
-      "hoursSinceLastShort": 4.5,
-      "hoursSinceLastLongform": 35.6,
-      "pendingDerivedShorts": 4,
+      "totalPublished": 31,
+      "shortsCount": 23,
+      "longformCount": 6,
+      "hoursSinceLastShort": 12.6,
+      "hoursSinceLastLongform": 13.9,
+      "pendingDerivedShorts": 7,
       "missingInstagramCount": 1,
-      "totalYtViews": 24709,
+      "totalYtViews": 26329,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 104.6,
+          "ageHours": 133.4,
           "ytViews": 2800,
           "ytLikes": 7,
           "ytComments": 1,
@@ -32,8 +32,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 2800,
-          "viewsPerHour": 26.8,
-          "viralScore": 411.7
+          "viewsPerHour": 21,
+          "viralScore": 403
         },
         {
           "id": "pi-collisions-seed113",
@@ -42,8 +42,8 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 127,
-          "ytViews": 1891,
+          "ageHours": 155.7,
+          "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
           "igViews": 0,
@@ -51,9 +51,9 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1891,
-          "viewsPerHour": 14.9,
-          "viralScore": 296.8
+          "totalViews": 1892,
+          "viewsPerHour": 12.2,
+          "viralScore": 292.8
         },
         {
           "id": "spin-illusion-seed1",
@@ -62,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 132.7,
+          "ageHours": 161.4,
           "ytViews": 1840,
           "ytLikes": 4,
           "ytComments": 5,
@@ -72,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1840,
-          "viewsPerHour": 13.9,
-          "viralScore": 267.6
+          "viewsPerHour": 11.4,
+          "viralScore": 263.9
         },
         {
           "id": "duel-balls-seed102",
@@ -82,8 +82,8 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 160,
-          "ytViews": 1776,
+          "ageHours": 188.7,
+          "ytViews": 1778,
           "ytLikes": 20,
           "ytComments": 0,
           "igViews": 0,
@@ -91,9 +91,9 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1776,
-          "viewsPerHour": 11.1,
-          "viralScore": 259.8
+          "totalViews": 1778,
+          "viewsPerHour": 9.4,
+          "viralScore": 257.5
         },
         {
           "id": "ames-window-illusion-seed127",
@@ -102,55 +102,37 @@
           "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
           "url": "https://youtube.com/shorts/_V6uH-K_mVA",
           "publishedAt": "2026-11-29T14:13:39.812Z",
-          "ageHours": 60.9,
-          "ytViews": 1259,
+          "ageHours": 89.7,
+          "ytViews": 1283,
           "ytLikes": 9,
-          "ytComments": 3,
+          "ytComments": 4,
           "igViews": 0,
           "igLikes": 5,
           "igComments": 3,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1259,
-          "viewsPerHour": 20.7,
-          "viralScore": 227.1
+          "totalViews": 1283,
+          "viewsPerHour": 14.3,
+          "viralScore": 224.4
         }
       ],
-      "issues": [],
+      "issues": [
+        "Son Short yayını 12.6 saat önce (12s eşiği aşıldı)"
+      ],
       "recommendations": []
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 24,
-      "shortsCount": 16,
+      "totalPublished": 26,
+      "shortsCount": 18,
       "longformCount": 6,
-      "hoursSinceLastShort": 4.4,
-      "hoursSinceLastLongform": 53.1,
+      "hoursSinceLastShort": 13.9,
+      "hoursSinceLastLongform": 81.8,
       "pendingDerivedShorts": 7,
       "missingInstagramCount": 1,
-      "totalYtViews": 15391,
+      "totalYtViews": 16167,
       "totalIgViews": 0,
       "topPerformers": [
-        {
-          "id": "explainer-sun-black-hole",
-          "channel": "explainer",
-          "nicheOrEpisode": "sun-black-hole",
-          "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-          "url": "https://youtube.com/shorts/fXhRUADixW8",
-          "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 111.5,
-          "ytViews": 1471,
-          "ytLikes": 22,
-          "ytComments": 3,
-          "igViews": 0,
-          "igLikes": 5,
-          "igComments": 1,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 1471,
-          "viewsPerHour": 13.2,
-          "viralScore": 252.8
-        },
         {
           "id": "explainer-car-differential-3d",
           "channel": "explainer",
@@ -158,8 +140,8 @@
           "title": "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
           "url": "https://youtube.com/shorts/qdabM4YFU20",
           "publishedAt": "2026-11-29T20:50:06.879Z",
-          "ageHours": 54.3,
-          "ytViews": 1292,
+          "ageHours": 83.1,
+          "ytViews": 1301,
           "ytLikes": 21,
           "ytComments": 1,
           "igViews": 0,
@@ -167,9 +149,29 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1292,
-          "viewsPerHour": 23.8,
-          "viralScore": 250.2
+          "totalViews": 1301,
+          "viewsPerHour": 15.7,
+          "viralScore": 239.2
+        },
+        {
+          "id": "explainer-sun-black-hole",
+          "channel": "explainer",
+          "nicheOrEpisode": "sun-black-hole",
+          "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
+          "url": "https://youtube.com/shorts/fXhRUADixW8",
+          "publishedAt": "2026-11-27T11:39:17.409Z",
+          "ageHours": 140.2,
+          "ytViews": 1471,
+          "ytLikes": 22,
+          "ytComments": 3,
+          "igViews": 0,
+          "igLikes": 0,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 1471,
+          "viewsPerHour": 10.5,
+          "viralScore": 237.3
         },
         {
           "id": "explainer-four-stroke-3d",
@@ -178,18 +180,18 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 108.2,
-          "ytViews": 1507,
+          "ageHours": 136.9,
+          "ytViews": 1511,
           "ytLikes": 21,
           "ytComments": 1,
           "igViews": 0,
-          "igLikes": 2,
-          "igComments": 1,
+          "igLikes": 0,
+          "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1507,
-          "viewsPerHour": 13.9,
-          "viralScore": 244.2
+          "totalViews": 1511,
+          "viewsPerHour": 11,
+          "viralScore": 233.3
         },
         {
           "id": "explainer-countersteering-3d",
@@ -198,18 +200,18 @@
           "title": "To Turn Left on a Motorcycle, You Must Steer RIGHT First (3D) #shorts",
           "url": "https://youtube.com/shorts/PdztJTz6WxM",
           "publishedAt": "2026-11-29T17:10:29.860Z",
-          "ageHours": 58,
-          "ytViews": 1328,
-          "ytLikes": 16,
+          "ageHours": 86.7,
+          "ytViews": 1339,
+          "ytLikes": 17,
           "ytComments": 1,
           "igViews": 0,
           "igLikes": 12,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1328,
-          "viewsPerHour": 22.9,
-          "viralScore": 239.7
+          "totalViews": 1339,
+          "viewsPerHour": 15.4,
+          "viralScore": 231.3
         },
         {
           "id": "explainer-earth-to-marble",
@@ -218,7 +220,7 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 138.6,
+          "ageHours": 167.3,
           "ytViews": 1342,
           "ytLikes": 24,
           "ytComments": 2,
@@ -228,12 +230,13 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1342,
-          "viewsPerHour": 9.7,
-          "viralScore": 219.6
+          "viewsPerHour": 8,
+          "viralScore": 217
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 53.1 saat önce (36s eşiği aşıldı)"
+        "Son Short yayını 13.9 saat önce (12s eşiği aşıldı)",
+        "Son 16:9 uzun video 81.8 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": []
     }
@@ -241,25 +244,25 @@
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 11,
-      "remainingStock": 3,
-      "totalYtViews": 927,
+      "totalPublished": 13,
+      "remainingStock": 1,
+      "totalYtViews": 1581,
       "totalIgViews": 0,
-      "topTitle": "A 1% Fee Sounds Tiny. Over 30 Years It Costs $187,000 #shorts",
-      "topViews": 196
+      "topTitle": "Renting vs Buying a $400,000 House: The Hidden Math #shorts",
+      "topViews": 510
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 12,
-      "remainingStock": 4,
-      "totalYtViews": 1915,
+      "totalPublished": 15,
+      "remainingStock": 1,
+      "totalYtViews": 2699,
       "totalIgViews": 0,
       "topTitle": "Your Eyes Are Shut 30 Minutes a Day. Your Brain Hides It #shorts",
-      "topViews": 748
+      "topViews": 892
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-02T03:08:08.613Z",
+    "updatedAt": "2026-12-03T07:53:24.848Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -278,13 +281,18 @@
     },
     "explainer": {
       "topWinningTitles": [
-        "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
         "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
+        "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
         "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
       ],
       "highSaveTopics": []
     }
   },
-  "criticalAlerts": [],
+  "criticalAlerts": [
+    "physics: Son Short 12.6 saat önce yayınlandı — yayın aksamış olabilir.",
+    "explainer: Son Short 13.9 saat önce yayınlandı — yayın aksamış olabilir.",
+    "Wealth Mechanics: Katalog stoku azaldı (kalan 1 bölüm) — yeni bölüm eklenmeli.",
+    "Bio Mechanics: Katalog stoku azaldı (kalan 1 bölüm) — yeni bölüm eklenmeli."
+  ],
   "breakoutAlerts": []
 }
