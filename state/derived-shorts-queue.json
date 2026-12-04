@@ -502,6 +502,87 @@
       ],
       "ctaText": "WATCH FULL 4-MIN DEEP DIVE ↓",
       "enqueuedAt": "2026-12-02T17:58:52.064Z"
+    },
+    {
+      "id": "narrative-physics-black-hole-gravity-short-1-photon-sphere",
+      "channel": "physics",
+      "parentEpisodeId": "narrative-physics-black-hole-gravity",
+      "parentSlug": "black-hole-gravity-deep-dive",
+      "parentVideoId": "Jr38fqQje_A",
+      "parentTitle": "What Actually Happens If You Fall Into a Black Hole?",
+      "parentUrl": "https://www.youtube.com/watch?v=Jr38fqQje_A",
+      "shortIndex": 0,
+      "hook": "SEE THE BACK OF YOUR HEAD",
+      "partLabel": "PART 1 / 3 · FULL 4-MIN VIDEO ↓",
+      "title": "Why Light Orbits in Circles Around a Black Hole #shorts",
+      "descriptionLead": "At the photon sphere, gravity bends light into closed orbits — bending the back of the accretion disc right into your view.",
+      "tags": [
+        "black hole",
+        "photon sphere",
+        "relativity",
+        "shorts"
+      ],
+      "beatIds": [
+        "b1-hook-1",
+        "b1-hook-2",
+        "b1-hook-3"
+      ],
+      "ctaText": "PART 2: TIME STOPS → SUBSCRIBE",
+      "enqueuedAt": "2026-12-04T19:07:04.891Z"
+    },
+    {
+      "id": "narrative-physics-black-hole-gravity-short-2-spaghettification",
+      "channel": "physics",
+      "parentEpisodeId": "narrative-physics-black-hole-gravity",
+      "parentSlug": "black-hole-gravity-deep-dive",
+      "parentVideoId": "Jr38fqQje_A",
+      "parentTitle": "What Actually Happens If You Fall Into a Black Hole?",
+      "parentUrl": "https://www.youtube.com/watch?v=Jr38fqQje_A",
+      "shortIndex": 1,
+      "hook": "WHAT SPAGHETTIFICATION DOES",
+      "partLabel": "PART 2 / 3 · FULL 4-MIN VIDEO ↓",
+      "title": "Why a Black Hole Stretches You Into a Single Atom Stream #shorts",
+      "descriptionLead": "Inverse-square tidal forces pull your feet millions of times harder than your head — watch spaghettification simulated live.",
+      "tags": [
+        "spaghettification",
+        "black hole",
+        "physics",
+        "shorts"
+      ],
+      "beatIds": [
+        "b2-time-dilation",
+        "b3-bridge",
+        "b3-stretch"
+      ],
+      "ctaText": "PART 3: EARTH TO 9MM → SUBSCRIBE",
+      "enqueuedAt": "2026-12-04T19:07:04.891Z"
+    },
+    {
+      "id": "narrative-physics-black-hole-gravity-short-3-earth-9mm",
+      "channel": "physics",
+      "parentEpisodeId": "narrative-physics-black-hole-gravity",
+      "parentSlug": "black-hole-gravity-deep-dive",
+      "parentVideoId": "Jr38fqQje_A",
+      "parentTitle": "What Actually Happens If You Fall Into a Black Hole?",
+      "parentUrl": "https://www.youtube.com/watch?v=Jr38fqQje_A",
+      "shortIndex": 2,
+      "hook": "CRUSH EARTH TO 9 MILLIMETERS",
+      "partLabel": "PART 3 / 3 · FULL 4-MIN VIDEO ↓",
+      "title": "Earth vs Sun vs a Black Hole 4 Million Suns Heavy #shorts",
+      "descriptionLead": "9 millimeters for Earth, 3 kilometers for the Sun, 12 million kilometers for our galaxy's supermassive giant.",
+      "tags": [
+        "schwarzschild radius",
+        "space scale",
+        "black hole",
+        "shorts"
+      ],
+      "beatIds": [
+        "b4-bridge",
+        "b4-compare",
+        "b4-outro"
+      ],
+      "ctaText": "WATCH FULL 4-MIN DEEP DIVE ↓",
+      "enqueuedAt": "2026-12-04T19:07:04.891Z"
     }
   ]
 }
