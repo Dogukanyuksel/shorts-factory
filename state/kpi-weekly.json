@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-05T08:05:36.886Z",
+  "generatedAt": "2026-12-05T20:43:26.202Z",
   "daysUntilFeb1_2027": 58,
   "channels": {
     "physics": {
@@ -19,15 +19,15 @@
     "wealth": {
       "channel": "wealth",
       "label": "Wealth Mechanics",
-      "scopeStatus": "error",
-      "error": "YouTube refresh token geçersiz (invalid_grant): token iptal edilmiş ya da süresi dolmuş. Google Cloud OAuth ekranı 'Testing' modundaysa tokenlar 7 günde düşer → 'In production' yapın ve `npm run youtube:auth` ile yeni token alıp GitHub secret'ını güncelleyin.",
+      "scopeStatus": "missing_yt_analytics_readonly",
+      "error": "Token'a yt-analytics.readonly izni eklenmeli",
       "topWatchHourVideos": []
     },
     "bio": {
       "channel": "bio",
       "label": "Bio Mechanics",
-      "scopeStatus": "error",
-      "error": "YouTube refresh token geçersiz (invalid_grant): token iptal edilmiş ya da süresi dolmuş. Google Cloud OAuth ekranı 'Testing' modundaysa tokenlar 7 günde düşer → 'In production' yapın ve `npm run youtube:auth` ile yeni token alıp GitHub secret'ını güncelleyin.",
+      "scopeStatus": "missing_yt_analytics_readonly",
+      "error": "Token'a yt-analytics.readonly izni eklenmeli",
       "topWatchHourVideos": []
     }
   }
