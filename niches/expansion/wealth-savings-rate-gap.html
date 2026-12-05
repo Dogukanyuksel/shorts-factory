@@ -1,0 +1,146 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: The same $10,000 in a 0.5% savings account vs a 4.5% high-yield account.
+  Numbers (annual compounding, rates assumed constant — real rates change):
+  0.5%: 1y $10,050 · 5y $10,253 · 10y $10,511   |   4.5%: 1y $10,450 · 5y $12,462 · 10y $15,530.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, easeOutCubic } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Your savings account might be paying you almost nothing. Same money, two banks.', caption: 'SAME MONEY, TWO BANKS' },
+  { id: 'loop', text: 'Ten thousand dollars in each stack. Watch which one actually grows.', caption: 'WATCH THE GREEN STACK' },
+  { id: 'year', text: 'After one year, half a percent pays you fifty dollars. Four and a half percent pays four hundred fifty.', caption: '$50 VS $450' },
+  { id: 'five', text: 'After five years, the gap is already over two thousand dollars.', caption: '5 YEARS: +$2,209' },
+  { id: 'ten', text: 'After ten years, one stack barely moved. The other grew by more than fifty percent.', caption: '10 YEARS: $15,530' },
+  { id: 'verdict', text: 'Rates change, so check what your account pays today. The difference is free to find.', caption: 'CHECK YOUR RATE' },
+];
+const LOW = 0.005, HIGH = 0.045, P0 = 10000;
+const V = (r, y) => P0 * Math.pow(1 + r, y);
+const SCALE = 1 / 4200;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let lowStack = null, highStack = null, plinth = null, sparks = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function makeStack(x, mat, edgeColor) {
+  const g = new THREE.Group();
+  const geo = new THREE.CylinderGeometry(0.75, 0.75, 1, 48);
+  geo.translate(0, 0.5, 0);
+  const coin = new THREE.Mesh(geo, mat);
+  g.add(coin, addXrayEdges(new THREE.CylinderGeometry(0.75, 0.75, 1, 16).translate(0, 0.5, 0), edgeColor, 0.45));
+  // engraved rings to read as a coin stack
+  const ringGeo = new THREE.TorusGeometry(0.76, 0.018, 8, 48);
+  for (let i = 0; i < 14; i++) {
+    const r = new THREE.Mesh(ringGeo, mats.darkMetal);
+    r.rotation.x = Math.PI / 2;
+    r.position.y = (i + 0.5) / 14;
+    g.add(r);
+  }
+  g.position.set(x, -2.1, 0);
+  stage.scene.add(g);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.018, floorY: -2.4 });
+  mats = createMaterials('wealth');
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.3, 64), mats.darkMetal);
+  plinth.position.y = -2.25;
+  stage.scene.add(plinth);
+  lowStack = makeStack(-1.2, mats.steel, 0xffffff);
+  highStack = makeStack(1.2, mats.emerald, 0x30d158);
+  const sGeo = new THREE.OctahedronGeometry(0.08);
+  for (let i = 0; i < 22; i++) {
+    const s = new THREE.Mesh(sGeo, mats.gold);
+    s.visible = false;
+    stage.scene.add(s);
+    sparks.push({ mesh: s, phase: i * 0.57 });
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('year', 2).start), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.2, getLine('five', 3).start), type: 'bounce', intensity: 0.85 },
+    { t: Math.max(0.3, getLine('ten', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.9 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lYear = getLine('year', 2), lFive = getLine('five', 3), lTen = getLine('ten', 4), lVerdict = getLine('verdict', 5);
+  // years elapsed on the clock: 0 → 1 (year) → 5 (five) → 10 (ten)
+  const years =
+    1 * easeOutCubic(smooth(lYear.start, lYear.start + 1.5, t)) +
+    4 * easeOutCubic(smooth(lFive.start, lFive.start + 2.0, t)) +
+    5 * easeOutCubic(smooth(lTen.start, lTen.start + 2.5, t));
+  const lowV = V(LOW, years), highV = V(HIGH, years);
+  lowStack.scale.y = lowV * SCALE;
+  highStack.scale.y = highV * SCALE;
+  lowStack.rotation.y = t * 0.2;
+  highStack.rotation.y = -t * 0.3;
+  const top = -2.1 + highStack.scale.y;
+  sparks.forEach((s, i) => {
+    const active = t >= lYear.start && t <= lVerdict.end;
+    s.mesh.visible = active;
+    if (!active) return;
+    const a = s.phase + t * 2.4;
+    s.mesh.position.set(1.2 + Math.cos(a) * 0.95, top + 0.15 + ((t * 1.1 + i * 0.31) % 0.8), Math.sin(a) * 0.95);
+    s.mesh.rotation.set(t * 3 + i, t * 2, 0);
+  });
+  plinth.rotation.y = t * 0.12;
+  const pull = smooth(0.3, lTen.end, t);
+  const orbit = smooth(lVerdict.start, lVerdict.end, t) * 0.8;
+  const topY = highStack.scale.y;
+  const dist = lerp(9.0, 9.8 + topY * 0.5, pull);
+  const ang = lerp(-0.25, 0.1, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist, lerp(0.2, 0.8 + topY * 0.4, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(-1.2, -2.1 + topY * 0.55, pull), 0);
+  stage.renderTo(ctx, W, H);
+  const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$10,000 · 0.5% VS 4.5%', subtitle: `YEAR ${years.toFixed(1)} · EDUCATIONAL MATH`, progress: p,
+    metrics: [
+      { label: '0.5% BANK', value: money(lowV), color: '#FFFFFF' },
+      { label: '4.5% BANK', value: money(highV), color: '#30D158' },
+      { label: 'GAP', value: money(highV - lowV), color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

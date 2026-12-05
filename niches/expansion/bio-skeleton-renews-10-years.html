@@ -1,0 +1,156 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: Your adult skeleton is constantly rebuilt — roughly 10% per year,
+  so about a full skeleton's worth every ~10 years. Osteoclasts dissolve old bone, osteoblasts lay new bone.
+  Numbers: ~10%/year adult remodeling (textbook estimate), ~206 bones; one remodeling cycle ≈ 3–4 months (commonly cited).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, easeOutCubic } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'The bones holding you up right now are not the bones you had ten years ago.', caption: 'NOT THE SAME BONES' },
+  { id: 'loop', text: 'Watch this thigh bone. Its color shows how much of it is brand new.', caption: 'WATCH THE GREEN' },
+  { id: 'eat', text: 'Cells called osteoclasts dissolve tiny pockets of old bone.', caption: 'OLD BONE DISSOLVED' },
+  { id: 'build', text: 'Then osteoblasts fill each pocket with fresh bone. One cycle takes a few months.', caption: 'NEW BONE LAID DOWN' },
+  { id: 'decade', text: 'In adults, roughly ten percent is replaced every year. About a whole skeleton per decade.', caption: '≈10% PER YEAR' },
+  { id: 'verdict', text: 'Load and movement tell that crew where to build stronger.', caption: 'LOAD = STRONGER BONE' },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let bone = null, segments = [], cells = [], ring = null;
+const SEG = 20;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.02, floorY: -2.6 });
+  mats = createMaterials('bio');
+  bone = new THREE.Group();
+  // femur: shaft made of SEG ring segments (each can turn "new"), two epiphysis heads
+  const segH = 3.6 / SEG;
+  for (let i = 0; i < SEG; i++) {
+    const r = 0.26 + 0.05 * Math.pow(Math.abs(i - SEG / 2) / (SEG / 2), 2);
+    const geo = new THREE.CylinderGeometry(r, r, segH * 0.96, 32);
+    const oldMat = new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.45, metalness: 0.05, emissive: 0x0b2a14, emissiveIntensity: 0.4 });
+    const m = new THREE.Mesh(geo, oldMat);
+    m.position.y = -1.8 + segH * (i + 0.5);
+    bone.add(m);
+    segments.push({ mesh: m, order: (i * 7) % SEG });
+  }
+  const headGeo = new THREE.SphereGeometry(0.46, 40, 28);
+  const top = new THREE.Mesh(headGeo, mats.steel);
+  top.position.set(0.18, 1.95, 0);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.5, 24), mats.steel);
+  neck.position.set(0.08, 1.75, 0);
+  neck.rotation.z = -0.5;
+  const bottom = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 24), mats.steel);
+  bottom.scale.set(1.35, 0.8, 1.0);
+  bottom.position.y = -1.95;
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 4.6, 32, 1, true), mats.xrayGlass);
+  bone.add(top, neck, bottom, shell, addXrayEdges(new THREE.CylinderGeometry(0.42, 0.42, 4.6, 10), 0x34c759, 0.3));
+  bone.position.y = -0.35;
+  stage.scene.add(bone);
+  ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 12, 60), mats.bioGreen);
+  ring.rotation.x = Math.PI / 2;
+  stage.scene.add(ring);
+  const cGeo = new THREE.SphereGeometry(0.07, 16, 12);
+  for (let i = 0; i < 36; i++) {
+    const m = new THREE.Mesh(cGeo, i % 2 ? mats.accent : mats.bioGreen);
+    m.visible = false;
+    stage.scene.add(m);
+    cells.push({ mesh: m, phase: i / 36, kind: i % 2 });
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('eat', 2).start), type: 'break', intensity: 0.8 },
+    { t: Math.max(0.2, getLine('build', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('decade', 4).start), type: 'bounce', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.9 },
+  ];
+};
+
+const OLD = new THREE.Color(0xc9ced6), FRESH = new THREE.Color(0x34c759), HOLE = new THREE.Color(0xff2d55);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lEat = getLine('eat', 2), lBuild = getLine('build', 3), lDecade = getLine('decade', 4), lVerdict = getLine('verdict', 5);
+  // years on the clock: 0 → 1 during build, → 10 during decade
+  const years = 1 * easeOutCubic(smooth(lBuild.start, lBuild.end, t)) + 9 * easeOutCubic(smooth(lDecade.start, lDecade.end - 0.5, t));
+  const renewed = clamp(years / 10, 0, 1);
+  const eatK = smooth(lEat.start, lEat.start + 1.2, t);
+  segments.forEach((s) => {
+    const threshold = s.order / SEG;
+    const isNew = renewed > threshold;
+    const blend = clamp((renewed - threshold) * SEG, 0, 1);
+    const c = s.mesh.material.color;
+    if (isNew) c.copy(OLD).lerp(FRESH, blend);
+    else if (eatK > 0 && s.order === 0) c.copy(OLD).lerp(HOLE, eatK * (1 - smooth(lBuild.start, lBuild.start + 1.5, t)));
+    else c.copy(OLD);
+    s.mesh.scale.x = s.mesh.scale.z = s.order === 0 && !isNew ? 1 - 0.25 * eatK : 1;
+  });
+  // remodeling crew orbits the active zone
+  const active = segments.find((s) => s.order === Math.min(SEG - 1, Math.floor(renewed * SEG))) || segments[0];
+  const ay = bone.position.y + active.mesh.position.y;
+  ring.visible = t >= lEat.start;
+  ring.position.set(0, ay, 0);
+  ring.rotation.z = t * 1.5;
+  cells.forEach((c, i) => {
+    c.mesh.visible = t >= lEat.start;
+    const a = c.phase * Math.PI * 2 + t * (c.kind ? 1.8 : -1.4);
+    const rr = 0.55 + 0.12 * Math.sin(t * 3 + i);
+    c.mesh.position.set(Math.cos(a) * rr, ay + Math.sin(a * 2 + t) * 0.18, Math.sin(a) * rr);
+  });
+  bone.rotation.y = t * 0.3;
+  bone.rotation.z = 0.12 * Math.sin(t * 0.4);
+  const pull = smooth(0.3, lDecade.start + 1.0, t);
+  const orbit = smooth(lVerdict.start, lVerdict.end, t) * 0.8;
+  const dist = lerp(6.4, 9.0, pull);
+  const ang = lerp(0.5, 0.1, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist, lerp(1.2, 0.8, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(0.6, -0.2, pull), 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'YOUR SKELETON REBUILDS ITSELF', subtitle: 'TYPICAL ADULT · EDUCATIONAL MODEL', progress: p,
+    metrics: [
+      { label: 'YEARS', value: years.toFixed(1), color: '#FFFFFF' },
+      { label: 'RENEWED', value: `${Math.round(renewed * 100)}%`, color: '#34C759' },
+      { label: 'PER YEAR', value: t >= lDecade.start ? '≈10%' : '—', color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

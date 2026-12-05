@@ -338,6 +338,26 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     tags: ["brain", "metabolism", "neuroscience", "human body", "shorts"],
     categoryId: "28",
   },
+  {
+    id: "wealth-savings-rate-gap",
+    channel: "wealth",
+    episode: "wealth-savings-rate-gap",
+    title: "Same $10,000, Two Banks: 0.5% vs 4.5% After 10 Years #shorts",
+    description:
+      "$10,000 at 0.5% grows to about $10,511 in 10 years. At 4.5% it grows to about $15,530 — a $5,000 gap for doing nothing different. Rates change over time, so check what your account pays today.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #savings #highyieldsavings #personalfinance",
+    tags: ["high yield savings", "interest rate", "savings account", "personal finance", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "bio-skeleton-renews-10-years",
+    channel: "bio",
+    episode: "bio-skeleton-renews-10-years",
+    title: "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
+    description:
+      "Osteoclasts dissolve tiny pockets of old bone and osteoblasts refill them with new bone. In adults roughly 10% of the skeleton is remodeled each year — about a full skeleton's worth per decade.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #bones #humanbody #biology",
+    tags: ["bone remodeling", "skeleton", "osteoblast", "human body", "shorts"],
+    categoryId: "28",
+  },
 ];
 
 export function pickNextExpansionJob(
