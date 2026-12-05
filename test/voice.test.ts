@@ -49,3 +49,23 @@ test("applyPhoneticOverrides rewrites tricky medical & physics terms cleanly wit
   const normalLine = "Every time you pay the minimum balance, compound interest steals your future.";
   assert.equal(applyPhoneticOverrides(normalLine), normalLine);
 });
+
+import { encodeWav16, splitForTts } from "../src/voice.js";
+
+test("splitForTts: kısa metin tek parça; uzun metin cümle sınırında ≤280 karakterlik parçalara bölünür (Kokoro kesmesin)", () => {
+  assert.deepEqual(splitForTts("Short line. Another."), ["Short line. Another."]);
+  const long = Array.from({ length: 12 }, (_, i) => `Sentence number ${i} explains one more physics step clearly.`).join(" ");
+  const parts = splitForTts(long);
+  assert.ok(parts.length > 1);
+  assert.ok(parts.every((p) => p.length <= 280));
+  assert.equal(parts.join(" "), long);
+  assert.ok(parts.every((p) => /[.!?]$/.test(p)));
+});
+
+test("encodeWav16: geçerli 16-bit mono WAV başlığı ve örnek sayısı", () => {
+  const wav = encodeWav16(new Float32Array([0, 0.5, -1, 2]), 24000);
+  assert.equal(wav.toString("ascii", 0, 4), "RIFF");
+  assert.equal(wav.readUInt32LE(24), 24000);
+  assert.equal(wav.length, 44 + 8);
+  assert.equal(wav.readInt16LE(44 + 6), 32767);
+});
