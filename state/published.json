@@ -711,6 +711,21 @@
       "videoId": "WUm4WmfWmN8",
       "url": "https://youtube.com/shorts/WUm4WmfWmN8",
       "publishedAt": "2026-12-05T17:58:34.433Z"
+    },
+    {
+      "id": "penny-drop-tower-seed301",
+      "channel": "physics",
+      "title": "Could a Penny From a Skyscraper Kill You?",
+      "videoId": "CFDUQtIVUW8",
+      "url": "https://youtube.com/shorts/CFDUQtIVUW8",
+      "poll": {
+        "optionAKey": "gear-gauntlet-1000",
+        "optionBKey": "crusher-split",
+        "optionA": "1,000 Balls vs Gears",
+        "optionB": "Pendulum Crusher 2x"
+      },
+      "publishedAt": "2026-12-05T19:16:46.374Z",
+      "instagramMediaId": "17999445861024468"
     }
   ],
   "removedVideoIds": [
