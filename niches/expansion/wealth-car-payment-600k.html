@@ -1,0 +1,158 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: What a lifetime of $500/month car payments would become if invested instead.
+  Numbers: $500/month, 7% assumed annual return compounded monthly (end-of-month deposits):
+  5y ≈ $35,796 · 10y ≈ $86,542 · 20y ≈ $260,463 · 30y ≈ $609,985. Paid in over 30y = $180,000.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, easeOutCubic } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Your five hundred dollar car payment is costing you far more than the car.', caption: 'THE REAL PRICE' },
+  { id: 'loop', text: 'Four columns. Five, ten, twenty and thirty years. Watch the last one.', caption: 'WATCH YEAR 30' },
+  { id: 'five', text: 'Invest that five hundred a month at an assumed seven percent, and in five years it is about thirty-six thousand.', caption: '5 YEARS ≈ $36K' },
+  { id: 'ten', text: 'Ten years, about eighty-seven thousand. Twenty years, about two hundred sixty thousand.', caption: '20 YEARS ≈ $260K' },
+  { id: 'thirty', text: 'Thirty years of payments you never made becomes over six hundred thousand dollars.', caption: '30 YEARS ≈ $610K' },
+  { id: 'verdict', text: 'You only put in one hundred eighty thousand. Time did the rest.', caption: 'TIME DID THE REST' },
+];
+const MONTHLY = 500, RATE = 0.07 / 12;
+const FV = (years) => MONTHLY * ((Math.pow(1 + RATE, years * 12) - 1) / RATE);
+const SPANS = [5, 10, 20, 30];
+const BAR_SCALE = 1 / 110000;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let bars = [], carBody = null, plinth = null, coins = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function makeBar(x, mat, edgeColor) {
+  const g = new THREE.Group();
+  const geo = new THREE.BoxGeometry(0.9, 1, 0.9);
+  geo.translate(0, 0.5, 0);
+  g.add(new THREE.Mesh(geo, mat), addXrayEdges(geo, edgeColor, 0.5));
+  g.position.set(x, -2.1, 0);
+  g.scale.y = 0.001;
+  stage.scene.add(g);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.016, floorY: -2.4 });
+  mats = createMaterials('wealth');
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.9, 4.1, 0.3, 64), mats.darkMetal);
+  plinth.position.y = -2.25;
+  stage.scene.add(plinth);
+  bars = SPANS.map((_, i) => makeBar(-2.1 + i * 1.4, i === 3 ? mats.emerald : mats.gold, i === 3 ? 0x30d158 : 0xffd60a));
+  // a simple PBR car silhouette that shrinks away as the money grows
+  const car = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.42, 0.9), mats.steel);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.36, 0.8), mats.xrayGlass);
+  cabin.position.set(-0.1, 0.38, 0);
+  car.add(base, cabin);
+  const wheelGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.16, 24);
+  [[-0.6, 0.47], [0.6, 0.47], [-0.6, -0.47], [0.6, -0.47]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(wheelGeo, mats.darkMetal);
+    w.rotation.x = Math.PI / 2;
+    w.position.set(x, -0.22, z);
+    car.add(w);
+  });
+  car.position.set(0, -1.6, 1.4);
+  carBody = car;
+  stage.scene.add(car);
+  const coinGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.03, 24);
+  for (let i = 0; i < 30; i++) {
+    const c = new THREE.Mesh(coinGeo, mats.gold);
+    c.visible = false;
+    stage.scene.add(c);
+    coins.push({ mesh: c, phase: i * 0.37 });
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('five', 2).start), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.2, getLine('ten', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('thirty', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.9 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lFive = getLine('five', 2), lTen = getLine('ten', 3), lThirty = getLine('thirty', 4), lVerdict = getLine('verdict', 5);
+  const mid = (lTen.start + lTen.end) / 2;
+  const ks = [
+    easeOutCubic(smooth(lFive.start, lFive.start + 2.0, t)),
+    easeOutCubic(smooth(lTen.start, mid, t)),
+    easeOutCubic(smooth(mid, lTen.end, t)),
+    easeOutCubic(smooth(lThirty.start, lThirty.end, t)),
+  ];
+  const vals = SPANS.map((y, i) => FV(y) * ks[i]);
+  bars.forEach((b, i) => { b.scale.y = Math.max(0.001, vals[i] * BAR_SCALE); });
+  const topY = Math.max(...bars.map((b) => b.scale.y));
+  // the car drives off and shrinks while the investment grows
+  const away = smooth(lFive.start, lThirty.end, t);
+  carBody.position.set(lerp(0, 4.5, away), -1.6, lerp(1.4, 2.4, away));
+  carBody.scale.setScalar(lerp(1, 0.45, away));
+  carBody.rotation.y = lerp(0, -0.5, away) + Math.sin(t * 0.8) * 0.05;
+  coins.forEach((c, i) => {
+    const active = t >= lThirty.start && t <= lVerdict.end;
+    c.mesh.visible = active;
+    if (!active) return;
+    const top = -2.1 + bars[3].scale.y;
+    c.mesh.position.set(2.1 + Math.cos(c.phase + t * 2) * 0.55, top + 0.2 + ((t * 1.4 + i * 0.29) % 0.9), Math.sin(c.phase + t * 2) * 0.55);
+    c.mesh.rotation.set(t * 3 + i, 0, t * 2);
+  });
+  plinth.rotation.y = t * 0.12;
+  const pull = smooth(0.3, lThirty.end, t);
+  const orbit = smooth(lVerdict.start, lVerdict.end, t) * 0.8;
+  const dist = lerp(7.0, 11.5 + topY * 0.6, pull);
+  const ang = lerp(0.1, 0.2, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist, lerp(-0.6, 1.0 + topY * 0.45, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(lerp(0, 0.6, pull), lerp(-1.6, -2.1 + topY * 0.5, pull), 0);
+  stage.renderTo(ctx, W, H);
+  const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+  const shown = ks[3] > 0 ? 3 : ks[2] > 0 ? 2 : ks[1] > 0 ? 1 : 0;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$500/MONTH, INVESTED INSTEAD', subtitle: 'ASSUMED 7% · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'YEARS', value: `${SPANS[shown]}`, color: '#FFFFFF' },
+      { label: 'PAID IN', value: money(MONTHLY * 12 * SPANS[shown] * Math.max(ks[shown], 0)), color: '#FFD60A' },
+      { label: 'WORTH', value: money(vals[shown]), color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

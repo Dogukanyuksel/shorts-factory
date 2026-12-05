@@ -1,0 +1,164 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: The brain is ~2% of body weight but uses ~20% of resting energy.
+  Numbers: ~1.4 kg brain in a 70 kg adult (2%); resting metabolism ≈ 100 W → brain ≈ 20 W;
+  ~20% of resting oxygen use; glucose is its main fuel (~120 g/day).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, easeOutCubic } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Your brain weighs about as much as a bag of sugar. It burns energy like a light bulb that never switches off.', caption: 'NEVER SWITCHES OFF' },
+  { id: 'loop', text: 'Two meters. Body weight on the left, energy on the right. Watch how far apart they get.', caption: 'WEIGHT VS ENERGY' },
+  { id: 'weight', text: 'By weight, the brain is only about two percent of an adult body.', caption: '2% OF YOUR WEIGHT' },
+  { id: 'energy', text: 'At rest, it uses around twenty percent of all your energy. About twenty watts.', caption: '20% OF YOUR ENERGY' },
+  { id: 'why', text: 'Most of it goes to keeping billions of neurons ready to fire, even while you sleep.', caption: 'ALWAYS READY TO FIRE' },
+  { id: 'verdict', text: 'Two percent of you, running on a fifth of everything you burn.', caption: '2% → 20%' },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let brain = null, lobes = [], weightCol = null, energyCol = null, sparks = [], ring = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function makeColumn(x, mat, edgeColor) {
+  const g = new THREE.Group();
+  const shellGeo = new THREE.CylinderGeometry(0.55, 0.55, 3.2, 40, 1, true);
+  shellGeo.translate(0, 1.6, 0);
+  const shell = new THREE.Mesh(shellGeo, mats.glass);
+  const edges = addXrayEdges(new THREE.CylinderGeometry(0.55, 0.55, 3.2, 12).translate(0, 1.6, 0), edgeColor, 0.4);
+  const fillGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 40);
+  fillGeo.translate(0, 0.5, 0);
+  const fill = new THREE.Mesh(fillGeo, mat);
+  fill.scale.y = 0.001;
+  g.add(shell, edges, fill);
+  g.position.set(x, -2.2, 0);
+  stage.scene.add(g);
+  return { group: g, fill };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.02, floorY: -2.4 });
+  mats = createMaterials('bio');
+  brain = new THREE.Group();
+  // two hemispheres + cerebellum, built from scaled spheres with a glass shell
+  const hemiGeo = new THREE.SphereGeometry(0.62, 48, 32);
+  [-1, 1].forEach((s) => {
+    const h = new THREE.Mesh(hemiGeo, mats.accent);
+    h.scale.set(0.62, 0.78, 1.05);
+    h.position.set(s * 0.34, 0, 0);
+    brain.add(h);
+    lobes.push(h);
+  });
+  const cere = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 20), mats.crimson);
+  cere.scale.set(1.3, 0.7, 0.9);
+  cere.position.set(0, -0.45, -0.5);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.95, 40, 28), mats.xrayGlass);
+  shell.scale.set(1.0, 0.82, 1.15);
+  brain.add(cere, shell);
+  brain.position.set(0, 1.2, 0);
+  stage.scene.add(brain);
+  ring = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.04, 12, 80), mats.bioGreen);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.copy(brain.position);
+  stage.scene.add(ring);
+  weightCol = makeColumn(-1.6, mats.steel, 0xffffff);
+  energyCol = makeColumn(1.6, mats.bioGreen, 0x34c759);
+  const sGeo = new THREE.SphereGeometry(0.045, 10, 8);
+  for (let i = 0; i < 48; i++) {
+    const m = new THREE.Mesh(sGeo, i % 4 === 0 ? mats.accent : mats.bioGreen);
+    m.visible = false;
+    stage.scene.add(m);
+    sparks.push({ mesh: m, phase: i / 48, r: 0.7 + (i % 6) * 0.08 });
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('weight', 2).start), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.2, getLine('energy', 3).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.3, getLine('why', 4).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.9 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lWeight = getLine('weight', 2), lEnergy = getLine('energy', 3), lWhy = getLine('why', 4), lVerdict = getLine('verdict', 5);
+  const wK = easeOutCubic(smooth(lWeight.start, lWeight.start + 1.8, t));
+  const eK = easeOutCubic(smooth(lEnergy.start, lEnergy.start + 2.2, t));
+  const weightPct = 2 * wK, energyPct = 20 * eK;
+  // columns: full height (3.1) = 25%
+  weightCol.fill.scale.y = Math.max(0.001, (weightPct / 25) * 3.1);
+  energyCol.fill.scale.y = Math.max(0.001, (energyPct / 25) * 3.1);
+  // brain glows / pulses harder as energy is revealed
+  const pulse = 1 + (0.02 + 0.05 * eK) * Math.sin(t * (3 + 4 * eK));
+  brain.scale.setScalar(pulse);
+  brain.rotation.y = t * 0.35;
+  lobes.forEach((l, i) => { l.rotation.z = Math.sin(t * 0.7 + i) * 0.05; });
+  ring.visible = t >= lEnergy.start;
+  ring.scale.setScalar(1 + 0.15 * Math.sin(t * 2.4));
+  ring.rotation.z = t * 0.8;
+  const fireK = smooth(lWhy.start, lWhy.start + 1.0, t);
+  sparks.forEach((s, i) => {
+    s.mesh.visible = fireK > 0;
+    if (!fireK) return;
+    const a = s.phase * Math.PI * 2 + t * (1.5 + (i % 3) * 0.4);
+    const b = s.phase * 9 + t * 0.9;
+    s.mesh.position.set(
+      brain.position.x + Math.cos(a) * Math.sin(b) * s.r,
+      brain.position.y + Math.cos(b) * s.r * 0.8,
+      brain.position.z + Math.sin(a) * Math.sin(b) * s.r * 1.1,
+    );
+    s.mesh.scale.setScalar(0.6 + 0.8 * Math.abs(Math.sin(t * 7 + i)));
+  });
+  const pull = smooth(0.3, lEnergy.start + 1.0, t);
+  const orbit = smooth(lVerdict.start, lVerdict.end, t) * 0.9;
+  const dist = lerp(3.6, 9.2, pull);
+  const ang = lerp(0.4, 0.05, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist, lerp(1.5, 1.1, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(1.0, 0.05, pull), 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'YOUR BRAIN: SMALL, HUNGRY', subtitle: 'TYPICAL ADULT AT REST · EDUCATIONAL MODEL', progress: p,
+    metrics: [
+      { label: 'WEIGHT', value: `${weightPct.toFixed(1)}%`, color: '#FFFFFF' },
+      { label: 'ENERGY', value: `${energyPct.toFixed(0)}%`, color: '#34C759' },
+      { label: 'POWER', value: `${Math.round(20 * eK)} W`, color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

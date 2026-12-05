@@ -1,0 +1,150 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: The 401(k) match is the only guaranteed 50% "raise" most people leave on the table.
+  Structure: loss-framed hook → open loop → 3 reveals → takeaway.
+  Numbers: $60,000 salary, 6% contribution = $3,600/yr; 50% employer match = $1,800/yr; 7% assumed return, 30 years:
+  you ≈ $340,059 · match ≈ $170,029 · total ≈ $510,088 (end-of-year deposits).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, easeOutCubic, easeOutBack } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Skipping your 401(k) match means walking away from free money. Here's how much.", caption: 'FREE MONEY, IGNORED' },
+  { id: 'loop', text: 'Two columns. Yours, and your employer\'s. Watch the second one.', caption: 'WATCH COLUMN TWO' },
+  { id: 'deal', text: 'Earn sixty thousand, put in six percent, and a fifty percent match adds eighteen hundred a year.', caption: '+$1,800 EVERY YEAR' },
+  { id: 'grow', text: 'At an assumed seven percent, your own money grows to about three hundred forty thousand in thirty years.', caption: 'YOU ≈ $340K' },
+  { id: 'match', text: 'The match alone becomes another one hundred seventy thousand. Money you never earned twice.', caption: 'MATCH ≈ $170K' },
+  { id: 'verdict', text: 'Before any other investing question, check if you are getting the full match.', caption: 'GET THE FULL MATCH' },
+];
+const FV = (pmt, years) => pmt * ((Math.pow(1.07, years) - 1) / 0.07);
+const YEARS = 30;
+const BAR_SCALE = 1 / 52000; // world units per dollar
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let youBar = null, matchBar = null, matchRing = null, plinth = null, sparks = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function makeBar(x, mat, edgeColor) {
+  const g = new THREE.Group();
+  const geo = new THREE.BoxGeometry(1.3, 1, 1.3);
+  geo.translate(0, 0.5, 0);
+  const mesh = new THREE.Mesh(geo, mat);
+  const edges = addXrayEdges(geo, edgeColor, 0.5);
+  g.add(mesh, edges);
+  g.position.set(x, -2.1, 0);
+  g.scale.y = 0.001;
+  stage.scene.add(g);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.018, floorY: -2.4 });
+  mats = createMaterials('wealth');
+  const plinthGeo = new THREE.CylinderGeometry(3.4, 3.6, 0.3, 64);
+  plinth = new THREE.Mesh(plinthGeo, mats.darkMetal);
+  plinth.position.y = -2.25;
+  stage.scene.add(plinth);
+  youBar = makeBar(-1.05, mats.gold, 0xffd60a);
+  matchBar = makeBar(1.05, mats.emerald, 0x30d158);
+  // "+50%" ring orbiting the match column
+  matchRing = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.06, 16, 80), mats.emerald);
+  matchRing.rotation.x = Math.PI / 2;
+  matchRing.position.set(1.05, -2.0, 0);
+  stage.scene.add(matchRing);
+  const sparkGeo = new THREE.OctahedronGeometry(0.09);
+  for (let i = 0; i < 26; i++) {
+    const s = new THREE.Mesh(sparkGeo, mats.gold);
+    s.visible = false;
+    stage.scene.add(s);
+    sparks.push({ mesh: s, phase: i * 0.61, r: 1.5 + (i % 5) * 0.18 });
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('deal', 2).start), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.2, getLine('grow', 3).start), type: 'bounce', intensity: 0.85 },
+    { t: Math.max(0.3, getLine('match', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.9 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lDeal = getLine('deal', 2), lGrow = getLine('grow', 3), lMatch = getLine('match', 4), lVerdict = getLine('verdict', 5);
+  const youK = easeOutCubic(smooth(lGrow.start, lGrow.end, t));
+  const matchK = easeOutCubic(smooth(lMatch.start, lMatch.end, t));
+  const dealK = easeOutBack(smooth(lDeal.start, lDeal.start + 1.2, t));
+  // During 'deal' both columns show one year of deposits; then they grow over 30 years.
+  const youVal = lerp(3600 * dealK, FV(3600, YEARS), youK);
+  const matchVal = lerp(1800 * dealK, FV(1800, YEARS), matchK);
+  youBar.scale.y = Math.max(0.001, youVal * BAR_SCALE * 1.0);
+  matchBar.scale.y = Math.max(0.001, matchVal * BAR_SCALE * 1.0);
+  const matchTop = -2.1 + matchBar.scale.y;
+  matchRing.position.y = lerp(-2.0, matchTop, 0.5 + 0.5 * Math.sin(t * 1.6));
+  matchRing.scale.setScalar(1 + 0.08 * Math.sin(t * 4.0) + 0.25 * matchK);
+  matchRing.visible = t >= lDeal.start;
+  // sparks pour into the match column while it grows
+  sparks.forEach((s, i) => {
+    const active = t >= lMatch.start && t <= lVerdict.end;
+    s.mesh.visible = active;
+    if (!active) return;
+    const a = s.phase + t * 2.2;
+    s.mesh.position.set(1.05 + Math.cos(a) * s.r * 0.5, matchTop + 0.6 + ((t * 1.3 + i * 0.37) % 2.2), Math.sin(a) * s.r * 0.5);
+    s.mesh.rotation.set(t * 3 + i, t * 2, 0);
+  });
+  plinth.rotation.y = t * 0.15;
+  // camera: close on the empty match column (hook), pull back as both rise, orbit at the end
+  const pull = smooth(0.3, lGrow.end, t);
+  const orbit = smooth(lVerdict.start, lVerdict.end, t) * 0.9;
+  const topY = Math.max(youBar.scale.y, matchBar.scale.y);
+  const dist = lerp(5.0, 11.5 + topY * 0.55, pull);
+  const ang = lerp(0.55, 0.15, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist, lerp(-0.8, 1.2 + topY * 0.4, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(lerp(1.05, 0, pull), lerp(-1.5, -2.1 + topY * 0.5, pull), 0);
+  stage.renderTo(ctx, W, H);
+  const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'THE 401(K) MATCH, 30 YEARS', subtitle: 'ASSUMED 7% · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'YOU', value: money(youVal), color: '#FFD60A' },
+      { label: 'MATCH', value: money(matchVal), color: '#30D158' },
+      { label: 'TOTAL', value: money(youVal + matchVal), color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
