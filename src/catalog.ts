@@ -32,7 +32,8 @@ export type PhysicsNiche =
   | "gyroscope-3d"
   | "galileo-vacuum-drop"
   | "ames-window-illusion"
-  | "necker-cube-illusion";
+  | "necker-cube-illusion"
+  | "penny-drop-tower";
 
 export type PhysicsJob = {
   id: string;
@@ -71,6 +72,32 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "You voted for it: the giant vs swarm rematch with brand-new starting positions. A 45x heavier sphere shares its momentum with 100 light particles through elastic collisions — watch where the energy ends up.\n\nComment A or B under this video to pick what Kinetic Lab simulates next!\n\n#shorts #physics #simulation #momentum #science",
     tags: ["physics simulation", "momentum transfer", "elastic collision", "giant vs swarm", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // "What Happens If…" serisi (2026-12-05 ana plan, Batch 1 pilot) — Clear Mechanics #1
+    id: "explainer-engine-zero-oil",
+    channel: "explainer",
+    episode: "engine-zero-oil",
+    title: "Inside an Engine With ZERO Oil",
+    description:
+      "What happens inside a car engine when it runs out of oil? A pressurized oil film thinner than a human hair normally keeps the crank bearings from touching. Without it: metal-on-metal friction, heat, swelling parts, rod knock — and a connecting rod that can snap as the engine seizes. That's why the red oil-pressure light means stop now.\n\nSimplified educational model.\n\n#shorts #engine #cars #mechanic #engineering",
+    tags: ["engine without oil", "oil pressure light", "rod knock", "car engine", "shorts"],
+    categoryId: "27",
+  },  {
+    // "What Happens If…" serisi (2026-12-05 ana plan, Batch 1 pilot) — Kinetic Lab #1
+    id: "penny-drop-tower-seed301",
+    channel: "physics",
+    niche: "penny-drop-tower",
+    seed: 301,
+    seconds: 33,
+    hook: "CAN A FALLING PENNY KILL?",
+    narration:
+      "Could a penny dropped from the top of the Empire State Building actually kill you? The drop is about three hundred eighty meters. With no air at all, it would hit the sidewalk at almost two hundred miles per hour. But air changes everything. A penny is flat and light, so it flips and tumbles like a leaf. After only about fifty feet, it stops speeding up, at roughly twenty-five miles per hour. So the answer: it stings, but it won't kill you. Comment COIN if you believed the myth.",
+    title: "Could a Penny From a Skyscraper Kill You?",
+    description:
+      "Drop a penny from the top of the Empire State Building (~381 m). Without air it would land at nearly 200 mph — but a real penny is flat and light, so it tumbles and hits terminal velocity after about 50 ft, at roughly 25 mph (estimate by physicist Louis Bloomfield, University of Virginia). It stings; it won't kill you. Fall time is compressed in this simplified 3D model.\n\n#shorts #physics #mythbusting #terminalvelocity #science",
+    tags: ["penny drop", "terminal velocity", "empire state building", "physics myth", "shorts"],
     categoryId: "28",
   },
 ];
@@ -1399,6 +1426,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Bowling Ball vs Feather in Vacuum",
     topic: "Galileo's law of free fall and equivalence of inertial and gravitational mass",
   },
+  "penny-drop-tower": {
+    hooks: ["CAN A FALLING PENNY KILL?", "PENNY VS 381 M DROP", "NO AIR VS REAL AIR"],
+    narrations: [
+      "Without air, a penny dropped from a skyscraper would land at nearly two hundred miles per hour. With air, it tumbles and tops out around twenty-five.",
+      "A flat, light penny reaches terminal velocity after about fifty feet — after that, air drag stops it from speeding up.",
+    ],
+    titlePrefix: "Penny Dropped From a Skyscraper",
+    topic: "terminal velocity, air drag and free fall",
+  },
   "ames-window-illusion": {
     hooks: ["CAN YOU SEE IT SPIN 360°?", "WHY YOUR BRAIN BREAKS HERE", "THE AMES WINDOW PARADOX"],
     narrations: [
@@ -1517,6 +1553,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "galileo-vacuum-drop": "Galileo Vacuum Drop",
   "ames-window-illusion": "Ames Window 360° Illusion",
   "necker-cube-illusion": "Necker Cube Flip Illusion",
+  "penny-drop-tower": "Penny Drop From a Skyscraper",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1552,6 +1589,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "galileo-vacuum-drop": "WATCH 0.00 ATM VACUUM IMPACT",
   "ames-window-illusion": "CAN YOU SEE IT SPIN 360°?",
   "necker-cube-illusion": "BLINK ONCE TO FLIP THIS CUBE",
+  "penny-drop-tower": "GUESS THE SPEED BEFORE IT LANDS",
 };
 
 function formatEpisodeLabel(slug: string): string {

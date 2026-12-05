@@ -1,0 +1,229 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": a penny dropped from the top of the Empire State Building.
+  Physics: drop ≈ 381 m (roof). Vacuum: v = √(2gh) ≈ 86 m/s ≈ 193 mph. In air a penny is flat & light → tumbles,
+  reaches terminal velocity after ~15 m (~50 ft) at roughly 25 mph / 40 km/h (L. Bloomfield, Univ. of Virginia).
+  Visual fall is time-compressed. Beat times match the measured Kokoro narration (render.ts single narration track).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 33, HOOK = 'CAN A FALLING PENNY KILL?';
+let stage = null, built = false, cachedEvents = [];
+let coin = null, ghost = null, ghostTrail = [], crack = null, landRing = null, dragArrows = [];
+
+// Narration beat starts (s) — measured from the Kokoro voice (+0.25 s lead-in used by render.ts)
+const B = { hook: 0.25, height: 5.25, vacuum: 8.2, air: 13.35, terminal: 19.45, verdict: 25.5 };
+const TOP_Y = 10.2, FLOOR_Y = -2.3, TOWER_X = -0.9;
+const CAPS = [
+  [B.hook, 'COULD IT KILL YOU?'],
+  [B.height, '381 METERS DOWN'],
+  [B.vacuum, 'NO AIR: ~193 MPH'],
+  [B.air, 'AIR: IT TUMBLES'],
+  [B.terminal, 'MAX ~25 MPH'],
+  [B.verdict, "STINGS. WON'T KILL."],
+  [B.verdict + 2.6, "COMMENT 'COIN'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function makeCoin(mat, rimMat) {
+  const g = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.045, 48), mat);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.022, 10, 48), rimMat);
+  rim.rotation.x = Math.PI / 2;
+  g.add(disc, rim);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.012, floorY: FLOOR_Y - 0.1 });
+  const { scene } = stage;
+  const mats = createMaterials('physics');
+  // stepped art-deco skyscraper (generic), x-ray edges, glowing antenna
+  const tiers = [[2.6, 7.0], [2.0, 2.4], [1.4, 1.6], [0.9, 1.2]];
+  let y = FLOOR_Y;
+  for (const [w, h] of tiers) {
+    const geo = new THREE.BoxGeometry(w, h, w);
+    geo.translate(0, h / 2, 0);
+    const m = new THREE.Mesh(geo, mats.xrayGlass);
+    m.position.set(TOWER_X - w / 2 - 0.1, y, 0);
+    const e = addXrayEdges(geo, 0x00f0ff, 0.4);
+    e.position.copy(m.position);
+    scene.add(m, e);
+    y += h;
+  }
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.6, 12), mats.steel);
+  mast.position.set(TOWER_X - 0.55, y + 0.8, 0);
+  scene.add(mast);
+  // window bands for scale
+  const bandMat = mats.glow(0x00f0ff, 0.35);
+  for (let i = 0; i < 18; i++) {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.03, 0.02), bandMat);
+    band.position.set(TOWER_X - 1.4, FLOOR_Y + 0.35 + i * 0.38, 1.31);
+    scene.add(band);
+  }
+  // sidewalk
+  const walk = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.12, 2.6), mats.darkMetal);
+  walk.position.set(TOWER_X + 1.6, FLOOR_Y - 0.06, 0.4);
+  scene.add(walk);
+  coin = makeCoin(mats.copper, mats.gold);
+  ghost = makeCoin(mats.glow(0x00f0ff, 1.1), mats.glow(0x00f0ff, 1.4));
+  ghost.visible = false;
+  scene.add(coin, ghost);
+  const tGeo = new THREE.SphereGeometry(0.07, 10, 8);
+  for (let i = 0; i < 14; i++) {
+    const s = new THREE.Mesh(tGeo, mats.glow(0x00f0ff, 0.9));
+    s.visible = false;
+    scene.add(s);
+    ghostTrail.push(s);
+  }
+  crack = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 10, 40), mats.glow(0x00f0ff, 1.6));
+  crack.rotation.x = Math.PI / 2;
+  crack.position.set(TOWER_X + 0.9, FLOOR_Y + 0.02, 0.3);
+  crack.visible = false;
+  landRing = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 10, 40), mats.glow(0xffd60a, 1.4));
+  landRing.rotation.x = Math.PI / 2;
+  landRing.position.set(TOWER_X + 0.9, FLOOR_Y + 0.02, 0.3);
+  landRing.visible = false;
+  scene.add(crack, landRing);
+  // air-drag arrows pushing up on the tumbling penny
+  const aMat = mats.glow(0xff3b30, 1.0);
+  for (let i = 0; i < 3; i++) {
+    const g = new THREE.Group();
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 8), aMat);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 12), aMat);
+    head.position.y = 0.39;
+    g.add(shaft, head);
+    g.visible = false;
+    scene.add(g);
+    dragArrows.push(g);
+  }
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 33;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.vacuum + 0.2, type: 'bounce', pitchIndex: 3, intensity: 0.6 },
+    { t: B.vacuum + 2.6, type: 'break', pitchIndex: 8, intensity: 1.0 },
+    { t: B.air + 0.2, type: 'bounce', pitchIndex: 5, intensity: 0.6 },
+    { t: B.verdict + 1.4, type: 'win', pitchIndex: 6, intensity: 0.7 },
+  ];
+  if (!built) buildScene();
+};
+
+const EDGE_X = TOWER_X + 0.35; // just off the roof edge
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  // --- vacuum ghost: falls under full gravity (compressed to 2.4 s on screen) ---
+  const gk = clamp((t - (B.vacuum + 0.2)) / 2.4, 0, 1);
+  const ghostY = lerp(TOP_Y, FLOOR_Y + 0.05, gk * gk);
+  ghost.visible = t >= B.vacuum && t < B.air + 0.5;
+  ghost.position.set(EDGE_X + 0.55, ghostY, 0.3);
+  ghost.rotation.set(Math.PI / 2, 0, 0);
+  ghostTrail.forEach((s, i) => {
+    s.visible = ghost.visible && gk > 0 && gk < 1;
+    s.position.set(EDGE_X + 0.55, ghostY + (i + 1) * 0.28 * gk * 2.2, 0.3);
+    s.scale.setScalar(1 - i / 14);
+  });
+  const crackK = clamp((t - (B.vacuum + 2.6)) / 1.6, 0, 1);
+  crack.visible = t >= B.vacuum + 2.6 && t < B.air + 1.2;
+  crack.scale.setScalar(0.5 + crackK * 3.2);
+  // --- real penny: spins on the roof edge, released at 'air', tumbles at terminal velocity ---
+  const fallT = Math.max(0, t - (B.air + 0.3));
+  const fallSpan = B.verdict + 1.4 - (B.air + 0.3);
+  const fk = clamp(fallT / fallSpan, 0, 1);
+  // quick acceleration over the first ~4% of the drop, then constant (terminal) speed
+  const s = fk < 0.04 ? (fk * fk) / 0.08 : 0.02 + (fk - 0.04);
+  const coinY = lerp(TOP_Y, FLOOR_Y + 0.08, clamp(s / 0.98, 0, 1));
+  const landed = fk >= 1;
+  const bounce = landed ? Math.abs(Math.sin((t - (B.verdict + 1.4)) * 7)) * Math.exp(-(t - (B.verdict + 1.4)) * 3) * 0.35 : 0;
+  coin.position.set(lerp(EDGE_X, EDGE_X + 0.55, smooth(B.air, B.air + 1.0, t)) + (fallT > 0 && !landed ? Math.sin(t * 3.1) * 0.25 : 0), (fallT > 0 ? coinY : TOP_Y) + bounce, 0.3);
+  if (fallT <= 0) coin.rotation.set(0, t * 5.0, 0.15);
+  else if (!landed) coin.rotation.set(t * 7.3, t * 2.1, t * 5.7);
+  else coin.rotation.set(0, 0, 0);
+  dragArrows.forEach((a, i) => {
+    a.visible = fallT > 0.6 && !landed;
+    a.position.set(coin.position.x + (i - 1) * 0.35, coin.position.y - 0.75 - (i === 1 ? 0.1 : 0), 0.3);
+  });
+  landRing.visible = landed;
+  landRing.scale.setScalar(1 + clamp((t - (B.verdict + 1.4)) * 1.2, 0, 1.4));
+  // --- camera: frame 0 tight on the spinning penny at the roof edge ---
+  const reveal = smooth(B.height, B.height + 2.2, t) * (1 - smooth(B.vacuum, B.vacuum + 0.7, t));
+  const vacFollow = t >= B.vacuum && t < B.air ? 1 : 0;
+  let ty = TOP_Y, dist = 3.2;
+  if (vacFollow) { ty = Math.max(FLOOR_Y + 1.4, ghostY - 0.6); dist = lerp(9.0, 6.0, smooth(B.vacuum + 2.2, B.vacuum + 3.2, t)); }
+  else if (t >= B.air) { ty = Math.max(FLOOR_Y + 1.6, coin.position.y); dist = lerp(3.4, 4.6, smooth(B.verdict, B.verdict + 1.5, t)); }
+  ty = lerp(ty, TOP_Y - 5.0, reveal);
+  dist = lerp(dist, 21.5, reveal);
+  const shake = microShake(t, B.vacuum + 2.6, 0.45, 0.3);
+  const ang = 0.55 + Math.sin(t * 0.25) * 0.12 + smooth(B.verdict + 1.5, DUR, t) * 0.5;
+  const tx = lerp(EDGE_X + 0.3, TOWER_X, reveal);
+  stage.camera.position.set(tx + Math.sin(ang) * dist + shake, ty + 0.9 + shake * 0.4, Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, ty - 0.2, 0);
+  stage.renderTo(ctx, W, H);
+  // HUD
+  let speed = 0, height = 381;
+  if (t >= B.vacuum && t < B.air) { speed = 193 * gk; height = Math.round(381 * (1 - gk * gk)); }
+  else if (fallT > 0) { speed = landed ? 0 : Math.min(25, 25 * clamp(fk / 0.04, 0, 1)); height = Math.round(381 * (1 - clamp(s / 0.98, 0, 1))); }
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'PENNY VS 381 M DROP', subtitle: 'SIMPLIFIED MODEL · FALL TIME COMPRESSED', progress: p,
+    metrics: [
+      { label: 'HEIGHT', value: `${height} m`, color: '#FFFFFF' },
+      { label: 'SPEED', value: `${Math.round(speed)} mph`, color: t >= B.vacuum && t < B.air ? '#00F0FF' : '#FFD60A' },
+      { label: 'AIR', value: t >= B.vacuum && t < B.air ? 'NONE' : 'YES', color: '#FF3B30' },
+    ],
+  });
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.7;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>
