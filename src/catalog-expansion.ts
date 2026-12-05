@@ -298,6 +298,66 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     tags: ["dehydration", "brain fog", "water", "human body", "shorts"],
     categoryId: "28",
   },
+  {
+    id: "wealth-401k-free-match",
+    channel: "wealth",
+    episode: "wealth-401k-free-match",
+    title: "Skipping Your 401(k) Match Can Cost You $170,000 #shorts",
+    description:
+      "A $60,000 salary, 6% contribution and a 50% employer match adds $1,800 a year. At an assumed 7% for 30 years, that match alone grows to about $170,000 on top of your own ~$340,000.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #401k #investing #personalfinance",
+    tags: ["401k", "employer match", "compound interest", "personal finance", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "bio-kidneys-180-liters",
+    channel: "bio",
+    episode: "bio-kidneys-180-liters",
+    title: "Your Kidneys Filter 180 Liters a Day — and Keep 99% #shorts",
+    description:
+      "About 125 mL of plasma passes through your kidneys' filters every minute — roughly 180 liters a day. Only about 1.5 liters leaves as urine; the rest is reabsorbed.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #kidneys #humanbody #biology",
+    tags: ["kidneys", "filtration", "human body", "biology", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "wealth-car-payment-600k",
+    channel: "wealth",
+    episode: "wealth-car-payment-600k",
+    title: "Your $500 Car Payment Could Have Been $610,000 #shorts",
+    description:
+      "$500 a month invested at an assumed 7% instead of a car payment: about $36K in 5 years, $87K in 10, $260K in 20 and roughly $610K in 30 — from only $180K paid in.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #carpayment #compoundinterest #personalfinance",
+    tags: ["car payment", "opportunity cost", "compound interest", "personal finance", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "bio-brain-20-percent-energy",
+    channel: "bio",
+    episode: "bio-brain-20-percent-energy",
+    title: "Why Your Brain Is 2% of You but Burns 20% of Your Energy #shorts",
+    description:
+      "An adult brain is only about 2% of body weight, yet at rest it uses roughly 20% of the body's energy — about 20 watts — mostly to keep billions of neurons ready to fire.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #brain #neuroscience #humanbody",
+    tags: ["brain", "metabolism", "neuroscience", "human body", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "wealth-savings-rate-gap",
+    channel: "wealth",
+    episode: "wealth-savings-rate-gap",
+    title: "Same $10,000, Two Banks: 0.5% vs 4.5% After 10 Years #shorts",
+    description:
+      "$10,000 at 0.5% grows to about $10,511 in 10 years. At 4.5% it grows to about $15,530 — a $5,000 gap for doing nothing different. Rates change over time, so check what your account pays today.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #savings #highyieldsavings #personalfinance",
+    tags: ["high yield savings", "interest rate", "savings account", "personal finance", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "bio-skeleton-renews-10-years",
+    channel: "bio",
+    episode: "bio-skeleton-renews-10-years",
+    title: "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
+    description:
+      "Osteoclasts dissolve tiny pockets of old bone and osteoblasts refill them with new bone. In adults roughly 10% of the skeleton is remodeled each year — about a full skeleton's worth per decade.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #bones #humanbody #biology",
+    tags: ["bone remodeling", "skeleton", "osteoblast", "human body", "shorts"],
+    categoryId: "28",
+  },
 ];
 
 export function pickNextExpansionJob(

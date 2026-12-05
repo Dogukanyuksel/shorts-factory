@@ -28,6 +28,9 @@ import { runSkillGates } from "./skill-gates.js";
 import { runVideoQc } from "./qc.js";
 import { syncPublishedStateFromRemote } from "./state-sync.js";
 import { synthesizeVoice } from "./voice.js";
+import type { DerivedShortQueueItem } from "./derive-shorts.js";
+import { NARRATIVE_LONGFORM_SPECS, type NarrativeLongformSpec } from "./longform-narrative.js";
+import { renderDerivedShortVideo } from "./render-narrative.js";
 import {
   assertThreeJsScene,
   attachLocalEngines,
@@ -291,6 +294,51 @@ async function renderExpansionEpisode(job: ExpansionJob, epNumber: number): Prom
   }
 }
 
+/**
+ * Wealth/Bio katalogu bittiğinde: kanalın YAYINLANMIŞ uzun videolarının spec'lerinde tanımlı (her biri
+ * yeni hook + parça etiketi + CTA ile yeniden render edilen) Vitrin Short'lardan yayınlanmamış ilkini seçer.
+ */
+export function pickExpansionDerivedShort(
+  channel: ExpansionChannelId,
+  published: ExpansionPublishedRecord[],
+  publishedIds: Set<string>,
+  recentTitles: string[],
+): { spec: NarrativeLongformSpec; item: DerivedShortQueueItem } | null {
+  const parents = published.filter((r) => r.channel === channel && r.id.startsWith("narrative-") && !/-short-/.test(r.id));
+  for (const parent of parents) {
+    const spec = NARRATIVE_LONGFORM_SPECS.find((sp) => sp.id === parent.id);
+    if (!spec || spec.channel !== channel) continue;
+    for (const ds of spec.derivedShorts) {
+      const id = `${spec.id}-${ds.slugSuffix}`;
+      if (publishedIds.has(id)) continue;
+      const pol = runPolicyGuard({ channel, title: ds.title, description: ensureSensitiveDisclaimer(channel, ds.descriptionLead), recentTitles });
+      if (!pol.ok) continue;
+      return {
+        spec,
+        item: {
+          id,
+          channel: spec.channel,
+          parentEpisodeId: spec.id,
+          parentSlug: spec.slug,
+          parentVideoId: parent.videoId,
+          parentTitle: spec.title,
+          parentUrl: parent.url || `https://www.youtube.com/watch?v=${parent.videoId}`,
+          shortIndex: ds.shortIndex,
+          hook: ds.hook,
+          partLabel: ds.partLabel,
+          title: ds.title,
+          descriptionLead: ds.descriptionLead,
+          tags: ds.tags,
+          beatIds: ds.beatIds,
+          ctaText: ds.ctaText,
+          enqueuedAt: new Date().toISOString(),
+        },
+      };
+    }
+  }
+  return null;
+}
+
 async function main() {
   const channel = (parseArg("channel", "wealth") === "bio" ? "bio" : "wealth") as ExpansionChannelId;
   const dryRun = process.env.DRY_RUN === "true" || process.argv.includes("--dry-run");
@@ -338,13 +386,28 @@ async function main() {
     });
     return pol.ok;
   });
-  if (!job) {
-    console.log(`[expansion] ⏸️ "${channel}" için uygun (3D PBR + politika uyumlu) yeni bölüm kalmadı — yeni 3D sahne eklenene kadar bekleniyor.`);
+  // Katalog bittiyse: kanalın yayınlanmış uzun videolarından türetilmiş Vitrin Short'larla kanal susmasın.
+  const derived = job ? null : pickExpansionDerivedShort(channel, published, publishedIds, recentTitles);
+  if (!job && !derived) {
+    console.log(`[expansion] ⏸️ "${channel}" için uygun yeni bölüm ya da türetilmiş Short kalmadı — yeni sahne eklenene kadar bekleniyor.`);
     if (!dryRun) await notifyTelegram3DQueueEmpty(channel);
     return;
   }
-  const jobScenePath = resolve("niches", "expansion", `${job.episode}.html`);
-  await assertThreeJsScene(jobScenePath, job.id);
+  if (job) {
+    const jobScenePath = resolve("niches", "expansion", `${job.episode}.html`);
+    await assertThreeJsScene(jobScenePath, job.id);
+  } else if (derived) {
+    console.log(`🎯 [expansion] Katalog bitti → türetilmiş Vitrin Short: ${derived.item.id} (ana video ${derived.item.parentVideoId})`);
+  }
+  const work = job
+    ? { id: job.id, title: job.title, description: job.description, tags: job.tags, categoryId: job.categoryId }
+    : {
+        id: derived!.item.id,
+        title: derived!.item.title,
+        description: `${derived!.item.descriptionLead}\n\n🎬 Full breakdown: ${derived!.item.parentUrl}`,
+        tags: derived!.item.tags,
+        categoryId: derived!.spec.categoryId,
+      };
 
   const clientId = (
     channel === "wealth"
@@ -376,10 +439,10 @@ async function main() {
     }
   }
 
-  const safeDesc = ensureSensitiveDisclaimer(channel, job.description);
+  const safeDesc = ensureSensitiveDisclaimer(channel, work.description);
   const policy = runPolicyGuard({
     channel,
-    title: job.title,
+    title: work.title,
     description: safeDesc,
     recentTitles: published.slice(-20).map((r) => r.title),
   });
@@ -391,11 +454,13 @@ async function main() {
   }
 
   const epNum = published.filter((r) => r.channel === channel).length + 1;
-  const mp4Path = await renderExpansionEpisode(job, epNum);
+  const mp4Path = job
+    ? await renderExpansionEpisode(job, epNum)
+    : await renderDerivedShortVideo(derived!.spec, derived!.item, { fps: 60 });
   const qc = await runVideoQc(mp4Path);
   if (!qc.ok) throw new Error(`QC Gate REDDETTİ: ${qc.errors.join(" | ")}`);
-  console.log(`✅ [expansion-qc] ${job.id}: ${qc.width}x${qc.height}, ${qc.durationSec.toFixed(1)}s`);
-  await runSkillGates({ file: mp4Path, platform: "youtube-shorts", title: job.title, label: `short ${channel} ${job.id}` });
+  console.log(`✅ [expansion-qc] ${work.id}: ${qc.width}x${qc.height}, ${qc.durationSec.toFixed(1)}s`);
+  await runSkillGates({ file: mp4Path, platform: "youtube-shorts", title: work.title, label: `short ${channel} ${work.id}` });
 
   if (dryRun) {
     console.log(`[expansion] DRY-RUN tamamlandı: ${mp4Path}`);
@@ -408,15 +473,15 @@ async function main() {
   const ytDescription = `${safeDesc}\n\n${buildAntiApathyCtaBlock(channel, latestPillar?.url)}\n\n${buildYouTubeNetworkFooter(channel)}`;
   const uploaded = await uploadVideoToYouTube(
     mp4Path,
-    { title: job.title, description: ytDescription, tags: job.tags, categoryId: job.categoryId, privacyStatus: privacy },
+    { title: work.title, description: ytDescription, tags: work.tags, categoryId: work.categoryId, privacyStatus: privacy },
     { clientId, clientSecret, refreshToken },
   );
   console.log(`✅ [expansion] ${meta.brandName} YAYINLANDI: ${uploaded.url}`);
 
   const record: ExpansionPublishedRecord = {
-    id: job.id,
+    id: work.id,
     channel,
-    title: job.title,
+    title: work.title,
     videoId: uploaded.videoId,
     url: uploaded.url,
     publishedAt: new Date().toISOString(),
@@ -427,7 +492,9 @@ async function main() {
 
   try {
     const token = await refreshAccessToken({ clientId, clientSecret, refreshToken });
-    const comment = latestPillar
+    const comment = derived
+      ? `This is 1 of 3 clips — the full breakdown is here 👉 ${derived.item.parentUrl}`
+      : latestPillar
       ? `Which stage surprised you most? Full 8-min 3D breakdown here 👉 ${latestPillar.url}`
       : `Which stage surprised you most? Hit like to save this simulation to your feed!`;
     await postYouTubeTopLevelComment(uploaded.videoId, comment, token);
@@ -444,8 +511,8 @@ async function main() {
     try {
       const igCallout = buildInstagramYouTubeCallout(channel, true);
       const igSisters = buildInstagramSisterTagLine(channel);
-      const dmTrigger = buildDmShareTrigger(channel, job.title);
-      const cap = buildInstagramCaption(job.title, `${dmTrigger}\n${igCallout}\n${igSisters}\n\n${job.description}`);
+      const dmTrigger = buildDmShareTrigger(channel, work.title);
+      const cap = buildInstagramCaption(work.title, `${dmTrigger}\n${igCallout}\n${igSisters}\n\n${safeDesc}`);
       const igRes = await uploadReelToInstagram(mp4Path, cap, { igUserId, accessToken: igToken });
       record.instagramMediaId = igRes.mediaId;
       await writeFile(STATE_PATH, `${JSON.stringify({ published }, null, 2)}\n`, "utf8");
