@@ -592,6 +592,87 @@
       ],
       "ctaText": "WATCH FULL 4-MIN DEEP DIVE ↓",
       "enqueuedAt": "2026-12-04T19:07:04.891Z"
+    },
+    {
+      "id": "narrative-explainer-taipei-101-damper-short-1-typhoon-meter",
+      "channel": "explainer",
+      "parentEpisodeId": "narrative-explainer-taipei-101-damper",
+      "parentSlug": "explainer-taipei-101-damper-deep-dive",
+      "parentVideoId": "7oUy_s4-_i8",
+      "parentTitle": "Why a 660-Ton Steel Ball Hangs Inside Taipei 101",
+      "parentUrl": "https://www.youtube.com/watch?v=7oUy_s4-_i8",
+      "shortIndex": 0,
+      "hook": "1 METER IN A TYPHOON",
+      "partLabel": "PART 1 / 3 · FULL DEEP DIVE ↓",
+      "title": "Taipei 101's 660-Ton Ball Hit Its Record Swing in 2015 #shorts",
+      "descriptionLead": "In 2015 Typhoon Soudelor swung Taipei 101's 660-ton damper a record 1 meter — the pendulum soaking up motion so the floors didn't.",
+      "tags": [
+        "taipei 101",
+        "tuned mass damper",
+        "typhoon",
+        "shorts"
+      ],
+      "beatIds": [
+        "tm1-1",
+        "tm3-4",
+        "tm3-5"
+      ],
+      "ctaText": "WATCH THE FULL DEEP DIVE ↓",
+      "enqueuedAt": "2026-12-05T22:17:27.263Z"
+    },
+    {
+      "id": "narrative-explainer-taipei-101-damper-short-2-remove-damper",
+      "channel": "explainer",
+      "parentEpisodeId": "narrative-explainer-taipei-101-damper",
+      "parentSlug": "explainer-taipei-101-damper-deep-dive",
+      "parentVideoId": "7oUy_s4-_i8",
+      "parentTitle": "Why a 660-Ton Steel Ball Hangs Inside Taipei 101",
+      "parentUrl": "https://www.youtube.com/watch?v=7oUy_s4-_i8",
+      "shortIndex": 1,
+      "hook": "SAME TOWER, NO DAMPER",
+      "partLabel": "PART 2 / 3 · FULL DEEP DIVE ↓",
+      "title": "Same Skyscraper, Same Wind: With vs Without a 660-Ton Damper #shorts",
+      "descriptionLead": "Side by side, same gusts: without the tuned mass damper, each push stacks on the last and the top keeps rocking.",
+      "tags": [
+        "skyscraper",
+        "engineering",
+        "physics",
+        "shorts"
+      ],
+      "beatIds": [
+        "tm3-bridge",
+        "tm3-1",
+        "tm3-2"
+      ],
+      "ctaText": "WATCH THE FULL DEEP DIVE ↓",
+      "enqueuedAt": "2026-12-05T22:17:27.263Z"
+    },
+    {
+      "id": "narrative-explainer-taipei-101-damper-short-3-tuned-pendulum",
+      "channel": "explainer",
+      "parentEpisodeId": "narrative-explainer-taipei-101-damper",
+      "parentSlug": "explainer-taipei-101-damper-deep-dive",
+      "parentVideoId": "7oUy_s4-_i8",
+      "parentTitle": "Why a 660-Ton Steel Ball Hangs Inside Taipei 101",
+      "parentUrl": "https://www.youtube.com/watch?v=7oUy_s4-_i8",
+      "shortIndex": 2,
+      "hook": "TUNED TO 7 SECONDS",
+      "partLabel": "PART 3 / 3 · FULL DEEP DIVE ↓",
+      "title": "Why This 660-Ton Ball Swings Against the Wind on Purpose #shorts",
+      "descriptionLead": "Timed to the tower's own ~7-second sway, the pendulum lags behind and pulls back — then 8 hydraulic dampers turn the motion into heat.",
+      "tags": [
+        "pendulum",
+        "resonance",
+        "engineering",
+        "shorts"
+      ],
+      "beatIds": [
+        "tm2-4",
+        "tm2-5",
+        "tm2-6"
+      ],
+      "ctaText": "WATCH THE FULL DEEP DIVE ↓",
+      "enqueuedAt": "2026-12-05T22:17:27.263Z"
     }
   ]
 }
