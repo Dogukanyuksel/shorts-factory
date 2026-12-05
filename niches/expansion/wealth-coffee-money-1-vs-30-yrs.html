@@ -1,0 +1,177 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": investing daily coffee money ($5/day = $150/mo) for 1 vs 30 years at 8% avg annual return.
+  Monthly compounding FV = 150 * (((1 + 0.08/12)^n - 1) / (0.08/12)):
+  Year 1 (12 mo): $1,867 · Year 10 (120 mo): $27,442 · Year 20 (240 mo): $88,353 · Year 30 (360 mo): $223,554
+  (Total contributed over 30 yrs: $54,000; compound growth: ~$169,554).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you invest your five-dollar daily coffee for one year versus thirty?', caption: '$5/DAY: 1 YR vs 30 YRS' },
+  { id: 'loop', text: 'One hundred fifty dollars a month at eight percent average return. Watch the green tower.', caption: 'WATCH THE 30-YEAR TOWER' },
+  { id: 'y1', text: 'After one year, you barely have nineteen hundred dollars. It feels too small to matter.', caption: 'YEAR 1: $1,867' },
+  { id: 'y20', text: 'Year ten hits twenty-seven thousand. Year twenty crosses eighty-eight thousand.', caption: 'YEAR 20: $88,353' },
+  { id: 'y30', text: 'Year thirty explodes to two hundred twenty-three thousand dollars—and over one hundred sixty-nine thousand of it is pure growth.', caption: 'YEAR 30: $223,554' },
+  { id: 'verdict', text: "Time does the heavy lifting, not the coffee. Comment COFFEE if you're keeping the latte or the quarter million.", caption: "COMMENT 'COFFEE'" },
+];
+
+const MONTHLY = 150;
+const R = 0.08 / 12;
+function fv(years) {
+  const n = Math.max(0, years * 12);
+  if (n < 0.01) return 0;
+  return MONTHLY * ((Math.pow(1 + R, n) - 1) / R);
+}
+const MAX_VAL = fv(30); // ~223,554
+const MAX_H = 4.6;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let cup = null, bar1 = null, bar30 = null, contribBar = null, sparks = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.4 });
+  mats = createMaterials('wealth');
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.25, 3.0), mats.darkMetal);
+  plinth.position.set(0, -2.28, 0);
+  stage.scene.add(plinth);
+
+  // Frame-0 hero: spinning metallic coffee cup
+  cup = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.38, 1.1, 36), mats.copper);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.54, 0.14, 36), mats.gold);
+  lid.position.y = 0.6;
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.44, 0.42, 36), mats.darkMetal);
+  cup.add(body, lid, sleeve);
+  cup.position.set(-1.55, -0.35, 0.6);
+  stage.scene.add(cup);
+
+  // Year 1 bar (left)
+  const bGeo = new THREE.BoxGeometry(0.95, 1, 0.95);
+  bGeo.translate(0, 0.5, 0);
+  bar1 = new THREE.Mesh(bGeo, mats.gold);
+  bar1.position.set(-1.35, -2.15, 0);
+  bar1.scale.y = 0.04;
+  stage.scene.add(bar1);
+
+  // Year 30 total bar (right, emerald) + cash contributed inner base (gold)
+  bar30 = new THREE.Mesh(bGeo, mats.emerald);
+  bar30.position.set(1.35, -2.15, 0);
+  bar30.scale.y = 0.04;
+  bar30.add(addXrayEdges(bGeo, 0x30d158, 0.55));
+  stage.scene.add(bar30);
+
+  const cGeo = new THREE.BoxGeometry(1.02, 1, 1.02);
+  cGeo.translate(0, 0.5, 0);
+  contribBar = new THREE.Mesh(cGeo, mats.gold);
+  contribBar.position.set(1.35, -2.15, 0);
+  contribBar.scale.y = 0.02;
+  stage.scene.add(contribBar);
+
+  const sGeo = new THREE.OctahedronGeometry(0.08);
+  for (let i = 0; i < 24; i++) {
+    const s = new THREE.Mesh(sGeo, mats.gold);
+    s.visible = false;
+    stage.scene.add(s);
+    sparks.push({ mesh: s, phase: i * 0.52 });
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('y1', 2).start), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('y20', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('y30', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+function fmt(v) {
+  return `$${Math.round(v).toLocaleString('en-US')}`;
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l1 = getLine('y1', 2), l20 = getLine('y20', 3), l30 = getLine('y30', 4), lV = getLine('verdict', 5);
+
+  const yr = 1 * smooth(l1.start, l1.end - 0.3, t) + 19 * smooth(l20.start, l20.end - 0.3, t) + 10 * smooth(l30.start, l30.start + 2.4, t);
+  const valNow = fv(yr);
+  const contribNow = yr * 12 * MONTHLY;
+
+  // Coffee cup spins at frame 0 then settles as a small emblem beside Year 1
+  const dock = smooth(l1.start - 0.5, l1.start + 0.6, t);
+  cup.position.set(lerp(-0.4, -2.55, dock), lerp(-0.2, -1.6, dock), lerp(1.5, 0.35, dock));
+  cup.scale.setScalar(lerp(1.15, 0.45, dock));
+  cup.rotation.set(0.18, t * 2.4, 0);
+
+  bar1.scale.y = Math.max(0.08, (fv(Math.min(1, yr)) / MAX_VAL) * MAX_H + 0.14 * smooth(l1.start, l1.start + 0.8, t));
+  bar30.scale.y = Math.max(0.06, (valNow / MAX_VAL) * MAX_H);
+  contribBar.scale.y = Math.max(0.04, (contribNow / MAX_VAL) * MAX_H);
+
+  const top30 = -2.15 + bar30.scale.y;
+  sparks.forEach((s, i) => {
+    const active = t >= l30.start && t <= lV.end;
+    s.mesh.visible = active;
+    if (!active) return;
+    const a = s.phase + t * 2.1;
+    s.mesh.position.set(1.35 + Math.cos(a) * 0.78, top30 - 0.5 + ((t * 1.1 + i * 0.31) % 0.8), Math.sin(a) * 0.78);
+    s.mesh.rotation.set(t * 3 + i, t * 2, 0);
+  });
+
+  const shake = microShake(t, l30.start, 0.28, 0.2);
+  const pull = smooth(0.45, l1.start + 0.8, t);
+  const reveal = smooth(l30.start, l30.start + 2.2, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.5;
+  const dist = lerp(4.4, lerp(8.4, 11.4, reveal), pull);
+  const ang = lerp(-0.15, 0.18, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.25, lerp(0.9, 1.5, reveal), pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(lerp(-0.4, 0.15, pull), lerp(-0.2, 0.15, reveal), 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$5 COFFEE · 1 vs 30 YRS', subtitle: '8% AVG COMPOUND MATH · EDUCATIONAL ONLY', progress: p,
+    metrics: [
+      { label: 'YEAR', value: `${Math.max(1, Math.round(yr))}`, color: '#FFFFFF' },
+      { label: 'PUT IN', value: fmt(contribNow), color: '#FFD60A' },
+      { label: 'PORTFOLIO', value: fmt(valNow), color: '#30D158' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

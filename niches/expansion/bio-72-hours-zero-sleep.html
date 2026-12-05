@@ -1,0 +1,170 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": 72 hours of zero sleep.
+  Physiology (standard sleep-deprivation research):
+  24h: adenosine builds up; cognitive impairment comparable to ~0.08–0.10% BAC;
+  48h: prefrontal cortex activity dims, stress cortisol rises, brief micro-sleeps begin;
+  72h: involuntary micro-sleeps shut down local brain regions while eyes stay open; synaptic waste accumulates.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens to your brain after seventy-two hours of ZERO sleep?', caption: '72 HOURS. ZERO SLEEP.' },
+  { id: 'loop', text: 'Watch the purple waste cloud build up as the clock ticks past day one.', caption: 'SYNAPTIC WASTE RISING' },
+  { id: 'h24', text: 'Hour twenty-four. Adenosine floods your receptors. Your reaction time drops to the level of a legally drunk driver.', caption: '24H: DRUNK-LEVEL REACTION' },
+  { id: 'h48', text: 'Hour forty-eight. Your decision center dims, stress hormones surge, and your brain starts stealing two-second blackouts.', caption: '48H: CORTEX DIMS' },
+  { id: 'h72', text: 'Hour seventy-two. Involuntary micro-sleeps shut down parts of your brain while your eyes stay open, and waste piles up fast.', caption: '72H: MICRO-SLEEPS HIT' },
+  { id: 'verdict', text: "Sleep isn't optional—it's your brain's nightly reset. Comment SLEEP if you're up way too late.", caption: "COMMENT 'SLEEP'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let coreGroup = null, coreMat = null, clockRing = null, clockHand = null, wasteNodes = [], blackoutRing = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.018, floorY: -2.6 });
+  mats = createMaterials('bio');
+
+  // Stylised neural cortex sphere with glowing prefrontal node
+  coreGroup = new THREE.Group();
+  coreMat = new THREE.MeshStandardMaterial({
+    color: 0x2ec4b6, roughness: 0.3, metalness: 0.12,
+    emissive: 0x34c759, emissiveIntensity: 0.35,
+  });
+  const cortex = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 2), coreMat);
+  const cage = addXrayEdges(new THREE.IcosahedronGeometry(1.24, 1), 0x34c759, 0.4);
+  coreGroup.add(cortex, cage);
+  coreGroup.position.set(0, 0.15, 0);
+  stage.scene.add(coreGroup);
+
+  // 72-hour orbital clock ring behind cortex
+  clockRing = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.04, 12, 96), mats.steel);
+  clockRing.position.set(0, 0.15, -0.35);
+  clockHand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.65, 0.06), mats.accent);
+  clockHand.geometry.translate(0, 0.82, 0);
+  clockHand.position.set(0, 0.15, -0.25);
+  stage.scene.add(clockRing, clockHand);
+
+  // Adenosine / synaptic waste particles crowding the cortex
+  const wGeo = new THREE.OctahedronGeometry(0.11);
+  const wMat = new THREE.MeshStandardMaterial({
+    color: 0x9b5de5, roughness: 0.25, metalness: 0.1,
+    emissive: 0x6a1b9a, emissiveIntensity: 0.65,
+  });
+  for (let i = 0; i < 42; i++) {
+    const m = new THREE.Mesh(wGeo, wMat);
+    stage.scene.add(m);
+    wasteNodes.push({
+      mesh: m,
+      a: (i / 42) * Math.PI * 2,
+      elev: ((i % 7) - 3) * 0.36,
+      rBase: 1.45 + (i % 4) * 0.28,
+      threshold: i / 42,
+    });
+  }
+
+  blackoutRing = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.045, 10, 80), mats.crimson);
+  blackoutRing.position.set(0, 0.15, 0.2);
+  blackoutRing.visible = false;
+  stage.scene.add(blackoutRing);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('h24', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('h48', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('h72', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l24 = getLine('h24', 2), l48 = getLine('h48', 3), l72 = getLine('h72', 4), lV = getLine('verdict', 5);
+  const s1 = smooth(l24.start, l24.start + 2.2, t);
+  const s2 = smooth(l48.start, l48.start + 2.2, t);
+  const s3 = smooth(l72.start, l72.start + 2.4, t);
+  const hrs = 24 * (s1 + s2 + s3); // 0 -> 72
+  const fatigue = hrs / 72;
+
+  // Clock hand sweeps 3 full rotations (72 hours)
+  clockHand.rotation.z = -fatigue * Math.PI * 6;
+
+  // Cortex dims & flickers during 72h micro-sleeps
+  const flicker = s3 > 0.2 ? (Math.sin(t * 19) > 0.35 ? 0.15 : 1.0) : 1.0;
+  coreGroup.rotation.y = t * lerp(0.55, 0.12, fatigue);
+  coreGroup.rotation.x = Math.sin(t * 0.4) * 0.2;
+  coreMat.emissive.setHex(s3 > 0.25 ? 0xff2d55 : s2 > 0.3 ? 0xff9500 : 0x34c759);
+  coreMat.emissiveIntensity = lerp(0.45, 0.12, fatigue) * flicker;
+  coreMat.color.setRGB(lerp(0.18, 0.45, fatigue), lerp(0.77, 0.18, fatigue), lerp(0.71, 0.28, fatigue));
+
+  // Waste cloud thickens and closes in
+  wasteNodes.forEach((w, i) => {
+    const active = fatigue >= w.threshold * 0.92;
+    w.mesh.visible = active;
+    if (!active) return;
+    const a = w.a + t * 0.45 * (i % 2 === 0 ? 1 : -1);
+    const r = lerp(w.rBase + 0.6, w.rBase * 0.82, fatigue);
+    w.mesh.position.set(Math.cos(a) * r, 0.15 + w.elev + Math.sin(t * 1.5 + i) * 0.08, Math.sin(a) * r);
+    w.mesh.rotation.set(t + i, t * 1.3, 0);
+  });
+
+  blackoutRing.visible = s3 > 0.2;
+  blackoutRing.scale.setScalar(1 + 0.08 * Math.sin(t * 7));
+
+  const shake = microShake(t, l72.start, 0.24, 0.2);
+  const pull = smooth(0.4, l24.start + 1.0, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.6;
+  const dist = lerp(4.6, 8.6, pull);
+  const ang = lerp(-0.2, 0.18, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.4, 1.0, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, 0.1, 0);
+  stage.renderTo(ctx, W, H);
+
+  const stateLabel = hrs < 20 ? 'ALERT' : hrs < 44 ? 'IMPAIRED' : hrs < 66 ? 'FOGGY' : 'MICRO-SLEEP';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: '72 HOURS · ZERO SLEEP', subtitle: 'EDUCATIONAL SIMULATION · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'AWAKE', value: `${Math.round(hrs)}H`, color: '#FFFFFF' },
+      { label: 'WASTE', value: `${Math.round(fatigue * 100)}%`, color: '#9B5DE5' },
+      { label: 'STATE', value: stateLabel, color: '#FF2D55' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

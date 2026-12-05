@@ -1,0 +1,194 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": your brain after 3 days without water.
+  Physiology (qualitative, standard medical sequence; timing varies with heat & activity):
+  day 1 mild dehydration → plasma osmolality rises → sluggish neural signaling & fatigue;
+  day 2 blood volume falls → brain tissue slightly contracts from fluid shift, tugging pain-sensitive meninges → headache & brain fog;
+  day 3 severe hypovolemia → impaired executive function, slowed reaction, confusion & syncope risk.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens to your brain after three days with ZERO water?', caption: '3 DAYS. ZERO WATER.' },
+  { id: 'loop', text: 'Your brain is about seventy-five percent water. Watch the tissue volume on the right.', caption: '75% WATER BY MASS' },
+  { id: 'day1', text: 'Day one. Fluid levels dip, blood thickens slightly, and your neurons have to work harder just to stay focused.', caption: 'DAY 1: FOCUS DROPS' },
+  { id: 'day2', text: 'Day two. As fluid leaves the tissue, your brain physically contracts a tiny amount, tugging pain membranes and triggering deep headaches.', caption: 'DAY 2: TISSUE SHRINKS' },
+  { id: 'day3', text: 'Day three. Low blood flow starves the cortex. Reaction time collapses, confusion sets in, and fainting risk spikes.', caption: 'DAY 3: COGNITIVE FAILURE' },
+  { id: 'verdict', text: "Your brain feels dehydration before almost any other organ. Comment BRAIN if you're grabbing water right now.", caption: "COMMENT 'BRAIN'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let brainGroup = null, brainMat = null, skullShell = null, sparks = [], waterCol = null, waterFill = null, alarmRing = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.018, floorY: -2.6 });
+  mats = createMaterials('bio');
+
+  // Stylised dual-hemisphere 3D brain inside translucent X-ray cranium shell
+  brainGroup = new THREE.Group();
+  brainMat = new THREE.MeshStandardMaterial({
+    color: 0xe87a90, roughness: 0.38, metalness: 0.08,
+    emissive: 0x34c759, emissiveIntensity: 0.18,
+  });
+  const hemiGeo = new THREE.SphereGeometry(0.92, 40, 28);
+  const leftH = new THREE.Mesh(hemiGeo, brainMat);
+  leftH.scale.set(0.76, 0.92, 1.15);
+  leftH.position.set(-0.46, 0.12, 0);
+  const rightH = new THREE.Mesh(hemiGeo, brainMat);
+  rightH.scale.set(0.76, 0.92, 1.15);
+  rightH.position.set(0.46, 0.12, 0);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.9, 20), brainMat);
+  stem.position.set(0, -0.82, -0.18);
+  brainGroup.add(leftH, rightH, stem);
+  brainGroup.position.set(-0.75, 0.1, 0);
+  stage.scene.add(brainGroup);
+
+  // Translucent skull outline so shrinkage gap becomes visibly unmistakable
+  const skullGeo = new THREE.SphereGeometry(1.32, 32, 24);
+  skullShell = new THREE.Mesh(skullGeo, mats.glass);
+  skullShell.scale.set(0.95, 1.0, 1.12);
+  skullShell.position.copy(brainGroup.position);
+  const skullEdges = addXrayEdges(skullGeo, 0x34c759, 0.35);
+  skullEdges.scale.copy(skullShell.scale);
+  skullEdges.position.copy(skullShell.position);
+  stage.scene.add(skullShell, skullEdges);
+
+  // Neural firing sparks orbiting cortex
+  const sGeo = new THREE.OctahedronGeometry(0.065);
+  for (let i = 0; i < 24; i++) {
+    const m = new THREE.Mesh(sGeo, mats.accent);
+    stage.scene.add(m);
+    sparks.push({ mesh: m, a0: (i / 24) * Math.PI * 2, y0: ((i % 5) - 2) * 0.32, r: 0.85 + (i % 3) * 0.12 });
+  }
+
+  // Right-side hydration column meter
+  const tankGeo = new THREE.CylinderGeometry(0.5, 0.5, 3.3, 32, 1, true);
+  tankGeo.translate(0, 1.65, 0);
+  waterCol = new THREE.Mesh(tankGeo, mats.glass);
+  waterCol.position.set(1.8, -2.1, 0);
+  const tEdges = addXrayEdges(new THREE.CylinderGeometry(0.5, 0.5, 3.3, 10).translate(0, 1.65, 0), 0x34c759, 0.45);
+  tEdges.position.copy(waterCol.position);
+  const fillGeo = new THREE.CylinderGeometry(0.45, 0.45, 1, 32);
+  fillGeo.translate(0, 0.5, 0);
+  waterFill = new THREE.Mesh(fillGeo, new THREE.MeshStandardMaterial({
+    color: 0x00d2ff, roughness: 0.15, metalness: 0.05,
+    emissive: 0x0077b6, emissiveIntensity: 0.45, transparent: true, opacity: 0.9,
+  }));
+  waterFill.position.set(1.8, -2.08, 0);
+  waterFill.scale.y = 3.1;
+  stage.scene.add(waterCol, tEdges, waterFill);
+
+  alarmRing = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.032, 10, 80), mats.crimson);
+  alarmRing.position.copy(brainGroup.position);
+  alarmRing.visible = false;
+  stage.scene.add(alarmRing);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('day1', 2).start), type: 'bounce', intensity: 0.55 },
+    { t: Math.max(0.2, getLine('day2', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('day3', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l1 = getLine('day1', 2), l2 = getLine('day2', 3), l3 = getLine('day3', 4), lV = getLine('verdict', 5);
+  const d1 = smooth(l1.start, l1.start + 2.0, t);
+  const d2 = smooth(l2.start, l2.start + 2.2, t);
+  const d3 = smooth(l3.start, l3.start + 2.4, t);
+  const day = d1 + d2 + d3; // 0 -> 3
+  const hydration = clamp(1 - 0.16 * d1 - 0.34 * d2 - 0.35 * d3, 0.12, 1);
+
+  // Brain contracts visibly inside skull shell as fluid drops
+  const shrink = 1 - 0.04 * d1 - 0.11 * d2 - 0.09 * d3;
+  const pulse = 1 + 0.025 * hydration * Math.sin(t * 5.4);
+  brainGroup.scale.setScalar(shrink * pulse);
+  brainGroup.rotation.y = Math.sin(t * 0.55) * 0.35;
+
+  brainMat.emissive.setHex(d3 > 0.25 ? 0xff2d55 : d2 > 0.3 ? 0xff9500 : 0x34c759);
+  brainMat.emissiveIntensity = d3 > 0.25 ? 0.28 + 0.32 * (0.5 + 0.5 * Math.sin(t * 8)) : 0.16 * hydration;
+  brainMat.color.setRGB(lerp(0.91, 0.62, d2 * 0.4 + d3 * 0.6), lerp(0.48, 0.24, d3), lerp(0.56, 0.3, d3));
+
+  // Neural sparks slow down and dim
+  const sparkSpeed = lerp(1.8, 0.25, d2 * 0.5 + d3 * 0.5);
+  sparks.forEach((s, i) => {
+    const a = s.a0 + t * sparkSpeed * (i % 2 === 0 ? 1 : -1);
+    const r = s.r * shrink;
+    s.mesh.position.set(
+      brainGroup.position.x + Math.cos(a) * r,
+      brainGroup.position.y + s.y0 * shrink + Math.sin(t * 2 + i) * 0.06,
+      Math.sin(a) * r,
+    );
+    s.mesh.scale.setScalar(lerp(1.0, 0.35, d3) * (0.7 + 0.3 * Math.sin(t * 6 + i)));
+  });
+
+  // Water column drains
+  waterFill.scale.y = Math.max(0.15, 3.15 * hydration);
+  waterFill.material.color.setRGB(lerp(0.0, 0.95, d3), lerp(0.82, 0.2, d3), lerp(1.0, 0.32, d3));
+
+  alarmRing.visible = d3 > 0.2;
+  alarmRing.scale.setScalar(1 + 0.1 * Math.sin(t * 6));
+  alarmRing.rotation.z = t * 0.8;
+
+  // Frame 0 tight on glowing brain already pulsing -> pull back to show hydration meter -> orbit verdict
+  const shake = microShake(t, l3.start, 0.22, 0.18);
+  const pull = smooth(0.45, l1.start + 1.0, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.65;
+  const dist = lerp(4.4, 9.6, pull);
+  const ang = lerp(-0.25, 0.14, pull) + orbit;
+  const tx = lerp(-0.75, 0.2, pull);
+  stage.camera.position.set(Math.sin(ang) * dist + tx + shake, lerp(0.45, 1.15, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, lerp(0.1, -0.25, pull), 0);
+  stage.renderTo(ctx, W, H);
+
+  const cog = day < 0.8 ? 'SHARP' : day < 1.8 ? 'FOGGY' : day < 2.5 ? 'IMPAIRED' : 'CRITICAL';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: '3 DAYS · ZERO WATER', subtitle: 'EDUCATIONAL SIMULATION · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'DAY', value: day.toFixed(1), color: '#FFFFFF' },
+      { label: 'HYDRATION', value: `${Math.round(hydration * 100)}%`, color: '#34C759' },
+      { label: 'COGNITION', value: cog, color: '#FF2D55' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

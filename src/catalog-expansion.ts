@@ -319,6 +319,47 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     tags: ["no water for 3 days", "kidneys", "dehydration", "human body", "shorts"],
     categoryId: "28",
   },
+  // "What Happens If…" serisi (2026-12-05 ana plan, Batch 2 — Wealth & Bio stok takviyesi)
+  {
+    id: "wealth-coffee-money-1-vs-30-yrs",
+    channel: "wealth",
+    episode: "wealth-coffee-money-1-vs-30-yrs",
+    title: "Saving Your Coffee Money: 1 vs 30 Yrs",
+    description:
+      "Invest $5 a day ($150/month) at an 8% historic market average: Year 1 is $1,867, Year 10 is $27,442, Year 20 is $88,353 — and Year 30 explodes to $223,554. Over $169,000 of that total is pure compound growth.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #compounding #investing #money #personalfinance",
+    tags: ["coffee money invested", "compound interest", "investing math", "personal finance", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-100-after-20-yrs-inflation",
+    channel: "wealth",
+    episode: "wealth-100-after-20-yrs-inflation",
+    title: "$100 After 20 Years of 3% Inflation",
+    description:
+      "A $100 bill still says $100 twenty years later — but at 3% annual inflation, its real purchasing power shrinks to $86 in Year 5, $74 in Year 10, $64 in Year 15, and just $55.37 in Year 20. Nearly half vanishes silently.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #inflation #money #economics #personalfinance",
+    tags: ["inflation math", "purchasing power", "100 dollars inflation", "wealth mechanics", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "bio-3-days-no-water-brain",
+    channel: "bio",
+    episode: "bio-3-days-no-water-brain",
+    title: "3 Days Without Water: Your Brain",
+    description:
+      "Your brain is ~75% water. Day 1 without water: fluid dips and neurons work harder to focus. Day 2: tissue contracts slightly from fluid shifts, tugging pain-sensitive membranes and triggering deep headaches. Day 3: low blood flow impairs reaction time and raises confusion and fainting risk.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #brain #dehydration #humanbody #neuroscience",
+    tags: ["dehydration brain", "no water for 3 days", "brain science", "human body", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-72-hours-zero-sleep",
+    channel: "bio",
+    episode: "bio-72-hours-zero-sleep",
+    title: "72 Hours of ZERO Sleep in 3D",
+    description:
+      "What happens to your brain after 72 hours of zero sleep? Hour 24: adenosine floods receptors and reaction time drops to legally intoxicated levels. Hour 48: prefrontal cortex dims while stress hormones surge. Hour 72: involuntary micro-sleeps shut down brain regions while your eyes stay open.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #sleep #brain #neuroscience #humanbody",
+    tags: ["72 hours no sleep", "sleep deprivation", "micro sleep", "brain science", "shorts"],
+    categoryId: "28",
+  },
   {
     id: "wealth-401k-free-match",
     channel: "wealth",

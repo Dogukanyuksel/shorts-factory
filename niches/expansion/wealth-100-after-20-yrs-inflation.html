@@ -1,0 +1,158 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": $100 after 20 years of 3% annual inflation.
+  Real purchasing power = $100 / (1.03)^t:
+  Year 0: $100.00 · Year 5: $86.26 · Year 10: $74.41 · Year 15: $64.19 · Year 20: $55.37 (~45% erased).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What is a hundred-dollar bill actually worth after twenty years of three percent inflation?', caption: '$100 AFTER 20 YEARS?' },
+  { id: 'loop', text: 'The paper never changes. It still says one hundred. Watch what it can actually buy.', caption: 'PURCHASING POWER SHRINKING' },
+  { id: 'y5', text: 'Year five. It already buys only eighty-six dollars of groceries. Year ten, seventy-four dollars.', caption: 'YEAR 10: ONLY $74' },
+  { id: 'y15', text: 'Year fifteen. You are down to sixty-four dollars of real buying power, even though the bill never left your drawer.', caption: 'YEAR 15: ONLY $64' },
+  { id: 'y20', text: 'Year twenty. Your hundred-dollar bill buys just fifty-five dollars and thirty-seven cents. Nearly half silently vanished.', caption: 'YEAR 20: $55.37' },
+  { id: 'verdict', text: "Idle cash doesn't stay safe—it shrinks every year. Comment CASH if you still hold savings in cash.", caption: "COMMENT 'CASH'" },
+];
+
+function realPower(y) {
+  return 100 / Math.pow(1.03, y);
+}
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let ghostShell = null, realBlock = null, realMat = null, dustParts = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.4 });
+  mats = createMaterials('wealth');
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.25, 3.0), mats.darkMetal);
+  plinth.position.set(0, -2.28, 0);
+  stage.scene.add(plinth);
+
+  // Full $100 nominal wireframe ghost shell (never shrinks)
+  const fullGeo = new THREE.BoxGeometry(2.6, 4.0, 1.1);
+  fullGeo.translate(0, 2.0, 0);
+  ghostShell = new THREE.Mesh(fullGeo, mats.glass);
+  ghostShell.position.set(0, -2.15, 0);
+  const edges = addXrayEdges(fullGeo, 0xffd60a, 0.55);
+  edges.position.copy(ghostShell.position);
+  stage.scene.add(ghostShell, edges);
+
+  // Solid purchasing-power core inside the ghost shell (shrinks from 100% -> 55.37%)
+  const coreGeo = new THREE.BoxGeometry(2.42, 1, 0.96);
+  coreGeo.translate(0, 0.5, 0);
+  realMat = new THREE.MeshStandardMaterial({
+    color: 0x30d158, roughness: 0.25, metalness: 0.25,
+    emissive: 0x1e8449, emissiveIntensity: 0.35,
+  });
+  realBlock = new THREE.Mesh(coreGeo, realMat);
+  realBlock.position.set(0, -2.15, 0);
+  realBlock.scale.y = 3.92;
+  stage.scene.add(realBlock);
+
+  // Eroding inflation particles drifting off the top surface
+  const pGeo = new THREE.OctahedronGeometry(0.085);
+  const pMat = new THREE.MeshStandardMaterial({
+    color: 0xff3b30, roughness: 0.2, metalness: 0.1,
+    emissive: 0xb71c1c, emissiveIntensity: 0.65,
+  });
+  for (let i = 0; i < 32; i++) {
+    const m = new THREE.Mesh(pGeo, pMat);
+    stage.scene.add(m);
+    dustParts.push({ mesh: m, x0: ((i % 8) - 3.5) * 0.3, z0: (Math.floor(i / 8) - 1.5) * 0.25, phase: i / 32 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('y5', 2).start), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('y15', 3).start), type: 'bounce', intensity: 0.75 },
+    { t: Math.max(0.3, getLine('y20', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l5 = getLine('y5', 2), l15 = getLine('y15', 3), l20 = getLine('y20', 4), lV = getLine('verdict', 5);
+
+  const yr = 10 * smooth(l5.start, l5.end - 0.2, t) + 5 * smooth(l15.start, l15.end - 0.2, t) + 5 * smooth(l20.start, l20.start + 2.2, t);
+  const power = realPower(yr); // 100 -> 55.37
+  const frac = power / 100;
+  const lost = 100 - power;
+
+  realBlock.scale.y = 3.92 * frac;
+  const topY = -2.15 + realBlock.scale.y;
+
+  // Color shifts from emerald -> amber -> crimson as value erodes
+  const stress = clamp((1 - frac) / 0.45, 0, 1);
+  realMat.color.setRGB(lerp(0.19, 0.92, stress), lerp(0.82, 0.28, stress), lerp(0.35, 0.22, stress));
+  realMat.emissive.setRGB(lerp(0.1, 0.55, stress), lerp(0.45, 0.08, stress), lerp(0.18, 0.08, stress));
+
+  dustParts.forEach((d, i) => {
+    const active = yr > 0.3;
+    d.mesh.visible = active;
+    if (!active) return;
+    const u = (d.phase + t * 0.45) % 1;
+    d.mesh.position.set(d.x0 + Math.sin(t * 2 + i) * 0.12, topY + u * 2.1, d.z0 + Math.cos(t * 1.7 + i) * 0.1);
+    d.mesh.scale.setScalar((1 - u) * 0.95);
+    d.mesh.rotation.set(t * 2 + i, t, 0);
+  });
+
+  const shake = microShake(t, l20.start, 0.25, 0.18);
+  const pull = smooth(0.4, l5.start + 0.8, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.6;
+  const dist = lerp(6.8, 9.6, pull);
+  const ang = lerp(-0.28, 0.22, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.6, 1.15, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.1, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$100 · 3% INFLATION', subtitle: 'REAL PURCHASING POWER · EDUCATIONAL ONLY', progress: p,
+    metrics: [
+      { label: 'YEAR', value: `${Math.round(yr)}`, color: '#FFFFFF' },
+      { label: 'REAL VALUE', value: `$${power.toFixed(2)}`, color: '#FFD60A' },
+      { label: 'ERASED', value: `-$${lost.toFixed(2)}`, color: '#FF3B30' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
