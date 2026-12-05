@@ -33,6 +33,7 @@ import {
   attachLocalEngines,
   CHROMIUM_RENDER_ARGS,
   isLegacy2DAllowed,
+  enableAuto2DFallback,
   isThreeJsSceneFileSync,
   notifyTelegram3DQueueEmpty,
 } from "./webgl-helper.js";
@@ -312,6 +313,17 @@ async function main() {
   }
   const publishedIds = new Set(published.map((r) => r.id));
   const recentTitles = published.filter((r) => r.channel === channel).slice(-60).map((r) => r.title);
+  // 3D önce, 2D yedek: yayınlanabilir 3D bölüm kalmadıysa kanal susmasın, hazır 2D bölümlerle devam etsin.
+  if (!isLegacy2DAllowed()) {
+    const has3DLeft = pickNextExpansionJob(channel, publishedIds, (c) =>
+      isThreeJsSceneFileSync(resolve("niches", "expansion", `${c.episode}.html`)) &&
+      runPolicyGuard({ channel: c.channel, title: c.title, description: ensureSensitiveDisclaimer(c.channel, c.description), recentTitles }).ok,
+    );
+    if (!has3DLeft) {
+      enableAuto2DFallback();
+      console.warn(`⚠️ [3D-GATE] "${channel}" için yayınlanabilir 3D bölüm kalmadı → bu yayında 2D yedek sahnelere izin verildi.`);
+    }
+  }
   const job = pickNextExpansionJob(channel, publishedIds, (cand) => {
     const candPath = resolve("niches", "expansion", `${cand.episode}.html`);
     if (!isLegacy2DAllowed() && !isThreeJsSceneFileSync(candPath)) {

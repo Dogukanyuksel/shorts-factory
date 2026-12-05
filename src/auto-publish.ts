@@ -45,6 +45,7 @@ import { runVideoQc } from "./qc.js";
 import {
   assertThreeJsScene,
   isLegacy2DAllowed,
+  enableAuto2DFallback,
   isThreeJsSceneFile,
   isThreeJsSceneFileSync,
   notifyTelegram3DQueueEmpty,
@@ -303,6 +304,19 @@ async function main() {
   }
 
   const publishedIds = new Set(state.published.map((r) => r.id));
+  const recentChannelTitles = state.published.filter((r) => r.channel === channel).slice(-60).map((r) => r.title);
+
+  // 3D önce, 2D yedek: yayınlanabilir 3D iş kalmadıysa kanal susmasın, hazır 2D işlerle devam etsin.
+  if (!isLegacy2DAllowed()) {
+    const has3DLeft = pickNextJob(channel, publishedIds, (c) => {
+      const p = c.channel === "physics" ? resolve("niches", c.niche, "scene.html") : resolve("niches", "how-it-works", "episodes", `${c.episode}.html`);
+      return isThreeJsSceneFileSync(p) && runPolicyGuard({ channel: c.channel, title: c.title, description: c.description, recentTitles: recentChannelTitles }).ok;
+    });
+    if (!has3DLeft) {
+      enableAuto2DFallback();
+      console.warn(`⚠️ [3D-GATE] "${channel}" için yayınlanabilir 3D iş kalmadı → bu yayında 2D yedek sahnelere izin verildi.`);
+    }
+  }
 
   // ÖNCELİK 0: Kanal sahibinin / izleyici oyunun sabitlediği iş (huni, oylama ve sıradan önce gelir)
   let pinnedJob = pickPinnedJob(channel, publishedIds);
@@ -519,7 +533,6 @@ async function main() {
     }
   }
 
-  const recentChannelTitles = state.published.filter((r) => r.channel === channel).slice(-60).map((r) => r.title);
   const isJobEligible = (cand: PublishJob): boolean => {
     const p =
       cand.channel === "physics"
