@@ -124,10 +124,10 @@ window.renderFrame = function (t) {
   // camera: tight on the kidneys (hook), then reveal the tank, orbit on the verdict
   const pull = smooth(0.3, lDay.start + 0.8, t);
   const orbit = smooth(lVerdict.start, lVerdict.end, t) * 0.8;
-  const dist = lerp(4.0, 9.8, pull);
+  const dist = lerp(5.0, 11.5, pull);
   const ang = lerp(-0.35, 0.12, pull) + orbit;
-  stage.camera.position.set(Math.sin(ang) * dist + lerp(-0.9, 0.1, pull), lerp(0.6, 1.4, pull), Math.cos(ang) * dist);
-  stage.camera.lookAt(lerp(-0.9, 0.1, pull), lerp(0.2, -0.3, pull), 0);
+  stage.camera.position.set(Math.sin(ang) * dist + lerp(-0.9, 0.3, pull), lerp(0.6, 1.4, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(lerp(-0.9, 0.3, pull), lerp(0.2, -0.3, pull), 0);
   stage.renderTo(ctx, W, H);
   const recycled = backK > 0 ? ((1 - URINE_PER_DAY / LITERS_PER_DAY) * 100 * backK) : 0;
   drawStudioHud(ctx, {
