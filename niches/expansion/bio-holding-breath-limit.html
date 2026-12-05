@@ -1,0 +1,158 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": holding your breath to the absolute limit.
+  Physiology (standard respiratory textbook):
+  30s: O2 still high, CO2 begins rising in blood;
+  90s: rising CO2 acidifies blood → brainstem chemoreceptors trigger painful diaphragm contractions;
+  Limit: you cannot voluntarily suffocate yourself — CO2 alarm triggers involuntary fainting (syncope) so the brainstem automatically resumes breathing.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you hold your breath as long as you possibly can?', caption: 'HOLDING BREATH TO THE LIMIT' },
+  { id: 'loop', text: 'Most people think low oxygen forces you to breathe. Watch the red CO2 meter instead.', caption: 'NOT OXYGEN — WATCH CO2' },
+  { id: 's30', text: 'At thirty seconds, your oxygen is still high, but carbon dioxide is quietly building in your blood.', caption: '30S: CO2 RISING' },
+  { id: 's90', text: 'Around ninety seconds, CO2 turns your blood slightly acidic. Your brainstem panics and spasms your diaphragm.', caption: '90S: BRAINSTEM ALARM' },
+  { id: 'limit', text: 'Push past the limit and your brain pulls the emergency switch—you faint so your brainstem can take back control and breathe.', caption: 'AUTO-RESET: FAINT & BREATHE' },
+  { id: 'verdict', text: "Your body literally won't let you override survival. Comment BREATH with your longest time.", caption: "COMMENT 'BREATH'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let lungsGroup = null, lungMat = null, co2Col = null, co2Fill = null, alarmRing = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.018, floorY: -2.6 });
+  mats = createMaterials('bio');
+
+  // Stylised dual 3D lungs
+  lungsGroup = new THREE.Group();
+  lungMat = new THREE.MeshStandardMaterial({
+    color: 0xe66a88, roughness: 0.35, metalness: 0.08,
+    emissive: 0x34c759, emissiveIntensity: 0.2,
+  });
+  const lobeGeo = new THREE.SphereGeometry(0.76, 36, 26);
+  const leftL = new THREE.Mesh(lobeGeo, lungMat);
+  leftL.scale.set(0.75, 1.35, 0.65);
+  leftL.position.set(-0.62, 0.1, 0);
+  const rightL = new THREE.Mesh(lobeGeo, lungMat);
+  rightL.scale.set(0.75, 1.35, 0.65);
+  rightL.position.set(0.62, 0.1, 0);
+  const trachea = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 1.25, 20), mats.xrayGlass);
+  trachea.position.set(0, 1.25, 0);
+  const cage = addXrayEdges(new THREE.SphereGeometry(1.42, 12, 10), 0x34c759, 0.3);
+  cage.scale.set(1.05, 1.12, 0.72);
+  lungsGroup.add(leftL, rightL, trachea, cage);
+  lungsGroup.position.set(-0.8, 0.1, 0);
+  stage.scene.add(lungsGroup);
+
+  // Right-side CO2 alarm column
+  const tankGeo = new THREE.CylinderGeometry(0.5, 0.5, 3.3, 32, 1, true);
+  tankGeo.translate(0, 1.65, 0);
+  co2Col = new THREE.Mesh(tankGeo, mats.glass);
+  co2Col.position.set(1.8, -2.1, 0);
+  const tEdges = addXrayEdges(new THREE.CylinderGeometry(0.5, 0.5, 3.3, 10).translate(0, 1.65, 0), 0xff2d55, 0.45);
+  tEdges.position.copy(co2Col.position);
+  const fillGeo = new THREE.CylinderGeometry(0.45, 0.45, 1, 32);
+  fillGeo.translate(0, 0.5, 0);
+  co2Fill = new THREE.Mesh(fillGeo, new THREE.MeshStandardMaterial({
+    color: 0xff2d55, roughness: 0.2, metalness: 0.05,
+    emissive: 0xa60022, emissiveIntensity: 0.55, transparent: true, opacity: 0.9,
+  }));
+  co2Fill.position.set(1.8, -2.08, 0);
+  co2Fill.scale.y = 0.25;
+  stage.scene.add(co2Col, tEdges, co2Fill);
+
+  alarmRing = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.035, 10, 80), mats.crimson);
+  alarmRing.position.copy(lungsGroup.position);
+  alarmRing.visible = false;
+  stage.scene.add(alarmRing);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('s30', 2).start), type: 'bounce', intensity: 0.55 },
+    { t: Math.max(0.2, getLine('s90', 3).start), type: 'bounce', intensity: 0.85 },
+    { t: Math.max(0.3, getLine('limit', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.75 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l30 = getLine('s30', 2), l90 = getLine('s90', 3), lL = getLine('limit', 4), lV = getLine('verdict', 5);
+
+  const secs = 30 * smooth(l30.start, l30.end - 0.2, t) + 60 * smooth(l90.start, l90.end - 0.2, t) + 60 * smooth(lL.start, lL.start + 2.2, t);
+  const co2 = clamp(0.15 + (secs / 150) * 0.85, 0.15, 1);
+  const reset = smooth(lL.start + 2.3, lV.start + 1.0, t);
+
+  // Lungs spasm around 90s then take a deep automatic breath on reset
+  const spasm = secs > 75 && reset < 0.5 ? Math.sin(t * 22) * 0.045 : 0;
+  const breath = reset > 0.1 ? 1 + 0.12 * Math.sin(t * 3.5) : 1 + spasm;
+  lungsGroup.scale.setScalar(breath);
+  lungsGroup.rotation.y = Math.sin(t * 0.5) * 0.32;
+
+  lungMat.emissive.setHex(reset > 0.4 ? 0x34c759 : co2 > 0.6 ? 0xff2d55 : 0x34c759);
+  lungMat.emissiveIntensity = reset > 0.4 ? 0.35 : co2 > 0.6 ? 0.28 + 0.32 * (0.5 + 0.5 * Math.sin(t * 8)) : 0.18;
+
+  co2Fill.scale.y = Math.max(0.15, 3.15 * lerp(co2, 0.25, reset));
+  alarmRing.visible = co2 > 0.65 && reset < 0.6;
+  alarmRing.scale.setScalar(1 + 0.09 * Math.sin(t * 7));
+
+  const shake = microShake(t, lL.start, 0.25, 0.2);
+  const pull = smooth(0.45, l30.start + 0.8, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.6;
+  const dist = lerp(4.5, 9.6, pull);
+  const ang = lerp(-0.25, 0.14, pull) + orbit;
+  const tx = lerp(-0.8, 0.2, pull);
+  stage.camera.position.set(Math.sin(ang) * dist + tx + shake, lerp(0.4, 1.1, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, lerp(0.1, -0.2, pull), 0);
+  stage.renderTo(ctx, W, H);
+
+  const status = reset > 0.4 ? 'AUTO-BREATH' : secs < 45 ? 'CALM' : secs < 100 ? 'SPASMS' : 'CO2 ALARM';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'HOLDING BREATH · LIMIT', subtitle: 'EDUCATIONAL SIMULATION · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'TIME', value: `${Math.round(secs)}S`, color: '#FFFFFF' },
+      { label: 'CO2', value: `${Math.round(lerp(co2, 0.25, reset) * 100)}%`, color: '#FF2D55' },
+      { label: 'BRAINSTEM', value: status, color: '#34C759' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

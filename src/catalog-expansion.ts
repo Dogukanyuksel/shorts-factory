@@ -360,6 +360,47 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     tags: ["72 hours no sleep", "sleep deprivation", "micro sleep", "brain science", "shorts"],
     categoryId: "28",
   },
+  // "What Happens If…" serisi (2026-12-05 ana plan, Batch 3 — Wealth & Bio stok takviyesi)
+  {
+    id: "wealth-8-subscriptions-10-years",
+    channel: "wealth",
+    episode: "wealth-8-subscriptions-10-years",
+    title: "8 Small Subscriptions Over 10 Years",
+    description:
+      "Eight $8/month subscriptions equal $64/month — $7,680 silently drained over 10 years. Invested at an 8% historic market average instead, that same $64/month grows to $11,708.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #subscriptions #money #compounding #personalfinance",
+    tags: ["subscription cost", "money leak", "compound interest", "personal finance", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-1-dollar-day-birth-to-18",
+    channel: "wealth",
+    episode: "wealth-1-dollar-day-birth-to-18",
+    title: "Saving $1 a Day From Birth to 18",
+    description:
+      "Invest $1 a day ($30/month) at an 8% historic market average from birth to 18: you contribute $6,480 and the account grows to $14,402 by age 18. Left untouched until age 65, it snowballs past $611,000.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #investing #compounding #money #personalfinance",
+    tags: ["1 dollar a day", "kids investing", "compound interest", "wealth mechanics", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "bio-14-days-zero-sugar",
+    channel: "bio",
+    episode: "bio-14-days-zero-sugar",
+    title: "14 Days With ZERO Sugar",
+    description:
+      "What happens inside your body after 14 days with zero added sugar? Days 1–3: dopamine cravings peak. Day 7: insulin spikes calm down and energy steadies. Day 14: your liver begins flushing excess stored fat.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #zerosugar #liver #metabolism #humanbody",
+    tags: ["14 days no sugar", "zero sugar", "liver fat", "insulin reset", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-holding-breath-limit",
+    channel: "bio",
+    episode: "bio-holding-breath-limit",
+    title: "Holding Your Breath to the Limit",
+    description:
+      "What happens if you hold your breath as long as you can? Rising CO2 — not low oxygen — triggers brainstem panic spasms around 90 seconds, and at the limit your brain triggers an involuntary faint so your brainstem automatically resumes breathing.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #lungs #breathing #humanbody #biology",
+    tags: ["holding breath", "co2 alarm", "lungs", "human body", "shorts"],
+    categoryId: "28",
+  },
   {
     id: "wealth-401k-free-match",
     channel: "wealth",

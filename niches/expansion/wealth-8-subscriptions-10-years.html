@@ -1,0 +1,168 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": 8 small $8/month subscriptions over 10 years.
+  Math: 8 × $8/mo = $64/mo.
+  Over 10 years (120 months): $7,680 drained in cash; invested at 8% avg annual return = $11,708.55.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What do eight small eight-dollar subscriptions REALLY cost you over ten years?', caption: '8 × $8/MO FOR 10 YRS?' },
+  { id: 'loop', text: 'Each one feels invisible. Watch the eight leaks drain into the tower on the right.', caption: 'SILENT CASH LEAK' },
+  { id: 'y3', text: 'Year one is seven hundred sixty-eight dollars. By year five, nearly four thousand dollars is gone.', caption: 'YEAR 5: $3,840 GONE' },
+  { id: 'y10', text: 'Year ten. You have paid seven thousand six hundred eighty dollars for apps you barely open.', caption: 'YEAR 10: $7,680 PAID' },
+  { id: 'payoff', text: 'Invest that same sixty-four dollars a month at eight percent instead, and it grows to eleven thousand seven hundred dollars.', caption: 'INVESTED: $11,708' },
+  { id: 'verdict', text: "Small recurring leaks quietly rob your future self. Comment LEAK if you're canceling one today.", caption: "COMMENT 'LEAK'" },
+];
+
+const MO = 64;
+const R = 0.08 / 12;
+function fv(yrs) {
+  const n = Math.max(0, yrs * 12);
+  return n < 0.01 ? 0 : MO * ((Math.pow(1 + R, n) - 1) / R);
+}
+const MAX_V = fv(10); // ~11,708.55
+const MAX_H = 4.4;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let chips = [], cashBar = null, investBar = null, drops = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.4 });
+  mats = createMaterials('wealth');
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.25, 3.2), mats.darkMetal);
+  plinth.position.set(0, -2.28, 0);
+  stage.scene.add(plinth);
+
+  // 8 glowing subscription tiles orbiting at Frame 0
+  const tileGeo = new THREE.BoxGeometry(0.46, 0.3, 0.08);
+  for (let i = 0; i < 8; i++) {
+    const m = new THREE.Mesh(tileGeo, i % 2 === 0 ? mats.gold : mats.copper);
+    stage.scene.add(m);
+    chips.push({ mesh: m, idx: i });
+  }
+
+  // Left bar: cash drained ($7,680) in crimson
+  const bGeo = new THREE.BoxGeometry(0.95, 1, 0.95);
+  bGeo.translate(0, 0.5, 0);
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.28, metalness: 0.2, emissive: 0x8e1912, emissiveIntensity: 0.35 });
+  cashBar = new THREE.Mesh(bGeo, redMat);
+  cashBar.position.set(-1.35, -2.15, 0);
+  cashBar.scale.y = 0.04;
+  stage.scene.add(cashBar);
+
+  // Right bar: invested opportunity cost ($11,708) in emerald
+  investBar = new THREE.Mesh(bGeo, mats.emerald);
+  investBar.position.set(1.35, -2.15, 0);
+  investBar.scale.y = 0.04;
+  investBar.add(addXrayEdges(bGeo, 0x30d158, 0.55));
+  stage.scene.add(investBar);
+
+  // Dripping coin drops
+  const dGeo = new THREE.OctahedronGeometry(0.08);
+  for (let i = 0; i < 24; i++) {
+    const m = new THREE.Mesh(dGeo, mats.gold);
+    stage.scene.add(m);
+    drops.push({ mesh: m, phase: i / 24 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('y3', 2).start), type: 'bounce', intensity: 0.55 },
+    { t: Math.max(0.2, getLine('y10', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('payoff', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.75 },
+  ];
+};
+
+function fmt(v) { return `$${Math.round(v).toLocaleString('en-US')}`; }
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l3 = getLine('y3', 2), l10 = getLine('y10', 3), lP = getLine('payoff', 4), lV = getLine('verdict', 5);
+
+  const yr = 5 * smooth(l3.start, l3.end - 0.2, t) + 5 * smooth(l10.start, l10.end - 0.2, t);
+  const investReveal = smooth(lP.start, lP.start + 2.2, t);
+  const paid = yr * 12 * MO;
+  const invested = fv(yr) * investReveal;
+
+  // 8 subscription tiles orbit tightly at Frame 0, then hover above the bars
+  const spread = smooth(0.4, l3.start + 0.8, t);
+  chips.forEach((c, i) => {
+    const a = (i / 8) * Math.PI * 2 + t * 0.9;
+    const r = lerp(1.35, 2.55, spread);
+    c.mesh.position.set(Math.cos(a) * r, lerp(0.1, 2.3, spread) + Math.sin(t * 2 + i) * 0.08, Math.sin(a) * r * 0.55);
+    c.mesh.rotation.set(0.2, -a + Math.PI / 2, 0);
+  });
+
+  cashBar.scale.y = Math.max(0.05, (paid / MAX_V) * MAX_H);
+  investBar.scale.y = Math.max(0.05, (invested / MAX_V) * MAX_H);
+
+  drops.forEach((d, i) => {
+    const active = yr > 0.2;
+    d.mesh.visible = active;
+    if (!active) return;
+    const u = (d.phase + t * 0.5) % 1;
+    const targetX = i % 2 === 0 ? -1.35 : 1.35;
+    d.mesh.position.set(targetX + Math.sin(i * 2) * 0.22, lerp(2.1, -2.0, u), Math.cos(i) * 0.2);
+    d.mesh.rotation.set(t * 3, t * 2, 0);
+  });
+
+  const shake = microShake(t, lP.start, 0.25, 0.18);
+  const pull = smooth(0.45, l3.start + 0.8, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.55;
+  const dist = lerp(5.0, 10.6, pull);
+  const ang = lerp(-0.2, 0.18, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.4, 1.25, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, 0.05, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '8 SUBSCRIPTIONS · 10 YRS', subtitle: '$64/MO AT 8% AVG · EDUCATIONAL ONLY', progress: p,
+    metrics: [
+      { label: 'YEAR', value: `${Math.max(1, Math.round(yr))}`, color: '#FFFFFF' },
+      { label: 'PAID OUT', value: fmt(paid), color: '#FF3B30' },
+      { label: 'IF INVESTED', value: fmt(invested), color: '#30D158' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

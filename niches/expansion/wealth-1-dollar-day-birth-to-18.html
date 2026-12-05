@@ -1,0 +1,163 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": saving $1 a day ($30/mo) for a child from birth to 18 at 8% avg return.
+  Math: $30/mo at 8%/yr compounded monthly:
+  Age 6: $2,761 · Age 12: $7,225 · Age 18: $14,402 ($6,480 contributed, $7,922 growth).
+  Bonus payoff: if left untouched until age 65 (47 more yrs at 8%): ~$611,000.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you invest just ONE dollar a day for a child from birth to eighteen?', caption: '$1/DAY: BIRTH TO 18' },
+  { id: 'loop', text: 'Thirty dollars a month at eight percent average return. Watch the stack climb every year.', caption: 'WATCH THE HEAD-START FUND' },
+  { id: 'a6', text: 'By age six, it is two thousand seven hundred dollars. By age twelve, over seven thousand two hundred.', caption: 'AGE 12: $7,225' },
+  { id: 'a18', text: 'On their eighteenth birthday, you only put in six thousand four hundred—yet the account hits fourteen thousand four hundred dollars.', caption: 'AGE 18: $14,402' },
+  { id: 'payoff', text: 'And if they never add another dollar and let it compound until sixty-five, it snowballs past six hundred thousand dollars.', caption: 'AGE 65: $611K' },
+  { id: 'verdict', text: "Starting early beats starting big every single time. Comment SAVE if you wish someone did this for you.", caption: "COMMENT 'SAVE'" },
+];
+
+const MO = 30;
+const R = 0.08 / 12;
+function fv(yrs) {
+  const n = Math.max(0, yrs * 12);
+  return n < 0.01 ? 0 : MO * ((Math.pow(1 + R, n) - 1) / R);
+}
+const AGE18_VAL = fv(18); // ~14,402
+const MAX_H = 4.4;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let coin = null, bars = [], megaTower = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.4 });
+  mats = createMaterials('wealth');
+
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.25, 3.0), mats.darkMetal);
+  plinth.position.set(0, -2.28, 0);
+  stage.scene.add(plinth);
+
+  // Frame-0 hero: spinning $1 gold coin
+  coin = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.09, 48), mats.gold);
+  disc.rotation.x = Math.PI / 2;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.045, 12, 48), mats.emerald);
+  coin.add(disc, rim);
+  coin.position.set(-1.4, -0.3, 1.4);
+  stage.scene.add(coin);
+
+  // 18 annual columns (Age 1 -> Age 18)
+  const bGeo = new THREE.BoxGeometry(0.22, 1, 0.22);
+  bGeo.translate(0, 0.5, 0);
+  for (let i = 0; i < 18; i++) {
+    const m = new THREE.Mesh(bGeo, i === 17 ? mats.emerald : mats.gold);
+    const x = lerp(-2.7, 1.2, i / 17);
+    m.position.set(x, -2.15, 0);
+    m.scale.y = 0.02;
+    stage.scene.add(m);
+    bars.push(m);
+  }
+
+  // Age 65 bonus snowball tower on the far right
+  const tGeo = new THREE.BoxGeometry(0.8, 1, 0.8);
+  tGeo.translate(0, 0.5, 0);
+  megaTower = new THREE.Mesh(tGeo, mats.emerald);
+  megaTower.position.set(2.45, -2.15, 0);
+  megaTower.scale.y = 0.02;
+  megaTower.add(addXrayEdges(tGeo, 0x30d158, 0.65));
+  stage.scene.add(megaTower);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('a6', 2).start), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('a18', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('payoff', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+function fmt(v) {
+  if (v >= 100000) return `$${Math.round(v / 1000)}K`;
+  return `$${Math.round(v).toLocaleString('en-US')}`;
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l6 = getLine('a6', 2), l18 = getLine('a18', 3), lP = getLine('payoff', 4), lV = getLine('verdict', 5);
+
+  const age = 12 * smooth(l6.start, l6.end - 0.2, t) + 6 * smooth(l18.start, l18.end - 0.2, t);
+  const bonus = smooth(lP.start, lP.start + 2.3, t);
+
+  const fly = smooth(l6.start - 0.5, l6.start + 0.5, t);
+  coin.position.set(lerp(-1.4, -2.7, fly), lerp(-0.3, -1.9, fly), lerp(1.4, 0, fly));
+  coin.scale.setScalar(lerp(1.0, 0.15, fly));
+  coin.rotation.set(0.25, t * 4.0, 0);
+  coin.visible = fly < 0.96;
+
+  bars.forEach((b, i) => {
+    const grow = clamp(age - i, 0, 1);
+    const h = (fv(i + 1) / AGE18_VAL) * 2.4;
+    b.scale.y = Math.max(0.03 * grow, h * grow);
+  });
+
+  megaTower.scale.y = Math.max(0.02, MAX_H * bonus);
+
+  const shownVal = bonus > 0.05 ? lerp(AGE18_VAL, 611000, bonus) : fv(age);
+  const shownAge = bonus > 0.05 ? Math.round(lerp(18, 65, bonus)) : Math.max(1, Math.round(age));
+
+  const shake = microShake(t, lP.start, 0.28, 0.2);
+  const pull = smooth(0.45, l6.start + 0.8, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.5;
+  const dist = lerp(4.6, lerp(9.4, 11.8, bonus), pull);
+  const ang = lerp(-0.2, 0.16, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.35, lerp(1.0, 1.5, bonus), pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(lerp(-1.4, 0.2, pull), lerp(-0.2, 0.2, bonus), 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$1 A DAY · BIRTH TO 18', subtitle: '8% AVG COMPOUND MATH · EDUCATIONAL ONLY', progress: p,
+    metrics: [
+      { label: 'AGE', value: `${shownAge}`, color: '#FFFFFF' },
+      { label: 'PUT IN', value: fmt(Math.min(18, age) * 360), color: '#FFD60A' },
+      { label: 'VALUE', value: fmt(shownVal), color: '#30D158' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
