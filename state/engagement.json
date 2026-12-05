@@ -10,10 +10,14 @@
     "yt:UgzBNtFKRjdQe4fwYJZ4AaABAg",
     "yt:UgxIW4H9C3bDa9K83vV4AaABAg",
     "yt:Ugyr_nrZPrx24h-dJN54AaABAg",
-    "yt:UgxrX8tGwQ7AfHdXmmh4AaABAg"
+    "yt:UgxrX8tGwQ7AfHdXmmh4AaABAg",
+    "yt:UgyJBulR4udsVF-E3B94AaABAg",
+    "yt:UgyEt4laCDgbAWS5Hvp4AaABAg"
   ],
   "day": "2026-12-04",
-  "ytReplies": {},
+  "ytReplies": {
+    "physics": 2
+  },
   "igReplies": {},
   "noticeDay": "2026-12-04"
 }
