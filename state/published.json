@@ -735,6 +735,21 @@
       "url": "https://youtube.com/shorts/JiMyIXeOzVg",
       "publishedAt": "2026-12-05T21:57:27.935Z",
       "instagramMediaId": "18111944522257673"
+    },
+    {
+      "id": "explainer-engine-zero-oil",
+      "channel": "explainer",
+      "title": "Inside an Engine With ZERO Oil",
+      "videoId": "JZHM_oRuZeo",
+      "url": "https://youtube.com/shorts/JZHM_oRuZeo",
+      "poll": {
+        "optionAKey": "extreme-gear-ratio",
+        "optionBKey": "engine-4way-battle",
+        "optionA": "Extreme Gear Ratio",
+        "optionB": "Engine 4way Battle"
+      },
+      "publishedAt": "2026-12-05T22:11:21.947Z",
+      "instagramMediaId": "18199911703392486"
     }
   ],
   "removedVideoIds": [
