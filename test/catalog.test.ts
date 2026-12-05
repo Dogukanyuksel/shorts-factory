@@ -192,3 +192,13 @@ test("pickJobByKey: klon üretici kapalıyken oylama da klon üretemez", () => {
   assert.equal(pickJobByKey("physics", niche, allCurated), null);
   if (prev !== undefined) process.env.ALLOW_INFINITE_PHYSICS = prev;
 });
+
+test("3D önce, 2D yedek: otomatik yedek açılınca 2D sahnelere izin verilir", async () => {
+  const wh = await import("../src/webgl-helper.js");
+  const prev = process.env.ALLOW_LEGACY_2D;
+  delete process.env.ALLOW_LEGACY_2D;
+  assert.equal(wh.isLegacy2DAllowed(), false);
+  wh.enableAuto2DFallback();
+  assert.equal(wh.isLegacy2DAllowed(), true);
+  if (prev !== undefined) process.env.ALLOW_LEGACY_2D = prev;
+});

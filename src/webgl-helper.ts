@@ -43,8 +43,18 @@ export async function attachLocalEngines(page: Page): Promise<void> {
   });
 }
 
+let auto2DFallback = false;
+
+/**
+ * 3D önce, 2D yedek: kanalda yayınlanabilir (3D + policy) iş KALMADIYSA bu çalıştırma boyunca
+ * hazır 2D sahnelere izin verilir. Kanal susmaz; 3D sahne eklendiği an yeniden 3D-only'e döner.
+ */
+export function enableAuto2DFallback(): void {
+  auto2DFallback = true;
+}
+
 export function isLegacy2DAllowed(): boolean {
-  return process.env.ALLOW_LEGACY_2D === "true";
+  return process.env.ALLOW_LEGACY_2D === "true" || auto2DFallback;
 }
 
 export function isThreeJsSceneFileSync(scenePath: string): boolean {
