@@ -115,8 +115,53 @@ type KokoroInstance = {
   generate: (
     text: string,
     opts: { voice: KokoroVoiceConfig["voice"]; speed?: number },
-  ) => Promise<{ save: (path: string) => Promise<void> }>;
+  ) => Promise<{ save: (path: string) => Promise<void>; audio?: Float32Array; sampling_rate?: number }>;
 };
+
+/**
+ * Kokoro tek seferde ~510 fonem token'ından sonrasını SESSİZCE keser (uzun anlatımın son cümleleri kaybolur).
+ * Uzun metni cümle sınırlarından ≤ maxChars parçalara böler; kısa metin tek parça kalır (davranış değişmez).
+ */
+export function splitForTts(text: string, maxChars = 280): string[] {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= maxChars) return clean ? [clean] : [];
+  const sentences = clean.split(/(?<=[.!?])\s+/);
+  const chunks: string[] = [];
+  let cur = "";
+  for (const sentence of sentences) {
+    if (cur && (cur.length + 1 + sentence.length) > maxChars) {
+      chunks.push(cur);
+      cur = sentence;
+    } else {
+      cur = cur ? `${cur} ${sentence}` : sentence;
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+
+/** Float32 mono örnekleri 16-bit PCM WAV olarak kodlar. */
+export function encodeWav16(samples: Float32Array, sampleRate: number): Buffer {
+  const buf = Buffer.alloc(44 + samples.length * 2);
+  buf.write("RIFF", 0);
+  buf.writeUInt32LE(36 + samples.length * 2, 4);
+  buf.write("WAVE", 8);
+  buf.write("fmt ", 12);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sampleRate, 24);
+  buf.writeUInt32LE(sampleRate * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write("data", 36);
+  buf.writeUInt32LE(samples.length * 2, 40);
+  for (let i = 0; i < samples.length; i++) {
+    const v = Math.max(-1, Math.min(1, samples[i]));
+    buf.writeInt16LE(Math.round(v * 32767), 44 + i * 2);
+  }
+  return buf;
+}
 
 let kokoroSingleton: Promise<KokoroInstance> | null = null;
 
@@ -217,8 +262,30 @@ export async function synthesizeVoice(
     try {
       const tts = await getKokoro();
       const cfg = resolveKokoroConfig(channel, role);
-      const audio = await tts.generate(spokenText, { voice: cfg.voice, speed: cfg.speed });
       const wavOut = outFile.endsWith(".wav") ? outFile : `${outFile}.wav`;
+      const parts = splitForTts(spokenText);
+      if (parts.length > 1) {
+        // Uzun anlatım: cümle gruplarını ayrı üret, aralarına 200 ms nefes payı koyup birleştir (kesilme olmaz)
+        const pieces: Float32Array[] = [];
+        let rate = 24000;
+        for (const part of parts) {
+          const a = await tts.generate(part, { voice: cfg.voice, speed: cfg.speed });
+          if (!a.audio) throw new Error("Kokoro ham ses verisi döndürmedi");
+          rate = a.sampling_rate || rate;
+          pieces.push(a.audio);
+        }
+        const gap = Math.round(rate * 0.2);
+        const total = pieces.reduce((n, x) => n + x.length, 0) + gap * (pieces.length - 1);
+        const merged = new Float32Array(total);
+        let off = 0;
+        pieces.forEach((x, i) => {
+          merged.set(x, off);
+          off += x.length + (i < pieces.length - 1 ? gap : 0);
+        });
+        await writeFile(wavOut, encodeWav16(merged, rate));
+        return wavOut;
+      }
+      const audio = await tts.generate(spokenText, { voice: cfg.voice, speed: cfg.speed });
       await audio.save(wavOut);
       return wavOut;
     } catch (err) {

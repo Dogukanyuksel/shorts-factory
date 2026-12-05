@@ -1,0 +1,169 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": double 1 cent every day for 30 days.
+  Day n balance = $0.01 × 2^(n−1): day 10 $5.12 · day 20 $5,242.88 · day 25 $167,772.16 ·
+  day 28 $1,342,177.28 · day 29 $2,684,354.56 · day 30 $5,368,709.12 (half of it arrives on day 30).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you double ONE penny every day for thirty days?', caption: '1¢ DOUBLED DAILY?' },
+  { id: 'loop', text: 'Thirty columns, one for each day. Most people guess wrong about the last one.', caption: 'GUESS DAY 30' },
+  { id: 'early', text: 'Day ten, you have five dollars and twelve cents. Day twenty, just over five thousand.', caption: 'DAY 20: $5,242' },
+  { id: 'late', text: 'Day twenty-five, one hundred sixty-seven thousand. Day twenty-eight, over one point three million.', caption: 'DAY 28: $1.34M' },
+  { id: 'payoff', text: 'Day thirty. Five point three seven million dollars. And half of it shows up on the very last day.', caption: 'DAY 30: $5.37M' },
+  { id: 'verdict', text: "That's compounding: the ending is everything. Comment PENNY if you'd take the penny.", caption: "COMMENT 'PENNY'" },
+];
+const DAYS = 30;
+const val = (n) => 0.01 * Math.pow(2, n - 1);
+const MAXH = 4.6; // world height of day 30
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let bars = [], coin = null, plinth = null, sparks = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function barPos(i) {
+  // gentle arc so the later days sweep toward the camera
+  const u = i / (DAYS - 1);
+  return { x: lerp(-3.0, 2.2, u), z: -Math.sin(u * Math.PI) * 1.2 + u * 0.8 };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.014, floorY: -2.4 });
+  mats = createMaterials('wealth');
+  plinth = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.25, 3.2), mats.darkMetal);
+  plinth.position.set(-0.4, -2.28, 0);
+  stage.scene.add(plinth);
+  const geo = new THREE.BoxGeometry(0.17, 1, 0.17);
+  geo.translate(0, 0.5, 0);
+  for (let i = 0; i < DAYS; i++) {
+    const m = new THREE.Mesh(geo, i === DAYS - 1 ? mats.emerald : mats.gold);
+    const { x, z } = barPos(i);
+    m.position.set(x, -2.15, z);
+    m.scale.y = 0.001;
+    stage.scene.add(m);
+    bars.push(m);
+  }
+  bars[DAYS - 1].add(addXrayEdges(geo, 0x30d158, 0.6));
+  // frame-0 hero: a big spinning penny already in motion
+  coin = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.09, 64), mats.copper);
+  disc.rotation.x = Math.PI / 2;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.04, 12, 64), mats.gold);
+  coin.add(disc, rim);
+  stage.scene.add(coin);
+  const sGeo = new THREE.OctahedronGeometry(0.08);
+  for (let i = 0; i < 28; i++) {
+    const s = new THREE.Mesh(sGeo, mats.gold);
+    s.visible = false;
+    stage.scene.add(s);
+    sparks.push({ mesh: s, phase: i * 0.47 });
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('early', 2).start), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('late', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('payoff', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+function money(v) {
+  if (v >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
+  return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lE = getLine('early', 2), lL = getLine('late', 3), lP = getLine('payoff', 4), lV = getLine('verdict', 5);
+  // day clock: 1 → 20 during 'early', → 28 during 'late', → 30 during 'payoff'
+  const day = 1 + 19 * smooth(lE.start, lE.end - 0.3, t) + 8 * smooth(lL.start, lL.end - 0.3, t) + 2 * smooth(lP.start, lP.start + 2.4, t);
+  const scale = MAXH / val(DAYS);
+  bars.forEach((b, i) => {
+    const n = i + 1;
+    const grow = clamp(day - n + 1, 0, 1);
+    // tiny days keep a visible stub so the row reads as 30 columns
+    b.scale.y = Math.max(0.03 * grow, val(n) * scale * grow);
+  });
+  // penny: big and spinning at frame 0, then flies into column 1
+  const fly = smooth(lE.start - 0.6, lE.start + 0.4, t);
+  const first = barPos(0);
+  coin.position.set(lerp(-1.6, first.x, fly), lerp(-0.5, -2.0, fly), lerp(1.6, first.z, fly));
+  coin.scale.setScalar(lerp(1, 0.12, fly));
+  coin.rotation.set(0.3, t * 4.2, 0);
+  coin.visible = fly < 0.98;
+  const top = -2.15 + bars[DAYS - 1].scale.y;
+  const last = barPos(DAYS - 1);
+  sparks.forEach((s, i) => {
+    const active = t >= lP.start && t <= lV.end;
+    s.mesh.visible = active;
+    if (!active) return;
+    const a = s.phase + t * 2.2;
+    s.mesh.position.set(last.x + Math.cos(a) * 0.55, top - 0.6 + ((t * 1.2 + i * 0.29) % 0.7), last.z + Math.sin(a) * 0.55);
+    s.mesh.rotation.set(t * 3 + i, t * 2, 0);
+  });
+  // camera: frame 0 on the spinning penny → track today's column up close → day 30 pull-back reveal
+  const shake = microShake(t, lP.start, 0.35, 0.22);
+  const pull = smooth(0.4, lE.start + 0.6, t);
+  const reveal = smooth(lP.start, lP.start + 2.6, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.5;
+  const cur = barPos(Math.max(0, Math.min(DAYS - 1, Math.floor(day) - 1)));
+  const curTop = -2.15 + bars[Math.max(0, Math.min(DAYS - 1, Math.floor(day) - 1))].scale.y;
+  const trackX = cur.x - 0.6, trackY = Math.max(-1.9, curTop * 0.5 - 1.0), trackZ = cur.z;
+  const trackD = lerp(3.0, 5.2, smooth(lL.start, lL.end, t));
+  const px = lerp(-1.6, lerp(trackX, 0.3, reveal), pull);
+  const py = lerp(-0.5, lerp(trackY, 0.35, reveal), pull);
+  const pz = lerp(0, lerp(trackZ, 0, reveal), pull);
+  const dist = lerp(4.6, lerp(trackD, 12.8, reveal), pull);
+  const ang = lerp(-0.2, lerp(-0.35, 0.25, reveal), pull) + orbit;
+  stage.camera.position.set(px + Math.sin(ang) * dist + shake, py + lerp(0.4, lerp(0.9, 1.4, reveal), pull), pz + Math.cos(ang) * dist);
+  stage.camera.lookAt(px, py, pz);
+  stage.renderTo(ctx, W, H);
+  const dShown = Math.max(1, Math.min(DAYS, Math.floor(day + 1e-6)));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '1¢ DOUBLED EVERY DAY', subtitle: 'PURE MATH · EDUCATIONAL ONLY', progress: p,
+    metrics: [
+      { label: 'DAY', value: `${dShown}`, color: '#FFFFFF' },
+      { label: 'BALANCE', value: money(val(dShown)), color: '#FFD60A' },
+      { label: 'ADDED TODAY', value: money(dShown > 1 ? val(dShown) / 2 : 0.01), color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

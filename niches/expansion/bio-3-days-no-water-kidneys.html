@@ -1,0 +1,191 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": your kidneys after 3 days without water.
+  Physiology (qualitative, standard textbook sequence; timing varies with heat & activity):
+  day 1 ADH/vasopressin ↑ → kidneys reabsorb more water → small volume of dark, concentrated urine;
+  day 2 blood volume ↓ → renal blood flow & filtration (GFR) ↓ → urine output falls sharply;
+  day 3 urea/creatinine accumulate in blood (azotemia) → risk of acute kidney injury. "Rule of 3 days" survival heuristic.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens to your kidneys after three days with ZERO water?', caption: '3 DAYS. ZERO WATER.' },
+  { id: 'loop', text: 'Day by day. Watch the waste meter on the right. Day three is the one doctors fear.', caption: 'WATCH THE WASTE METER' },
+  { id: 'day1', text: 'Day one. Your brain releases a hormone that tells your kidneys to hold on to every drop. Urine turns small and dark.', caption: 'DAY 1: SAVE EVERY DROP' },
+  { id: 'day2', text: 'Day two. Your blood volume drops, so less blood reaches your kidneys, and their filtering slows down.', caption: 'DAY 2: FILTERS SLOW' },
+  { id: 'day3', text: 'Day three. Waste like urea builds up in your blood, and the kidneys themselves can start to get injured.', caption: 'DAY 3: WASTE BUILDS UP' },
+  { id: 'verdict', text: "That's why about three days is the rough human limit without water. Comment WATER if you're drinking some right now.", caption: "COMMENT 'WATER'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let kidneys = [], kidneyMat = null, artery = null, bloodParts = [], wasteTank = null, wasteFill = null, wasteParts = [], drop = null, dropMat = null, alarm = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function makeKidney(x, flip) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.6, 48, 32), kidneyMat);
+  body.scale.set(0.72, 1.15, 0.55);
+  const hilum = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), mats.xrayGlass);
+  hilum.position.set(flip * 0.34, 0, 0);
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.64, 32, 24), mats.glass);
+  shell.scale.set(0.74, 1.18, 0.58);
+  g.add(body, hilum, shell);
+  g.position.set(x, 0.3, 0);
+  stage.scene.add(g);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.02, floorY: -2.6 });
+  mats = createMaterials('bio');
+  kidneyMat = new THREE.MeshStandardMaterial({ color: 0xd2203f, roughness: 0.35, metalness: 0.1, emissive: 0x34c759, emissiveIntensity: 0.12 });
+  kidneys = [makeKidney(-1.65, 1), makeKidney(-0.35, -1)];
+  // aorta-like vessel feeding both kidneys
+  artery = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.0, 20), mats.crimson);
+  artery.position.set(-1.0, 0.1, -1.1);
+  stage.scene.add(artery);
+  const pGeo = new THREE.SphereGeometry(0.06, 10, 8);
+  for (let i = 0; i < 26; i++) {
+    const m = new THREE.Mesh(pGeo, mats.crimson);
+    stage.scene.add(m);
+    bloodParts.push({ mesh: m, phase: i / 26 });
+  }
+  // waste meter: glass column filling with urea particles
+  const tankGeo = new THREE.CylinderGeometry(0.55, 0.55, 3.4, 36, 1, true);
+  tankGeo.translate(0, 1.7, 0);
+  wasteTank = new THREE.Mesh(tankGeo, mats.glass);
+  wasteTank.position.set(1.75, -2.25, 0);
+  const tEdges = addXrayEdges(new THREE.CylinderGeometry(0.55, 0.55, 3.4, 10).translate(0, 1.7, 0), 0xff2d55, 0.45);
+  tEdges.position.copy(wasteTank.position);
+  const fillGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 36);
+  fillGeo.translate(0, 0.5, 0);
+  wasteFill = new THREE.Mesh(fillGeo, new THREE.MeshStandardMaterial({ color: 0x9b5de5, roughness: 0.25, metalness: 0.05, emissive: 0x5b1fa8, emissiveIntensity: 0.6, transparent: true, opacity: 0.9 }));
+  wasteFill.position.set(1.75, -2.23, 0);
+  wasteFill.scale.y = 0.04;
+  stage.scene.add(wasteTank, tEdges, wasteFill);
+  const wGeo = new THREE.OctahedronGeometry(0.07);
+  for (let i = 0; i < 30; i++) {
+    const m = new THREE.Mesh(wGeo, wasteFill.material);
+    m.visible = false;
+    stage.scene.add(m);
+    wasteParts.push({ mesh: m, phase: i / 30 });
+  }
+  // urine drop under the kidneys: shrinks & darkens day by day
+  dropMat = new THREE.MeshStandardMaterial({ color: 0xfff27a, roughness: 0.1, metalness: 0, transparent: true, opacity: 0.92, emissive: 0x6b5a00, emissiveIntensity: 0.4 });
+  drop = new THREE.Mesh(new THREE.SphereGeometry(0.3, 28, 20), dropMat);
+  drop.position.set(-1.0, -1.55, 0.4);
+  stage.scene.add(drop);
+  alarm = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.03, 10, 90), mats.accent);
+  alarm.position.set(-1.0, 0.3, 0);
+  alarm.visible = false;
+  stage.scene.add(alarm);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('day1', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('day2', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('day3', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+const URINE = [new THREE.Color(0xfff27a), new THREE.Color(0xf2b632), new THREE.Color(0xb8641c), new THREE.Color(0x7a3510)];
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l1 = getLine('day1', 2), l2 = getLine('day2', 3), l3 = getLine('day3', 4), lV = getLine('verdict', 5);
+  const d1 = smooth(l1.start, l1.start + 2.0, t), d2 = smooth(l2.start, l2.start + 2.0, t), d3 = smooth(l3.start, l3.start + 2.5, t);
+  const day = d1 + d2 + d3; // 0 → 3
+  const flow = 1 - 0.15 * d1 - 0.4 * d2 - 0.3 * d3; // relative kidney blood flow
+  const waste = 0.04 + 0.08 * d1 + 0.22 * d2 + 0.62 * d3; // 0..~1
+  // kidneys: pulse with flow, lose glow, slight shrink, red alarm on day 3
+  kidneys.forEach((k, i) => {
+    const beat = 1 + 0.04 * flow * Math.sin(t * 6.2 + i);
+    const s = (1 - 0.08 * (d2 + d3)) * beat;
+    k.scale.set(s, s, s);
+    k.rotation.y = Math.sin(t * 0.6 + i) * 0.4;
+  });
+  kidneyMat.emissive.setHex(d3 > 0.3 ? 0xff2d55 : 0x34c759);
+  kidneyMat.emissiveIntensity = d3 > 0.3 ? 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * 7)) : 0.12 * flow;
+  kidneyMat.color.setRGB(lerp(0.82, 0.48, d2 * 0.5 + d3 * 0.5), lerp(0.13, 0.1, d3), lerp(0.25, 0.18, d3));
+  // blood stream slows with falling flow
+  bloodParts.forEach((b, i) => {
+    const u = (b.phase + t * 0.45 * flow) % 1;
+    b.mesh.position.set(-1.0 + Math.sin(i * 1.7) * 0.04, 1.55 - u * 2.9, -1.1 + Math.cos(i) * 0.04);
+    b.mesh.scale.setScalar(0.8 + 0.4 * flow);
+  });
+  // urine drop: smaller and darker each day
+  const ci = clamp(day, 0, 2.999);
+  const k0 = Math.floor(ci);
+  dropMat.color.copy(URINE[k0]).lerp(URINE[k0 + 1], ci - k0);
+  drop.scale.setScalar(Math.max(0.15, 1 - 0.28 * day) * (1 + 0.05 * Math.sin(t * 3)));
+  drop.position.y = -1.55 + Math.sin(t * 1.4) * 0.05;
+  // waste meter
+  wasteFill.scale.y = Math.max(0.02, 3.3 * waste);
+  const top = -2.23 + wasteFill.scale.y;
+  wasteParts.forEach((w, i) => {
+    w.mesh.visible = t >= l2.start;
+    const u = (w.phase + t * 0.35) % 1;
+    w.mesh.position.set(lerp(-0.5, 1.75, u) + Math.sin(i) * 0.12, lerp(0.3, top + 0.25, u) + Math.sin(u * Math.PI) * 0.7, Math.cos(i * 1.3) * 0.25);
+    w.mesh.rotation.set(t * 2 + i, t, 0);
+  });
+  alarm.visible = d3 > 0.2;
+  alarm.scale.setScalar(1 + 0.12 * Math.sin(t * 5));
+  alarm.rotation.z = t * 0.6;
+  // camera: frame 0 tight on the kidneys (already pulsing), reveal the meter, orbit on verdict
+  const shake = microShake(t, l3.start, 0.18, 0.2);
+  const pull = smooth(0.5, l1.start + 1.0, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.7;
+  const dist = lerp(4.2, 9.6, pull);
+  const ang = lerp(-0.3, 0.12, pull) + orbit;
+  const tx = lerp(-1.0, 0.1, pull);
+  stage.camera.position.set(Math.sin(ang) * dist + tx + shake, lerp(0.6, 1.3, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, lerp(0.3, -0.2, pull), 0);
+  stage.renderTo(ctx, W, H);
+  const level = waste < 0.2 ? 'NORMAL' : waste < 0.45 ? 'RISING' : 'DANGER';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: '3 DAYS · ZERO WATER', subtitle: 'EDUCATIONAL SIMULATION · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'DAY', value: day.toFixed(1), color: '#FFFFFF' },
+      { label: 'KIDNEY FLOW', value: flow > 0.9 ? 'NORMAL' : flow > 0.7 ? 'REDUCED' : flow > 0.4 ? 'LOW' : 'CRITICAL', color: '#34C759' },
+      { label: 'WASTE', value: level, color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

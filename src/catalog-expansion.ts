@@ -298,6 +298,27 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     tags: ["dehydration", "brain fog", "water", "human body", "shorts"],
     categoryId: "28",
   },
+  // "What Happens If…" serisi (2026-12-05 ana plan, Batch 1 pilotları) — kuyruğun başında
+  {
+    id: "wealth-penny-doubled-30-days",
+    channel: "wealth",
+    episode: "wealth-penny-doubled-30-days",
+    title: "Doubling 1 Cent Every Day for 30 Days",
+    description:
+      "Double one penny every day: day 10 is $5.12, day 20 is $5,242.88, day 28 is $1.34 million — and day 30 is $5,368,709.12. Half of the total arrives on the very last day. That's how compounding works: the ending is everything.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #compounding #money #math #personalfinance",
+    tags: ["penny doubled", "compound interest", "exponential growth", "money math", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "bio-3-days-no-water-kidneys",
+    channel: "bio",
+    episode: "bio-3-days-no-water-kidneys",
+    title: "3 Days Without Water: Your Kidneys",
+    description:
+      "What happens to your kidneys with zero water? Day 1: a hormone (ADH) tells them to hold every drop — urine gets small and dark. Day 2: blood volume falls, less blood reaches the kidneys and filtering slows. Day 3: waste like urea builds up in the blood and the kidneys themselves can be injured. Timing varies with heat and activity.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #kidneys #dehydration #humanbody #biology",
+    tags: ["no water for 3 days", "kidneys", "dehydration", "human body", "shorts"],
+    categoryId: "28",
+  },
   {
     id: "wealth-401k-free-match",
     channel: "wealth",

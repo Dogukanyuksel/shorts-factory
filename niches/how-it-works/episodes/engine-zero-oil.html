@@ -1,0 +1,189 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "What Happens If…": the inside of an engine that runs out of oil.
+  Mechanism (qualitative, no invented numbers): a pressurized oil film (thinner than a human hair) separates
+  crank journal and bearing shell. Without it → metal-on-metal contact → frictional heat → thermal expansion
+  closes the clearance → bearing spins/welds → rod knock → connecting rod can fail → engine seizes.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens inside your engine the second it runs out of oil?', caption: 'ZERO OIL?' },
+  { id: 'loop', text: 'Watch the glowing bearing in the middle. The last few seconds are the expensive part.', caption: 'WATCH THE BEARING' },
+  { id: 'film', text: 'Normally, a film of oil thinner than a human hair keeps these metal parts from ever touching.', caption: 'THINNER THAN A HAIR' },
+  { id: 'dry', text: 'Without it, metal grinds on metal. Friction turns into heat, and the bearings start to knock.', caption: 'METAL ON METAL' },
+  { id: 'seize', text: 'The heat swells the parts until they weld together. The connecting rod can snap, and the engine seizes.', caption: 'THE ENGINE SEIZES' },
+  { id: 'verdict', text: "That is why the red oil light means stop now. Would you have noticed it? Comment OIL.", caption: "COMMENT 'OIL'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 28, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let crank = null, piston = null, rod = null, rodTop = null, bearing = null, bearingMat = null, oilFilm = null, sparks = [], block = null;
+const CRANK_R = 0.55, ROD_L = 2.1;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 38, fogDensity: 0.02, floorY: -3.0 });
+  mats = createMaterials('explainer');
+  // x-ray cylinder block
+  const blockGeo = new THREE.BoxGeometry(2.2, 3.2, 1.8);
+  blockGeo.translate(0, 2.35, 0);
+  block = new THREE.Mesh(blockGeo, mats.xrayGlass);
+  stage.scene.add(block, addXrayEdges(blockGeo, 0xff9500, 0.35));
+  const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 2.6, 40, 1, true), mats.glass);
+  bore.position.y = 2.4;
+  stage.scene.add(bore);
+  // crankshaft (axis along z, faces the camera): main journal + two thin webs + crank pin
+  crank = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.95, 32), mats.steel);
+  shaft.rotation.x = Math.PI / 2;
+  const webGeo = new THREE.BoxGeometry(0.34, CRANK_R + 0.5, 0.12);
+  webGeo.translate(0, (CRANK_R - 0.5) / 2 + 0.25 - 0.25, 0);
+  const web = new THREE.Mesh(webGeo, mats.darkMetal);
+  web.position.set(0, 0.0, -0.32);
+  const web2 = web.clone();
+  web2.position.z = 0.32;
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.52, 32), mats.steel);
+  pin.rotation.x = Math.PI / 2;
+  pin.position.y = CRANK_R;
+  const counter = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.12, 40, 1, false, Math.PI * 0.6, Math.PI * 0.8), mats.darkMetal);
+  counter.rotation.x = Math.PI / 2;
+  counter.position.z = -0.32;
+  crank.add(shaft, web, web2, pin, counter);
+  stage.scene.add(crank);
+  // bearing shell around the crank pin (glows with heat) + oil film ring (both in the camera plane)
+  bearingMat = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.85, roughness: 0.3, emissive: 0xff3b00, emissiveIntensity: 0 });
+  bearing = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.08, 20, 48), bearingMat);
+  oilFilm = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.03, 12, 48), new THREE.MeshStandardMaterial({ color: 0xffb000, transparent: true, opacity: 0.85, roughness: 0.1, metalness: 0.0, emissive: 0x7a4a00, emissiveIntensity: 0.6 }));
+  stage.scene.add(bearing, oilFilm);
+  // connecting rod as two halves (so it can snap) + piston
+  const halfGeo = new THREE.BoxGeometry(0.18, ROD_L / 2, 0.14);
+  rod = new THREE.Mesh(halfGeo, mats.copper);
+  rodTop = new THREE.Mesh(halfGeo, mats.copper);
+  piston = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.62, 40), mats.darkMetal);
+  stage.scene.add(rod, rodTop, piston);
+  const sGeo = new THREE.OctahedronGeometry(0.045);
+  const sMat = new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xff7a00, emissiveIntensity: 2.2 });
+  for (let i = 0; i < 40; i++) {
+    const s = new THREE.Mesh(sGeo, sMat);
+    s.visible = false;
+    stage.scene.add(s);
+    sparks.push({ mesh: s, a: i * 2.39, v: 0.8 + (i % 7) * 0.25, life: (i % 10) / 10 });
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 28;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const lSeize = getLine('seize', 4);
+  EVENTS = [
+    { t: Math.max(0.1, getLine('dry', 3).start), type: 'break', intensity: 0.8 },
+    { t: Math.max(0.2, lSeize.start + (lSeize.end - lSeize.start) * 0.55), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.3, getLine('verdict', 5).start), type: 'bounce', intensity: 0.6 },
+  ];
+};
+
+// integrated crank angle: fast while healthy, slows to a stop as it seizes
+function crankAngle(t, lSeize) {
+  const stopT = lSeize.start + (lSeize.end - lSeize.start) * 0.55;
+  const w0 = 9.0;
+  if (t <= lSeize.start) return w0 * t;
+  const a0 = w0 * lSeize.start;
+  const span = Math.max(0.3, stopT - lSeize.start);
+  const u = clamp((t - lSeize.start) / span, 0, 1);
+  return a0 + w0 * span * (u - 0.5 * u * u);
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lFilm = getLine('film', 2), lDry = getLine('dry', 3), lSeize = getLine('seize', 4), lVerdict = getLine('verdict', 5);
+  const snapT = lSeize.start + (lSeize.end - lSeize.start) * 0.55;
+  const oilLeft = 1 - smooth(lDry.start - 0.3, lDry.start + 1.6, t);
+  const heat = smooth(lDry.start, snapT, t);
+  const snapped = t >= snapT;
+  const a = crankAngle(t, lSeize) + (heat > 0.2 && !snapped ? Math.sin(t * 60) * 0.04 * heat : 0);
+  crank.rotation.z = -a;
+  // crank pin position
+  const px = Math.sin(a) * CRANK_R, py = Math.cos(a) * CRANK_R;
+  bearing.position.set(px, py, 0);
+  oilFilm.position.set(px, py, 0);
+  oilFilm.scale.setScalar(Math.max(0.001, 0.6 + 0.4 * oilLeft));
+  oilFilm.material.opacity = 0.85 * oilLeft;
+  oilFilm.visible = oilLeft > 0.02;
+  bearingMat.emissiveIntensity = 2.6 * heat;
+  bearingMat.color.setRGB(lerp(0.72, 1.0, heat), lerp(0.45, 0.35, heat), lerp(0.2, 0.1, heat));
+  // slider-crank kinematics: pin P → piston pin Q, rod split at its midpoint M
+  const pistonY = py + Math.sqrt(ROD_L * ROD_L - px * px);
+  const dx = -px, dy = pistonY - py;
+  const rodRot = Math.atan2(-dx, dy);
+  const mx = px + dx / 2, my = py + dy / 2;
+  const sep = snapped ? easeOut(clamp((t - snapT) / 0.9, 0, 1)) : 0;
+  // lower half stays hinged on the pin and drops; upper half kicks up with the piston
+  rod.position.set(px + dx / 4 - sep * 0.25, py + dy / 4 - sep * 0.35, 0.02);
+  rod.rotation.z = rodRot + sep * 1.1;
+  rodTop.position.set(mx + dx / 4 + sep * 0.35, my + dy / 4 + sep * 0.35, -0.02);
+  rodTop.rotation.z = rodRot - sep * 0.8;
+  piston.position.set(0, pistonY + 0.25 + sep * 0.2, 0);
+  // sparks while metal grinds
+  const grind = t >= lDry.start && t <= snapT + 0.8;
+  sparks.forEach((s, i) => {
+    s.mesh.visible = grind && heat > 0.05;
+    if (!s.mesh.visible) return;
+    const u = (s.life + t * s.v) % 1;
+    const ang = s.a + i;
+    s.mesh.position.set(px + Math.cos(ang) * (0.3 + u * 0.9), py + Math.sin(ang) * (0.3 + u * 0.9) - u * u * 0.5, Math.sin(ang * 1.7) * 0.4 * u);
+    s.mesh.scale.setScalar((1 - u) * (0.6 + heat));
+  });
+  // camera: front view, tight on the bearing from frame 0; pull out at the snap; orbit on verdict
+  const shake = microShake(t, snapT, 0.5, 0.25) + microShake(t, lDry.start, 0.15, 0.15);
+  const pull = smooth(lFilm.start, lFilm.end, t) * 0.45 + smooth(lSeize.start, snapT + 0.6, t) * 0.55;
+  const orbit = smooth(lVerdict.start, lVerdict.end, t) * 0.6;
+  const dist = lerp(3.6, 6.9, pull);
+  const ang = lerp(0.1, 0.2, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.7, 1.9, pull) + shake * 0.5, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(0.35, 0.9, pull), 0);
+  stage.renderTo(ctx, W, H);
+  const rpm = snapped ? 0 : Math.round(lerp(2400, 0, clamp((t - lSeize.start) / Math.max(0.3, snapT - lSeize.start), 0, 1)));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'ENGINE WITH ZERO OIL', subtitle: 'CRANK BEARING CUTAWAY · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'OIL FILM', value: `${Math.round(oilLeft * 100)}%`, color: '#FFB000' },
+      { label: 'FRICTION', value: heat < 0.05 ? 'LOW' : heat < 0.6 ? 'RISING' : 'EXTREME', color: '#FF3B30' },
+      { label: 'RPM', value: `${rpm.toLocaleString('en-US')}`, color: '#FFFFFF' },
+    ],
+  });
+};
+function easeOut(x) { return 1 - Math.pow(1 - x, 3); }
+// Pipeline API (src/render-explainer.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
