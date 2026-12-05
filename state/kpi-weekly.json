@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T21:00:46.015Z",
-  "daysUntilFeb1_2027": 59,
+  "generatedAt": "2026-12-05T08:05:36.886Z",
+  "daysUntilFeb1_2027": 58,
   "channels": {
     "physics": {
       "channel": "physics",
@@ -26,8 +26,8 @@
     "bio": {
       "channel": "bio",
       "label": "Bio Mechanics",
-      "scopeStatus": "missing_yt_analytics_readonly",
-      "error": "Token'a yt-analytics.readonly izni eklenmeli",
+      "scopeStatus": "error",
+      "error": "YouTube refresh token geçersiz (invalid_grant): token iptal edilmiş ya da süresi dolmuş. Google Cloud OAuth ekranı 'Testing' modundaysa tokenlar 7 günde düşer → 'In production' yapın ve `npm run youtube:auth` ile yeni token alıp GitHub secret'ını güncelleyin.",
       "topWatchHourVideos": []
     }
   }
