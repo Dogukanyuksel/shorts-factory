@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T02:21:27.582Z",
+  "updatedAt": "2026-12-08T18:50:20.326Z",
   "physics": {
     "boostedNiches": [
       "pi-collisions",
@@ -7,20 +7,20 @@
       "duel-balls"
     ],
     "cooledNiches": [
-      "pendulum-wave",
+      "necker-cube-illusion",
       "black-hole-eat"
     ],
     "topWinningTitles": [
       "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
       "These Two Blocks Calculate Pi Just By Colliding #shorts",
-      "2,600 Sand Grains Snapping Into Sound Geometry #shorts"
+      "Your Mind Can Reverse This Spinning Cylinder #shorts"
     ]
   },
   "explainer": {
     "topWinningTitles": [
       "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-      "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
-      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
+      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
+      "Inside an Engine With ZERO Oil"
     ],
     "highSaveTopics": []
   }
