@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-08T18:50:20.326Z",
+  "generatedAt": "2026-12-09T11:44:23.620Z",
   "healthy": false,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 42,
-      "shortsCount": 32,
+      "totalPublished": 44,
+      "shortsCount": 34,
       "longformCount": 8,
-      "hoursSinceLastShort": 1.9,
-      "hoursSinceLastLongform": 45.8,
-      "pendingDerivedShorts": 6,
+      "hoursSinceLastShort": 11,
+      "hoursSinceLastLongform": 62.7,
+      "pendingDerivedShorts": 4,
       "missingInstagramCount": 2,
-      "totalYtViews": 34882,
+      "totalYtViews": 35474,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 264.3,
+          "ageHours": 281.2,
           "ytViews": 2801,
           "ytLikes": 7,
           "ytComments": 1,
@@ -32,8 +32,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 2801,
-          "viewsPerHour": 10.6,
-          "viralScore": 366.5
+          "viewsPerHour": 10,
+          "viralScore": 365.6
         },
         {
           "id": "pi-collisions-seed113",
@@ -42,7 +42,7 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 286.7,
+          "ageHours": 303.6,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -52,8 +52,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1892,
-          "viewsPerHour": 6.6,
-          "viralScore": 284.4
+          "viewsPerHour": 6.2,
+          "viralScore": 283.8
         },
         {
           "id": "spin-illusion-seed1",
@@ -62,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 292.4,
+          "ageHours": 309.3,
           "ytViews": 1840,
           "ytLikes": 4,
           "ytComments": 5,
@@ -72,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1840,
-          "viewsPerHour": 6.3,
-          "viralScore": 256.3
+          "viewsPerHour": 5.9,
+          "viralScore": 255.6
         },
         {
           "id": "duel-balls-seed102",
@@ -82,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 319.7,
+          "ageHours": 336.6,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -92,8 +92,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1781,
-          "viewsPerHour": 5.6,
-          "viralScore": 252.1
+          "viewsPerHour": 5.3,
+          "viralScore": 251.7
         },
         {
           "id": "ames-window-illusion-seed127",
@@ -102,8 +102,8 @@
           "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
           "url": "https://youtube.com/shorts/_V6uH-K_mVA",
           "publishedAt": "2026-11-29T14:13:39.812Z",
-          "ageHours": 220.6,
-          "ytViews": 1390,
+          "ageHours": 237.5,
+          "ytViews": 1398,
           "ytLikes": 11,
           "ytComments": 4,
           "igViews": 0,
@@ -111,13 +111,13 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1390,
-          "viewsPerHour": 6.3,
-          "viralScore": 208.7
+          "totalViews": 1398,
+          "viewsPerHour": 5.9,
+          "viralScore": 209.1
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 45.8 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 62.7 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "2 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -125,14 +125,14 @@
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 34,
-      "shortsCount": 25,
+      "totalPublished": 35,
+      "shortsCount": 26,
       "longformCount": 7,
-      "hoursSinceLastShort": 1.7,
-      "hoursSinceLastLongform": 68.5,
-      "pendingDerivedShorts": 4,
+      "hoursSinceLastShort": 10.7,
+      "hoursSinceLastLongform": 85.4,
+      "pendingDerivedShorts": 3,
       "missingInstagramCount": 3,
-      "totalYtViews": 20464,
+      "totalYtViews": 20895,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -142,8 +142,8 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 271.2,
-          "ytViews": 1471,
+          "ageHours": 288.1,
+          "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
           "igViews": 0,
@@ -151,9 +151,9 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1471,
-          "viewsPerHour": 5.4,
-          "viralScore": 229.6
+          "totalViews": 1472,
+          "viewsPerHour": 5.1,
+          "viralScore": 229.3
         },
         {
           "id": "explainer-four-stroke-3d",
@@ -162,8 +162,8 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 267.9,
-          "ytViews": 1512,
+          "ageHours": 284.8,
+          "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
           "igViews": 0,
@@ -171,9 +171,9 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1512,
-          "viewsPerHour": 5.6,
-          "viralScore": 225.3
+          "totalViews": 1513,
+          "viewsPerHour": 5.3,
+          "viralScore": 225
         },
         {
           "id": "explainer-engine-zero-oil",
@@ -182,8 +182,8 @@
           "title": "Inside an Engine With ZERO Oil",
           "url": "https://youtube.com/shorts/JZHM_oRuZeo",
           "publishedAt": "2026-12-05T22:11:21.947Z",
-          "ageHours": 68.6,
-          "ytViews": 1228,
+          "ageHours": 85.6,
+          "ytViews": 1235,
           "ytLikes": 12,
           "ytComments": 1,
           "igViews": 0,
@@ -191,9 +191,9 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1228,
-          "viewsPerHour": 17.9,
-          "viralScore": 215.7
+          "totalViews": 1235,
+          "viewsPerHour": 14.4,
+          "viralScore": 211.3
         },
         {
           "id": "explainer-earth-to-marble",
@@ -202,8 +202,8 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 298.3,
-          "ytViews": 1342,
+          "ageHours": 315.2,
+          "ytViews": 1343,
           "ytLikes": 23,
           "ytComments": 2,
           "igViews": 0,
@@ -211,9 +211,9 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1342,
-          "viewsPerHour": 4.5,
-          "viralScore": 210.3
+          "totalViews": 1343,
+          "viewsPerHour": 4.3,
+          "viralScore": 210.1
         },
         {
           "id": "narrative-explainer-gear-ratios-short-1-15625-cranks",
@@ -222,22 +222,22 @@
           "title": "Why 6 Tiny Gears Multiply Your Force 15,625 Times #shorts",
           "url": "https://youtube.com/shorts/WGQhiishq1w",
           "publishedAt": "2026-12-06T17:24:29.623Z",
-          "ageHours": 49.4,
-          "ytViews": 1172,
+          "ageHours": 66.3,
+          "ytViews": 1203,
           "ytLikes": 13,
           "ytComments": 1,
           "igViews": 0,
-          "igLikes": 2,
+          "igLikes": 3,
           "igComments": 1,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1172,
-          "viewsPerHour": 23.7,
-          "viralScore": 206.7
+          "totalViews": 1203,
+          "viewsPerHour": 18.1,
+          "viralScore": 203.5
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 68.5 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 85.4 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -247,25 +247,25 @@
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 21,
-      "remainingStock": 1,
-      "totalYtViews": 2218,
+      "totalPublished": 23,
+      "remainingStock": 0,
+      "totalYtViews": 2288,
       "totalIgViews": 0,
       "topTitle": "Renting vs Buying a $400,000 House: The Hidden Math #shorts",
       "topViews": 511
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 23,
-      "remainingStock": 1,
-      "totalYtViews": 5370,
+      "totalPublished": 24,
+      "remainingStock": 0,
+      "totalYtViews": 6763,
       "totalIgViews": 0,
-      "topTitle": "Holding Your Breath to the Limit",
-      "topViews": 1015
+      "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
+      "topViews": 1239
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-08T18:50:20.326Z",
+    "updatedAt": "2026-12-09T11:44:23.620Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -292,8 +292,8 @@
     }
   },
   "criticalAlerts": [
-    "Wealth Mechanics: Katalog stoku azaldı (kalan 1 bölüm) — yeni bölüm eklenmeli.",
-    "Bio Mechanics: Katalog stoku azaldı (kalan 1 bölüm) — yeni bölüm eklenmeli."
+    "Wealth Mechanics: Katalog stoku azaldı (kalan 0 bölüm) — yeni bölüm eklenmeli.",
+    "Bio Mechanics: Katalog stoku azaldı (kalan 0 bölüm) — yeni bölüm eklenmeli."
   ],
   "breakoutAlerts": []
 }
