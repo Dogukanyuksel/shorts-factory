@@ -21,10 +21,13 @@
     "yt:UgxBuO6MJXTXe9hH7wd4AaABAg",
     "yt:Ugw3wMECouOFS-v4IXN4AaABAg",
     "yt:Ugx0tZ8HFnRxdaue2vB4AaABAg",
-    "yt:UgxG68ayEFR1WjWM1ol4AaABAg"
+    "yt:UgxG68ayEFR1WjWM1ol4AaABAg",
+    "yt:UgymcK_pi8TLFSGCg654AaABAg"
   ],
   "day": "2026-12-09",
-  "ytReplies": {},
+  "ytReplies": {
+    "explainer": 1
+  },
   "igReplies": {},
   "noticeDay": "2026-12-05"
 }
