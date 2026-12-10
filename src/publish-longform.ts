@@ -132,6 +132,15 @@ async function main() {
 
   const publishedIds = new Set(state.published.map((r) => r.id));
   const narrativeSpec = pickNarrativeLongform(channel, publishedIds);
+  if (!narrativeSpec && process.env.ALLOW_LONGFORM_COMPILATION !== "true") {
+    // CLAUDE.md §4.2: uzun video tek konulu 4 perdelik derin anlatım olmalı — ilgisiz Short'ları birleştiren
+    // derleme yayınlanmaz. (Ayrıca derleme başlığı şablon olduğundan policy-guard %100 benzerlikle 30 dk render
+    // SONRASI engelliyordu: boşa runner dakikası + sahte 🚨 alarmı.)
+    await writePublishNotice(
+      `⏸️ ${channel} uzun video atlandı: yayınlanmamış 4 perdelik anlatı (narrative) uzun video kalmadı. Yeni bir NARRATIVE_LONGFORM_SPECS bölümü + niches/longform-deep-dive sahnesi ekleyin.`,
+    );
+    return;
+  }
 
   const prevLongformCount = state.published.filter(
     (r) => r.channel === channel && (r.id.startsWith(`longform-${channel}-`) || r.id.startsWith(`narrative-${channel}-`)),
