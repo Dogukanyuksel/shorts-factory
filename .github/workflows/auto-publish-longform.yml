@@ -82,10 +82,10 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Bağımlılıklar + Chromium + espeak-ng
+      - name: Bağımlılıklar + Chromium + ffmpeg
         run: |
           npm ci
-          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && break; echo "apt denemesi $i başarısız"; sleep 15; done
           npx playwright-core install chromium --with-deps
 
       - name: Kokoro-82M nöral ses modelini önbellekle
@@ -200,10 +200,10 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Bağımlılıklar + Chromium + espeak-ng
+      - name: Bağımlılıklar + Chromium + ffmpeg
         run: |
           npm ci
-          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng ffmpeg
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && break; echo "apt denemesi $i başarısız"; sleep 15; done
           npx playwright-core install chromium --with-deps
 
       - name: Kokoro-82M nöral ses modelini önbellekle

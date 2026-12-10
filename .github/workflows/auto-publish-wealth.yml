@@ -49,10 +49,11 @@ jobs:
           path: ~/.cache/kokoro-82m
           key: kokoro-82m-onnx-q8-v1
 
-      - name: Chromium & espeak-ng kur
+      - name: Chromium & ffmpeg kur
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq espeak-ng ffmpeg
+          # Sistem ffmpeg yalnızca ffprobe kalite kapısı için (render ffmpeg-static kullanır); espeak-ng üretimde YASAK.
+          # Ubuntu ayna kesintisi yayını düşürmesin: 3 deneme, yine olmazsa devam (2026-12-10 Bio hatası).
+          for i in 1 2 3; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg && break; echo "apt denemesi $i başarısız"; sleep 15; done
           npx playwright-core install chromium
 
       - name: Tatil 3D serisi slotu (1 saatlik ana video yayındaysa aralıklı Short — docs/Y-LABS-HOLIDAY-SERIES.md)
