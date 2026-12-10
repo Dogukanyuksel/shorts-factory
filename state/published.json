@@ -944,6 +944,21 @@
       "url": "https://youtube.com/shorts/rj-wPgDt1iU",
       "publishedAt": "2026-12-10T05:20:34.281Z",
       "instagramMediaId": "18395261122235135"
+    },
+    {
+      "id": "explainer-elevator-cables-snap",
+      "channel": "explainer",
+      "title": "What Happens If Elevator Cables Snap?",
+      "videoId": "6VK0q1fyKDo",
+      "url": "https://youtube.com/shorts/6VK0q1fyKDo",
+      "poll": {
+        "optionAKey": "extreme-gear-ratio",
+        "optionBKey": "engine-4way-battle",
+        "optionA": "Extreme Gear Ratio",
+        "optionB": "Engine 4way Battle"
+      },
+      "publishedAt": "2026-12-10T22:26:45.540Z",
+      "instagramMediaId": "18445242814195257"
     }
   ],
   "removedVideoIds": [
