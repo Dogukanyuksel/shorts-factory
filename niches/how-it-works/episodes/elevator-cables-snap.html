@@ -1,0 +1,244 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "What Happens If…": an elevator's hoist cables snap.
+  Mechanism (simplified): traction elevators hang from several steel hoist ropes, each sized to carry the car
+  on its own. If the car still overspeeds, the overspeed governor (a sheave at the top driven by its own rope
+  loop tied to the car) trips, its rope is gripped and pulls the safety linkage on the car; safety wedges ride
+  up into the guide rails and clamp the car to a stop. Elisha Otis demonstrated the safety brake in 1853/54.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens if an elevator's cables suddenly snap?", caption: 'THE CABLES SNAP?' },
+  { id: 'loop', text: 'Watch the two clamps on the rails. They are the whole story.', caption: 'WATCH THE CLAMPS' },
+  { id: 'ropes', text: 'First, elevators hang from several steel cables, and each one is built to hold the car by itself.', caption: 'EACH CABLE HOLDS IT' },
+  { id: 'governor', text: 'If the car still falls too fast, a spinning governor at the top trips and yanks a safety linkage.', caption: 'THE GOVERNOR TRIPS' },
+  { id: 'brake', text: 'Steel wedges jam into the guide rails and squeeze the car to a stop.', caption: 'WEDGES GRAB THE RAILS' },
+  { id: 'verdict', text: 'Elisha Otis showed this off back in 1853. Still taking the stairs? Comment LIFT.', caption: "COMMENT 'LIFT'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null, ropeGlow = null, linkGlow = null;
+let car = null, ropes = [], ropeStubs = [], governor = null, govRope = null, flyweights = [], linkRod = null, wedges = [], sparks = [], halo = null;
+const TOP = 7.2, BOTTOM = -2.4, RAIL_X = 1.15, N_ROPES = 6;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: BOTTOM });
+  mats = createMaterials('explainer');
+  ropeGlow = mats.glow(0x38bdf8, 1.2);
+  linkGlow = mats.glow(0xff9500, 1.5);
+  const { scene } = stage;
+  // guide rails (T-section look: web + flange)
+  [-1, 1].forEach((side) => {
+    const web = new THREE.Mesh(new THREE.BoxGeometry(0.08, TOP - BOTTOM + 1, 0.26), mats.steel);
+    web.position.set(side * RAIL_X, (TOP + BOTTOM) / 2 + 0.5, 0);
+    const flange = new THREE.Mesh(new THREE.BoxGeometry(0.24, TOP - BOTTOM + 1, 0.05), mats.darkMetal);
+    flange.position.set(side * (RAIL_X + 0.1), (TOP + BOTTOM) / 2 + 0.5, 0);
+    scene.add(web, flange);
+  });
+  // machine room beam + governor sheave
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.25, 1.2), mats.darkMetal);
+  beam.position.set(0, TOP + 1.0, 0);
+  scene.add(beam);
+  governor = new THREE.Group();
+  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 12, 40), mats.primary);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.18, 16), mats.steel);
+  hub.rotation.x = Math.PI / 2;
+  governor.add(wheel, hub);
+  for (let i = 0; i < 2; i++) {
+    const fw = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.08), mats.accent);
+    governor.add(fw);
+    flyweights.push(fw);
+  }
+  governor.position.set(1.75, TOP + 0.4, 0.2);
+  scene.add(governor);
+  govRope = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 8), mats.glow(0xff9500, 0.9));
+  scene.add(govRope);
+  // car
+  car = new THREE.Group();
+  const cabGeo = new THREE.BoxGeometry(2.0, 2.2, 1.8);
+  cabGeo.translate(0, 1.1, 0);
+  car.add(new THREE.Mesh(cabGeo, mats.xrayGlass), addXrayEdges(cabGeo, 0xff9500, 0.75));
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 0.5), mats.darkMetal);
+  plank.position.y = -0.08;
+  const crosshead = plank.clone();
+  crosshead.position.y = 2.28;
+  car.add(plank, crosshead);
+  linkRod = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 0.06), mats.accent);
+  linkRod.position.set(1.0, 1.1, 0.3);
+  car.add(linkRod);
+  [-1, 1].forEach((side) => {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.34), mats.primary);
+    w.position.set(side * (RAIL_X - 0.16), -0.05, 0);
+    car.add(w);
+    wedges.push(w);
+  });
+  scene.add(car);
+  // hoist ropes from the crosshead up to the beam (+ the snapped stubs that whip away)
+  for (let i = 0; i < N_ROPES; i++) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 8), mats.steel);
+    scene.add(r);
+    ropes.push(r);
+    const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.4, 8), mats.steel);
+    stub.visible = false;
+    scene.add(stub);
+    ropeStubs.push(stub);
+  }
+  const sg = new THREE.SphereGeometry(0.035, 6, 6);
+  for (let i = 0; i < 30; i++) {
+    const m = new THREE.Mesh(sg, mats.glow(0xffd60a, 2.6));
+    m.visible = false;
+    scene.add(m);
+    sparks.push({ m, a: i * 2.39996, v: 0.7 + (i % 5) * 0.22 });
+  }
+  halo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 10, 40), mats.glow(0xff9500, 2.2));
+  halo.visible = false;
+  scene.add(halo);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const snapT = 0.9;
+  EVENTS = [
+    { t: snapT, type: 'break', intensity: 1.0 },
+    { t: Math.max(0.2, getLine('governor', 3).start + 1.4), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('brake', 4).start + 0.6), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lR = getLine('ropes', 2), lG = getLine('governor', 3), lB = getLine('brake', 4), lV = getLine('verdict', 5);
+  const SNAP = 0.9;
+  const tripT = lG.start + 1.4, clampT = lB.start + 0.6, stopT = lB.start + 1.6;
+  // car height: rising slowly at frame 0 → snap → short drop (slowed through 'loop') → held during the rope
+  // explainer → falls again in 'governor' → clamps in 'brake'
+  let y, speed;
+  const START = 3.6;
+  if (t < SNAP) { y = START + t * 0.25; speed = 0; }
+  else if (t < lR.start) { const k = (t - SNAP) / (lR.start - SNAP); y = START + SNAP * 0.25 - 1.0 * k * k; speed = 2 + 6 * k; }
+  else if (t < lG.start) { y = START + SNAP * 0.25 - 1.0; speed = 0; }
+  else if (t < stopT) {
+    const base = START + SNAP * 0.25 - 1.0;
+    const fallT = Math.min(t, clampT) - lG.start;
+    const freeDrop = 0.18 * fallT * fallT;
+    const after = t > clampT ? (t - clampT) * 0.9 * (1 - (t - clampT) / (stopT - clampT) / 2) : 0;
+    y = base - freeDrop - after;
+    speed = t < clampT ? 3 + 2.2 * fallT : lerp(3 + 2.2 * (clampT - lG.start), 0, (t - clampT) / (stopT - clampT));
+  } else {
+    const base = START + SNAP * 0.25 - 1.0;
+    const fallT = clampT - lG.start;
+    y = base - 0.18 * fallT * fallT - (stopT - clampT) * 0.9 * 0.5;
+    speed = 0;
+  }
+  const ropeView = t >= lR.start && t < lG.start; // ghost ropes re-attached to explain redundancy
+  car.position.set(0, y, 0);
+  // ropes
+  const ropeTop = TOP + 0.9, ropeBottom = y + 2.36;
+  ropes.forEach((r, i) => {
+    const x = -0.5 + (i / (N_ROPES - 1)) * 1.0;
+    const intact = t < SNAP || ropeView;
+    r.visible = intact;
+    const len = ropeTop - ropeBottom;
+    r.scale.y = Math.max(0.01, len);
+    r.position.set(x, (ropeTop + ropeBottom) / 2, 0.15);
+    const count = ropeView ? smooth(lR.start + 0.4 + i * 0.35, lR.start + 0.7 + i * 0.35, t) : 1;
+    r.material = ropeView && count > 0.5 ? ropeGlow : mats.steel;
+    r.visible = intact && (ropeView ? count > 0.02 : true);
+    const stub = ropeStubs[i];
+    stub.visible = t >= SNAP && !ropeView;
+    const whip = Math.min(1, (t - SNAP) * 1.5);
+    stub.position.set(x + Math.sin(i * 1.7) * 0.3 * whip, ropeTop - 0.7 - whip * 0.4, 0.15 + Math.cos(i) * 0.2 * whip);
+    stub.rotation.z = Math.sin(i * 2.1 + t * 3) * 0.6 * whip;
+  });
+  // governor: spins with car speed, flyweights swing out, trips at tripT
+  governor.rotation.z = -(t * 1.2 + (t > lG.start ? (t - lG.start) * (t - lG.start) * 1.6 : 0));
+  const swing = clamp(speed / 7, 0, 1);
+  flyweights.forEach((f, i) => {
+    const s = i ? 1 : -1;
+    f.position.set(s * lerp(0.12, 0.3, swing), 0, 0.1);
+  });
+  const tripped = t >= tripT && t < lV.end;
+  halo.visible = tripped && t < tripT + 1.2;
+  halo.position.copy(governor.position);
+  halo.scale.setScalar(1 + Math.min(1.4, (t - tripT) * 2.0));
+  // governor rope runs from the sheave down to the car's safety linkage
+  const gTop = governor.position.y - 0.42, gBottom = y + 2.2;
+  govRope.scale.y = Math.max(0.01, gTop - gBottom);
+  govRope.position.set(governor.position.x - 0.42 + 0.0, (gTop + gBottom) / 2, 0.3);
+  // linkage rod lifts when the governor trips, wedges ride up into the rails
+  const lift = smooth(tripT, clampT, t);
+  linkRod.position.y = 1.1 + lift * 0.25;
+  linkRod.material = lift > 0.05 ? linkGlow : mats.accent;
+  wedges.forEach((w, i) => {
+    const s = i ? 1 : -1;
+    w.position.set(s * lerp(RAIL_X - 0.26, RAIL_X - 0.1, lift), lerp(-0.3, 0.0, lift), 0.2);
+  });
+  // sparks where the wedges bite
+  sparks.forEach((s) => {
+    const u = t - clampT;
+    s.m.visible = u > 0 && u < 1.8;
+    if (!s.m.visible) return;
+    const k = (u * s.v) % 1;
+    const side = s.a % 2 > 1 ? 1 : -1;
+    s.m.position.set(side * (RAIL_X + k * 0.5), y + 0.1 + k * 0.9 - k * k * 1.4, Math.sin(s.a) * 0.4 * k);
+  });
+  // camera: frame 0 tight on the crosshead/ropes; 'loop' dives to the clamps; ropes view pulls up; governor
+  // view looks up at the sheave; brake view tight on a wedge; verdict orbit wide
+  const shake = microShake(t, SNAP, 0.4, 0.3) + microShake(t, clampT, 0.4, 0.25);
+  const focusClamp = smooth(lL.start, lL.start + 1.0, t) * (1 - smooth(lR.start - 0.3, lR.start + 0.6, t)) + smooth(lB.start - 0.3, lB.start + 0.6, t) * (1 - smooth(lV.start, lV.start + 1.0, t));
+  const focusTop = smooth(lR.start, lR.start + 1.0, t) * (1 - smooth(lG.start + 2.6, lG.end, t));
+  const wide = smooth(lV.start, lV.start + 1.2, t);
+  let lookY = y + 2.2, dist = 5.6;
+  lookY = lerp(lookY, y + 0.1, focusClamp); dist = lerp(dist, 4.2, focusClamp);
+  lookY = lerp(lookY, (TOP + y + 2.4) / 2 + 0.6, focusTop); dist = lerp(dist, 9.5, focusTop);
+  lookY = lerp(lookY, y + 1.6, wide); dist = lerp(dist, 9.0, wide);
+  const ang = 0.55 + wide * (t - lV.start) * 0.12 + Math.sin(t * 0.3) * 0.05;
+  stage.camera.position.set(Math.sin(ang) * dist + lerp(0, 0.7, focusClamp) + shake, lookY + lerp(0.9, 0.25, focusClamp) + shake * 0.4, Math.cos(ang) * dist);
+  stage.camera.lookAt(lerp(0, 0.7, focusClamp), lookY, 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'ELEVATOR CABLES SNAP', subtitle: 'SAFETY BRAKE CUTAWAY · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'CABLES', value: ropeView ? `${N_ROPES} · EACH HOLDS IT` : t < SNAP ? `${N_ROPES} OK` : 'SNAPPED', color: '#FF9500' },
+      { label: 'GOVERNOR', value: tripped ? 'TRIPPED' : 'ARMED', color: tripped ? '#FF3B30' : '#FFFFFF' },
+      { label: 'CAR', value: t >= stopT ? 'STOPPED' : speed > 0.1 ? 'FALLING' : 'HELD', color: t >= stopT ? '#38BDF8' : '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/render-explainer.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

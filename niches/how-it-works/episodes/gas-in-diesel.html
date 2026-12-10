@@ -1,0 +1,210 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "What Happens If…": gasoline goes into a diesel car.
+  Mechanism (simplified, modern common-rail diesel): diesel fuel also lubricates the high-pressure pump's
+  plunger/barrel. Gasoline is a solvent with very low lubricity → metal-to-metal wear → swarf (metal
+  particles) carried downstream into rail and injectors → pump, injectors, rail and lines may all need
+  replacing. Standard advice: if noticed before starting, don't start the engine; have the tank drained.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you put gasoline in a diesel car?', caption: 'GAS IN A DIESEL?' },
+  { id: 'loop', text: "Watch the fuel pump in the middle. That's the part that pays.", caption: 'WATCH THE PUMP' },
+  { id: 'lube', text: "Diesel doesn't just burn. It also lubricates this high-pressure pump.", caption: 'DIESEL = LUBRICANT' },
+  { id: 'wear', text: 'Gasoline is thin and dry. The pump parts start grinding and shedding tiny metal flakes.', caption: 'METAL FLAKES' },
+  { id: 'spread', text: 'Those flakes travel to the injectors, and the whole fuel system can need replacing.', caption: 'WHOLE SYSTEM AT RISK' },
+  { id: 'verdict', text: "Noticed at the pump? Don't start the engine. Get the tank drained. Comment FUEL.", caption: "COMMENT 'FUEL'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let cam = null, plunger = null, film = null, filmMat = null, drops = [], dropDiesel = null, dropGas = null, flakes = [], sparks = [], injectors = [], injMats = [], flowCurve = null;
+const PLUNGER_X = 0, RAIL_Y = 2.3;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function tube(curve, r, mat) { return new THREE.Mesh(new THREE.TubeGeometry(curve, 80, r, 12, false), mat); }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: -2.6 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // pump housing (x-ray) + camshaft with an eccentric lobe
+  const housingGeo = new THREE.BoxGeometry(2.0, 2.6, 1.4);
+  const housing = new THREE.Mesh(housingGeo, mats.xrayGlass);
+  housing.position.set(0, -0.6, 0);
+  scene.add(housing, (() => { const e = addXrayEdges(housingGeo, 0xff9500, 0.55); e.position.copy(housing.position); return e; })());
+  cam = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 20), mats.steel);
+  shaft.rotation.x = Math.PI / 2;
+  const lobe = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.4, 32), mats.darkMetal);
+  lobe.rotation.x = Math.PI / 2;
+  lobe.position.y = 0.18;
+  cam.add(shaft, lobe);
+  cam.position.set(PLUNGER_X, -1.4, 0);
+  scene.add(cam);
+  // barrel + plunger
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.5, 28, 1, true), mats.xrayGlass);
+  barrel.position.set(PLUNGER_X, 0.25, 0);
+  scene.add(barrel, (() => { const e = addXrayEdges(new THREE.CylinderGeometry(0.265, 0.265, 1.5, 14, 1, true), 0xffffff, 0.3); e.position.copy(barrel.position); return e; })());
+  plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.3, 28), mats.steel);
+  scene.add(plunger);
+  filmMat = mats.glow(0xffb000, 1.2).clone();
+  filmMat.transparent = true;
+  filmMat.opacity = 0.55;
+  film = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.235, 1.25, 28, 1, true), filmMat);
+  scene.add(film);
+  // pipework: inlet from the left → pump → rail → 4 injectors on the right
+  const inlet = new THREE.CatmullRomCurve3([new THREE.Vector3(-3.2, -1.6, 0), new THREE.Vector3(-1.6, -1.6, 0), new THREE.Vector3(-0.6, -0.9, 0), new THREE.Vector3(PLUNGER_X, -0.4, 0)]);
+  const upline = new THREE.CatmullRomCurve3([new THREE.Vector3(PLUNGER_X, 1.0, 0), new THREE.Vector3(PLUNGER_X, 1.8, 0), new THREE.Vector3(0.4, RAIL_Y, 0), new THREE.Vector3(1.2, RAIL_Y, 0)]);
+  const rail = new THREE.CatmullRomCurve3([new THREE.Vector3(1.2, RAIL_Y, 0), new THREE.Vector3(4.4, RAIL_Y, 0)]);
+  scene.add(tube(inlet, 0.07, mats.darkMetal), tube(upline, 0.07, mats.steel));
+  const railMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.4, 24), mats.steel);
+  railMesh.rotation.z = Math.PI / 2;
+  railMesh.position.set(2.8, RAIL_Y, 0);
+  scene.add(railMesh);
+  for (let i = 0; i < 4; i++) {
+    const m = mats.steel.clone();
+    const inj = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 1.0, 18), m);
+    inj.position.set(1.6 + i * 0.85, RAIL_Y - 0.65, 0);
+    scene.add(inj);
+    injectors.push(inj);
+    injMats.push(m);
+  }
+  flowCurve = new THREE.CurvePath();
+  flowCurve.add(inlet);
+  flowCurve.add(new THREE.LineCurve3(new THREE.Vector3(PLUNGER_X, -0.4, 0), new THREE.Vector3(PLUNGER_X, 1.0, 0)));
+  flowCurve.add(upline);
+  flowCurve.add(rail);
+  dropDiesel = mats.glow(0xffb000, 1.6);
+  dropGas = mats.glow(0xd6f1ff, 1.4);
+  const dg = new THREE.SphereGeometry(0.06, 10, 8);
+  for (let i = 0; i < 46; i++) { const m = new THREE.Mesh(dg, dropDiesel); scene.add(m); drops.push(m); }
+  const fg = new THREE.TetrahedronGeometry(0.1);
+  const flakeMat = mats.glow(0xe6ebf2, 1.3);
+  for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(fg, flakeMat); m.visible = false; scene.add(m); flakes.push({ m, off: i / 26 }); }
+  const sg = new THREE.SphereGeometry(0.028, 6, 6);
+  for (let i = 0; i < 22; i++) { const m = new THREE.Mesh(sg, mats.glow(0xffd60a, 2.6)); m.visible = false; scene.add(m); sparks.push({ m, a: i * 2.39996, v: 0.8 + (i % 5) * 0.3 }); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('lube', 2).start), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('wear', 3).start + 0.8), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.3, getLine('spread', 4).start + 1.0), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.6), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('lube', 2), lW = getLine('wear', 3), lS = getLine('spread', 4), lV = getLine('verdict', 5);
+  const gasIn = smooth(lW.start - 0.2, lW.start + 0.8, t); // gasoline reaches the pump
+  const stopK = smooth(lV.start + 0.2, lV.start + 1.6, t); // engine switched off in the verdict
+  const speed = 1 - stopK;
+  // camshaft phase integrates speed so the stop is smooth
+  const t0 = lV.start + 0.2;
+  const phase = (t < t0 ? t : t0 + 0.7 * (1 - Math.exp(-(t - t0) / 0.7))) * 7.0; // spins down to rest
+  cam.rotation.z = -phase;
+  const lift = 0.18 * (1 + Math.sin(phase));
+  const rattle = gasIn * speed * 0.02 * Math.sin(t * 90);
+  plunger.position.set(PLUNGER_X + rattle, -0.15 + lift, 0);
+  film.position.copy(plunger.position);
+  filmMat.opacity = 0.55 * (1 - gasIn) * (0.75 + 0.25 * Math.sin(t * 6));
+  film.visible = filmMat.opacity > 0.02;
+  // fuel droplets flow along the path; colour flips to gasoline at the wear line
+  drops.forEach((d, i) => {
+    const u = (i / drops.length + t * 0.12 * (0.4 + 0.6 * speed)) % 1;
+    d.position.copy(flowCurve.getPointAt(u));
+    const passed = u < 0.5 ? gasIn : smooth(lW.start + 0.4, lW.start + 2.2, t);
+    d.material = passed > 0.5 ? dropGas : dropDiesel;
+    d.visible = stopK < 0.98;
+  });
+  // grinding sparks at the plunger/barrel once the film is gone
+  sparks.forEach((s) => {
+    const on = gasIn > 0.6 && speed > 0.1;
+    s.m.visible = on;
+    if (!on) return;
+    const k = (t * s.v + s.a) % 1;
+    s.m.position.set(PLUNGER_X + Math.cos(s.a) * (0.27 + k * 0.6), 0.2 + Math.sin(s.a * 1.3) * 0.5 + k * 0.4 - k * k * 0.9, Math.sin(s.a) * (0.27 + k * 0.4));
+  });
+  // metal flakes: shed during 'wear', carried to the injectors during 'spread'
+  const shed = smooth(lW.start + 0.6, lW.end, t);
+  const carry = smooth(lS.start, lS.end - 0.6, t);
+  flakes.forEach((f, i) => {
+    f.m.visible = shed > f.off * 0.9;
+    if (!f.m.visible) return;
+    const startU = 0.33 + 0.04 * Math.sin(i);
+    const endU = 0.72 + 0.27 * ((i * 7) % 10) / 10;
+    const u = lerp(startU, endU, clamp(carry * 1.15 - f.off * 0.15, 0, 1));
+    const pt = flowCurve.getPointAt(u);
+    f.m.position.set(pt.x + Math.sin(i * 3.1) * 0.05, pt.y + Math.cos(i * 2.3) * 0.05, pt.z + Math.sin(i) * 0.05);
+    f.m.rotation.set(t * 3 + i, t * 2, i);
+  });
+  injMats.forEach((m, i) => {
+    const hit = smooth(lS.start + 0.8 + i * 0.6, lS.start + 1.3 + i * 0.6, t);
+    m.emissive = m.emissive || new THREE.Color();
+    m.emissive.setRGB(1.0 * hit, 0.18 * hit, 0.1 * hit);
+    m.emissiveIntensity = 1.2 * hit;
+  });
+  // camera: frame 0 three-quarter on the pump; dive to the plunger for lube/wear; pull right for spread
+  const shake = microShake(t, lW.start + 0.8, 0.3, 0.2);
+  const close = smooth(lL.start - 0.4, lL.start + 0.8, t) * (1 - smooth(lS.start - 0.3, lS.start + 0.8, t));
+  const right = smooth(lS.start - 0.3, lS.start + 1.0, t) * (1 - smooth(lV.start, lV.start + 1.2, t));
+  const wide = smooth(lV.start, lV.start + 1.2, t);
+  const look = new THREE.Vector3(0.6, 0.4, 0);
+  look.lerp(new THREE.Vector3(PLUNGER_X, 0.25, 0), close);
+  look.lerp(new THREE.Vector3(2.6, 1.6, 0), right);
+  look.lerp(new THREE.Vector3(0.8, 0.5, 0), wide);
+  let dist = lerp(8.4, 4.0, close);
+  dist = lerp(dist, 7.4, right);
+  dist = lerp(dist, 10.0, wide);
+  const ang = 0.5 + Math.sin(t * 0.25) * 0.1 + wide * (t - lV.start) * 0.1;
+  stage.camera.position.set(look.x + Math.sin(ang) * dist + shake, look.y + lerp(1.4, 0.6, close), Math.cos(ang) * dist);
+  stage.camera.lookAt(look);
+  stage.renderTo(ctx, W, H);
+  const injHit = injMats.filter((m) => m.emissiveIntensity > 0.6).length;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'GASOLINE IN A DIESEL', subtitle: 'HIGH-PRESSURE PUMP CUTAWAY · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'FUEL', value: gasIn > 0.5 ? 'GASOLINE' : 'DIESEL', color: gasIn > 0.5 ? '#D6F1FF' : '#FFB000' },
+      { label: 'LUBRICATION', value: gasIn > 0.5 ? 'NONE' : 'OK', color: gasIn > 0.5 ? '#FF3B30' : '#30D158' },
+      { label: stopK > 0.5 ? 'ENGINE' : 'INJECTORS HIT', value: stopK > 0.5 ? 'OFF · DRAIN' : `${injHit} / 4`, color: stopK > 0.5 ? '#38BDF8' : '#FF9500' },
+    ],
+  });
+};
+// Pipeline API (src/render-explainer.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
