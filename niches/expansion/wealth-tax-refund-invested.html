@@ -1,0 +1,143 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": invest a $3,000 tax refund every year.
+  End-of-year deposits, assumed 7%/yr: 10y in $30,000 → ≈$41,449 · 20y in $60,000 → ≈$122,986 · 30y in $90,000 → ≈$283,382.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you invest your tax refund EVERY single year?', caption: 'INVEST EVERY REFUND?' },
+  { id: 'loop', text: 'One refund a year, three thousand dollars each. Watch what year thirty looks like.', caption: 'WATCH YEAR 30' },
+  { id: 'y10', text: "After ten years at an assumed seven percent, you've put in thirty thousand. It's worth about forty-one thousand.", caption: '10 YEARS ≈ $41K' },
+  { id: 'y20', text: 'After twenty years: sixty thousand in, about one hundred twenty-three thousand out.', caption: '20 YEARS ≈ $123K' },
+  { id: 'y30', text: 'After thirty years: ninety thousand in, and about two hundred eighty-three thousand dollars.', caption: '30 YEARS ≈ $283K' },
+  { id: 'verdict', text: 'Same refund, different habit. Comment REFUND if yours already has a plan.', caption: "COMMENT 'REFUND'" },
+];
+const PMT = 3000, R = 0.07;
+const FV = (y) => (y <= 0 ? 0 : PMT * ((Math.pow(1 + R, y) - 1) / R));
+const SCALE = 1 / 62000;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let inTower = null, worthTower = null, envelopes = [], plinth = null, ring = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function makeTower(x, mat, edge) {
+  const g = new THREE.Group();
+  const geo = new THREE.BoxGeometry(1.25, 1, 1.25);
+  geo.translate(0, 0.5, 0);
+  g.add(new THREE.Mesh(geo, mat), addXrayEdges(geo, edge, 0.5));
+  g.position.set(x, -2.1, 0);
+  g.scale.y = 0.001;
+  stage.scene.add(g);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.016, floorY: -2.4 });
+  mats = createMaterials('wealth');
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.3, 64), mats.darkMetal);
+  plinth.position.y = -2.25;
+  stage.scene.add(plinth);
+  inTower = makeTower(-1.0, mats.steel, 0xffffff);
+  worthTower = makeTower(1.0, mats.gold, 0xffd60a);
+  // refund "envelopes": flat gold-edged cards that fly in once per year
+  const envGeo = new THREE.BoxGeometry(0.46, 0.03, 0.3);
+  for (let i = 0; i < 12; i++) {
+    const m = new THREE.Mesh(envGeo, i % 2 ? mats.emerald : mats.gold);
+    m.visible = false;
+    stage.scene.add(m);
+    envelopes.push({ mesh: m, phase: i / 12 });
+  }
+  ring = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.04, 12, 80), mats.emerald);
+  ring.rotation.x = Math.PI / 2;
+  stage.scene.add(ring);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('y10', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('y20', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('y30', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+function money(v) { return `$${Math.round(v).toLocaleString('en-US')}`; }
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l10 = getLine('y10', 2), l20 = getLine('y20', 3), l30 = getLine('y30', 4), lV = getLine('verdict', 5);
+  // year clock: 0 → 10 → 20 → 30, with a tiny frame-0 head start so the scene already moves
+  const year = 0.4 * smooth(0, 1.2, t) + 9.6 * smooth(l10.start, l10.end - 0.4, t) + 10 * smooth(l20.start, l20.end - 0.4, t) + 10 * smooth(l30.start, l30.end - 0.4, t);
+  const paid = PMT * year;
+  const worth = FV(year); // fractional years interpolate the same annuity formula smoothly
+  inTower.scale.y = Math.max(0.001, paid * SCALE);
+  worthTower.scale.y = Math.max(0.001, worth * SCALE);
+  const topW = -2.1 + worthTower.scale.y;
+  // one envelope lands per year: they cycle from above into the worth tower
+  envelopes.forEach((e, i) => {
+    const active = t < lV.end;
+    e.mesh.visible = active;
+    const a = e.phase * Math.PI * 2 + t * 0.6;
+    const fall = (year * 1.0 + e.phase) % 1;
+    e.mesh.position.set(lerp(-1.0 + Math.cos(a) * 1.4, 1.0, fall), lerp(topW + 2.0, topW + 0.1, fall * fall), Math.sin(a) * 1.2 * (1 - fall));
+    e.mesh.rotation.set(t * 2 + i, t * 1.3, (1 - fall) * 0.6);
+  });
+  ring.position.set(1.0, topW - 0.05, 0);
+  ring.scale.setScalar(1 + 0.08 * Math.sin(t * 4));
+  ring.visible = t >= l10.start;
+  plinth.rotation.y = t * 0.12;
+  const shake = microShake(t, l30.start, 0.3, 0.2);
+  const topY = Math.max(inTower.scale.y, worthTower.scale.y);
+  const pull = smooth(0.2, l30.end, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.7;
+  const dist = lerp(8.6, 9.4 + topY * 0.75, pull);
+  const ang = lerp(0.45, 0.15, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(1.4, 1.0 + topY * 0.45, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0.2, lerp(-1.0, -2.1 + topY * 0.55, pull), 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$3,000 REFUND, EVERY YEAR', subtitle: 'ASSUMED 7% · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'YEAR', value: `${Math.floor(year + 1e-6)}`, color: '#FFFFFF' },
+      { label: 'PUT IN', value: money(PMT * Math.floor(year + 1e-6)), color: '#C9CED6' },
+      { label: 'WORTH', value: money(FV(Math.floor(year + 1e-6))), color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

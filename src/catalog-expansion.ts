@@ -35,6 +35,37 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // "What Happens If…" Batch 3 (2026-12-10) — stok takviyesi: kuyruğun başında, önce bunlar yayınlanır.
+  {
+    id: "wealth-tax-refund-invested",
+    channel: "wealth",
+    episode: "wealth-tax-refund-invested",
+    title: "What If You Invest Every Tax Refund?",
+    description:
+      "Invest a $3,000 tax refund every year at an assumed 7%: after 10 years you've put in $30,000 and it's worth about $41,449. After 20 years: $60,000 in, about $122,986. After 30 years: $90,000 in, about $283,382. Same refund — different habit.\n\n(Educational math visualization only — not financial advice. Returns are assumed, not guaranteed.)\n\n#shorts #taxrefund #investing #compounding #personalfinance",
+    tags: ["tax refund", "invest tax refund", "compound interest", "personal finance", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-car-repair-credit-card",
+    channel: "wealth",
+    episode: "wealth-car-repair-credit-card",
+    title: "A $1,200 Car Repair on a 24% Credit Card",
+    description:
+      "Put a $1,200 car repair on a 24% APR card and pay $50 a month: it takes 34 months, you pay $1,651.12 in total, and $451.12 of that is interest. Pay $150 a month instead: 9 months and about $121 of interest.\n\n(Educational math visualization only — not financial advice. Assumes 2% monthly interest and no new charges.)\n\n#shorts #creditcard #debt #interest #personalfinance",
+    tags: ["credit card interest", "car repair", "minimum payment", "debt payoff", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-raise-invested",
+    channel: "wealth",
+    episode: "wealth-raise-invested",
+    title: "What If You Invest Your Raise Instead?",
+    description:
+      "Say a raise adds $7,000 a year after tax. Spend it, and nothing is left. Invest it every year at an assumed 7%: about $96,715 after 10 years, $286,968 after 20, and $661,226 after 30. Your lifestyle never noticed the raise — your future did.\n\n(Educational math visualization only — not financial advice. Returns are assumed, not guaranteed.)\n\n#shorts #raise #investing #lifestylecreep #personalfinance",
+    tags: ["invest your raise", "lifestyle creep", "compound interest", "personal finance", "shorts"],
+    categoryId: "27",
+  },
   {
     id: "wealth-coffee-30-years",
     channel: "wealth",
@@ -158,6 +189,37 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // "What Happens If…" Batch 3 (2026-12-10) — stok takviyesi: kuyruğun başında, önce bunlar yayınlanır.
+  {
+    id: "bio-swallowed-gum",
+    channel: "bio",
+    episode: "bio-swallowed-gum",
+    title: "What Happens If You Swallow Your Gum?",
+    description:
+      "Does swallowed gum really stay inside you for 7 years? No. Your stomach can't digest gum base — acid and enzymes slide right off — but it doesn't need to. Waves of gut muscle (peristalsis) push it along, and it normally leaves your body within a few days. Swallowing a lot at once, especially for kids, is a different story.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #digestion #myths #humanbody #biology",
+    tags: ["swallowed gum", "7 year gum myth", "digestion", "human body", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-rusty-nail-tetanus",
+    channel: "bio",
+    episode: "bio-rusty-nail-tetanus",
+    title: "Rusty Nail: The Danger Isn't the Rust",
+    description:
+      "Stepping on a rusty nail is risky — but not because of rust. Tetanus bacteria (Clostridium tetani) spores live in soil and dirt. A deep puncture wound has little oxygen, which is where the spores wake up and release a toxin that blocks the signals telling muscles to relax (lockjaw). Vaccines prevent it; adults get boosters every 10 years, and a deep or dirty wound is a reason to call a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #tetanus #rustynail #humanbody #biology",
+    tags: ["rusty nail", "tetanus", "lockjaw", "puncture wound", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-too-much-water",
+    channel: "bio",
+    episode: "bio-too-much-water",
+    title: "What If You Drink Too Much Water Too Fast?",
+    description:
+      "Healthy kidneys can clear roughly 0.8–1 liter of water per hour. Drink far faster than that and the sodium in your blood gets diluted below the normal 135–145 mmol/L range — hyponatremia. Water moves into cells and they swell, and inside the skull the brain has no room to swell. Rare, but it has happened at endurance events and water-drinking contests.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #hyponatremia #hydration #humanbody #biology",
+    tags: ["too much water", "hyponatremia", "water intoxication", "kidneys", "shorts"],
+    categoryId: "28",
+  },
   {
     id: "bio-stomach-acid-shield",
     channel: "bio",

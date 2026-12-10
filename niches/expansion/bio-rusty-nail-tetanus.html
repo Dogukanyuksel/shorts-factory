@@ -1,0 +1,188 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": you step on a rusty nail.
+  Facts: tetanus is caused by Clostridium tetani spores found in soil, dust and manure — rust itself does
+  not cause it. Spores germinate in low-oxygen tissue (deep punctures). The toxin (tetanospasmin) travels
+  along nerves and blocks inhibitory signals, so muscles cannot relax (lockjaw). Incubation usually
+  3–21 days. Prevented by vaccination; boosters every 10 years (sooner for a dirty wound — ask a doctor).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens if you step on a rusty nail? Here's the twist: it's not the rust.", caption: "IT'S NOT THE RUST" },
+  { id: 'loop', text: 'Watch what actually rides in on the nail.', caption: 'WATCH THE NAIL' },
+  { id: 'spores', text: 'The danger is tetanus bacteria. Their spores live in soil and dirt, on almost anything.', caption: 'SPORES FROM SOIL' },
+  { id: 'deep', text: 'A deep puncture has very little oxygen. That is exactly where those spores wake up.', caption: 'LOW OXYGEN = DANGER' },
+  { id: 'toxin', text: 'They release a toxin that blocks the signals telling your muscles to relax. That is lockjaw.', caption: 'TOXIN → LOCKJAW' },
+  { id: 'verdict', text: 'Vaccines prevent it, with boosters every ten years. Deep, dirty wound? Call a doctor. Comment SHOT if you are due.', caption: "COMMENT 'SHOT'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let nail = null, layers = [], spores = [], rust = [], zone = null, nerve = null, nerveCurve = null, toxins = [], shield = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.013, floorY: -3.6 });
+  mats = createMaterials('bio');
+  // tissue cross-section: skin, dermis, fat, muscle
+  const specs = [
+    { h: 0.25, color: 0xe8b49a, y: 0.0 },
+    { h: 0.5, color: 0xd98270, y: -0.375 },
+    { h: 0.6, color: 0xf2d48a, y: -0.925 },
+    { h: 0.9, color: 0xb2384a, y: -1.675 },
+  ];
+  specs.forEach((s) => {
+    const g = new THREE.BoxGeometry(4.4, s.h, 2.2);
+    const m = new THREE.MeshStandardMaterial({ color: s.color, roughness: 0.6, metalness: 0.05, transparent: true, opacity: 0.42, depthWrite: false });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.y = s.y;
+    mesh.add(addXrayEdges(g, 0xffffff, 0.12));
+    stage.scene.add(mesh);
+    layers.push(mesh);
+  });
+  // nail: shaft + head, rusty copper finish
+  nail = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 20), mats.copper);
+  shaft.position.y = 1.1;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.25, 20), mats.copper);
+  tip.rotation.x = Math.PI;
+  tip.position.y = -0.12;
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.06, 28), mats.darkMetal);
+  head.position.y = 2.22;
+  nail.add(shaft, tip, head);
+  stage.scene.add(nail);
+  const rg = new THREE.TetrahedronGeometry(0.05);
+  for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(rg, mats.copper); stage.scene.add(m); rust.push(m); }
+  const spg = new THREE.CapsuleGeometry(0.08, 0.16, 4, 10);
+  for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(spg, mats.glow(0x34c759, 2.2)); stage.scene.add(m); spores.push(m); }
+  // low-oxygen zone at the bottom of the wound
+  zone = new THREE.Mesh(new THREE.SphereGeometry(0.55, 32, 24), mats.glow(0x6b2bd9, 1.2));
+  zone.material = zone.material.clone();
+  zone.material.transparent = true;
+  zone.material.opacity = 0;
+  zone.position.set(0, -1.6, 0);
+  stage.scene.add(zone);
+  // nerve running from the wound up and away
+  nerveCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.1, -1.7, 0.2), new THREE.Vector3(1.0, -1.4, 0.6), new THREE.Vector3(1.8, -0.4, 0.4),
+    new THREE.Vector3(2.0, 1.2, 0.0), new THREE.Vector3(1.6, 3.0, -0.4),
+  ]);
+  nerve = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 120, 0.07, 10, false), mats.glow(0xffd60a, 0.9));
+  nerve.visible = false;
+  stage.scene.add(nerve);
+  const tg = new THREE.SphereGeometry(0.06, 10, 8);
+  for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(tg, mats.glow(0xff2d55, 2.4)); m.visible = false; stage.scene.add(m); toxins.push(m); }
+  // vaccine shield for the verdict
+  shield = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.06, 12, 80), mats.glow(0x34c759, 2.0));
+  shield.visible = false;
+  stage.scene.add(shield);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: 1.2, type: 'break', intensity: 0.9 },
+    { t: Math.max(0.2, getLine('deep', 3).start), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('toxin', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('spores', 2), lD = getLine('deep', 3), lT = getLine('toxin', 4), lV = getLine('verdict', 5);
+  // frame 0: nail already falling; it punctures at ~1.2s
+  const drive = smooth(0, 1.2, t);
+  nail.position.set(0, lerp(1.4, -1.55, drive * drive), 0);
+  nail.rotation.z = lerp(0.35, 0, drive);
+  // rust flakes: shaken off at impact, they fall harmlessly on top of the skin
+  rust.forEach((r, i) => {
+    const k = smooth(1.2, 2.6, t);
+    const a = i * 2.1;
+    r.position.set(Math.cos(a) * (0.1 + k * 0.9), lerp(nail.position.y + 1.0 + i * 0.08, 0.16, k), Math.sin(a) * (0.1 + k * 0.6));
+    r.rotation.set(t * 3 + i, t * 2, 0);
+  });
+  // spores ride the nail in, then settle in the deep zone
+  const sporeOn = smooth(lS.start - 0.4, lS.start + 0.3, t);
+  const settle = smooth(lS.start + 0.3, lS.end - 0.4, t);
+  const wake = smooth(lD.start + 0.6, lD.end - 0.4, t);
+  spores.forEach((s, i) => {
+    const a = i * 2.39996 + t * (0.2 + wake * 1.5);
+    const onNail = new THREE.Vector3(Math.cos(a) * 0.12, nail.position.y + 0.4 + (i / spores.length) * 1.4, Math.sin(a) * 0.12);
+    const deep = new THREE.Vector3(Math.cos(a) * (0.2 + 0.25 * ((i * 7) % 5) / 5), -1.6 + Math.sin(i * 1.7) * 0.25, Math.sin(a) * 0.3);
+    s.position.lerpVectors(onNail, deep, settle);
+    s.rotation.set(t + i, t * 0.7, i);
+    s.visible = sporeOn > 0.05;
+    s.scale.setScalar(sporeOn * (1 + wake * 0.5 * (0.5 + 0.5 * Math.sin(t * 6 + i))));
+  });
+  zone.material.opacity = 0.45 * smooth(lD.start, lD.start + 1.0, t);
+  zone.scale.setScalar(1 + 0.08 * Math.sin(t * 3));
+  // toxin travels up the nerve
+  const tox = smooth(lT.start, lT.start + 0.6, t);
+  nerve.visible = tox > 0.01;
+  toxins.forEach((x, i) => {
+    const k = (t * 0.35 + i / toxins.length) % 1;
+    x.position.copy(nerveCurve.getPointAt(k));
+    x.visible = tox > 0.05;
+  });
+  // muscle layer locks up: rigid tremor when the toxin lands
+  const lock = smooth(lT.start + 1.0, lT.end, t);
+  layers[3].scale.y = 1 + lock * 0.12 + lock * 0.03 * Math.sin(t * 40);
+  const vac = smooth(lV.start, lV.start + 0.8, t);
+  shield.visible = vac > 0.01;
+  shield.scale.setScalar(lerp(0.3, 1.0, vac));
+  shield.position.set(0, -0.6, 0);
+  shield.rotation.set(Math.PI / 2 + 0.2 * Math.sin(t), t * 0.8, 0);
+  const shake = microShake(t, 1.2, 0.35, 0.22) + microShake(t, lT.start, 0.25, 0.2);
+  const dive = smooth(lD.start - 0.5, lD.start + 1.2, t) * (1 - smooth(lT.start, lT.start + 1.2, t));
+  const rise = smooth(lT.start, lT.start + 1.4, t);
+  const wide = smooth(lV.start, lV.start + 1.4, t);
+  const dist = lerp(lerp(6.2, 4.8, dive), 7.6, Math.max(rise * 0.6, wide));
+  const ang = 0.5 + t * 0.03;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(lerp(1.6, -0.8, dive), 0.8, Math.max(rise * 0.7, wide)), Math.cos(ang) * dist);
+  stage.camera.lookAt(lerp(0, 0.8, rise * (1 - wide)), lerp(lerp(-0.5, -1.5, dive), 0.0, Math.max(rise * 0.7, wide)), 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'RUSTY NAIL: THE REAL DANGER', subtitle: 'EDUCATIONAL · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'RUST', value: t > 2 ? 'NOT IT' : '???', color: '#C9CED6' },
+      { label: 'OXYGEN', value: t >= lD.start ? 'LOW' : 'NORMAL', color: t >= lD.start ? '#FF2D55' : '#34C759' },
+      { label: 'BOOSTER', value: 'EVERY 10 YRS', color: '#34C759' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -1,0 +1,177 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": you drink too much water, too fast.
+  Facts: healthy kidneys excrete roughly 0.8–1.0 L/hour at most; drinking well beyond that dilutes blood
+  sodium (normal 135–145 mmol/L; below 135 = hyponatremia). Water moves into cells by osmosis and they
+  swell; brain swelling inside the skull is the dangerous part. Rare; seen in endurance events and
+  water-drinking contests.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you drink way too much water, way too fast?', caption: 'TOO MUCH WATER?' },
+  { id: 'loop', text: 'It sounds harmless. Watch the cell in the middle.', caption: 'WATCH THE CELL' },
+  { id: 'kidney', text: 'Your kidneys can only clear roughly one liter of water per hour.', caption: 'KIDNEYS ≈ 1 L / HOUR' },
+  { id: 'sodium', text: 'Drink much faster than that, and the sodium in your blood gets diluted below normal.', caption: 'SODIUM DROPS' },
+  { id: 'swell', text: 'Water rushes into your cells and they swell. Inside your skull, the brain has no room to swell.', caption: 'CELLS SWELL' },
+  { id: 'verdict', text: "It's called hyponatremia. Rare, but real. Comment SIP if you didn't know this.", caption: "COMMENT 'SIP'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let cell = null, cellEdges = null, nucleus = null, drops = [], kidneys = [], outflow = [], salts = [], skull = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.014, floorY: -3.2 });
+  mats = createMaterials('bio');
+  const cg = new THREE.SphereGeometry(1.0, 48, 32);
+  cell = new THREE.Mesh(cg, mats.xrayGlass);
+  cellEdges = addXrayEdges(new THREE.IcosahedronGeometry(1.01, 2), 0x34c759, 0.35);
+  cell.add(cellEdges);
+  nucleus = new THREE.Mesh(new THREE.SphereGeometry(0.34, 32, 24), mats.bioGreen);
+  cell.add(nucleus);
+  cell.position.set(0, 0.2, 0);
+  stage.scene.add(cell);
+  // skull shell that appears around the cell during "swell"
+  skull = new THREE.Mesh(new THREE.SphereGeometry(1.75, 40, 28, 0, Math.PI * 2, 0, Math.PI * 0.62), mats.steel);
+  skull.material = skull.material.clone();
+  skull.material.transparent = true;
+  skull.material.opacity = 0;
+  skull.material.side = THREE.DoubleSide;
+  skull.position.copy(cell.position);
+  stage.scene.add(skull);
+  const dg = new THREE.SphereGeometry(0.07, 12, 10);
+  const water = mats.glow(0x38bdf8, 1.8);
+  for (let i = 0; i < 40; i++) {
+    const m = new THREE.Mesh(dg, water);
+    stage.scene.add(m);
+    drops.push(m);
+  }
+  const sg = new THREE.OctahedronGeometry(0.06);
+  for (let i = 0; i < 24; i++) {
+    const m = new THREE.Mesh(sg, mats.glow(0xffd60a, 1.6));
+    stage.scene.add(m);
+    salts.push(m);
+  }
+  const kg = new THREE.SphereGeometry(0.42, 32, 24);
+  [-1, 1].forEach((side) => {
+    const k = new THREE.Mesh(kg, mats.crimson);
+    k.scale.set(0.65, 1.0, 0.55);
+    k.position.set(side * 1.25, -2.25, 0.6);
+    k.rotation.z = side * 0.3;
+    stage.scene.add(k);
+    kidneys.push(k);
+  });
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(dg, mats.glow(0xffd60a, 1.2));
+    stage.scene.add(m);
+    outflow.push(m);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('kidney', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('sodium', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('swell', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lK = getLine('kidney', 2), lN = getLine('sodium', 3), lW = getLine('swell', 4), lV = getLine('verdict', 5);
+  // intake rate ramps from frame 0; kidneys stay capped near 1 L/h
+  const intake = 0.6 + 2.4 * smooth(0.2, lN.start + 1, t);
+  const excess = Math.max(0, intake - 1.0);
+  const sodium = 140 - 12 * smooth(lN.start, lW.end - 0.8, t);
+  const swell = smooth(lW.start - 0.2, lW.end - 0.6, t);
+  const cellScale = 1 + 0.5 * swell + 0.03 * Math.sin(t * 5) * (0.3 + swell);
+  cell.scale.setScalar(cellScale);
+  cell.rotation.y = t * 0.3;
+  nucleus.position.set(0.1 * Math.sin(t), 0.05 * Math.cos(t * 1.4), 0);
+  // water drops stream in from above; more of them once intake exceeds kidney capacity
+  const active = Math.round(10 + 30 * clamp(excess / 2, 0, 1));
+  drops.forEach((d, i) => {
+    const k = (t * (0.45 + 0.2 * (i % 3)) + i / drops.length) % 1;
+    const a = i * 2.39996;
+    const r0 = 3.0, r1 = 1.0 * cellScale;
+    const r = lerp(r0, r1, k);
+    d.position.set(cell.position.x + Math.cos(a) * r, cell.position.y + 1.2 * (1 - k) + Math.sin(a) * r * 0.5, Math.sin(a * 1.7) * r * 0.6);
+    d.visible = i < active && t < lV.end;
+    d.scale.setScalar(1 - k * 0.6);
+  });
+  // sodium crystals spread farther apart as they dilute
+  salts.forEach((s, i) => {
+    const a = i * 0.9 + t * 0.25;
+    const spread = lerp(1.45, 2.6, 1 - (sodium - 128) / 12);
+    s.position.set(Math.cos(a) * spread, cell.position.y + Math.sin(i * 1.3) * 0.9, Math.sin(a) * spread);
+    s.rotation.set(t * 2 + i, t, 0);
+    s.scale.setScalar(lerp(1, 0.55, 1 - (sodium - 128) / 12));
+  });
+  // kidneys pulse at a fixed pace and drip yellow outflow at ~1 L/h
+  const kOn = smooth(lK.start - 0.3, lK.start + 0.4, t);
+  kidneys.forEach((k, i) => {
+    const s = 1 + 0.06 * Math.sin(t * 6 + i) * kOn;
+    k.scale.set(0.65 * s, 1.0 * s, 0.55 * s);
+  });
+  outflow.forEach((o, i) => {
+    const k = (t * 0.6 + i / outflow.length) % 1;
+    const side = i % 2 ? 1 : -1;
+    o.position.set(side * lerp(1.25, 0.5, k), lerp(-2.7, -3.3, k), 0.6);
+    o.visible = kOn > 0.1;
+  });
+  skull.material.opacity = 0.32 * swell;
+  skull.scale.setScalar(1 + 0.02 * Math.sin(t * 7) * swell);
+  const shake = microShake(t, lW.start, 0.3, 0.2) + swell * 0.02 * Math.sin(t * 31);
+  const pullKid = smooth(lK.start - 0.4, lK.start + 0.8, t) * (1 - smooth(lN.start, lN.start + 1, t));
+  const dist = lerp(6.0, 7.6, pullKid) + smooth(lW.start, lW.end, t) * 0.6;
+  const ang = 0.2 + t * 0.025;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.8, 0.0, pullKid), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(0.1, -0.9, pullKid), 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'TOO MUCH WATER, TOO FAST', subtitle: 'EDUCATIONAL · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'INTAKE', value: `${intake.toFixed(1)} L/H`, color: '#38BDF8' },
+      { label: 'KIDNEYS', value: '≈1 L/H', color: '#FF2D55' },
+      { label: 'SODIUM', value: `${Math.round(sodium)} mmol/L`, color: sodium < 135 ? '#FF2D55' : '#34C759' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

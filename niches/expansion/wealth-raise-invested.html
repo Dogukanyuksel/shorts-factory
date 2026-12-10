@@ -1,0 +1,148 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": invest a $7,000/yr after-tax raise instead of spending it.
+  End-of-year deposits, assumed 7%/yr: 10y ≈ $96,715 · 20y ≈ $286,968 · 30y ≈ $661,226 (in: $70K / $140K / $210K).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you invest your raise instead of spending it?', caption: 'INVEST THE RAISE?' },
+  { id: 'loop', text: 'Say the raise adds seven thousand a year after tax. Left side gets spent. Right side gets invested.', caption: 'SPEND vs INVEST' },
+  { id: 'y10', text: 'Ten years at an assumed seven percent: about ninety-seven thousand dollars.', caption: '10 YEARS ≈ $97K' },
+  { id: 'y20', text: 'Twenty years: about two hundred eighty-seven thousand.', caption: '20 YEARS ≈ $287K' },
+  { id: 'y30', text: 'Thirty years: about six hundred sixty-one thousand dollars. The spent side? Nothing left.', caption: '30 YEARS ≈ $661K' },
+  { id: 'verdict', text: 'Your lifestyle never noticed the raise. Your future did. Comment RAISE if this is your plan.', caption: "COMMENT 'RAISE'" },
+];
+const PMT = 7000, R = 0.07, COIN_VALUE = 5600, MAX_COINS = 120;
+const FV = (y) => (y <= 0 ? 0 : PMT * ((Math.pow(1 + R, y) - 1) / R));
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let coins = null, crate = null, crateEdges = null, plinth = null, sparks = [];
+const dummy = new THREE.Object3D();
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.4 });
+  mats = createMaterials('wealth');
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, 0.3, 64), mats.darkMetal);
+  plinth.position.y = -2.25;
+  stage.scene.add(plinth);
+  coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.34, 0.34, 0.07, 32), mats.gold, MAX_COINS);
+  coins.count = 0;
+  stage.scene.add(coins);
+  const cg = new THREE.BoxGeometry(1.1, 1.1, 1.1);
+  crate = new THREE.Mesh(cg, mats.steel);
+  crateEdges = addXrayEdges(cg, 0xff3b30, 0.6);
+  crate.add(crateEdges);
+  crate.position.set(-1.6, -1.55, 0.4);
+  stage.scene.add(crate);
+  const sg = new THREE.SphereGeometry(0.05, 8, 8);
+  for (let i = 0; i < 18; i++) {
+    const m = new THREE.Mesh(sg, mats.glow(0xff3b30, 2.2));
+    m.visible = false;
+    stage.scene.add(m);
+    sparks.push(m);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('y10', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('y20', 3).start), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('y30', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+function money(v) { return `$${Math.round(v).toLocaleString('en-US')}`; }
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l10 = getLine('y10', 2), l20 = getLine('y20', 3), l30 = getLine('y30', 4), lV = getLine('verdict', 5);
+  const year = 0.6 * smooth(0, 1.4, t) + 9.4 * smooth(l10.start, l10.end - 0.4, t) + 10 * smooth(l20.start, l20.end - 0.4, t) + 10 * smooth(l30.start, l30.end - 0.4, t);
+  const worth = FV(year);
+  // invested side: a rising helix of gold coins, one coin per ~$5.6K of value
+  const n = Math.min(MAX_COINS, Math.floor(worth / COIN_VALUE));
+  coins.count = n;
+  for (let i = 0; i < n; i++) {
+    const a = i * 0.42 + t * 0.35;
+    const r = 0.55 + 0.25 * Math.sin(i * 0.11);
+    dummy.position.set(1.3 + Math.cos(a) * r, -2.04 + i * 0.075, Math.sin(a) * r);
+    dummy.rotation.set(0.15 * Math.sin(i), a, 0);
+    const pop = i === n - 1 ? 0.6 + 0.4 * ((t * 3) % 1) : 1;
+    dummy.scale.setScalar(pop);
+    dummy.updateMatrix();
+    coins.setMatrixAt(i, dummy.matrix);
+  }
+  coins.instanceMatrix.needsUpdate = true;
+  const topY = -2.04 + n * 0.075;
+  // spent side: each year's crate pops in, then burns away to nothing
+  const cyc = year % 1;
+  const alive = year > 0.05 && t < lV.end;
+  const life = cyc < 0.35 ? cyc / 0.35 : 1 - (cyc - 0.35) / 0.65;
+  crate.visible = alive;
+  crate.scale.setScalar(Math.max(0.001, clamp(life, 0, 1)));
+  crate.rotation.set(t * 0.4, t * 0.7, 0);
+  sparks.forEach((s, i) => {
+    const k = (cyc * 1.6 + i / sparks.length) % 1;
+    s.visible = alive && cyc > 0.35;
+    const a = i * 2.39;
+    s.position.set(-1.6 + Math.cos(a) * k * 1.3, -1.55 + k * 2.2, 0.4 + Math.sin(a) * k * 1.3);
+    s.scale.setScalar(1 - k);
+  });
+  plinth.rotation.y = t * 0.1;
+  const shake = microShake(t, l30.start, 0.3, 0.2);
+  const lift = Math.max(0, topY + 2.0);
+  const pull = smooth(0.3, l30.end, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.6;
+  const dist = lerp(8.4, 9.2 + lift * 0.8, pull);
+  const ang = 0.25 + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(1.3, 0.8 + lift * 0.5, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(-1.0, -2.1 + lift * 0.55, pull), 0);
+  stage.renderTo(ctx, W, H);
+  const y = Math.floor(year + 1e-6);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$7,000 RAISE: SPEND OR INVEST', subtitle: 'ASSUMED 7% · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'YEAR', value: `${y}`, color: '#FFFFFF' },
+      { label: 'SPENT SIDE', value: '$0 LEFT', color: '#FF3B30' },
+      { label: 'INVESTED', value: money(FV(y)), color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
