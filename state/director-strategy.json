@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10T03:22:52.300Z",
+  "updatedAt": "2026-12-10T23:10:26.896Z",
   "physics": {
     "boostedNiches": [
       "pi-collisions",
@@ -7,7 +7,7 @@
       "duel-balls"
     ],
     "cooledNiches": [
-      "necker-cube-illusion",
+      "pendulum-wave",
       "black-hole-eat"
     ],
     "topWinningTitles": [
