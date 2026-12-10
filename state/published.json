@@ -959,6 +959,21 @@
       },
       "publishedAt": "2026-12-10T22:26:45.540Z",
       "instagramMediaId": "18445242814195257"
+    },
+    {
+      "id": "falling-elevator-jump-seed311",
+      "channel": "physics",
+      "title": "Jump in a Falling Elevator — Does It Help?",
+      "videoId": "1TMLV5JoJSs",
+      "url": "https://youtube.com/shorts/1TMLV5JoJSs",
+      "poll": {
+        "optionAKey": "gear-gauntlet-1000",
+        "optionBKey": "crusher-split",
+        "optionA": "1,000 Balls vs Gears",
+        "optionB": "Pendulum Crusher 2x"
+      },
+      "publishedAt": "2026-12-10T22:28:02.521Z",
+      "instagramMediaId": "18032291006871052"
     }
   ],
   "removedVideoIds": [
