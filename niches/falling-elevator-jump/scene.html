@@ -1,0 +1,285 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": you jump at the last second in a falling elevator.
+  Physics: 10 stories ≈ 30 m free fall → v = √(2gh) ≈ 24.3 m/s ≈ 54 mph. A very good standing jump gives
+  ≈ 3 m/s (≈ 7 mph) upward → you still meet the floor at ≈ 21.3 m/s ≈ 48 mph. Real elevators carry
+  overspeed governors + safety brakes that wedge onto the guide rails. Fall time compressed on screen.
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 33, HOOK = 'JUMP TO SURVIVE?';
+let stage = null, built = false, cachedEvents = [];
+let car = null, person = null, alarm = null, upArrow = null, downArrow = null, crack = null, sparks = [], wedges = [], brakeRing = null;
+
+const B = { hook: 0.25, drop: 5.47, jump: 11.59, still: 17.0, timing: 21.88, verdict: 25.12 };
+const TOP_Y = 13.0, FLOOR_Y = -2.3, CAR_H = 2.0;
+const IMPACT = B.still + 0.35, BRAKE = B.verdict + 1.3;
+const CAPS = [
+  [B.hook, 'JUMP AT THE LAST SECOND?'],
+  [B.drop, '30 M DROP: ~54 MPH'],
+  [B.jump, 'YOUR JUMP: ~7 MPH'],
+  [B.still, 'STILL ~48 MPH'],
+  [B.timing, 'TIMING? IMPOSSIBLE'],
+  [B.verdict, 'SAFETY BRAKES GRAB'],
+  [B.verdict + 3.2, "COMMENT 'JUMP'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function arrow(mat, len) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 10), mat);
+  shaft.position.y = len / 2;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 14), mat);
+  head.position.y = len + 0.18;
+  g.add(shaft, head);
+  g.visible = false;
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.011, floorY: FLOOR_Y - 0.05 });
+  const { scene } = stage;
+  const mats = createMaterials('physics');
+  // glass shaft with 10 floor slabs and two steel guide rails
+  const shaftGeo = new THREE.BoxGeometry(2.4, TOP_Y - FLOOR_Y + CAR_H, 2.4);
+  shaftGeo.translate(0, (TOP_Y - FLOOR_Y + CAR_H) / 2, 0);
+  const shaftEdges = addXrayEdges(shaftGeo, 0x00f0ff, 0.25);
+  shaftEdges.position.y = FLOOR_Y;
+  scene.add(shaftEdges);
+  for (let i = 0; i <= 10; i++) {
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 2.4), mats.darkMetal);
+    slab.position.set(1.5, FLOOR_Y + (i * (TOP_Y - FLOOR_Y)) / 10, 0);
+    scene.add(slab);
+  }
+  [-1, 1].forEach((side) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, TOP_Y - FLOOR_Y + CAR_H, 0.2), mats.steel);
+    rail.position.set(side * 1.12, FLOOR_Y + (TOP_Y - FLOOR_Y + CAR_H) / 2, 0);
+    scene.add(rail);
+  });
+  // elevator car: steel frame + x-ray glass walls
+  car = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(1.9, CAR_H, 1.9), mats.xrayGlass);
+  shell.position.y = CAR_H / 2;
+  const frameGeo = new THREE.BoxGeometry(1.92, CAR_H, 1.92);
+  frameGeo.translate(0, CAR_H / 2, 0);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.1, 1.95), mats.steel);
+  const roof = floor.clone();
+  roof.position.y = CAR_H;
+  car.add(shell, floor, roof, addXrayEdges(frameGeo, 0x00f0ff, 0.7));
+  alarm = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 12), mats.glow(0xff3b30, 2.6));
+  alarm.position.set(0, CAR_H - 0.12, 0.6);
+  car.add(alarm);
+  // safety wedges on both rails (hidden in the car's frame until the verdict)
+  [-1, 1].forEach((side) => {
+    const w = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.3), mats.primary);
+    w.position.set(side * 1.0, -0.1, 0);
+    car.add(w);
+    wedges.push(w);
+  });
+  scene.add(car);
+  // passenger: capsule body + head
+  person = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.6, 6, 14), mats.accent);
+  body.position.y = 0.55;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 16), mats.steel);
+  head.position.y = 1.16;
+  person.add(body, head);
+  scene.add(person);
+  downArrow = arrow(mats.glow(0xff3b30, 1.6), 1.6);
+  downArrow.rotation.z = Math.PI;
+  upArrow = arrow(mats.glow(0x30d158, 1.6), 0.45);
+  scene.add(downArrow, upArrow);
+  crack = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.55, 48), mats.glow(0xff3b30, 2.0));
+  crack.rotation.x = -Math.PI / 2;
+  crack.position.y = FLOOR_Y + 0.02;
+  crack.visible = false;
+  scene.add(crack);
+  const sg = new THREE.SphereGeometry(0.04, 6, 6);
+  for (let i = 0; i < 22; i++) {
+    const m = new THREE.Mesh(sg, mats.glow(0xffd60a, 2.4));
+    m.visible = false;
+    scene.add(m);
+    sparks.push({ m, a: i * 2.39996, v: 0.6 + (i % 5) * 0.25 });
+  }
+  brakeRing = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.05, 10, 64), mats.glow(0x30d158, 2.0));
+  brakeRing.rotation.x = Math.PI / 2;
+  brakeRing.visible = false;
+  scene.add(brakeRing);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 33;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.drop + 0.2, type: 'bounce', pitchIndex: 3, intensity: 0.5 },
+    { t: B.jump + 1.6, type: 'bounce', pitchIndex: 7, intensity: 0.6 },
+    { t: IMPACT, type: 'break', pitchIndex: 8, intensity: 1.0 },
+    { t: BRAKE, type: 'win', pitchIndex: 6, intensity: 0.8 },
+  ];
+  if (!built) buildScene();
+};
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  // --- car height over time ---
+  // A: free fall from the top to 2.4 m above the floor (compressed, accelerating), frozen into slow-mo at 'jump'
+  const NEAR = FLOOR_Y + 1.4;
+  let carY, speedMph, phase = 'fall';
+  if (t < B.jump) {
+    const k = smooth(0, B.jump - 0.3, t);
+    carY = lerp(TOP_Y, NEAR, k * k);
+    speedMph = 54 * Math.sqrt(clamp((TOP_Y - carY) / (TOP_Y - FLOOR_Y), 0, 1));
+  } else if (t < IMPACT) {
+    const k = clamp((t - B.jump) / (IMPACT - B.jump), 0, 1);
+    carY = lerp(NEAR, FLOOR_Y, k);
+    speedMph = 54;
+    phase = 'slowmo';
+  } else if (t < B.verdict) {
+    carY = FLOOR_Y;
+    speedMph = 0;
+    phase = 'impact';
+  } else {
+    // verdict: rerun with the safety brake — car drops from high up and clamps to a stop
+    const k = clamp((t - B.verdict) / (BRAKE - B.verdict), 0, 1);
+    const stopY = TOP_Y - 4.0;
+    carY = k < 1 ? lerp(TOP_Y, stopY, k * k) : stopY;
+    speedMph = k < 1 ? 30 * k : 0;
+    phase = k < 1 ? 'fall2' : 'braked';
+  }
+  const shakeImp = phase === 'impact' ? microShake(t, IMPACT, 0.5, 0.35) : 0;
+  car.position.set(0, carY, 0);
+  alarm.visible = Math.sin(t * 12) > -0.2 && phase !== 'braked';
+  alarm.scale.setScalar(1 + 0.3 * Math.abs(Math.sin(t * 6)));
+  // --- passenger: floats slightly in free fall; crouches + jumps in slow motion ---
+  let rel = 0;
+  if (phase === 'fall' || phase === 'fall2') rel = 0.12 + 0.06 * Math.sin(t * 3);
+  if (phase === 'slowmo') {
+    const jumpT = B.jump + 1.6;
+    rel = t < jumpT ? -0.15 * smooth(B.jump, jumpT, t) : 0.5 * smooth(jumpT, jumpT + 1.2, t) - 0.15;
+  }
+  if (phase === 'impact') rel = 0;
+  person.position.set(0.15, carY + 0.05 + rel, 0.1);
+  person.rotation.set(phase === 'impact' ? -1.2 * smooth(IMPACT, IMPACT + 0.4, t) : 0, t * 0.2, phase === 'fall' || phase === 'fall2' ? 0.15 * Math.sin(t * 2) : 0);
+  person.scale.y = phase === 'slowmo' && t < B.jump + 1.6 ? lerp(1, 0.8, smooth(B.jump, B.jump + 1.6, t)) : 1;
+  // --- velocity arrows during slow motion ---
+  const showArrows = phase === 'slowmo' || (t >= B.drop + 0.5 && t < B.jump);
+  downArrow.visible = showArrows;
+  downArrow.position.set(-0.55, carY + 1.0, 1.15);
+  upArrow.visible = phase === 'slowmo' && t > B.jump + 1.6;
+  upArrow.position.set(0.15, carY + 1.5 + rel, 1.15);
+  // --- impact ---
+  crack.visible = phase === 'impact';
+  crack.scale.setScalar(1 + clamp((t - IMPACT) * 2.2, 0, 1.6));
+  sparks.forEach((s) => {
+    const since = phase === 'impact' ? t - IMPACT : phase === 'braked' || phase === 'fall2' ? t - (BRAKE - 0.4) : -1;
+    const on = since > 0 && since < 1.6;
+    s.m.visible = on;
+    if (!on) return;
+    const u = since * s.v;
+    if (phase === 'impact') s.m.position.set(Math.cos(s.a) * (0.9 + u * 1.6), FLOOR_Y + u * 1.4 - u * u * 0.9, Math.sin(s.a) * (0.9 + u * 1.6));
+    else s.m.position.set((s.a % 2 > 1 ? 1 : -1) * (1.1 + u * 0.4), carY - 0.1 + u * 0.8 - u * u * 0.8, Math.sin(s.a) * 0.4);
+  });
+  // --- safety brake wedges + ring in the verdict ---
+  const clampK = smooth(BRAKE - 0.5, BRAKE, t);
+  wedges.forEach((w, i) => { w.position.set((i ? 1 : -1) * lerp(0.92, 1.03, clampK), lerp(-0.1, 0.2, clampK), 0); });
+  brakeRing.visible = phase === 'braked';
+  brakeRing.position.y = carY + 1.0;
+  brakeRing.scale.setScalar(1 + 0.12 * Math.sin(t * 5));
+  // --- camera ---
+  const wide = smooth(B.drop, B.drop + 1.6, t) * (1 - smooth(B.jump - 1.2, B.jump, t));
+  const timingWide = smooth(B.timing, B.timing + 1.2, t) * (1 - smooth(B.verdict, B.verdict + 0.4, t));
+  let ty = carY + 1.0, dist = 8.2;
+  ty = lerp(ty, (TOP_Y + FLOOR_Y) / 2 + 0.5, wide);
+  dist = lerp(dist, 22.0, wide);
+  dist = lerp(dist, 7.5, timingWide);
+  const ang = 0.6 + Math.sin(t * 0.3) * 0.12 + (phase === 'slowmo' ? smooth(B.jump, IMPACT, t) * 0.5 : 0);
+  stage.camera.position.set(Math.sin(ang) * dist + shakeImp, ty + 2.2 + shakeImp * 0.5, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, ty, 0);
+  stage.renderTo(ctx, W, H);
+  // --- HUD ---
+  const height = Math.max(0, Math.round(((carY - FLOOR_Y) / (TOP_Y - FLOOR_Y)) * 30));
+  const youMph = phase === 'slowmo' && t > B.jump + 1.6 ? 48 : phase === 'impact' ? 48 : Math.round(speedMph);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'FALLING ELEVATOR · LAST-SECOND JUMP', subtitle: phase === 'slowmo' ? 'SLOW MOTION · SIMPLIFIED MODEL' : 'FALL TIME COMPRESSED · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'HEIGHT', value: `${height} m`, color: '#FFFFFF' },
+      { label: 'CAR', value: phase === 'braked' ? 'STOPPED' : `${Math.round(phase === 'slowmo' ? 54 : speedMph)} mph`, color: phase === 'braked' ? '#30D158' : '#FF3B30' },
+      { label: 'YOU', value: phase === 'braked' ? 'SAFE' : `${youMph} mph`, color: '#00F0FF' },
+    ],
+  });
+  if (phase === 'impact' && t >= B.timing) drawTimingBar(t);
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+// "jump window" bar: a sweeping needle vs a sliver-thin window you would have to hit in the dark
+function drawTimingBar(t) {
+  const S = W / 720;
+  const x = W * 0.12, y = H * 0.58, w = W * 0.76, h = 26 * S;
+  ctx.save();
+  ctx.globalAlpha = smooth(B.timing, B.timing + 0.5, t);
+  ctx.fillStyle = 'rgba(11,15,25,0.82)';
+  ctx.fillRect(x - 10 * S, y - 46 * S, w + 20 * S, h + 64 * S);
+  ctx.font = `800 ${Math.round(20 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('YOUR JUMP WINDOW', x, y - 16 * S);
+  ctx.fillStyle = '#1C2333';
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = '#30D158';
+  ctx.fillRect(x + w * 0.71, y, Math.max(2, w * 0.006), h);
+  const needle = (Math.sin(t * 5.3) * 0.5 + 0.5) * w;
+  ctx.fillStyle = '#FF3B30';
+  ctx.fillRect(x + needle - 2 * S, y - 6 * S, 4 * S, h + 12 * S);
+  ctx.restore();
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.74;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

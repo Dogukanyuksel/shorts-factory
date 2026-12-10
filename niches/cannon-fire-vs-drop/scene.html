@@ -1,0 +1,251 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": fire a cannonball and drop another at the same instant.
+  Physics (no air, flat ground): vertical motion is independent of horizontal speed. From h = 1 m both land
+  after t = √(2h/g) ≈ 0.45 s. At ≈ 400 m/s the fired ball covers ≈ 400 × 0.4515 ≈ 180 m in that time.
+  Shown in slow motion; the 1 m height and 180 m range are drawn at different scales (labelled on screen).
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 33, HOOK = 'FIRED VS DROPPED';
+let stage = null, built = false, cachedEvents = [];
+let fired = null, dropped = null, cannon = null, link = null, gArrows = [], vArrow = null, rings = [], smoke = [], fuse = [], bracket = null;
+
+const B = { hook: 0.25, fire: 5.26, ask: 11.2, why: 13.42, land: 19.12, verdict: 26.16 };
+const FIRE = B.fire + 0.35, LAND = B.land + 1.5;
+const T_FALL = Math.sqrt(2 / 9.81); // 0.4515 s
+const GROUND = -2.3, BALL_R = 0.2, HEIGHT_UNITS = 3.0, X0 = -1.9, X_SCALE = 0.02 * 400; // scene units per real second
+const CAPS = [
+  [B.hook, 'FIRED VS DROPPED'],
+  [B.fire, '400 M/S VS 0 M/S'],
+  [B.ask, 'WHICH LANDS FIRST?'],
+  [B.why, 'SAME GRAVITY. SAME FALL.'],
+  [B.land, 'BOTH: ~0.45 S'],
+  [B.verdict, '180 M APART'],
+  [B.verdict + 2.6, "COMMENT 'SAME'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function arrow(mat, len) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 10), mat);
+  shaft.position.y = len / 2;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 14), mat);
+  head.position.y = len + 0.13;
+  g.add(shaft, head);
+  g.visible = false;
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.01, floorY: GROUND });
+  const { scene } = stage;
+  const mats = createMaterials('physics');
+  // height ruler: 1 m marker post with ticks
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, HEIGHT_UNITS, 0.05), mats.steel);
+  post.position.set(-3.1, GROUND + HEIGHT_UNITS / 2, 1.0);
+  scene.add(post);
+  for (let i = 0; i <= 4; i++) {
+    const tick = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.03), mats.glow(0x00f0ff, 1.0));
+    tick.position.set(-3.0, GROUND + (i * HEIGHT_UNITS) / 4, 1.0);
+    scene.add(tick);
+  }
+  // cannon: barrel + carriage + wheels
+  cannon = new THREE.Group();
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, 1.5, 32), mats.darkMetal);
+  barrel.rotation.z = -Math.PI / 2;
+  barrel.position.set(-2.65, 0, 0);
+  const muzzle = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.05, 10, 32), mats.steel);
+  muzzle.rotation.y = Math.PI / 2;
+  muzzle.position.set(-1.9, 0, 0);
+  const carriage = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.35, 0.7), mats.copper);
+  carriage.position.set(-2.8, -0.45, 0);
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.5, HEIGHT_UNITS - 0.6, 0.5), mats.steel);
+  stand.position.set(-2.8, -0.6 - (HEIGHT_UNITS - 0.6) / 2, 0);
+  const carriageEdges = addXrayEdges(carriage.geometry, 0x00f0ff, 0.4);
+  carriageEdges.position.copy(carriage.position);
+  cannon.add(barrel, muzzle, carriage, stand, carriageEdges);
+  [-1, 1].forEach((side) => {
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 10, 32), mats.steel);
+    wheel.position.set(-2.8, -0.45, side * 0.4);
+    cannon.add(wheel);
+  });
+  cannon.position.y = GROUND + BALL_R + HEIGHT_UNITS;
+  scene.add(cannon);
+  fired = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), mats.accent);
+  dropped = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 32, 24), mats.primary);
+  scene.add(fired, dropped);
+  // same-height link line between the balls
+  link = new THREE.Mesh(new THREE.BoxGeometry(1, 0.025, 0.025), mats.glow(0xffd60a, 1.6));
+  link.visible = false;
+  scene.add(link);
+  gArrows = [arrow(mats.glow(0xff3b30, 1.6), 0.7), arrow(mats.glow(0xff3b30, 1.6), 0.7)];
+  gArrows.forEach((a) => { a.rotation.z = Math.PI; scene.add(a); });
+  vArrow = arrow(mats.glow(0x00f0ff, 1.6), 1.1);
+  vArrow.rotation.z = -Math.PI / 2;
+  scene.add(vArrow);
+  for (let i = 0; i < 2; i++) {
+    const r = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.34, 40), mats.glow(0xffd60a, 2.0));
+    r.rotation.x = -Math.PI / 2;
+    r.visible = false;
+    scene.add(r);
+    rings.push(r);
+  }
+  const sg = new THREE.SphereGeometry(0.16, 12, 10);
+  for (let i = 0; i < 14; i++) {
+    const m = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xc9ced6, transparent: true, opacity: 0.5, roughness: 1 }));
+    m.visible = false;
+    scene.add(m);
+    smoke.push({ m, a: i * 2.39996, v: 0.4 + (i % 4) * 0.2 });
+  }
+  const fg = new THREE.SphereGeometry(0.03, 6, 6);
+  for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(fg, mats.glow(0xffd60a, 2.6)); scene.add(m); fuse.push(m); }
+  bracket = new THREE.Mesh(new THREE.BoxGeometry(1, 0.04, 0.04), mats.glow(0x00f0ff, 1.8));
+  bracket.visible = false;
+  scene.add(bracket);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 33;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: FIRE, type: 'break', pitchIndex: 8, intensity: 1.0 },
+    { t: B.ask + 0.1, type: 'bounce', pitchIndex: 4, intensity: 0.5 },
+    { t: LAND, type: 'bounce', pitchIndex: 6, intensity: 0.9 },
+    { t: B.verdict + 0.6, type: 'win', pitchIndex: 6, intensity: 0.7 },
+  ];
+  if (!built) buildScene();
+};
+
+// real elapsed fall time (s) driven by narration beats: slow-mo, freeze on the question, finish together
+function realTime(t) {
+  if (t < FIRE) return 0;
+  if (t < B.ask) return 0.32 * (t - FIRE) / (B.ask - FIRE);
+  if (t < B.why) return 0.32;
+  if (t < B.land) return 0.32 + 0.08 * (t - B.why) / (B.land - B.why);
+  return Math.min(T_FALL, 0.4 + (T_FALL - 0.4) * (t - B.land) / (LAND - B.land));
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const tr = realTime(t);
+  const fallFrac = Math.pow(tr / T_FALL, 2);
+  const landed = t >= LAND;
+  const since = t - LAND;
+  const bounce = landed ? Math.abs(Math.sin(since * 6)) * Math.exp(-since * 2.5) * 0.4 : 0;
+  const y = GROUND + BALL_R + HEIGHT_UNITS * (1 - fallFrac) + bounce;
+  const fx = t < FIRE ? X0 : X0 + X_SCALE * tr + (landed ? Math.min(0.8, since * 0.5) : 0);
+  fired.position.set(fx, y, 0);
+  dropped.position.set(X0 - 0.3, y, 1.0);
+  fired.rotation.z = -fx * 2;
+  // pre-fire fuse sparks for frame-0 motion
+  fuse.forEach((f, i) => {
+    const k = (t * 1.6 + i / fuse.length) % 1;
+    f.visible = t < FIRE;
+    f.position.set(-3.2 + Math.cos(i * 2.4) * k * 0.4, cannon.position.y + 0.3 + k * 0.6, Math.sin(i * 2.4) * k * 0.3);
+  });
+  // muzzle smoke
+  smoke.forEach((s) => {
+    const u = t - FIRE;
+    s.m.visible = u > 0 && u < 3.5;
+    if (!s.m.visible) return;
+    const k = Math.min(1, u * s.v);
+    s.m.position.set(X0 + 0.2 + k * 1.2 * Math.cos(s.a * 0.3), cannon.position.y + Math.sin(s.a) * k * 0.6 + k * 0.4, Math.cos(s.a) * k * 0.6);
+    s.m.scale.setScalar(0.6 + k * 2.2);
+    s.m.material.opacity = 0.55 * (1 - u / 3.5);
+  });
+  cannon.position.x = t >= FIRE ? -0.25 * Math.exp(-(t - FIRE) * 3) * Math.min(1, (t - FIRE) * 20) : 0;
+  // same-height link + arrows
+  const falling = t >= FIRE && !landed;
+  link.visible = falling;
+  link.scale.x = Math.max(0.01, fx - dropped.position.x);
+  link.position.set((fx + dropped.position.x) / 2, y, 0.5);
+  const explain = t >= B.why - 0.2 && !landed;
+  gArrows[0].visible = gArrows[1].visible = explain;
+  gArrows[0].position.set(fx, y - 0.25, 0);
+  gArrows[1].position.set(dropped.position.x, y - 0.25, 1.0);
+  vArrow.visible = explain;
+  vArrow.position.set(fx + 0.25, y, 0);
+  rings.forEach((r, i) => {
+    r.visible = landed && since < 2.5;
+    r.position.set(i ? dropped.position.x : fx, GROUND + 0.02, i ? 1.0 : 0);
+    r.scale.setScalar(1 + Math.min(1.5, since * 1.6));
+  });
+  const verdictK = smooth(B.verdict, B.verdict + 0.8, t);
+  bracket.visible = verdictK > 0.01;
+  bracket.scale.x = Math.max(0.01, (fx - dropped.position.x) * verdictK);
+  bracket.position.set(dropped.position.x + bracket.scale.x / 2, GROUND + 0.05, 1.4);
+  // camera: frame 0 close on the cannon + fuse, then side view framing both; orbit on the freeze
+  const shake = microShake(t, FIRE, 0.5, 0.3) + microShake(t, LAND, 0.2, 0.2);
+  const side = smooth(B.fire - 0.8, FIRE + 0.6, t);
+  const freeze = t >= B.ask && t < B.why ? smooth(B.ask, B.why, t) : 0;
+  const midX = lerp(-2.4, (fx + dropped.position.x) / 2, side);
+  const dist = lerp(5.0, 12.5, side) + verdictK * 1.5;
+  const ang = lerp(0.65, 0.12, side) + Math.sin(freeze * Math.PI) * 0.55;
+  const camY = lerp(cannon.position.y + 1.0, GROUND + 2.4, side);
+  stage.camera.position.set(midX + Math.sin(ang) * dist + shake, camY + shake * 0.4, Math.cos(ang) * dist);
+  stage.camera.lookAt(midX, lerp(cannon.position.y, GROUND + 1.6, side), 0.4);
+  stage.renderTo(ctx, W, H);
+  const hCm = Math.max(0, Math.round(100 * (1 - fallFrac)));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'FIRED VS DROPPED · 1 M HIGH', subtitle: 'SLOW MOTION · NO AIR · RANGE NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'TIME', value: `${tr.toFixed(2)} s`, color: '#FFFFFF' },
+      { label: 'DROPPED', value: `${hCm} cm`, color: '#00F0FF' },
+      { label: 'FIRED', value: `${hCm} cm`, color: '#FF3B30' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

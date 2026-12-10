@@ -1,0 +1,256 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": Earth suddenly stops spinning, but you don't.
+  Physics: equatorial circumference ≈ 40,075 km / 24 h → ≈ 1,670 km/h ≈ 1,037 mph eastward surface speed.
+  Inertia: unanchored objects, oceans and atmosphere keep that eastward velocity relative to a stopped ground.
+  No rotation → one solar day lasts one orbit (≈ 1 year). Real Earth: day lengthens ≈ 1.7–2.3 ms per century
+  (tidal braking). Hypothetical, simplified model; motion compressed on screen.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 33, HOOK = 'EARTH STOPS. YOU DON\'T.';
+let stage = null, built = false, cachedEvents = [];
+let globe = null, riders = [], water = [], air = [], sun = null, sunLight = null, trails = [];
+
+const B = { hook: 0.25, speed: 3.62, stop: 8.74, slide: 13.56, day: 19.04, verdict: 24.12 };
+const R = 3.0, OMEGA = 1.1, STOP = B.stop + 0.8, TAU = 7.0;
+const CAPS = [
+  [B.hook, "EARTH STOPS. YOU DON'T."],
+  [B.speed, '~1,000 MPH EAST'],
+  [B.stop, 'THE GROUND STOPS'],
+  [B.slide, 'OCEANS + AIR KEEP GOING'],
+  [B.day, '1 DAY = 1 YEAR'],
+  [B.verdict, '~2 MS SLOWER / CENTURY'],
+  [B.verdict + 3.4, "COMMENT 'SPIN'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function seeded(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+function earthTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0b3a66';
+  g.fillRect(0, 0, 1024, 512);
+  const rnd = seeded(77);
+  for (let k = 0; k < 9; k++) {
+    const cx = rnd() * 1024, cy = 90 + rnd() * 330;
+    g.fillStyle = k % 3 === 0 ? '#2f6b3a' : '#3d7d45';
+    for (let i = 0; i < 26; i++) {
+      g.beginPath();
+      g.ellipse(cx + (rnd() - 0.5) * 170, cy + (rnd() - 0.5) * 110, 20 + rnd() * 55, 14 + rnd() * 40, rnd() * 3, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.fillStyle = 'rgba(240,248,255,0.9)';
+  g.fillRect(0, 0, 1024, 26);
+  g.fillRect(0, 486, 1024, 26);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.006, floorY: -6.5, addGrid: false });
+  const { scene } = stage;
+  const mats = createMaterials('physics');
+  globe = new THREE.Group();
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(R, 96, 64), new THREE.MeshStandardMaterial({ map: earthTexture(), roughness: 0.75, metalness: 0.05 }));
+  const eq = new THREE.Mesh(new THREE.TorusGeometry(R + 0.01, 0.02, 8, 160), mats.glow(0x00f0ff, 1.4));
+  eq.rotation.x = Math.PI / 2;
+  globe.add(earth, eq, addXrayEdges(new THREE.IcosahedronGeometry(R + 0.02, 3), 0x00f0ff, 0.08));
+  scene.add(globe);
+  // riders on the equator: cars (boxes) and people (capsules)
+  const carGeo = new THREE.BoxGeometry(0.34, 0.16, 0.2);
+  const pplGeo = new THREE.CapsuleGeometry(0.05, 0.16, 4, 8);
+  for (let i = 0; i < 14; i++) {
+    const isCar = i % 2 === 0;
+    const m = new THREE.Mesh(isCar ? carGeo : pplGeo, isCar ? mats.accent : mats.primary);
+    scene.add(m);
+    riders.push({ m, a0: (i / 14) * Math.PI * 2, lat: (i % 3 - 1) * 0.07, isCar });
+  }
+  const wg = new THREE.SphereGeometry(0.05, 8, 6);
+  const wm = mats.glow(0x38bdf8, 1.4);
+  for (let i = 0; i < 90; i++) {
+    const m = new THREE.Mesh(wg, wm);
+    m.visible = false;
+    scene.add(m);
+    water.push({ m, a0: (i / 90) * Math.PI * 2, lat: (Math.sin(i * 12.9) * 0.5) * 0.35 });
+  }
+  const ag = new THREE.BoxGeometry(0.35, 0.015, 0.015);
+  const am = mats.glow(0xffffff, 1.1);
+  for (let i = 0; i < 60; i++) {
+    const m = new THREE.Mesh(ag, am);
+    m.visible = false;
+    scene.add(m);
+    air.push({ m, a0: (i / 60) * Math.PI * 2, lat: Math.sin(i * 7.7) * 0.5, h: 0.35 + (i % 4) * 0.12 });
+  }
+  sun = new THREE.Mesh(new THREE.SphereGeometry(1.1, 40, 28), mats.glow(0xffd60a, 3.0));
+  sun.visible = false;
+  scene.add(sun);
+  sunLight = new THREE.DirectionalLight(0xfff2cc, 0);
+  scene.add(sunLight, sunLight.target);
+  const tg = new THREE.SphereGeometry(0.03, 6, 6);
+  for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(tg, mats.glow(0xff3b30, 1.8)); m.visible = false; scene.add(m); trails.push(m); }
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 33;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.speed + 0.2, type: 'bounce', pitchIndex: 4, intensity: 0.5 },
+    { t: STOP, type: 'break', pitchIndex: 8, intensity: 1.0 },
+    { t: B.day + 0.4, type: 'bounce', pitchIndex: 2, intensity: 0.6 },
+    { t: B.verdict + 0.8, type: 'win', pitchIndex: 6, intensity: 0.7 },
+  ];
+  if (!built) buildScene();
+};
+
+// angle of the ground and of loose objects (radians, eastward)
+function groundAngle(t) {
+  const stopStart = STOP - 0.6;
+  if (t < stopStart) return OMEGA * t;
+  if (t < STOP) { const u = (t - stopStart) / 0.6; return OMEGA * stopStart + OMEGA * 0.6 * (u - (u * u) / 2); }
+  const base = OMEGA * stopStart + OMEGA * 0.3;
+  const restart = smooth(B.verdict, B.verdict + 1.5, t);
+  return base + restart * OMEGA * 0.75 * (t - B.verdict);
+}
+function looseAngle(t) {
+  if (t < STOP) return OMEGA * t; // loose objects never brake: they keep the pre-stop eastward speed
+  const a0 = OMEGA * STOP;
+  return a0 + OMEGA * TAU * (1 - Math.exp(-(t - STOP) / TAU));
+}
+
+function placeOnSphere(obj, ang, lat, lift) {
+  const r = R + lift;
+  obj.position.set(Math.sin(ang) * Math.cos(lat) * r, Math.sin(lat) * r, Math.cos(ang) * Math.cos(lat) * r);
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const gA = groundAngle(t);
+  const lA = looseAngle(t);
+  const stopped = t >= STOP && t < B.verdict;
+  const resetK = smooth(B.verdict, B.verdict + 1.2, t);
+  globe.rotation.y = gA;
+  // riders: glued to the ground until the stop, then sliding/tumbling east relative to the halted ground
+  riders.forEach((r, i) => {
+    const slideA = lerp(lA, gA, resetK);
+    const ang = (t < STOP - 0.6 ? gA : slideA) + r.a0;
+    const since = Math.max(0, t - STOP);
+    const hop = stopped ? Math.abs(Math.sin(since * (3 + (i % 4)) + i)) * 0.25 * Math.exp(-since * 0.15) : 0;
+    placeOnSphere(r.m, ang, r.lat, (r.isCar ? 0.08 : 0.13) + hop);
+    r.m.lookAt(0, 0, 0);
+    r.m.rotateX(Math.PI / 2);
+    r.m.rotateZ(Math.PI / 2);
+    if (stopped) r.m.rotateX(since * (2 + (i % 3)));
+  });
+  // ocean + air sweep visible from the slide beat
+  const sweepOn = t >= B.slide - 0.2 && t < B.verdict + 1.2;
+  water.forEach((w, i) => {
+    w.m.visible = sweepOn;
+    if (!sweepOn) return;
+    const ang = lerp(lA, gA, resetK) * 1.0 + w.a0 + Math.sin(t * 2 + i) * 0.02;
+    placeOnSphere(w.m, ang, w.lat, 0.05 + 0.06 * Math.abs(Math.sin(t * 4 + i)));
+  });
+  air.forEach((a) => {
+    a.m.visible = sweepOn;
+    if (!sweepOn) return;
+    const ang = lerp(lA, gA, resetK) * 1.05 + a.a0;
+    placeOnSphere(a.m, ang, a.lat, a.h);
+    a.m.lookAt(0, 0, 0);
+    a.m.rotateY(Math.PI / 2);
+  });
+  trails.forEach((m, i) => {
+    const r = riders[i % riders.length];
+    const lag = 0.015 * (1 + Math.floor(i / riders.length));
+    m.visible = stopped && t < B.day;
+    if (!m.visible) return;
+    placeOnSphere(m, lA + r.a0 - lag * 6, r.lat, 0.1);
+  });
+  // sun + day/night in the 'day' beat
+  const sunK = smooth(B.day - 0.3, B.day + 1.0, t) * (1 - smooth(B.verdict + 1.0, B.verdict + 2.0, t));
+  sun.visible = sunK > 0.01;
+  // behind-and-above the globe as seen from the 'day' camera (camA ≈ 1.25), drifting slowly like a year-long day
+  const sunA = 1.25 + Math.PI - 0.45 + (t - B.day) * 0.03;
+  sun.position.set(Math.sin(sunA) * 9, 2.4, Math.cos(sunA) * 9);
+  sun.scale.setScalar(sunK);
+  sunLight.position.copy(sun.position);
+  sunLight.intensity = 2.4 * sunK;
+  // camera
+  const shake = microShake(t, STOP, 0.6, 0.45);
+  const out = smooth(B.speed - 0.6, B.speed + 1.2, t);
+  const closeAgain = smooth(B.slide - 0.4, B.slide + 1.0, t) * (1 - smooth(B.day - 0.4, B.day + 0.8, t));
+  const day = smooth(B.day - 0.4, B.day + 1.2, t) * (1 - smooth(B.verdict, B.verdict + 1.4, t));
+  let dist = lerp(R + 2.4, 11.5, out);
+  dist = lerp(dist, R + 4.2, closeAgain);
+  dist = lerp(dist, 17.0, day);
+  const camY = lerp(lerp(0.6, 3.2, out), 1.2, closeAgain);
+  const camA = lerp(0.0, 0.35, out) + lerp(0, 0.9, day) + Math.sin(t * 0.2) * 0.05;
+  stage.camera.position.set(Math.sin(camA) * dist + shake, camY + shake * 0.4, Math.cos(camA) * dist);
+  stage.camera.lookAt(lerp(0.9, 0, out) + day * 1.2, lerp(-0.1, 0, out), lerp(R - 0.5, 0, out));
+  stage.renderTo(ctx, W, H);
+  const groundMph = t < STOP - 0.6 ? 1037 : t < STOP ? Math.round(1037 * (1 - (t - (STOP - 0.6)) / 0.6)) : Math.round(1037 * resetK);
+  const youMph = t < STOP ? 1037 : Math.round(lerp(1037 * Math.exp(-(t - STOP) / TAU), 1037, resetK));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'EARTH STOPS SPINNING', subtitle: 'HYPOTHETICAL · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'GROUND', value: `${groundMph.toLocaleString('en-US')} mph`, color: '#00F0FF' },
+      { label: 'YOU', value: `${youMph.toLocaleString('en-US')} mph`, color: '#FF3B30' },
+      { label: 'ONE DAY', value: t >= B.day && t < B.verdict + 1 ? '1 YEAR' : '24 H', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

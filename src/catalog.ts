@@ -33,7 +33,10 @@ export type PhysicsNiche =
   | "galileo-vacuum-drop"
   | "ames-window-illusion"
   | "necker-cube-illusion"
-  | "penny-drop-tower";
+  | "penny-drop-tower"
+  | "falling-elevator-jump"
+  | "earth-stops-spinning"
+  | "cannon-fire-vs-drop";
 
 export type PhysicsJob = {
   id: string;
@@ -99,6 +102,87 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
       "Drop a penny from the top of the Empire State Building (~381 m). Without air it would land at nearly 200 mph — but a real penny is flat and light, so it tumbles and hits terminal velocity after about 50 ft, at roughly 25 mph (estimate by physicist Louis Bloomfield, University of Virginia). It stings; it won't kill you. Fall time is compressed in this simplified 3D model.\n\n#shorts #physics #mythbusting #terminalvelocity #science",
     tags: ["penny drop", "terminal velocity", "empire state building", "physics myth", "shorts"],
     categoryId: "28",
+  },
+  {
+    // "What Happens If…" Batch 3 (2026-12-10) — Kinetic Lab 3D stok takviyesi
+    id: "falling-elevator-jump-seed311",
+    channel: "physics",
+    niche: "falling-elevator-jump",
+    seed: 311,
+    seconds: 33,
+    hook: "JUMP TO SURVIVE?",
+    narration:
+      "What happens if your falling elevator is about to hit, and you jump at the last second? Say it drops ten stories, about thirty meters. The car hits at around fifty-four miles per hour. Now you jump. Even a great jump only pushes you up at about seven miles per hour. So you still hit at roughly forty-eight miles per hour. Jumping barely helps. And timing it perfectly is basically impossible. Good news: real elevators have safety brakes that grab the rails. Comment JUMP if you would still try.",
+    title: "Jump in a Falling Elevator — Does It Help?",
+    description:
+      "A 10-story (~30 m) elevator free fall hits at about 54 mph. A great standing jump only gives you ~7 mph upward, so you still meet the floor at roughly 48 mph — and hitting that timing in the dark is basically impossible. Real elevators carry overspeed governors and safety brakes that wedge onto the guide rails. Fall time compressed in this simplified 3D model.\n\n#shorts #physics #elevator #freefall #science",
+    tags: ["falling elevator", "jump in falling elevator", "free fall", "physics myth", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // "What Happens If…" Batch 3 (2026-12-10) — Kinetic Lab 3D stok takviyesi
+    id: "earth-stops-spinning-seed312",
+    channel: "physics",
+    niche: "earth-stops-spinning",
+    seed: 312,
+    seconds: 33,
+    hook: "EARTH STOPS. YOU DON'T.",
+    narration:
+      "What happens if Earth suddenly stops spinning, but you don't? At the equator, the ground is carrying you east at about one thousand miles per hour. Stop the planet, and everything that isn't bolted down keeps going at that speed. People, cars, oceans, even the air itself, all sliding east faster than a jet. And one day would last a whole year: six months of daylight, then six months of night. Relax. Earth's spin is slowing by only about two milliseconds per century. Comment SPIN if this got you.",
+    title: "What If Earth Suddenly Stopped Spinning?",
+    description:
+      "At the equator the ground carries you east at about 1,000 mph (40,075 km ÷ 24 h). If the planet stopped and you didn't, inertia would keep you — and the oceans and the air — moving east at that speed. Without rotation, one day would last a whole year. The real Earth's spin is slowing by only about 2 milliseconds per century. Hypothetical, simplified 3D model.\n\n#shorts #physics #earth #inertia #science",
+    tags: ["earth stops spinning", "inertia", "earth rotation", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // "What Happens If…" Batch 3 (2026-12-10) — Kinetic Lab 3D stok takviyesi
+    id: "cannon-fire-vs-drop-seed313",
+    channel: "physics",
+    niche: "cannon-fire-vs-drop",
+    seed: 313,
+    seconds: 33,
+    hook: "FIRED VS DROPPED",
+    narration:
+      "What happens if you fire a cannonball and drop another one at the exact same moment? One leaves the barrel at about four hundred meters per second. The other just falls from your hand. So which one hits the ground first? Gravity pulls both down the same way. Sideways speed does not change how fast you fall. From one meter up, both land after about zero point four five seconds, if you ignore air and Earth's curve. The fired one just lands one hundred eighty meters away. Comment SAME if you guessed it.",
+    title: "Fired vs Dropped Cannonball: Which Lands First?",
+    description:
+      "Fire one cannonball at ~400 m/s and drop another from the same 1 m height at the same instant. Ignoring air and Earth's curvature, both land together after about 0.45 s — sideways speed doesn't change how fast gravity pulls you down. The fired one just lands ~180 m away. Slow motion; range not to scale in this simplified 3D model.\n\n#shorts #physics #projectilemotion #gravity #science",
+    tags: ["fired vs dropped", "projectile motion", "gravity", "physics puzzle", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // "What Happens If…" Batch 3 (2026-12-10) — Clear Mechanics 3D stok takviyesi
+    id: "explainer-elevator-cables-snap",
+    channel: "explainer",
+    episode: "elevator-cables-snap",
+    title: "What Happens If Elevator Cables Snap?",
+    description:
+      "Elevators hang from several steel hoist cables, and each one is sized to hold the car on its own. If the car still overspeeds, an overspeed governor at the top trips, yanks the safety linkage, and steel wedges ride up into the guide rails to clamp the car to a stop. Elisha Otis publicly demonstrated the safety brake in the 1850s.\n\nSimplified educational model.\n\n#shorts #elevator #engineering #howitworks #safety",
+    tags: ["elevator cable snaps", "elevator safety brake", "overspeed governor", "how it works", "shorts"],
+    categoryId: "27",
+  },
+  {
+    // "What Happens If…" Batch 3 (2026-12-10) — Clear Mechanics 3D stok takviyesi
+    id: "explainer-plane-both-engines-out",
+    channel: "explainer",
+    episode: "plane-both-engines-out",
+    title: "What If a Plane Loses Both Engines?",
+    description:
+      "An airliner with no engines doesn't fall — it glides, trading altitude for speed at roughly 15:1 or better. From 35,000 ft that's about 100 miles. A small ram air turbine drops into the airstream to keep essential controls powered. Real case: in 2001 an airliner glided about 75 miles to a safe landing in the Azores. Distances compressed in this simplified 3D model.\n\n#shorts #aviation #airplane #engineering #howitworks",
+    tags: ["plane loses both engines", "glide ratio", "ram air turbine", "aviation", "shorts"],
+    categoryId: "27",
+  },
+  {
+    // "What Happens If…" Batch 3 (2026-12-10) — Clear Mechanics 3D stok takviyesi
+    id: "explainer-gas-in-diesel",
+    channel: "explainer",
+    episode: "gas-in-diesel",
+    title: "What Happens If You Put Gas in a Diesel?",
+    description:
+      "In a modern diesel, the fuel also lubricates the high-pressure pump. Gasoline is thin and dry, so the pump's plunger and barrel start grinding and shedding tiny metal flakes — and those flakes travel on to the rail and injectors. If you notice at the pump, don't start the engine; have the tank drained.\n\nSimplified educational model.\n\n#shorts #diesel #cars #mechanic #engineering",
+    tags: ["gas in diesel", "wrong fuel", "diesel fuel pump", "car engine", "shorts"],
+    categoryId: "27",
   },
 ];
 
@@ -1435,6 +1519,33 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Penny Dropped From a Skyscraper",
     topic: "terminal velocity, air drag and free fall",
   },
+  "falling-elevator-jump": {
+    hooks: ["JUMP TO SURVIVE?", "54 MPH ELEVATOR DROP", "YOUR JUMP VS THE FALL"],
+    narrations: [
+      "A ten-story elevator fall hits at about fifty-four miles per hour. Your best jump only takes off about seven of them.",
+      "Jumping at the last second barely changes your impact speed — safety brakes on the rails are what really save you.",
+    ],
+    titlePrefix: "Jumping in a Falling Elevator",
+    topic: "free fall, relative velocity and impact speed",
+  },
+  "earth-stops-spinning": {
+    hooks: ["EARTH STOPS. YOU DON'T.", "1,000 MPH SLIDE", "1 DAY = 1 YEAR"],
+    narrations: [
+      "At the equator the ground carries you east at about a thousand miles per hour. Stop the planet and you keep going.",
+      "Inertia means anything not bolted down keeps its eastward speed — oceans and air included.",
+    ],
+    titlePrefix: "If Earth Stopped Spinning",
+    topic: "inertia, rotational speed and Earth's rotation",
+  },
+  "cannon-fire-vs-drop": {
+    hooks: ["FIRED VS DROPPED", "WHICH LANDS FIRST?", "400 M/S VS 0 M/S"],
+    narrations: [
+      "A fired cannonball and a dropped one fall at the same rate. Sideways speed does not change how fast gravity pulls you down.",
+      "From one meter up, both land after about zero point four five seconds — the fired one is just far away.",
+    ],
+    titlePrefix: "Fired vs Dropped Cannonball",
+    topic: "projectile motion and independence of horizontal and vertical motion",
+  },
   "ames-window-illusion": {
     hooks: ["CAN YOU SEE IT SPIN 360°?", "WHY YOUR BRAIN BREAKS HERE", "THE AMES WINDOW PARADOX"],
     narrations: [
@@ -1554,6 +1665,9 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "ames-window-illusion": "Ames Window 360° Illusion",
   "necker-cube-illusion": "Necker Cube Flip Illusion",
   "penny-drop-tower": "Penny Drop From a Skyscraper",
+  "falling-elevator-jump": "Falling Elevator Last-Second Jump",
+  "earth-stops-spinning": "Earth Stops Spinning",
+  "cannon-fire-vs-drop": "Fired vs Dropped Cannonball",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1590,6 +1704,9 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "ames-window-illusion": "CAN YOU SEE IT SPIN 360°?",
   "necker-cube-illusion": "BLINK ONCE TO FLIP THIS CUBE",
   "penny-drop-tower": "GUESS THE SPEED BEFORE IT LANDS",
+  "falling-elevator-jump": "WOULD YOU JUMP? GUESS FIRST",
+  "earth-stops-spinning": "GUESS HOW FAST YOU WOULD SLIDE",
+  "cannon-fire-vs-drop": "GUESS WHICH ONE LANDS FIRST",
 };
 
 function formatEpisodeLabel(slug: string): string {
