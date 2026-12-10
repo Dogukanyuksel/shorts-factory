@@ -1,0 +1,167 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": you swallow your gum.
+  Facts: gum base (polymers) resists stomach acid/enzymes, but peristalsis moves it through like other
+  indigestible material; it normally passes within a few days. Large amounts (esp. kids, with other
+  objects) have rarely caused blockages. The "stays 7 years" claim is a myth.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you swallow your gum? Does it really stay for seven years?', caption: 'SWALLOWED GUM?' },
+  { id: 'loop', text: 'That is the myth. Watch where the gum actually goes.', caption: '7 YEARS? WATCH' },
+  { id: 'stomach', text: "Your stomach can't break down gum base. The acid and enzymes just slide off.", caption: "STOMACH CAN'T DIGEST IT" },
+  { id: 'gut', text: "But it doesn't need to. Waves of muscle called peristalsis keep pushing it along.", caption: 'PERISTALSIS PUSHES IT' },
+  { id: 'exit', text: 'Within a few days, it leaves your body like anything else your gut cannot digest.', caption: 'GONE IN A FEW DAYS' },
+  { id: 'verdict', text: 'Swallowing a lot at once, especially for kids, is a different story. Comment GUM if you believed the myth.', caption: "COMMENT 'GUM'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let curve = null, tube = null, gum = null, stomach = null, acid = [], rings = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function gutPath() {
+  const pts = [new THREE.Vector3(0, 4.2, 0), new THREE.Vector3(0, 3.0, 0), new THREE.Vector3(-0.2, 2.2, 0.1)];
+  // stomach bulge
+  pts.push(new THREE.Vector3(-0.9, 1.6, 0.2), new THREE.Vector3(-0.6, 1.0, 0.3), new THREE.Vector3(0.4, 1.0, 0.2), new THREE.Vector3(0.8, 0.6, 0));
+  // small intestine: switchback coils
+  for (let i = 0; i < 6; i++) {
+    const y = 0.2 - i * 0.42;
+    const side = i % 2 ? -1 : 1;
+    pts.push(new THREE.Vector3(side * 1.1, y, Math.sin(i) * 0.4), new THREE.Vector3(-side * 1.1, y - 0.21, Math.cos(i) * 0.4));
+  }
+  // colon down and out
+  pts.push(new THREE.Vector3(0.2, -2.6, 0.2), new THREE.Vector3(0, -3.2, 0), new THREE.Vector3(0, -4.0, 0));
+  return new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.3);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 44, fogDensity: 0.012, floorY: -4.6, addGrid: false });
+  mats = createMaterials('bio');
+  curve = gutPath();
+  const tg = new THREE.TubeGeometry(curve, 400, 0.24, 18, false);
+  tube = new THREE.Mesh(tg, mats.xrayGlass);
+  stage.scene.add(tube, addXrayEdges(new THREE.TubeGeometry(curve, 120, 0.25, 8, false), 0x34c759, 0.18));
+  stomach = new THREE.Mesh(new THREE.SphereGeometry(0.85, 40, 28), mats.xrayGlass);
+  stomach.scale.set(1.15, 0.8, 0.8);
+  stomach.position.set(-0.3, 1.3, 0.2);
+  stage.scene.add(stomach, (() => { const e = addXrayEdges(new THREE.SphereGeometry(0.86, 16, 10), 0x34c759, 0.3); e.position.copy(stomach.position); e.scale.copy(stomach.scale); return e; })());
+  gum = new THREE.Mesh(new THREE.SphereGeometry(0.2, 28, 20), mats.glow(0xff2d55, 1.6));
+  gum.scale.set(1.25, 0.85, 1);
+  stage.scene.add(gum);
+  const ag = new THREE.SphereGeometry(0.045, 8, 8);
+  for (let i = 0; i < 26; i++) {
+    const m = new THREE.Mesh(ag, mats.glow(0x34c759, 2.0));
+    stage.scene.add(m);
+    acid.push(m);
+  }
+  const rg = new THREE.TorusGeometry(0.3, 0.05, 10, 32);
+  for (let i = 0; i < 3; i++) {
+    const r = new THREE.Mesh(rg, mats.glow(0x34c759, 1.4));
+    stage.scene.add(r);
+    rings.push(r);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('stomach', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('gut', 3).start), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('exit', 4).start), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('stomach', 2), lG = getLine('gut', 3), lE = getLine('exit', 4), lV = getLine('verdict', 5);
+  // path progress u: 0 → 0.17 (into stomach) → held/churned → 0.17 → 0.82 (intestine) → 1 (out)
+  const u = 0.03 + 0.14 * smooth(0, lS.start + 0.5, t) + 0.65 * smooth(lG.start, lE.start + 0.6, t) + 0.18 * smooth(lE.start + 0.6, lE.end - 0.3, t);
+  const pos = curve.getPointAt(clamp(u, 0, 1));
+  const inStomach = t >= lS.start && t < lG.start;
+  if (inStomach) pos.add(new THREE.Vector3(Math.sin(t * 3) * 0.35, Math.cos(t * 2.3) * 0.15, 0));
+  gum.position.copy(pos);
+  gum.rotation.set(t * 1.7, t * 1.1, 0);
+  const squish = 1 + 0.18 * Math.sin(t * 8);
+  gum.scale.set(1.25 * squish, 0.85 / squish, 1);
+  gum.visible = u < 0.995;
+  // stomach acid bubbles bounce off the gum during the stomach line
+  const acidOn = smooth(lS.start - 0.3, lS.start + 0.3, t) * (1 - smooth(lG.start - 0.3, lG.start + 0.2, t));
+  acid.forEach((a, i) => {
+    const k = (t * 0.9 + i / acid.length) % 1;
+    const ang = i * 2.4 + t * 0.5;
+    const r = 0.25 + 0.55 * Math.abs(Math.sin(k * Math.PI));
+    a.position.set(stomach.position.x + Math.cos(ang) * r, stomach.position.y + Math.sin(ang) * r * 0.7, stomach.position.z + Math.sin(ang * 1.3) * 0.3);
+    a.visible = acidOn > 0.05;
+    a.scale.setScalar(acidOn);
+  });
+  stomach.scale.set(1.15 + 0.05 * Math.sin(t * 3) * acidOn, 0.8, 0.8);
+  // peristalsis rings ride just behind the gum
+  const ringOn = smooth(lG.start, lG.start + 0.4, t) * (u < 0.98 ? 1 : 0);
+  rings.forEach((r, i) => {
+    const uu = clamp(u - 0.018 * (i + 1), 0, 1);
+    const pt = curve.getPointAt(uu);
+    const tan = curve.getTangentAt(uu);
+    r.position.copy(pt);
+    r.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tan);
+    r.scale.setScalar(ringOn * (0.85 + 0.2 * Math.sin(t * 9 - i)));
+    r.visible = ringOn > 0.02;
+  });
+  // the "7 years" myth is busted the moment the exit line lands
+  const knock = smooth(lE.start, lE.start + 1.2, t);
+  const shake = microShake(t, lE.start, 0.25, 0.2);
+  // camera follows the gum down the gut, then pulls out to show the whole path
+  const wide = smooth(lV.start - 0.3, lV.start + 1.4, t);
+  const fy = lerp(pos.y, 0, wide);
+  const dist = lerp(5.4, 11.8, wide);
+  const ang = 0.35 + t * 0.03;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, fy + lerp(0.7, 0.4, wide), Math.cos(ang) * dist);
+  stage.camera.lookAt(lerp(pos.x * 0.6, 0, wide), fy, 0);
+  stage.renderTo(ctx, W, H);
+  const hours = 72 * clamp((u - 0.17) / 0.83, 0, 1) * smooth(lG.start, lG.start + 0.2, t);
+  const where = u < 0.08 ? 'THROAT' : u < 0.2 ? 'STOMACH' : u < 0.82 ? 'SMALL INTESTINE' : u < 0.99 ? 'COLON' : 'OUT';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'SWALLOWED GUM', subtitle: 'EDUCATIONAL · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'WHERE', value: where, color: '#34C759' },
+      { label: 'TIME', value: `~${Math.round(hours)} H`, color: '#FFFFFF' },
+      { label: 'MYTH', value: knock > 0.5 ? 'BUSTED' : '7 YEARS', color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
