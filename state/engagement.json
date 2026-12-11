@@ -22,10 +22,13 @@
     "yt:Ugw3wMECouOFS-v4IXN4AaABAg",
     "yt:Ugx0tZ8HFnRxdaue2vB4AaABAg",
     "yt:UgxG68ayEFR1WjWM1ol4AaABAg",
-    "yt:UgymcK_pi8TLFSGCg654AaABAg"
+    "yt:UgymcK_pi8TLFSGCg654AaABAg",
+    "yt:Ugy6eIbdJ5GIneWLMYx4AaABAg"
   ],
   "day": "2026-12-11",
-  "ytReplies": {},
+  "ytReplies": {
+    "physics": 1
+  },
   "igReplies": {},
   "noticeDay": "2026-12-05"
 }
