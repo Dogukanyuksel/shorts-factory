@@ -989,6 +989,21 @@
       },
       "publishedAt": "2026-12-11T07:17:14.979Z",
       "instagramMediaId": "18484468345142971"
+    },
+    {
+      "id": "explainer-plane-both-engines-out",
+      "channel": "explainer",
+      "title": "What If a Plane Loses Both Engines?",
+      "videoId": "4vNTUn0Q71I",
+      "url": "https://youtube.com/shorts/4vNTUn0Q71I",
+      "poll": {
+        "optionAKey": "extreme-gear-ratio",
+        "optionBKey": "engine-4way-battle",
+        "optionA": "Extreme Gear Ratio",
+        "optionB": "Engine 4way Battle"
+      },
+      "publishedAt": "2026-12-11T07:23:31.565Z",
+      "instagramMediaId": "18103604591413675"
     }
   ],
   "removedVideoIds": [
