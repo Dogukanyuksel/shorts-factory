@@ -1004,6 +1004,21 @@
       },
       "publishedAt": "2026-12-11T07:23:31.565Z",
       "instagramMediaId": "18103604591413675"
+    },
+    {
+      "id": "cannon-fire-vs-drop-seed313",
+      "channel": "physics",
+      "title": "Fired vs Dropped Cannonball: Which Lands First?",
+      "videoId": "-CXykfYIqq0",
+      "url": "https://youtube.com/shorts/-CXykfYIqq0",
+      "poll": {
+        "optionAKey": "gear-gauntlet-1000",
+        "optionBKey": "crusher-split",
+        "optionA": "1,000 Balls vs Gears",
+        "optionB": "Pendulum Crusher 2x"
+      },
+      "publishedAt": "2026-12-11T15:13:40.287Z",
+      "instagramMediaId": "18006392526010238"
     }
   ],
   "removedVideoIds": [
