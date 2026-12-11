@@ -1019,6 +1019,21 @@
       },
       "publishedAt": "2026-12-11T15:13:40.287Z",
       "instagramMediaId": "18006392526010238"
+    },
+    {
+      "id": "explainer-gas-in-diesel",
+      "channel": "explainer",
+      "title": "What Happens If You Put Gas in a Diesel?",
+      "videoId": "ZniJItMsEHo",
+      "url": "https://youtube.com/shorts/ZniJItMsEHo",
+      "poll": {
+        "optionAKey": "extreme-gear-ratio",
+        "optionBKey": "engine-4way-battle",
+        "optionA": "Extreme Gear Ratio",
+        "optionB": "Engine 4way Battle"
+      },
+      "publishedAt": "2026-12-11T15:15:31.019Z",
+      "instagramMediaId": "18145707457613528"
     }
   ],
   "removedVideoIds": [
