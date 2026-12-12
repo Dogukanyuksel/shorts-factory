@@ -1,0 +1,62 @@
+# "What Happens If…" 3D Short Konu Havuzu
+
+Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
+- Her çalışmada kanal başına ilk `- [ ]` maddeyi al.
+- Aldığın maddeyi aynı commit'te `- [x] … → <job-id>` olarak işaretle.
+- Sayılar sahnede yeniden hesaplanır ve kaynak HTML yorumuna yazılır.
+
+## Wealth Mechanics (wealth)
+- [x] Investing at 25 vs 35 — the cost of waiting 10 years. $300/mo at assumed 7% to age 65; compute both. → wealth-invest-25-vs-35
+- [x] Lose 50%, then gain 50% — you're still down 25% (volatility drag); $10,000 → $5,000 → $7,500. → wealth-lose-50-gain-50
+- [ ] Skipping the 401(k) match — free money left behind. Assume 50% match on 6% of a $60K salary = $1,800/yr; 30 yrs at 7%.
+- [ ] Rule of 72 — at 8% money doubles about every 9 years; at 3% inflation prices double about every 24 years.
+- [ ] A $400 payday loan — a $15 per $100 two-week fee ≈ 391% APR (CFPB example); show rollovers.
+- [ ] A 72-month vs 48-month car loan — $30,000 at 8%: monthly payment and total interest for both.
+- [ ] Mortgage biweekly payments — 13 payments a year on $300K, 30 yrs, 6.5%: years and interest saved.
+- [ ] A $10,000 bonus spent vs invested at 25 — value at 65 at an assumed 7%.
+- [ ] A 0.5% savings account vs 4.5% high-yield — $200/mo for 10 years (rates assumed, not guaranteed).
+- [ ] Inflation at 3% for 25 years — what $100 buys at the end.
+- [ ] $15/mo subscription canceled and invested for 40 years at an assumed 7%.
+- [ ] A new $40K car vs a 3-year-old one — depreciation roughly 20% in year 1 (estimate; label it).
+
+## Bio Mechanics (bio)
+- [x] Cracking your knuckles — gas bubbles in synovial fluid pop; no proven arthritis link (Unger's 60-year self-test). → bio-cracking-knuckles
+- [x] Holding in a sneeze — pressure spike; rare injuries (2018 BMJ case: throat rupture). Advise against holding it in. → bio-holding-in-sneeze
+- [ ] Brain freeze — cold palate causes rapid blood-vessel dilation and referred pain (sphenopalatine ganglioneuralgia).
+- [ ] Standing up too fast — blood pools in the legs, blood pressure dips, baroreceptors fire, and the heart speeds up.
+- [ ] Your foot "falls asleep" — nerve compression gives pins and needles (paresthesia) when blood flow returns.
+- [ ] Hiccups — the diaphragm spasms and the glottis snaps shut, making the "hic".
+- [ ] Why paper cuts hurt so much — dense nociceptors in the fingertips; a shallow cut stays open.
+- [ ] Eating a ghost pepper — capsaicin triggers TRPV1 heat receptors; there's no real burn.
+- [ ] Donating blood — about 1 pint (~470 mL); plasma is replaced in about 24 h, red cells in about 4–6 weeks (Red Cross).
+- [ ] A bee sting — the venom sac keeps pumping, so scrape the stinger out. Allergy warning: anaphylaxis means call emergency services.
+- [ ] A sunburn — UVB damages skin-cell DNA; damaged cells self-destruct (apoptosis), causing peeling.
+- [ ] Ears popping on a plane — the Eustachian tube equalizes pressure; swallowing or yawning helps.
+- [ ] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA).
+
+## Kinetic Lab (physics)
+- [ ] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model).
+- [ ] A 60 mph crash = falling about 12 stories (v²/2g ≈ 36.7 m).
+- [ ] Doubling your speed quadruples braking distance (kinetic energy ∝ v²).
+- [ ] Domino chain where each is 1.5× bigger — the 29th is as tall as the Empire State Building (Whitehead 1983).
+- [ ] Swinging a bucket of water in a vertical loop — it doesn't spill when the top speed is ≥ √(g·r).
+- [ ] Jumping on the Moon — 1/6 gravity, so a 0.5 m jump becomes about 3 m.
+- [ ] A heavy vs a light pendulum — same period; only length matters (T = 2π√(L/g)).
+- [ ] An ice skater pulls in her arms — conservation of angular momentum makes her spin faster.
+- [ ] Newton's cradle — why exactly one ball flies out (momentum + energy conservation).
+- [ ] Skydiver terminal velocity — about 120 mph belly-down, about 200 mph head-down.
+- [ ] A wine glass vs its resonant frequency — amplitude builds until the glass shatters.
+
+## Clear Mechanics (explainer)
+- [ ] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms.
+- [ ] Pressing the brake pedal — Pascal's principle; hydraulic force multiplication at the calipers.
+- [ ] Lightning hits a plane — current flows over the conductive skin and exits; the cabin is shielded.
+- [ ] A tire blows out at 70 mph — the car pulls toward the blown side; ease off, don't slam the brakes.
+- [ ] How a microwave heats food — a 2.45 GHz field flips water molecules back and forth.
+- [ ] How a submarine dives — ballast tanks flood and the boat goes from positive to negative buoyancy.
+- [ ] A bird hits a jet engine — fan blades are certified with bird-ingestion tests.
+- [ ] ABS braking — the valves pulse the brakes up to about 15 times a second, so you keep steering.
+- [ ] How a turbocharger works — exhaust spins a turbine that drives the intake compressor.
+- [ ] Turning a key in a pin-tumbler lock — the pins align at the shear line.
+- [ ] A plane's vacuum toilet — a pressure difference pulls waste to the tank.
+- [ ] How escalator steps flatten — two wheel tracks per step.
