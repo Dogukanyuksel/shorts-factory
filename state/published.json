@@ -1052,6 +1052,21 @@
       "url": "https://youtube.com/shorts/ehWYRC0X5Yk",
       "publishedAt": "2026-12-12T07:19:08.175Z",
       "instagramMediaId": "18040157174663927"
+    },
+    {
+      "id": "gear-gauntlet-1000-seed124",
+      "channel": "physics",
+      "title": "1,000 Balls vs Spinning Gear Gauntlet: How Many Survive? #shorts",
+      "videoId": "9DUmkYzSjoY",
+      "url": "https://youtube.com/shorts/9DUmkYzSjoY",
+      "poll": {
+        "optionAKey": "crusher-split",
+        "optionBKey": "spiral-escape",
+        "optionA": "Pendulum Crusher 2x",
+        "optionB": "Rainbow Spiral"
+      },
+      "publishedAt": "2026-12-12T14:27:11.789Z",
+      "instagramMediaId": "18104823533655876"
     }
   ],
   "removedVideoIds": [
