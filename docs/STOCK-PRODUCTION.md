@@ -11,7 +11,12 @@
    - Bu çalışmada **her kanal için 1 sahne** üret (toplam 4).
    - Bir kanalın `threeD` değeri ≥ 9 ise o kanalı atla.
    - Bir kanalın `threeD` değeri 0 ise ve vakit varsa o kanala **2** sahne üret. Öncelik sırası: wealth/bio (2D yedekleri yok), sonra physics/explainer.
-4. Konuları `docs/STOCK-BACKLOG.md` içinden kanal başına **ilk işaretlenmemiş** maddeden seç.
+4. **İzleyici geri bildirimi (yeni sahneden ÖNCE):** `npx tsx tools/stock/comments.mts`
+   - `docs/LESSONS.md` başındaki sınıflamayı uygula (HATA / EKSİK / İSTEK / GÜRÜLTÜ).
+   - HATA ve EKSİK yorumlarının sahnesini bu çalışmada düzelt (yeniden yayın yok; sahne bir dahaki render'da doğru çıkar).
+   - Dersleri ve işlenen yorum kimliklerini (`processed:` satırı) `docs/LESSONS.md`'ye yaz; yeni bir kural çıktıysa §2/§3'e ekle.
+   - İSTEK yorumlarını `docs/STOCK-BACKLOG.md`'ye konu olarak ekle.
+5. Konuları `docs/STOCK-BACKLOG.md` içinden kanal başına **ilk işaretlenmemiş** maddeden seç.
    - Aynı commit'te o maddeyi `- [x]` yap ve sonuna job id'yi yaz.
    - Liste azaldıysa (kanal başına < 5 madde kaldıysa) aynı biçimde 10 yeni, doğrulanabilir konu ekle.
 
@@ -73,6 +78,12 @@
   - Yatırım ürünü önerisi
   - Gerçek kişi/marka taklidi
   - Bir oyunun veya bilinen bir IP'nin kopyası
+- **İdealleştirme ekranda da yazılır** (`LESSONS.md` D2): hava/sürtünme/eğrilik yok sayılıyorsa altyazı veya HUD bunu söyler
+  ve gerçek dünyadaki farkın yönü tek cümleyle verilir. "Tam aynı / sıfır / asla" yalnızca gerçekten kesinse.
+- **Fiziksel olarak mümkün görsel** (`LESSONS.md` D1): parçalar birbirinin içinden geçmez. Kavrayan dişliler aynı diş
+  adımını (r/n) paylaşır, merkez uzaklığı r1 + r2'dir ve faz hesaplanır (bkz. `meshAngle` gear-ratios sahnesinde).
+  Ölçek etiketleri çizilenle aynıdır (çizilen 25 diş ise "50T" yazılmaz).
+- **"AI" hissini azalt** (`LESSONS.md` D3): somut sayı + kaynak (yıl/kurum), şablon dolgu cümlesi yok.
 - Konular daha önce yayınlananları tekrar etmemeli. `tools/stock/titlecheck.mts` her yeni iş için `OK` vermeli (Jaccard < 0.5, ≤ 50 karakter, 3D kapısı true).
 
 ## 3. Kalite kapısı (atlanamaz)
@@ -89,6 +100,8 @@
      - HUD/altyazı ile çakışma var mı?
      - Boş veya siyah kare var mı?
      - Anlatımla görsel uyumlu mu?
+     - Temas eden parçalar (dişli, piston, kablo, top–zemin) iç içe mi geçiyor? Şüphedeysen temas anını ayrıca çek ve kırp.
+     - Ekrandaki kesin iddialar, varsayımları (no air / simplified) ile birlikte mi?
    - Sorun varsa düzelt ve tekrar çek. En az bir düzeltme turu beklenir.
 2. `npx tsx tools/stock/titlecheck.mts <yeni job id'leri>` → hepsi `OK`.
 3. `npm run typecheck && npm test` → temiz.

@@ -71,6 +71,9 @@ jobs:
           if [ -f state/engagement.json ]; then
             npx tsx src/safe-git-push.ts state/engagement.json "chore(engage): yorum yanit durumu guncellendi"
           fi
+          if [ -f state/comments-inbox.json ]; then
+            npx tsx src/safe-git-push.ts state/comments-inbox.json "chore(engage): yorum gelen kutusu guncellendi"
+          fi
           if [ -f state/youtube-quota.json ]; then
             npx tsx src/safe-git-push.ts state/youtube-quota.json "chore(quota): YouTube kota durumu guncellendi"
           fi
