@@ -1085,6 +1085,21 @@
       "url": "https://youtube.com/shorts/atzTzQsYi1M",
       "publishedAt": "2026-12-12T20:11:29.884Z",
       "instagramMediaId": "18035855288684460"
+    },
+    {
+      "id": "crusher-split-seed118",
+      "channel": "physics",
+      "title": "Will It Burst? Every Crushed Ball Splits in Two #shorts",
+      "videoId": "VFLlDXMWvv0",
+      "url": "https://youtube.com/shorts/VFLlDXMWvv0",
+      "poll": {
+        "optionAKey": "spiral-escape",
+        "optionBKey": "sorting-race",
+        "optionA": "Rainbow Spiral",
+        "optionB": "Sorting Race"
+      },
+      "publishedAt": "2026-12-12T20:17:53.656Z",
+      "instagramMediaId": "17906522283377842"
     }
   ],
   "removedVideoIds": [
