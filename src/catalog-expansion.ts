@@ -35,6 +35,27 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-12, acil) — kuyruğun başında.
+  {
+    id: "wealth-invest-25-vs-35",
+    channel: "wealth",
+    episode: "wealth-invest-25-vs-35",
+    title: "Start Investing at 25 or 35? The Real Cost",
+    description:
+      "Two people invest the same $300 a month until 65 at an assumed 7%. Start at 25: $144,000 in, about $787,444 at 65. Start at 35: $108,000 in, about $365,991. Waiting ten years costs roughly $421,000 — far more than the $36,000 of missed deposits.\n\n(Educational math visualization only — not financial advice. Returns are assumed, not guaranteed.)\n\n#shorts #investing #compoundinterest #retirement #personalfinance",
+    tags: ["start investing early", "compound interest", "investing at 25", "retirement math", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-lose-50-gain-50",
+    channel: "wealth",
+    episode: "wealth-lose-50-gain-50",
+    title: "Down 50%, Then Up 50% — Are You Even?",
+    description:
+      "$10,000 drops 50% to $5,000. Then it gains 50% — but 50% of $5,000 is only $2,500, so you're at $7,500, still down 25%. A 50% loss needs a 100% gain to fully recover. Percentages don't cancel out.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #investing #stockmarket #money #personalfinance",
+    tags: ["lose 50 gain 50", "investment losses", "percentage math", "stock market", "shorts"],
+    categoryId: "27",
+  },
   // "What Happens If…" Batch 3 (2026-12-10) — stok takviyesi: kuyruğun başında, önce bunlar yayınlanır.
   {
     id: "wealth-tax-refund-invested",
@@ -189,6 +210,27 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-12, acil) — kuyruğun başında.
+  {
+    id: "bio-cracking-knuckles",
+    channel: "bio",
+    episode: "bio-cracking-knuckles",
+    title: "What Actually Pops When You Crack Knuckles?",
+    description:
+      "Your finger joints sit in a capsule of slippery synovial fluid. Pull the bones apart and the pressure drops until a gas bubble suddenly forms — MRI scans show the pop happens right then. That's why you usually wait about 20 minutes to crack it again. Arthritis? One doctor cracked one hand for 60 years; neither hand got it, and studies haven't found a clear link.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #knucklecracking #joints #humanbody #biology",
+    tags: ["cracking knuckles", "knuckle pop", "synovial fluid", "arthritis myth", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-holding-in-sneeze",
+    channel: "bio",
+    episode: "bio-holding-in-sneeze",
+    title: "What Happens If You Hold In a Sneeze?",
+    description:
+      "A sneeze squeezes your chest to blast air out through your nose and mouth. Pinch your nose and close your mouth and that pressure gets trapped in your airways. It's rare, but doctors have reported a torn throat (BMJ Case Reports, 2018) and ear damage from it. Let it out — into a tissue or your elbow.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #sneeze #humanbody #health #biology",
+    tags: ["holding in a sneeze", "sneeze", "airway pressure", "human body", "shorts"],
+    categoryId: "28",
+  },
   // "What Happens If…" Batch 3 (2026-12-10) — stok takviyesi: kuyruğun başında, önce bunlar yayınlanır.
   {
     id: "bio-swallowed-gum",
