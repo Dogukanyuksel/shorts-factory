@@ -7,7 +7,7 @@
 // Not: Pipeline'ın gerçek satır zamanlamaları yerine sahnenin eşit-segment yedeği kullanılır
 // (expansion/explainer sahnelerinde satır = süre / 6). Fizik sahneleri kendi ölçülmüş B{} zamanlarını kullanır.
 import { chromium } from "playwright-core";
-import { readFileSync, readdirSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
 import ffmpegPath from "ffmpeg-static";
@@ -61,12 +61,26 @@ try {
   await browser.close();
   process.exit(1);
 }
-await page.evaluate(`window.initScene({width:540,height:960,fps:30,duration:${duration}})`);
+// Shorts sahneleri initScene + renderFrame(saniye); uzun video / türetilmiş sahneler init + renderFrame(kare no).
+const legacy = await page.evaluate("typeof window.initScene !== 'function' && typeof window.init === 'function'");
+await page.evaluate(
+  legacy
+    ? `window.init({width:540,height:960,fps:30,duration:${duration},aspect:'9:16'})`
+    : `window.initScene({width:540,height:960,fps:30,duration:${duration}})`,
+);
 const files: string[] = [];
 for (const t of times) {
-  await page.evaluate(`window.renderFrame(${t})`);
   const f = `${outPrefix}-${t}.png`;
-  await page.locator("canvas").screenshot({ path: f });
+  if (legacy) {
+    // renderFrame dışarı açık değil: renderBatch tek kareyi base64 JPEG olarak verir
+    const b64 = (await page.evaluate(`window.renderBatch(${Math.round(t * 30)}, 1)[0]`)) as string;
+    const jpg = `${outPrefix}-${t}.jpg`;
+    writeFileSync(jpg, Buffer.from(b64, "base64"));
+    execFileSync(ffmpegPath as unknown as string, ["-y", "-loglevel", "error", "-i", jpg, f]);
+  } else {
+    await page.evaluate(`window.renderFrame(${t})`);
+    await page.locator("canvas").screenshot({ path: f });
+  }
   files.push(f);
 }
 await browser.close();

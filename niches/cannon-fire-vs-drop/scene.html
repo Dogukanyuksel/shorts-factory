@@ -29,9 +29,11 @@ const CAPS = [
   [B.fire, '400 M/S VS 0 M/S'],
   [B.ask, 'WHICH LANDS FIRST?'],
   [B.why, 'SAME GRAVITY. SAME FALL.'],
-  [B.land, 'BOTH: ~0.45 S'],
+  [B.land, 'NO AIR: BOTH ~0.45 S'],
   [B.verdict, '180 M APART'],
-  [B.verdict + 2.6, "COMMENT 'SAME'"],
+  // Viewer feedback (2026-12): with real air drag the fired ball lands slightly later — say it on screen
+  [B.verdict + 1.6, 'REAL AIR: FIRED ONE A HAIR LATER'],
+  [B.verdict + 3.4, "COMMENT 'SAME'"],
 ];
 
 window.getEvents = () => cachedEvents;

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { mergeInbox, type Inbox } from "./comment-inbox.js";
 import { mergePublishedFiles, sleepSync, type PublishedFile } from "./devops.js";
 
 /**
@@ -22,6 +23,7 @@ function main() {
   const isPublishedJson =
     filePath.endsWith("published.json") || filePath.endsWith("published-expansion.json") || filePath.endsWith("holiday.json") || filePath.endsWith("namegame.json");
   const isDerivedQueueJson = filePath.endsWith("derived-shorts-queue.json");
+  const isCommentInboxJson = filePath.endsWith("comments-inbox.json");
 
   const status = runGit(["status", "--porcelain", filePath]);
   if (!status) {
@@ -48,6 +50,15 @@ function main() {
         const localFile = JSON.parse(localContent) as Partial<PublishedFile>;
         // Silinenler listesi her iki taraftan birleşir → eski kopya silinmiş kaydı geri getiremez
         const merged = mergePublishedFiles(remoteFile, localFile);
+        writeFileSync(abs, `${JSON.stringify(merged, null, 2)}\n`, "utf8");
+      } else if (isCommentInboxJson) {
+        let remoteInbox: Partial<Inbox> = {};
+        try {
+          remoteInbox = JSON.parse(runGit(["show", `origin/main:${filePath}`])) as Partial<Inbox>;
+        } catch {
+          // Uzakta dosya yoksa boş başla
+        }
+        const merged = mergeInbox(remoteInbox, JSON.parse(localContent) as Partial<Inbox>);
         writeFileSync(abs, `${JSON.stringify(merged, null, 2)}\n`, "utf8");
       } else if (isDerivedQueueJson) {
         type QItem = { id: string; publishedAt?: string; shortVideoId?: string; [k: string]: unknown };

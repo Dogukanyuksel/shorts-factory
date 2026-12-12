@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { loadState, type PublishedRecord } from "./auto-publish.js";
+import { addToInbox, loadInbox, saveInbox, type Inbox } from "./comment-inbox.js";
 import { isValidInstagramMediaId, resolveMetaToken } from "./devops.js";
 import { fetchInstagramCommentsDetailed, getInstagramUsername, replyToInstagramComment } from "./instagram.js";
 import { buildReply, type ReplyChannel } from "./reply-bank.js";
@@ -142,7 +143,7 @@ function resolveChannelYouTubeCreds(channel: EngageChannel): { clientId: string;
   return { clientId, clientSecret, refreshToken };
 }
 
-async function engageYouTube(channel: EngageChannel, records: PublishedRecord[], st: EngageState, dryRun: boolean): Promise<number> {
+async function engageYouTube(channel: EngageChannel, records: PublishedRecord[], st: EngageState, dryRun: boolean, inbox: Inbox): Promise<number> {
   const { clientId, clientSecret, refreshToken } = resolveChannelYouTubeCreds(channel);
   if (!clientId || !clientSecret || !refreshToken) return 0;
   if (activeBlock(await loadQuotaState(), quotaKey(clientId))) {
@@ -166,10 +167,24 @@ async function engageYouTube(channel: EngageChannel, records: PublishedRecord[],
   for (const rec of records.filter((r) => r.videoId)) {
     const threads = await listVideoCommentThreads(rec.videoId, token, 50);
     for (const t of threads) {
-      if (!t.text || replied.has(`yt:${t.commentId}`)) continue;
-      if (me && (t.authorChannelId === me || t.replyAuthorChannelIds.includes(me))) continue;
+      if (!t.text || (me && t.authorChannelId === me)) continue;
       if (/^\s*(vote next (simulation|episode)|👇 watch the full|want to see what happens)/i.test(t.text)) continue;
       if (Date.parse(t.publishedAt) < cutoff) continue;
+      // Öğrenme döngüsü: yanıtlanmış olsa da her izleyici yorumu gelen kutusuna (kişisel veri olmadan) yazılır
+      addToInbox(inbox, {
+        id: `yt:${t.commentId}`,
+        platform: "youtube",
+        channel,
+        videoId: rec.videoId,
+        jobId: rec.id,
+        title: rec.title,
+        text: t.text,
+        likes: t.likeCount,
+        commentedAt: t.publishedAt,
+        seenAt: new Date().toISOString(),
+      });
+      if (replied.has(`yt:${t.commentId}`)) continue;
+      if (me && t.replyAuthorChannelIds.includes(me)) continue;
       candidates.push({ id: t.commentId, videoId: rec.videoId, text: t.text, likes: t.likeCount, at: Date.parse(t.publishedAt) });
     }
   }
@@ -214,7 +229,7 @@ async function engageYouTube(channel: EngageChannel, records: PublishedRecord[],
   return sent;
 }
 
-async function engageInstagram(channel: ReplyChannel, records: PublishedRecord[], st: EngageState, dryRun: boolean): Promise<number> {
+async function engageInstagram(channel: ReplyChannel, records: PublishedRecord[], st: EngageState, dryRun: boolean, inbox: Inbox): Promise<number> {
   if (process.env.IG_ENGAGE === "false") return 0; // Instagram yanıtları kapalı (yorum izni yok)
   const autoReply = process.env.ENGAGE_AUTO_REPLY === "true";
   const igUserId = (channel === "explainer" ? process.env.IG_USER_ID_EXPLAINER : process.env.IG_USER_ID_PHYSICS)?.trim() || "";
@@ -236,6 +251,18 @@ async function engageInstagram(channel: ReplyChannel, records: PublishedRecord[]
       if (c.username.toLowerCase() === me || c.replyUsernames.some((u) => u.toLowerCase() === me)) continue;
       if (c.timestamp && Date.parse(c.timestamp) < cutoff) continue;
       if (/vote next/i.test(c.text)) continue;
+      addToInbox(inbox, {
+        id: `ig:${c.id}`,
+        platform: "instagram",
+        channel,
+        videoId: rec.videoId,
+        jobId: rec.id,
+        title: rec.title,
+        text: c.text,
+        likes: 0,
+        commentedAt: c.timestamp || new Date().toISOString(),
+        seenAt: new Date().toISOString(),
+      });
       st.repliedIds.push(`ig:${c.id}`);
       if (!autoReply) {
         if (!dryRun) {
@@ -266,6 +293,8 @@ async function main() {
   const expansionRecs = await loadExpansionRecords();
   const allRecords = [...state.published, ...expansionRecs];
   const st = await loadEngage();
+  const inbox = await loadInbox();
+  const inboxBefore = inbox.entries.length;
   const problems: string[] = [];
   const totals: string[] = [];
 
@@ -273,7 +302,7 @@ async function main() {
     for (const channel of ["physics", "explainer", "wealth", "bio"] as const) {
       const recs = recentRecords(allRecords, channel);
       try {
-        const n = await engageYouTube(channel, recs, st, dryRun);
+        const n = await engageYouTube(channel, recs, st, dryRun, inbox);
         totals.push(`YT ${channel}: ${n}`);
       } catch (err) {
         if (err instanceof YouTubeQuotaError) {
@@ -288,7 +317,7 @@ async function main() {
       }
       if (channel === "physics" || channel === "explainer") {
         try {
-          const n = await engageInstagram(channel, recs, st, dryRun);
+          const n = await engageInstagram(channel, recs, st, dryRun, inbox);
           totals.push(`IG ${channel}: ${n}`);
         } catch (err) {
           problems.push(`Instagram ${channel}: ${err instanceof Error ? err.message.slice(0, 160) : String(err)}`);
@@ -296,8 +325,12 @@ async function main() {
       }
     }
   } finally {
-    if (!dryRun) await saveEngage(st);
+    if (!dryRun) {
+      await saveEngage(st);
+      await saveInbox(inbox);
+    }
   }
+  console.log(`📥 [engage] Yorum gelen kutusu: +${inbox.entries.length - inboxBefore} yeni (toplam ${inbox.entries.length})`);
 
   console.log(`✅ [engage] İletilen yorumlar → ${totals.join(" · ")}`);
   if (problems.length) {

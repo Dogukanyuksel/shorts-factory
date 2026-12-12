@@ -1541,7 +1541,7 @@ const INFINITE_ANGLES: Record<
     hooks: ["FIRED VS DROPPED", "WHICH LANDS FIRST?", "400 M/S VS 0 M/S"],
     narrations: [
       "A fired cannonball and a dropped one fall at the same rate. Sideways speed does not change how fast gravity pulls you down.",
-      "From one meter up, both land after about zero point four five seconds — the fired one is just far away.",
+      "From one meter up and ignoring air, both land after about zero point four five seconds. In real air, drag makes the fired one land a hair later.",
     ],
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",

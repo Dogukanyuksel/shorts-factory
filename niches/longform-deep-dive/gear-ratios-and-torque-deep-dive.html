@@ -113,7 +113,8 @@
         if (sArr[m] <= targetS) loI = m; else hiI = m;
       }
       const frac = (targetS - sArr[loI]) / Math.max(1e-9, sArr[hiI] - sArr[loI]);
-      const th = isGear2 ? lerp(th2Arr[loI], th2Arr[hiI], frac) : lerp(th1Arr[loI], th1Arr[hiI], frac);
+      // Gear 2 rotates the opposite way, so its profile is mirrored: local angle -th2 faces the contact point
+      const th = isGear2 ? -lerp(th2Arr[loI], th2Arr[hiI], frac) : lerp(th1Arr[loI], th1Arr[hiI], frac);
       const r = isGear2 ? lerp(r2Arr[loI], r2Arr[hiI], frac) : lerp(r1Raw[loI], r1Raw[hiI], frac);
       return { th, r };
     }
@@ -242,6 +243,15 @@
     ctx.fillStyle = rad;
     ctx.fillRect(0, 0, W, H);
     ctx.restore();
+  }
+
+  // Angle for a driven gear so its tooth GAP sits exactly where the driver's tooth is (no clipping).
+  // drawGear tooth i is centred at angle + (i + 0.43) * step; the driven gear sits in direction contactDir from the driver,
+  // both gears share the same tooth pitch (r1 / n1 === r2 / n2) and the centre distance is r1 + r2.
+  function meshAngle(driveAngle, nDrive, nDriven, contactDir) {
+    const step1 = TAU / nDrive;
+    const step2 = TAU / nDriven;
+    return contactDir + Math.PI - step2 * (1.36 - (contactDir - driveAngle) / step1);
   }
 
   function drawGear(cx, cy, pitchR, teeth, angle, fillTop, fillBot, strokeCol, S, opts = {}) {
@@ -419,9 +429,9 @@
     const rSmall = 44 * S;
     const rBig = 132 * S;
     const xSmall = cx - rBig * 0.65;
-    const xBig = xSmall + rSmall + rBig + 4 * S;
+    const xBig = xSmall + rSmall + rBig;
     const aSmall = t * 6.5;
-    const aBig = -aSmall * (10 / 30) + 0.1;
+    const aBig = meshAngle(aSmall, 10, 30, 0);
 
     ctx.save();
     drawGear(xSmall, cy, rSmall, 10, aSmall, '#38bdf8', '#0284c7', '#e0f2fe', S, { solid: true });
@@ -597,7 +607,7 @@
     const x1 = cx - 108 * S;
     const x2 = x1 + r1 + r2;
     const a1 = t * 3.8;
-    const a2 = -a1 * (10 / 25) + 0.12;
+    const a2 = meshAngle(a1, 10, 25, 0);
 
     ctx.save();
     // Clip to stage box so oversized driven gear looks like a crisp engineering close-up
@@ -648,8 +658,10 @@
     ctx.fillText('20° INVOLUTE LINE OF ACTION · CONSTANT VELOCITY RATIO', cx, ry + 26 * S);
 
     ctx.fillStyle = '#facc15';
-    fitFont('10T PINION → 50T WHEEL = 5:1 PER STAGE (5⁶ = 15,625:1)', 15 * S, rw - 24 * S, '900', 'monospace');
-    ctx.fillText('10T PINION → 50T WHEEL = 5:1 PER STAGE (5⁶ = 15,625:1)', cx, ry + rh - 26 * S);
+    // Drawn pair is 10T → 25T (2.5:1); say so instead of labelling it as the 50T stage wheel
+    const meshLabel = '10T → 25T SHOWN (2.5:1) · REAL STAGE 10T → 50T = 5:1';
+    fitFont(meshLabel, 15 * S, rw - 24 * S, '900', 'monospace');
+    ctx.fillText(meshLabel, cx, ry + rh - 26 * S);
     ctx.restore();
   }
 
@@ -883,24 +895,31 @@
       const mR = Math.min(cw, ch) * 0.30;
 
       if (p.kind === 'spur') {
-        drawGear(mx - mR * 0.55, my, mR * 0.42, 10, t * 3.0, '#94a3b8', '#475569', '#e2e8f0', S * 0.85, { solid: true });
-        drawGear(mx + mR * 0.35, my, mR * 0.52, 14, -t * 3.0 * (10 / 14), '#cbd5e1', '#64748b', '#f8fafc', S * 0.85);
+        // Same tooth pitch (0.36 / 10 === 0.504 / 14) and centre distance r1 + r2 → teeth mesh without clipping
+        const sp1 = mR * 0.36;
+        const sp2 = mR * 0.504;
+        const sx1 = mx - mR * 0.42;
+        const sa1 = t * 3.0;
+        drawGear(sx1, my, sp1, 10, sa1, '#94a3b8', '#475569', '#e2e8f0', S * 0.85, { solid: true });
+        drawGear(sx1 + sp1 + sp2, my, sp2, 14, meshAngle(sa1, 10, 14, 0), '#cbd5e1', '#64748b', '#f8fafc', S * 0.85);
       } else if (p.kind === 'planetary') {
         // Outer ring
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = Math.max(3, 6 * S);
         ctx.beginPath();
-        ctx.arc(mx, my, safeR(mR * 0.96), 0, TAU);
+        ctx.arc(mx, my, safeR(mR * 1.0), 0, TAU);
         ctx.stroke();
-        // Central sun gear
-        drawGear(mx, my, mR * 0.30, 12, t * 4.2, '#facc15', '#b45309', '#fef08a', S * 0.75, { solid: true });
-        // 3 orbiting planet gears
-        const carrierAng = t * 1.4;
+        // Sun 12T, planets 12T, fixed ring 36T: carrier turns at sun / 4; planets mesh in the carrier frame
+        const sunAng = t * 4.2;
+        const carrierAng = sunAng / 4;
+        drawGear(mx, my, mR * 0.30, 12, sunAng, '#facc15', '#b45309', '#fef08a', S * 0.75, { solid: true });
         for (let k = 0; k < 3; k++) {
-          const oa = carrierAng + (k / 3) * TAU;
-          const px = mx + Math.cos(oa) * mR * 0.62;
-          const py = my + Math.sin(oa) * mR * 0.62;
-          drawGear(px, py, mR * 0.28, 10, -t * 2.8, '#38bdf8', '#0284c7', '#e0f2fe', S * 0.7, { solid: true });
+          const dirK = (k / 3) * TAU;
+          const oa = carrierAng + dirK;
+          const px = mx + Math.cos(oa) * mR * 0.60;
+          const py = my + Math.sin(oa) * mR * 0.60;
+          const planetAng = carrierAng + meshAngle(sunAng - carrierAng, 12, 12, dirK);
+          drawGear(px, py, mR * 0.30, 12, planetAng, '#38bdf8', '#0284c7', '#e0f2fe', S * 0.7, { solid: true });
         }
       } else {
         // Mini dual oval/spiral mesh
