@@ -1,0 +1,172 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": start investing at 25 instead of 35.
+  $300/month, monthly compounding at an assumed 7%/yr, until age 65:
+    start 25 → 480 deposits, $144,000 in → ≈ $787,444 · start 35 → 360 deposits, $108,000 in → ≈ $365,991
+    gap ≈ $421,453. (FV = P·((1+r)^n − 1)/r, r = 0.07/12.)
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you start investing at twenty-five instead of thirty-five?', caption: '25 OR 35?' },
+  { id: 'loop', text: 'Same three hundred dollars a month. Two people. Watch age sixty-five.', caption: 'WATCH AGE 65' },
+  { id: 'paid', text: 'The early starter puts in one hundred forty-four thousand. The late starter, one hundred eight.', caption: '$144K vs $108K IN' },
+  { id: 'late', text: 'At an assumed seven percent, the late starter reaches about three hundred sixty-six thousand.', caption: 'LATE: ≈ $366K' },
+  { id: 'early', text: 'The early starter? About seven hundred eighty-seven thousand. More than double.', caption: 'EARLY: ≈ $787K' },
+  { id: 'verdict', text: 'Ten years of waiting cost about four hundred twenty thousand. Comment EARLY if you started.', caption: "COMMENT 'EARLY'" },
+];
+const PMT = 300, R = 0.07 / 12;
+const FV = (months) => (months <= 0 ? 0 : PMT * ((Math.pow(1 + R, months) - 1) / R));
+const AGE0 = 25, AGE1 = 65, SEG = 160;
+const X0 = -2.6, X1 = 2.6, Y0 = -2.0, YS = 5.2 / 800000;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let early = null, late = null, earlyTip = null, lateTip = null, gapBar = null, board = null, ageLine = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+const ageX = (age) => lerp(X0, X1, (age - AGE0) / (AGE1 - AGE0));
+function curve(startAge) {
+  const pts = [];
+  for (let i = 0; i <= SEG; i++) {
+    const age = lerp(AGE0, AGE1, i / SEG);
+    const months = Math.max(0, (age - startAge) * 12);
+    pts.push(new THREE.Vector3(ageX(age), Y0 + FV(months) * YS, 0));
+  }
+  return new THREE.CatmullRomCurve3(pts);
+}
+function growTube(c, mat) {
+  const geo = new THREE.TubeGeometry(c, SEG * 2, 0.07, 12, false);
+  const m = new THREE.Mesh(geo, mat);
+  m.userData.total = geo.index.count;
+  geo.setDrawRange(0, 0);
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.012, floorY: Y0 - 0.4 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  // backboard with value grid lines every $200K and age ticks every 10 years
+  board = new THREE.Mesh(new THREE.BoxGeometry(6.0, 5.8, 0.08), mats.darkMetal);
+  board.position.set(0, Y0 + 2.7, -0.3);
+  scene.add(board);
+  for (let v = 0; v <= 800000; v += 200000) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.015, 0.015), mats.glow(0xffffff, 0.35));
+    l.position.set(0, Y0 + v * YS, -0.2);
+    scene.add(l);
+  }
+  for (let a = 25; a <= 65; a += 10) {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.25, 0.03), mats.glow(0xffd60a, 0.8));
+    tk.position.set(ageX(a), Y0 - 0.15, -0.2);
+    scene.add(tk);
+  }
+  early = growTube(curve(25), mats.glow(0xffd60a, 1.6));
+  late = growTube(curve(35), mats.glow(0x30d158, 1.4));
+  scene.add(early, late);
+  const tg = new THREE.SphereGeometry(0.16, 24, 18);
+  earlyTip = new THREE.Mesh(tg, mats.gold);
+  lateTip = new THREE.Mesh(tg, mats.emerald);
+  scene.add(earlyTip, lateTip);
+  ageLine = new THREE.Mesh(new THREE.BoxGeometry(0.02, 5.4, 0.02), mats.glow(0xffffff, 0.8));
+  scene.add(ageLine);
+  const gg = new THREE.BoxGeometry(0.22, 1, 0.22);
+  gg.translate(0, 0.5, 0);
+  gapBar = new THREE.Group();
+  gapBar.add(new THREE.Mesh(gg, mats.crimson), addXrayEdges(gg, 0xff3b30, 0.7));
+  gapBar.visible = false;
+  scene.add(gapBar);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('paid', 2).start), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('late', 3).start + 0.5), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('early', 4).start + 0.5), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+function money(v) { return `$${Math.round(v).toLocaleString('en-US')}`; }
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lP = getLine('paid', 2), lL = getLine('late', 3), lE = getLine('early', 4), lV = getLine('verdict', 5);
+  // age clock: frame 0 already ticking; reaches 65 at the end of 'late'
+  const age = lerp(AGE0, AGE1, 0.04 * smooth(0, 1.5, t) + 0.96 * smooth(1.5, lL.end - 0.3, t));
+  const k = (age - AGE0) / (AGE1 - AGE0);
+  const draw = (m) => {
+    const n = Math.floor((m.userData.total * k) / 6) * 6;
+    m.geometry.setDrawRange(0, Math.max(0, n));
+  };
+  draw(early); draw(late);
+  const eVal = FV((age - 25) * 12), lVal = FV(Math.max(0, (age - 35) * 12));
+  earlyTip.position.set(ageX(age), Y0 + eVal * YS, 0);
+  lateTip.position.set(ageX(age), Y0 + lVal * YS, 0);
+  lateTip.visible = age >= 35;
+  const pulse = 1 + 0.15 * Math.sin(t * 6);
+  earlyTip.scale.setScalar(pulse);
+  lateTip.scale.setScalar(pulse);
+  ageLine.position.set(ageX(age), Y0 + 2.7, -0.15);
+  // gap bar rises between the two finishing values during 'early'
+  const gapK = smooth(lE.start + 0.3, lE.end - 0.5, t);
+  gapBar.visible = gapK > 0.01;
+  const yLate = Y0 + FV(360) * YS, yEarly = Y0 + FV(480) * YS;
+  gapBar.position.set(X1 + 0.25, yLate, 0.1);
+  gapBar.scale.y = Math.max(0.001, (yEarly - yLate) * gapK);
+  const shake = microShake(t, lE.start + 0.5, 0.3, 0.2);
+  // camera: frame 0 tight on the starting tips, pulls back as the curves rise, orbits on the verdict
+  const pull = smooth(0.3, lL.end, t);
+  const orbit = smooth(lV.start, lV.end, t) * -0.25;
+  const focusY = lerp(Y0 + 0.4, Y0 + 2.6, pull);
+  const focusX = lerp(ageX(age) - 0.3, 0.6, smooth(lP.start, lP.end, t));
+  const dist = lerp(6.0, 10.8, pull);
+  const ang = lerp(-0.35, 0.18, pull) + orbit;
+  stage.camera.position.set(focusX + Math.sin(ang) * dist + shake, focusY + 0.7, Math.cos(ang) * dist);
+  stage.camera.lookAt(focusX, focusY, 0);
+  stage.renderTo(ctx, W, H);
+  const a = Math.floor(age + 1e-6);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$300/MONTH: START 25 vs 35', subtitle: 'ASSUMED 7% · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'AGE', value: `${a}`, color: '#FFFFFF' },
+      { label: 'START 25', value: money(FV((a - 25) * 12)), color: '#FFD60A' },
+      { label: 'START 35', value: money(FV(Math.max(0, (a - 35) * 12))), color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

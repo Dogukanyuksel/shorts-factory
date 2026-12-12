@@ -1,0 +1,175 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": an investment falls 50% and then rises 50%.
+  $10,000 × 0.5 = $5,000; $5,000 × 1.5 = $7,500 → still −25% vs the start. Recovering a 50% loss needs +100%
+  ($5,000 × 2 = $10,000). Pure percentage arithmetic; no returns assumed.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if your investment drops fifty percent, then gains fifty percent?', caption: '−50% THEN +50%?' },
+  { id: 'loop', text: "Most people say you're back to even. Watch the gold block.", caption: 'BACK TO EVEN?' },
+  { id: 'drop', text: "Ten thousand dollars drops fifty percent. Now it's five thousand.", caption: '$10,000 → $5,000' },
+  { id: 'gain', text: 'Then it gains fifty percent. But fifty percent of five thousand is only twenty-five hundred.', caption: '+50% = +$2,500' },
+  { id: 'need', text: "You're at seventy-five hundred, still down twenty-five percent. A fifty percent drop needs a one hundred percent gain to recover.", caption: '−50% NEEDS +100%' },
+  { id: 'verdict', text: 'Losses hit harder than gains. Comment MATH if this surprised you.', caption: "COMMENT 'MATH'" },
+];
+const UNIT = 4.6 / 10000; // scene units per dollar
+const BASE_Y = -2.1;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let block = null, gainBlock = null, needBlock = null, ghost = null, shards = [], plinth = null, gapMark = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function column(mat, edge, opacity = 0.6) {
+  const g = new THREE.Group();
+  const geo = new THREE.BoxGeometry(1.5, 1, 1.5);
+  geo.translate(0, 0.5, 0);
+  g.add(new THREE.Mesh(geo, mat), addXrayEdges(geo, edge, opacity));
+  g.scale.y = 0.001;
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.014, floorY: BASE_Y - 0.3 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.6, 0.3, 64), mats.darkMetal);
+  plinth.position.y = BASE_Y - 0.15;
+  scene.add(plinth);
+  block = column(mats.gold, 0xffd60a);
+  block.position.y = BASE_Y;
+  scene.add(block);
+  gainBlock = column(mats.emerald, 0x30d158);
+  scene.add(gainBlock);
+  const ghostMat = mats.xrayGlass.clone();
+  ghostMat.transparent = true;
+  ghostMat.opacity = 0.18;
+  ghost = column(ghostMat, 0xffffff, 0.5);
+  ghost.position.y = BASE_Y;
+  ghost.visible = false;
+  scene.add(ghost);
+  const needMat = mats.emerald.clone();
+  needMat.transparent = true;
+  needMat.opacity = 0.45;
+  needBlock = column(needMat, 0x30d158, 0.9);
+  needBlock.position.set(2.4, BASE_Y, 0);
+  needBlock.visible = false;
+  scene.add(needBlock);
+  // the lost half shatters into shards
+  const sg = new THREE.BoxGeometry(0.5, 0.5, 0.5);
+  for (let i = 0; i < 18; i++) {
+    const m = new THREE.Mesh(sg, mats.crimson);
+    m.visible = false;
+    scene.add(m);
+    shards.push({ m, ox: ((i % 3) - 1) * 0.5, oz: ((Math.floor(i / 3) % 3) - 1) * 0.5, oy: Math.floor(i / 9) * 0.5, a: i * 2.39996 });
+  }
+  gapMark = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 1.9), mats.glow(0xff3b30, 2.0));
+  gapMark.visible = false;
+  scene.add(gapMark);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('drop', 2).start + 0.4), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.2, getLine('gain', 3).start + 0.6), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('need', 4).start + 0.6), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+function money(v) { return `$${Math.round(v).toLocaleString('en-US')}`; }
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lD = getLine('drop', 2), lG = getLine('gain', 3), lN = getLine('need', 4), lV = getLine('verdict', 5);
+  const cut = lD.start + 0.4;
+  // value path: build to $10K from frame 0 → halve at the cut → +50% during 'gain'
+  const build = smooth(0, 1.6, t);
+  const dropK = smooth(cut, cut + 0.5, t);
+  const gainK = smooth(lG.start + 0.6, lG.end - 0.6, t);
+  const base = lerp(10000 * build, 5000, dropK);
+  block.scale.y = Math.max(0.001, base * UNIT);
+  block.rotation.y = t * 0.15;
+  gainBlock.position.set(0, BASE_Y + 5000 * UNIT, 0);
+  gainBlock.rotation.y = block.rotation.y;
+  gainBlock.scale.y = Math.max(0.001, 2500 * UNIT * gainK);
+  gainBlock.visible = gainK > 0.001;
+  const value = base + 2500 * gainK;
+  // shards: the lost top half bursts outward at the cut
+  shards.forEach((s, i) => {
+    const u = t - cut;
+    s.m.visible = u > 0 && u < 2.6;
+    if (!s.m.visible) return;
+    const out = 1 + u * (1.4 + (i % 4) * 0.3);
+    s.m.position.set(s.ox * out + Math.cos(s.a) * u * 0.6, BASE_Y + 5000 * UNIT + 0.25 + s.oy * 2 + u * 1.2 - u * u * 1.6, s.oz * out + Math.sin(s.a) * u * 0.6);
+    s.m.rotation.set(u * 3 + i, u * 2, u);
+    s.m.scale.setScalar(Math.max(0.01, 1 - u / 2.6));
+  });
+  // ghost outline of the original $10K stays to show the gap
+  ghost.visible = t > cut;
+  ghost.scale.y = 10000 * UNIT;
+  ghost.rotation.y = block.rotation.y;
+  gapMark.visible = gainK > 0.95 && t < lV.end;
+  gapMark.position.set(0, BASE_Y + 7500 * UNIT + 0.03, 0);
+  gapMark.rotation.y = block.rotation.y;
+  gapMark.scale.y = 1 + 0.5 * Math.sin(t * 6);
+  // "+100%" ghost column grows beside it in 'need'
+  const needK = smooth(lN.start + 1.0, lN.end - 0.4, t);
+  needBlock.visible = needK > 0.01;
+  needBlock.scale.y = Math.max(0.001, 10000 * UNIT * needK);
+  const shake = microShake(t, cut, 0.4, 0.3);
+  const side = smooth(lN.start + 0.6, lN.start + 1.6, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.6;
+  const dist = lerp(7.0, 11.2, smooth(0, 1.6, t)) + side * 1.6;
+  const ang = 0.5 + orbit + Math.sin(t * 0.3) * 0.05;
+  const lookX = lerp(0, 1.2, side);
+  stage.camera.position.set(lookX + Math.sin(ang) * dist + shake, BASE_Y + 4.2, Math.cos(ang) * dist);
+  stage.camera.lookAt(lookX, BASE_Y + 2.5, 0);
+  stage.renderTo(ctx, W, H);
+  const pct = Math.round(((value - 10000) / 10000) * 100);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '−50% THEN +50%', subtitle: 'PERCENTAGE MATH · EDUCATIONAL', progress: p,
+    metrics: [
+      { label: 'VALUE', value: money(t < cut ? 10000 * build : value), color: '#FFD60A' },
+      { label: 'VS START', value: t < cut ? '0%' : `${pct}%`, color: t < cut ? '#FFFFFF' : '#FF3B30' },
+      { label: 'TO RECOVER', value: t < cut ? '—' : gainK < 0.5 ? '+100%' : '+33%', color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

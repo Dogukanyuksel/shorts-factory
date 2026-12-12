@@ -72,7 +72,8 @@ for (const t of times) {
 await browser.close();
 const inputs = files.flatMap((f) => ["-i", f]);
 const sheet = `${outPrefix}-sheet.png`;
-execFileSync(ffmpegPath as unknown as string, ["-y", "-loglevel", "error", ...inputs, "-filter_complex", `hstack=inputs=${files.length},scale=iw/2:-1`, sheet]);
+const filter = files.length > 1 ? `hstack=inputs=${files.length},scale=iw/2:-1` : "scale=iw/2:-1";
+execFileSync(ffmpegPath as unknown as string, ["-y", "-loglevel", "error", ...inputs, "-filter_complex", filter, sheet]);
 console.log(`SHEET: ${sheet}`);
 console.log("ERRORS:", errors.length ? errors.join("\n") : "none");
 process.exit(errors.length ? 1 : 0);

@@ -1,0 +1,189 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": you hold in a sneeze.
+  Facts: a sneeze builds chest pressure, then expels air through the nose and mouth. Blocking both traps that
+  pressure in the upper airway. Rare reported injuries: pharyngeal (throat) rupture after pinching the nose
+  and closing the mouth (Yang et al., BMJ Case Reports 2018); ear/eardrum damage via the Eustachian tubes has
+  also been reported. Advice: sneeze into a tissue or your elbow. Educational, simplified airway model.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you hold in a sneeze?', caption: 'HOLD IN A SNEEZE?' },
+  { id: 'loop', text: 'That blast of air has to go somewhere. Watch the pressure.', caption: 'WATCH THE PRESSURE' },
+  { id: 'build', text: 'A sneeze squeezes your chest, building pressure to blast air out of your nose and mouth.', caption: 'PRESSURE BUILDS' },
+  { id: 'trap', text: 'Pinch your nose and close your mouth, and that pressure gets trapped inside your airways.', caption: 'NOWHERE TO GO' },
+  { id: 'harm', text: "It's rare, but doctors have reported torn throats and damaged eardrums from this.", caption: 'RARE, REAL INJURIES' },
+  { id: 'verdict', text: 'So let it out, into a tissue or your elbow. Comment ACHOO.', caption: "COMMENT 'ACHOO'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let lungs = [], trachea = null, throat = null, throatMat = null, noseCap = null, mouthCap = null, ears = [], earTubes = [], earMats = [];
+let air = [], airCurves = [], tissue = null, head = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+const P = {
+  lung: new THREE.Vector3(0, -2.4, 0),
+  throat: new THREE.Vector3(0, 0.7, 0),
+  nose: new THREE.Vector3(1.25, 1.9, 0),
+  mouth: new THREE.Vector3(1.3, 1.05, 0),
+};
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.012, floorY: -4.6, addGrid: false });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // translucent head/torso silhouette
+  const hm = mats.xrayGlass.clone();
+  hm.opacity = 0.14;
+  head = new THREE.Mesh(new THREE.SphereGeometry(1.5, 40, 28), hm);
+  head.position.set(0.3, 1.6, 0);
+  scene.add(head, (() => { const e = addXrayEdges(new THREE.SphereGeometry(1.51, 18, 12), 0x34c759, 0.18); e.position.copy(head.position); return e; })());
+  [-1, 1].forEach((s) => {
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.85, 32, 24), mats.crimson);
+    l.scale.set(0.8, 1.15, 0.7);
+    l.position.set(s * 0.75, -2.5, 0);
+    scene.add(l);
+    lungs.push(l);
+  });
+  const tCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -1.6, 0), new THREE.Vector3(0, -0.5, 0), P.throat]);
+  trachea = new THREE.Mesh(new THREE.TubeGeometry(tCurve, 40, 0.16, 14, false), mats.xrayGlass);
+  scene.add(trachea);
+  throatMat = mats.glow(0xff2d55, 0.2).clone();
+  throat = new THREE.Mesh(new THREE.SphereGeometry(0.32, 28, 20), throatMat);
+  throat.position.copy(P.throat);
+  scene.add(throat);
+  const noseCurve = new THREE.CatmullRomCurve3([P.throat, new THREE.Vector3(0.2, 1.5, 0), new THREE.Vector3(0.8, 1.95, 0), P.nose]);
+  const mouthCurve = new THREE.CatmullRomCurve3([P.throat, new THREE.Vector3(0.5, 0.95, 0), P.mouth]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(noseCurve, 40, 0.12, 12, false), mats.xrayGlass));
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(mouthCurve, 40, 0.14, 12, false), mats.xrayGlass));
+  const upCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -2.0, 0), new THREE.Vector3(0, -0.5, 0), P.throat]);
+  airCurves = [new THREE.CurvePath(), new THREE.CurvePath()];
+  airCurves[0].add(upCurve); airCurves[0].add(noseCurve);
+  airCurves[1].add(upCurve); airCurves[1].add(mouthCurve);
+  // Eustachian tubes to the ears
+  [-1, 1].forEach((s) => {
+    const ear = new THREE.Vector3(-0.2, 1.55, s * 1.15);
+    const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0.15, 1.35, 0), new THREE.Vector3(0, 1.45, s * 0.6), ear]);
+    const m = mats.glow(0xffd60a, 0.15).clone();
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(c, 24, 0.05, 8, false), m);
+    const drum = new THREE.Mesh(new THREE.CircleGeometry(0.2, 28), m);
+    drum.position.copy(ear);
+    drum.lookAt(0, 1.55, s * 5);
+    scene.add(tube, drum);
+    earTubes.push(tube);
+    ears.push(drum);
+    earMats.push(m);
+  });
+  // blockers: pinched nose + closed mouth
+  const capGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.08, 24);
+  capGeo.rotateZ(Math.PI / 2);
+  noseCap = new THREE.Mesh(capGeo, mats.crimson);
+  noseCap.position.copy(P.nose);
+  mouthCap = new THREE.Mesh(capGeo, mats.crimson);
+  mouthCap.position.copy(P.mouth);
+  scene.add(noseCap, mouthCap);
+  tissue = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.3, 1.2), new THREE.MeshStandardMaterial({ color: 0xf2f4f7, roughness: 0.95 }));
+  tissue.position.set(1.7, 1.45, 0);
+  tissue.visible = false;
+  scene.add(tissue);
+  const ag = new THREE.SphereGeometry(0.06, 10, 8);
+  for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(ag, mats.glow(0x9be7ff, 1.6)); scene.add(m); air.push({ m, path: i % 2, off: i / 48 }); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('build', 2).start + 0.5), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('trap', 3).start + 0.5), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.3, getLine('harm', 4).start + 0.5), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.6), type: 'win', intensity: 0.8 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lB = getLine('build', 2), lT = getLine('trap', 3), lH = getLine('harm', 4), lV = getLine('verdict', 5);
+  const closed = smooth(lT.start, lT.start + 0.5, t) * (1 - smooth(lV.start, lV.start + 0.5, t));
+  const squeeze = smooth(lB.start, lB.start + 1.5, t);
+  const pressure = 1 + 1.2 * squeeze + 2.6 * closed * smooth(lT.start, lH.start + 0.5, t);
+  // lungs pulse at frame 0 (pre-sneeze breaths), then squeeze
+  lungs.forEach((l, i) => {
+    const breath = 1 + 0.08 * Math.sin(t * 3 + i);
+    const k = breath * (1 - 0.18 * squeeze);
+    l.scale.set(0.8 * k, 1.15 * k, 0.7 * k);
+  });
+  noseCap.visible = mouthCap.visible = closed > 0.02;
+  noseCap.scale.setScalar(closed);
+  mouthCap.scale.setScalar(closed);
+  // throat swells and glows when trapped pressure peaks
+  const strain = closed * smooth(lT.start + 1.0, lH.start + 1.0, t);
+  throat.scale.setScalar(1 + 0.45 * strain + 0.05 * strain * Math.sin(t * 20));
+  throatMat.emissiveIntensity = 0.2 + 2.2 * strain;
+  earMats.forEach((m) => { m.emissiveIntensity = 0.15 + 2.0 * strain * smooth(lH.start, lH.start + 1.0, t); });
+  ears.forEach((e, i) => e.scale.setScalar(1 + 0.25 * strain * smooth(lH.start, lH.start + 1.0, t) * (0.8 + 0.2 * Math.sin(t * 14 + i))));
+  // air particles: flow up and out; when blocked they pile up and jitter near the throat
+  const speed = 0.25 + 0.6 * squeeze;
+  air.forEach((a, i) => {
+    let u = (a.off + t * speed * (closed > 0.5 ? 0.3 : 1)) % 1;
+    if (closed > 0.5) u = 0.35 + 0.25 * ((a.off * 7 + t * 0.6) % 1);
+    const pt = airCurves[a.path].getPointAt(clamp(u, 0, 1));
+    const j = closed > 0.5 ? 0.12 * strain : 0;
+    a.m.position.set(pt.x + Math.sin(t * 25 + i) * j, pt.y + Math.cos(t * 23 + i) * j, pt.z + Math.sin(t * 21 + i * 2) * j);
+    a.m.visible = true;
+  });
+  tissue.visible = t >= lV.start + 0.2;
+  tissue.scale.setScalar(smooth(lV.start + 0.2, lV.start + 0.8, t));
+  const shake = microShake(t, lT.start + 0.5, 0.3, 0.2) + strain * 0.02 * Math.sin(t * 37);
+  const earView = smooth(lH.start + 0.4, lH.start + 1.4, t) * (1 - smooth(lV.start, lV.start + 1.0, t));
+  const headView = smooth(lT.start - 0.3, lT.start + 0.8, t) * (1 - earView);
+  const lookY = lerp(lerp(-0.4, 1.2, headView), 1.4, earView);
+  const dist = lerp(lerp(8.6, 5.6, headView), 6.0, earView);
+  const ang = lerp(lerp(0.35, 0.5, headView), 1.1, earView) + Math.sin(t * 0.25) * 0.06;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lookY + 0.5, Math.cos(ang) * dist);
+  stage.camera.lookAt(0.3, lookY, 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'HOLDING IN A SNEEZE', subtitle: 'EDUCATIONAL · NOT MEDICAL ADVICE · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'AIRWAY PRESSURE', value: `${pressure.toFixed(1)}×`, color: pressure > 2.5 ? '#FF2D55' : '#34C759' },
+      { label: 'NOSE + MOUTH', value: closed > 0.5 ? 'BLOCKED' : 'OPEN', color: closed > 0.5 ? '#FF2D55' : '#34C759' },
+      { label: 'RISK', value: t >= lV.start ? 'LET IT OUT' : strain > 0.5 ? 'RARE · REAL' : 'LOW', color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

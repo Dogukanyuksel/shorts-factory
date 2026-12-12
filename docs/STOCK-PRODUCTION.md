@@ -27,7 +27,7 @@
   - Script `type="module" data-engine="three"` olmalı ve `</script>` ile kapanmalı.
 - **Kit:** `https://local.shorts/ylabs-3d-kit.js`
   - Fonksiyonlar: `createStudioStage`, `createMaterials`, `addXrayEdges`, `drawStudioHud`, `clamp`, `lerp`, `smooth`, `microShake`.
-  - Malzemeler: steel, darkMetal, gold, emerald, crimson, bioGreen, copper, primary, accent, xrayGlass, glass, `glow(color,int)`.
+  - Malzemeler: steel, darkMetal, gold, emerald, crimson, bioGreen, copper, primary, accent, xrayGlass; fonksiyonlar `glow(color,int)` ve `glass(hex,opacity)` (`glass.clone()` YOK — şeffaf kopya için `mats.xrayGlass.clone()`).
   - `mats.glow()` ve `new THREE.*Material` **yalnızca build sırasında** oluşturulur, her karede asla.
 - **Katalog:** `src/catalog-expansion.ts` → `EXPANSION_JOBS`. Kanalın bölüm başına, "Batch 3" yorumunun hemen altına ekle; yayın sırası dizi sırasıdır.
   - Wealth: `categoryId: "27"`; açıklama sonu `(Educational math visualization only — not financial advice.)`.
