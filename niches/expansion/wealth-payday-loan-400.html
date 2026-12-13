@@ -1,0 +1,184 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": a $400 payday loan.
+  Fee $15 per $100 borrowed for 14 days (CFPB example) → $60 on $400.
+  APR = 15/100 × 365/14 ≈ 391%. Rolling over = pay the $60 fee, principal due again in 2 weeks.
+  5 rollovers (10 weeks) → 5 × $60 = $300 in fees and the full $400 is still owed.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens if you take a four hundred dollar payday loan?", caption: '$400 PAYDAY LOAN' },
+  { id: 'fee', text: "A typical fee is fifteen dollars per hundred. That's sixty dollars, due in two weeks.", caption: '$60 FEE · 2 WEEKS' },
+  { id: 'apr', text: "As a yearly rate, that's about three hundred ninety-one percent APR.", caption: '≈ 391% APR' },
+  { id: 'roll', text: "Can't pay? Roll it over. Pay sixty, and the four hundred is due again.", caption: 'ROLL OVER = $60 MORE' },
+  { id: 'total', text: "Five rollovers, ten weeks: three hundred dollars in fees. You still owe four hundred.", caption: '$300 FEES · STILL OWE $400' },
+  { id: 'verdict', text: "Fees can stack up faster than the loan itself. Comment TRAP if you've seen one.", caption: "COMMENT 'TRAP'" },
+];
+const PRINCIPAL = 400, FEE = 60, ROLLS = 5, APR = (15 / 100) * (365 / 14) * 100;
+const UNIT = 0.5 / 100; // scene units per dollar
+const FLOOR = -1.6, XL = -1.0, XR = 1.0;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let principal = null, feeBlocks = [], clock = null, hand = null, ticks = [], aprCol = null, aprEdges = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function cashBundle(mat, edgeHex, dollars) {
+  const g = new THREE.Group();
+  const h = dollars * UNIT;
+  const geo = new THREE.BoxGeometry(1.3, h - 0.03, 0.7);
+  geo.translate(0, h / 2, 0);
+  g.add(new THREE.Mesh(geo, mat), addXrayEdges(geo, edgeHex, 0.6));
+  // paper band around the middle of each bundle
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.22, h - 0.02, 0.72), mats.steel);
+  band.position.y = h / 2;
+  g.add(band);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.012, floorY: FLOOR });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  // principal: four $100 bundles (gold)
+  principal = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const b = cashBundle(mats.gold, 0xffd60a, 100);
+    b.position.y = i * 100 * UNIT;
+    principal.add(b);
+  }
+  principal.position.set(XL, FLOOR, 0);
+  scene.add(principal);
+  // fee blocks: $60 each (crimson), dropped onto the right stack one per rollover
+  for (let i = 0; i < ROLLS; i++) {
+    const b = cashBundle(mats.crimson, 0xff3b30, FEE);
+    b.visible = false;
+    scene.add(b);
+    feeBlocks.push(b);
+  }
+  // 2-week clock ring behind the stacks: 14 day ticks, a sweeping hand
+  clock = new THREE.Group();
+  clock.add(new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.05, 12, 72), mats.glow(0xffd60a, 1.2)));
+  const tg = new THREE.SphereGeometry(0.07, 12, 10);
+  for (let d = 0; d < 14; d++) {
+    const a = (d / 14) * Math.PI * 2;
+    const tk = new THREE.Mesh(tg, mats.glow(0xffffff, 0.6));
+    tk.position.set(Math.sin(a) * 1.05, Math.cos(a) * 1.05, 0);
+    clock.add(tk);
+    ticks.push(tk);
+  }
+  const hg = new THREE.BoxGeometry(0.06, 1.0, 0.06);
+  hg.translate(0, 0.5, 0);
+  hand = new THREE.Mesh(hg, mats.glow(0xff3b30, 1.8));
+  clock.add(hand);
+  clock.position.set(0.2, FLOOR + 2.8, -2.6);
+  clock.scale.setScalar(0.72);
+  scene.add(clock);
+  // APR column: rises to 391 "floors" during the APR line (1 unit = 100%)
+  const ag = new THREE.BoxGeometry(0.35, 1, 0.35);
+  ag.translate(0, 0.5, 0);
+  aprCol = new THREE.Mesh(ag, mats.glow(0xff3b30, 1.1));
+  aprEdges = addXrayEdges(ag, 0xff3b30, 0.8);
+  aprCol.position.set(2.3, FLOOR, -0.4);
+  aprEdges.position.copy(aprCol.position);
+  scene.add(aprCol, aprEdges);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('fee', 1).start + 0.4), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('apr', 2).start + 0.6), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.3, getLine('roll', 3).start + 0.8), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.4, getLine('total', 4).start + 0.5), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.5, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+function dropTime(i, lR, lT) {
+  // fee 1 lands during 'fee'; fees 2–5 land across 'roll' and the start of 'total'
+  return i === 0 ? getLine('fee', 1).start + 0.8 : lerp(lR.start + 0.9, lT.start + 2.4, (i - 1) / (ROLLS - 2));
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lF = getLine('fee', 1), lA = getLine('apr', 2), lR = getLine('roll', 3), lT = getLine('total', 4), lV = getLine('verdict', 5);
+  // clock: the hand sweeps one 2-week cycle per fee; it is already moving at frame 0
+  const cyc = 0.15 + t / Math.max(1, (lT.start + 2.4 - lF.start) / ROLLS);
+  hand.rotation.z = -cyc * Math.PI * 2;
+  const day = Math.floor((cyc % 1) * 14);
+  for (let d = 0; d < 14; d++) ticks[d].scale.setScalar(d <= day ? 1.5 : 0.8);
+  // fee drops with a short fall + bounce
+  let fees = 0;
+  for (let i = 0; i < ROLLS; i++) {
+    const td = dropTime(i, lR, lT);
+    const k = smooth(td - 0.45, td, t);
+    const b = feeBlocks[i];
+    b.visible = k > 0.001;
+    if (k >= 1) fees++;
+    const restY = FLOOR + i * FEE * UNIT;
+    const bounce = Math.max(0, Math.sin((t - td) * 14) * Math.exp(-(t - td) * 6)) * 0.12 * (t > td ? 1 : 0);
+    b.position.set(XR, lerp(restY + 2.5, restY, k) + bounce, 0);
+  }
+  // APR column rises during the APR line, stays as a reminder
+  const aprK = smooth(lA.start + 0.3, lA.end - 0.3, t);
+  aprCol.scale.y = Math.max(0.001, 3.91 * aprK);
+  aprEdges.scale.y = aprCol.scale.y;
+  // the principal pulses "still owed" during 'total'
+  const owe = smooth(lT.start + 2.4, lT.start + 3.0, t);
+  principal.scale.setScalar(1 + 0.06 * owe * (0.5 + 0.5 * Math.sin(t * 8)));
+  const shake = microShake(t, lA.start + 0.6, 0.3, 0.15) + microShake(t, lT.start + 0.5, 0.3, 0.2);
+  // camera: tight on the cash + clock at frame 0, wider as the fee stack and APR column grow, slow orbit on the verdict
+  const wide = smooth(lF.start, lA.end, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.3;
+  const dist = lerp(8.4, 9.8, wide);
+  const ang = lerp(-0.12, 0.12, wide) + orbit;
+  const fy = lerp(FLOOR + 1.35, FLOOR + 1.9, wide);
+  stage.camera.position.set(0.3 + Math.sin(ang) * dist + shake, fy + 0.9, Math.cos(ang) * dist);
+  stage.camera.lookAt(0.3, fy, 0);
+  stage.renderTo(ctx, W, H);
+  const weeks = fees * 2;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$400 PAYDAY LOAN', subtitle: '$15 PER $100 / 2 WEEKS (CFPB EXAMPLE) · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'WEEKS', value: `${weeks}`, color: '#FFFFFF' },
+      { label: 'FEES', value: `$${fees * FEE}`, color: '#FF3B30' },
+      { label: t >= lA.start ? 'APR' : 'STILL OWED', value: t >= lA.start ? `${Math.round(APR * aprK)}%` : `$${PRINCIPAL}`, color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

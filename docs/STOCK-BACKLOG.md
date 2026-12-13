@@ -8,10 +8,10 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 ## Wealth Mechanics (wealth)
 - [x] Investing at 25 vs 35 — the cost of waiting 10 years. $300/mo at assumed 7% to age 65; compute both. → wealth-invest-25-vs-35
 - [x] Lose 50%, then gain 50% — you're still down 25% (volatility drag); $10,000 → $5,000 → $7,500. → wealth-lose-50-gain-50
-- [ ] Skipping the 401(k) match — free money left behind. Assume 50% match on 6% of a $60K salary = $1,800/yr; 30 yrs at 7%.
-- [ ] Rule of 72 — at 8% money doubles about every 9 years; at 3% inflation prices double about every 24 years.
-- [ ] A $400 payday loan — a $15 per $100 two-week fee ≈ 391% APR (CFPB example); show rollovers.
-- [ ] A 72-month vs 48-month car loan — $30,000 at 8%: monthly payment and total interest for both.
+- [x] Skipping the 401(k) match — free money left behind. Assume 50% match on 6% of a $60K salary = $1,800/yr; 30 yrs at 7%. → (zaten yayınlanmış konu, dup)
+- [x] Rule of 72 — at 8% money doubles about every 9 years; at 3% inflation prices double about every 24 years. → (zaten yayınlanmış konu, dup)
+- [x] A $400 payday loan — a $15 per $100 two-week fee ≈ 391% APR (CFPB example); show rollovers. → `wealth-payday-loan-400`
+- [x] A 72-month vs 48-month car loan — $30,000 at 8%: monthly payment and total interest for both. → `wealth-car-loan-72-vs-48`
 - [ ] Mortgage biweekly payments — 13 payments a year on $300K, 30 yrs, 6.5%: years and interest saved.
 - [ ] A $10,000 bonus spent vs invested at 25 — value at 65 at an assumed 7%.
 - [ ] A 0.5% savings account vs 4.5% high-yield — $200/mo for 10 years (rates assumed, not guaranteed).
@@ -22,8 +22,8 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 ## Bio Mechanics (bio)
 - [x] Cracking your knuckles — gas bubbles in synovial fluid pop; no proven arthritis link (Unger's 60-year self-test). → bio-cracking-knuckles
 - [x] Holding in a sneeze — pressure spike; rare injuries (2018 BMJ case: throat rupture). Advise against holding it in. → bio-holding-in-sneeze
-- [ ] Brain freeze — cold palate causes rapid blood-vessel dilation and referred pain (sphenopalatine ganglioneuralgia).
-- [ ] Standing up too fast — blood pools in the legs, blood pressure dips, baroreceptors fire, and the heart speeds up.
+- [x] Brain freeze — cold palate causes rapid blood-vessel dilation and referred pain (sphenopalatine ganglioneuralgia). → `bio-brain-freeze`
+- [x] Standing up too fast — blood pools in the legs, blood pressure dips, baroreceptors fire, and the heart speeds up. → `bio-standing-up-too-fast`
 - [ ] Your foot "falls asleep" — nerve compression gives pins and needles (paresthesia) when blood flow returns.
 - [ ] Hiccups — the diaphragm spasms and the glottis snaps shut, making the "hic".
 - [ ] Why paper cuts hurt so much — dense nociceptors in the fingertips; a shallow cut stays open.

@@ -1,0 +1,222 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": brain freeze (sphenopalatine ganglioneuralgia).
+  Facts: very cold food or drink cools the roof of the mouth (palate). Vessels there constrict, then rapidly dilate;
+  the sudden change in blood flow is sensed by the trigeminal nerve, and the pain is referred to the forehead.
+  Blood flow in the anterior cerebral artery rises during brain freeze and falls as the pain ends
+  (Serrador et al., Experimental Biology / FASEB 2012). It usually passes within seconds to under a minute.
+  The brain itself does not freeze. Warming the palate (tongue on the roof of the mouth, a warm sip) helps.
+  Simplified schematic model, not to scale. No made-up telemetry: HUD shows qualitative states only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens in your head when you eat ice cream too fast?", caption: 'BRAIN FREEZE?' },
+  { id: 'cold', text: "The cold hits the roof of your mouth. Watch the blood vessels there.", caption: 'COLD HITS THE PALATE' },
+  { id: 'vessel', text: "They tighten from the cold, then quickly widen to warm the area back up.", caption: 'SQUEEZE, THEN SWELL' },
+  { id: 'nerve', text: "That sudden rush of blood sets off the trigeminal nerve, a major pain nerve in your face.", caption: 'TRIGEMINAL NERVE FIRES' },
+  { id: 'felt', text: "Your brain reads it as pain in your forehead. Your brain doesn't actually freeze.", caption: 'FELT IN THE FOREHEAD' },
+  { id: 'verdict', text: "Press your tongue to the roof of your mouth to warm it. Comment FREEZE.", caption: "COMMENT 'FREEZE'" },
+];
+const HEAD = new THREE.Vector3(0, 0.6, 0), HR = 1.6;
+const PAIN = new THREE.Vector3(1.28, 1.5, 0.25);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let skull = null, palate = null, vessel = null, vesselMat = null, nerve = null, nerveMat = null, pulses = [], nerveCurve = null;
+let ice = null, painRing = null, painCore = null, tongue = null, frost = [], vesselGeos = [];
+const VESSEL_STEPS = 12;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.012, floorY: -1.9 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // x-ray head: skull sphere + jaw block, face toward +x
+  const sg = new THREE.SphereGeometry(HR, 48, 32);
+  skull = new THREE.Mesh(sg, mats.xrayGlass);
+  skull.position.copy(HEAD);
+  const skullEdges = addXrayEdges(new THREE.SphereGeometry(HR, 16, 10), 0x34c759, 0.18);
+  skullEdges.position.copy(HEAD);
+  scene.add(skull, skullEdges);
+  const jg = new THREE.BoxGeometry(1.7, 0.7, 1.3);
+  const jaw = new THREE.Mesh(jg, mats.xrayGlass);
+  jaw.position.set(0.55, -0.85, 0);
+  scene.add(jaw);
+  const je = addXrayEdges(jg, 0x34c759, 0.35);
+  je.position.copy(jaw.position);
+  scene.add(je);
+  // face cues so the head reads in profile: nose, eye, and the brain (which does not freeze)
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 20), mats.xrayGlass);
+  nose.rotation.z = -Math.PI / 2;
+  nose.position.set(1.72, 0.2, 0);
+  scene.add(nose);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), mats.steel);
+  eye.position.set(1.22, 0.78, 0.62);
+  scene.add(eye);
+  const brain = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 22), mats.glass(0x34c759, 0.32));
+  brain.scale.set(1.05, 0.72, 0.85);
+  brain.position.set(-0.15, 1.05, 0);
+  scene.add(brain);
+  // palate (roof of the mouth) and tongue
+  palate = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.9), mats.bioGreen);
+  palate.position.set(0.75, -0.28, 0);
+  scene.add(palate);
+  tongue = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.8, 8, 16), mats.crimson);
+  tongue.rotation.z = Math.PI / 2;
+  tongue.position.set(0.75, -0.72, 0);
+  scene.add(tongue);
+  // palate blood vessel (pink tube) running along the palate and back toward the brain
+  const vc = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(1.3, -0.2, 0.1), new THREE.Vector3(0.8, -0.18, 0.12), new THREE.Vector3(0.25, -0.15, 0.1),
+    new THREE.Vector3(-0.2, 0.2, 0.05), new THREE.Vector3(-0.25, 0.9, 0),
+  ]);
+  vesselMat = mats.glow(0xff2d55, 1.2);
+  // pre-built radii (narrow → wide); the frame picks one so the path itself is never distorted
+  for (let k = 0; k < VESSEL_STEPS; k++) vesselGeos.push(new THREE.TubeGeometry(vc, 80, lerp(0.028, 0.15, k / (VESSEL_STEPS - 1)), 12, false));
+  vessel = new THREE.Mesh(vesselGeos[2], vesselMat);
+  scene.add(vessel);
+  // trigeminal nerve path from the palate up to the forehead (yellow-white glow)
+  nerveCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.7, -0.22, -0.15), new THREE.Vector3(0.6, 0.3, -0.1), new THREE.Vector3(0.95, 0.95, 0.1), PAIN.clone(),
+  ]);
+  nerveMat = mats.glow(0xfff3b0, 0.25);
+  nerve = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 60, 0.035, 8, false), nerveMat);
+  scene.add(nerve);
+  const pg = new THREE.SphereGeometry(0.06, 12, 10);
+  const pm = mats.glow(0xffffff, 2.2);
+  for (let i = 0; i < 5; i++) {
+    const s = new THREE.Mesh(pg, pm);
+    s.visible = false;
+    scene.add(s);
+    pulses.push(s);
+  }
+  // forehead pain marker
+  painCore = new THREE.Mesh(new THREE.SphereGeometry(0.14, 20, 14), mats.glow(0xff2d55, 2.0));
+  painCore.position.copy(PAIN);
+  const ringMat = mats.glow(0xff2d55, 1.6);
+  ringMat.transparent = true;
+  painRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 8, 40), ringMat);
+  painRing.position.copy(PAIN);
+  painRing.rotation.y = Math.PI / 2;
+  scene.add(painCore, painRing);
+  // ice cube flying in toward the open mouth + frost crystals on the palate
+  const ig = new THREE.BoxGeometry(0.45, 0.45, 0.45);
+  ice = new THREE.Group();
+  ice.add(new THREE.Mesh(ig, mats.glass(0xbfefff, 0.55)), addXrayEdges(ig, 0xbfefff, 0.9));
+  scene.add(ice);
+  const fg = new THREE.OctahedronGeometry(0.06);
+  const fm = mats.glow(0xbfefff, 1.4);
+  for (let i = 0; i < 9; i++) {
+    const f = new THREE.Mesh(fg, fm);
+    f.position.set(0.25 + i * 0.12, -0.22, ((i * 37) % 7) / 10 - 0.3);
+    f.visible = false;
+    scene.add(f);
+    frost.push(f);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('cold', 1).start + 0.3), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('vessel', 2).start + 1.6), type: 'break', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('nerve', 3).start + 0.4), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.8 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lC = getLine('cold', 1), lVe = getLine('vessel', 2), lN = getLine('nerve', 3), lF = getLine('felt', 4), lV = getLine('verdict', 5);
+  // ice: tumbling toward the mouth from frame 0, lands on the palate at the start of 'cold', melts away during 'verdict'
+  const fly = smooth(0, lC.start + 0.4, t);
+  ice.position.set(lerp(2.35, 1.0, fly), lerp(-0.55, -0.44, fly), lerp(0.5, 0, fly));
+  ice.rotation.set(t * 1.7 * (1 - fly), t * 2.3 * (1 - fly) + 0.4, 0);
+  const melt = 1 - smooth(lV.start + 0.5, lV.end - 0.5, t);
+  ice.scale.setScalar(Math.max(0.001, melt * (fly < 1 ? 1 : 0.85)));
+  const coldK = smooth(lC.start + 0.3, lC.end - 0.6, t) * melt;
+  frost.forEach((f, i) => {
+    f.visible = coldK > i / frost.length;
+    f.rotation.y = t * 2 + i;
+  });
+  // vessel: normal → tight (cold) → wide (rebound) → back to normal once the tongue warms the palate
+  const tight = smooth(lC.end - 1.0, lVe.start + 0.6, t) * (1 - smooth(lVe.start + 1.8, lVe.start + 2.6, t));
+  const wide = smooth(lVe.start + 2.4, lVe.start + 3.4, t) * (1 - smooth(lV.start + 0.6, lV.start + 2.2, t));
+  const beat = 1 + 0.06 * Math.sin(t * 7.5);
+  // radius 0.07 normal, ~0.035 tight, ~0.13 wide
+  const radius = (0.07 - 0.035 * tight + 0.06 * wide) * beat;
+  const gi = Math.round(clamp((radius - 0.028) / (0.15 - 0.028), 0, 1) * (VESSEL_STEPS - 1));
+  vessel.geometry = vesselGeos[gi];
+  // nerve fires from mid-'vessel' rebound through 'felt'; pulses travel palate → forehead
+  const fire = smooth(lN.start - 0.2, lN.start + 0.6, t) * (1 - smooth(lV.start + 0.6, lV.start + 2.2, t));
+  nerveMat.emissiveIntensity = 0.25 + 1.8 * fire;
+  pulses.forEach((s, i) => {
+    s.visible = fire > 0.05;
+    const u = (t * 0.9 + i / pulses.length) % 1;
+    s.position.copy(nerveCurve.getPointAt(u));
+  });
+  // forehead pain: appears with the nerve, is the focus during 'felt', fades as the palate warms
+  const pain = fire * (0.6 + 0.4 * smooth(lF.start, lF.start + 0.6, t));
+  painCore.visible = painRing.visible = pain > 0.02;
+  painCore.scale.setScalar(Math.max(0.001, pain * (1 + 0.25 * Math.sin(t * 10))));
+  const ringK = (t * 1.6) % 1;
+  painRing.scale.setScalar(Math.max(0.001, pain * (0.8 + ringK * 1.6)));
+  painRing.material.opacity = 1 - ringK;
+  // tongue rises to press the palate during 'verdict'
+  const press = smooth(lV.start + 0.2, lV.start + 1.4, t);
+  tongue.position.y = lerp(-0.72, -0.48, press);
+  const shake = microShake(t, lN.start + 0.4, 0.3, 0.12);
+  // camera: frame 0 close on the ice and mouth, pulls back to the whole head, drifts to the forehead during 'felt'
+  const back = smooth(0.3, lVe.end, t);
+  const toPain = smooth(lF.start - 0.3, lF.start + 0.8, t) * (1 - smooth(lV.start, lV.start + 1.2, t));
+  const look = new THREE.Vector3(lerp(1.5, 0.45, back), lerp(-0.4, 0.25, back), 0).lerp(PAIN, toPain * 0.5);
+  const dist = lerp(5.4, 9.2, back) - toPain * 1.4;
+  const ang = lerp(0.42, 0.18, back) + smooth(lV.start, lV.end, t) * 0.2;
+  stage.camera.position.set(look.x + Math.sin(ang) * dist + shake, look.y + 0.6, Math.cos(ang) * dist);
+  stage.camera.lookAt(look);
+  stage.renderTo(ctx, W, H);
+  const vState = wide > 0.5 ? 'WIDE' : tight > 0.5 ? 'TIGHT' : 'NORMAL';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'BRAIN FREEZE', subtitle: 'SIMPLIFIED MODEL · EDUCATIONAL BIOLOGY', progress: p,
+    metrics: [
+      { label: 'PALATE VESSEL', value: vState, color: '#FF2D55' },
+      { label: 'TRIGEMINAL', value: fire > 0.5 ? 'FIRING' : 'QUIET', color: '#FFF3B0' },
+      { label: 'PAIN FELT', value: pain > 0.4 ? 'FOREHEAD' : '—', color: '#34C759' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
