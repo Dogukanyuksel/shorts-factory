@@ -25,12 +25,14 @@
     "yt:UgymcK_pi8TLFSGCg654AaABAg",
     "yt:Ugy6eIbdJ5GIneWLMYx4AaABAg",
     "yt:UgwnAHfQNbvO__vPW4l4AaABAg",
-    "yt:UgyHo_UBmFKNwGGgWZ54AaABAg"
+    "yt:UgyHo_UBmFKNwGGgWZ54AaABAg",
+    "yt:UgysGIgRqzltWsThsQJ4AaABAg"
   ],
   "day": "2026-12-12",
   "ytReplies": {
     "physics": 1,
-    "bio": 1
+    "bio": 1,
+    "explainer": 1
   },
   "igReplies": {},
   "noticeDay": "2026-12-05"
