@@ -1,0 +1,225 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "What Happens If…": lightning strikes an airliner in flight.
+  Mechanism (simplified): on average each airliner is struck about once a year (Boeing AERO magazine; FAA).
+  The leader usually attaches at an extremity (nose, wingtip, engine nacelle), the current flows along the
+  conductive skin (aluminium, or copper mesh embedded in composite skins) and exits from another extremity (often
+  the tail or a wingtip). The skin acts like a Faraday cage, so the current stays outside the cabin. Fuel systems are
+  designed and certified to prevent ignition from lightning (FAA lightning-protection rules after Pan Am 214, 1963).
+  Passengers may see a flash and hear a loud bang. Schematic, not to scale; HUD shows qualitative states only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens if lightning hits a plane in flight?", caption: 'LIGHTNING HITS A PLANE?' },
+  { id: 'loop', text: "It happens to an airliner about once a year. Watch where the current goes.", caption: 'ABOUT ONCE A YEAR' },
+  { id: 'attach', text: "The bolt attaches at a tip, like the nose, and flows along the metal skin.", caption: 'CURRENT RIDES THE SKIN' },
+  { id: 'exit', text: "It leaves from another tip, usually the tail or a wingtip.", caption: 'EXITS AT THE TAIL' },
+  { id: 'cage', text: "The skin works like a cage, so the current stays outside the cabin. Fuel tanks are built to block sparks.", caption: 'CABIN STAYS SHIELDED' },
+  { id: 'verdict', text: "Passengers may see a flash and hear a bang. Comment FLASH if you've seen one.", caption: "COMMENT 'FLASH'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let plane = null, clouds = [], boltIn = null, boltOut = null, current = [], cage = null, cageMat = null, seats = [], seatMat = null, flash = null;
+const NOSE = new THREE.Vector3(1.75, 0, 0), TAIL = new THREE.Vector3(-1.75, 0.55, 0);
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+function buildPlane() {
+  const g = new THREE.Group();
+  // x-ray glass fuselage so the shielded cabin is visible inside the cage
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 2.8, 8, 24), mats.xrayGlass);
+  body.rotation.z = Math.PI / 2;
+  g.add(body);
+  [-1, 1].forEach((side) => {
+    const half = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 2.0), mats.darkMetal);
+    half.position.set(-0.15, -0.1, side * 1.05);
+    half.rotation.y = side * 0.42;
+    g.add(half);
+    const nac = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.6, 20), mats.steel);
+    nac.rotation.z = Math.PI / 2;
+    nac.position.set(0.3, -0.25, side * 0.95);
+    g.add(nac);
+  });
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.04, 1.3), mats.darkMetal);
+  tail.position.set(-1.6, 0.05, 0);
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.6, 0.04), mats.primary);
+  fin.position.set(-1.62, 0.36, 0);
+  fin.rotation.z = -0.35;
+  g.add(tail, fin);
+  // Faraday cage: a wire shell around the fuselage that lights up while the current flows on the skin
+  cageMat = mats.glow(0x38bdf8, 0.2);
+  cage = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 2.8, 4, 14), cageMat);
+  cage.material.wireframe = true;
+  cage.rotation.z = Math.PI / 2;
+  g.add(cage);
+  // cabin: a row of seats inside (visible through the cut-away), glowing green while shielded
+  seatMat = mats.glow(0x30d158, 0.4);
+  for (let i = 0; i < 9; i++) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.32), seatMat);
+    s.position.set(-1.1 + i * 0.27, -0.06, 0);
+    g.add(s);
+    seats.push(s);
+  }
+  return g;
+}
+
+function jagged(from, to, n, spread) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const k = i / n;
+    const p = from.clone().lerp(to, k);
+    if (i > 0 && i < n) p.add(new THREE.Vector3((rnd() - 0.5) * spread, (rnd() - 0.5) * spread * 0.4, (rnd() - 0.5) * spread * 0.6));
+    pts.push(p);
+  }
+  return pts;
+}
+function boltMesh(pts, mat) {
+  const grp = new THREE.Group();
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    const len = a.distanceTo(b);
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 6), mat);
+    seg.position.copy(a).add(b).multiplyScalar(0.5);
+    seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    grp.add(seg);
+  }
+  grp.visible = false;
+  return grp;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.02, floorY: -12 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  plane = buildPlane();
+  plane.rotation.x = 0.0;
+  scene.add(plane);
+  // storm clouds: grey puffs streaming past (frame-0 motion), one big cloud above the nose
+  const cm = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 1, transparent: true, opacity: 0.55 });
+  const cg = new THREE.SphereGeometry(1, 16, 12);
+  for (let i = 0; i < 16; i++) {
+    const c = new THREE.Mesh(cg, cm);
+    const sc = 0.5 + rnd() * 0.9;
+    c.scale.set(sc * 1.6, sc * 0.7, sc);
+    c.userData = { x0: -8 + i * 1.1, y: (i % 2 ? 2.6 : -2.2) + (rnd() - 0.5) * 0.8, z: -2.5 - rnd() * 2 };
+    scene.add(c);
+    clouds.push(c);
+  }
+  const boltMat = mats.glow(0xe0f2fe, 3.0);
+  boltIn = boltMesh(jagged(new THREE.Vector3(3.2, 4.2, -0.6), NOSE.clone().add(new THREE.Vector3(0.05, 0.05, 0)), 9, 0.9), boltMat);
+  boltOut = boltMesh(jagged(TAIL.clone(), new THREE.Vector3(-3.6, -4.4, 0.5), 9, 0.9), boltMat);
+  scene.add(boltIn, boltOut);
+  // current pulses that run along the skin from nose to tail
+  const pg = new THREE.SphereGeometry(0.06, 10, 8);
+  const pm = mats.glow(0xffffff, 2.6);
+  for (let i = 0; i < 14; i++) {
+    const s = new THREE.Mesh(pg, pm);
+    s.visible = false;
+    scene.add(s);
+    current.push(s);
+  }
+  flash = new THREE.PointLight(0xdbeafe, 0, 30);
+  flash.position.set(2.5, 3, 2);
+  scene.add(flash);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('attach', 2).start + 0.2), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.2, getLine('exit', 3).start + 0.6), type: 'break', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('cage', 4).start + 0.4), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.3), type: 'break', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lA = getLine('attach', 2), lE = getLine('exit', 3), lC = getLine('cage', 4), lV = getLine('verdict', 5);
+  clouds.forEach((c) => {
+    const x = ((c.userData.x0 - t * 1.4) % 17.6 + 17.6) % 17.6 - 8.8;
+    c.position.set(x, c.userData.y, c.userData.z);
+  });
+  plane.position.y = Math.sin(t * 1.3) * 0.06;
+  plane.rotation.z = Math.sin(t * 0.9) * 0.03;
+  // strike: the bolt flickers in at 'attach' (and again in the verdict as the "flash"), exits at 'exit'
+  const flick = (t0, t1) => t >= t0 && t <= t1 && Math.sin(t * 47) > -0.4;
+  const strikeIn = flick(lA.start + 0.2, lE.end - 0.2) || flick(lV.start + 0.2, lV.start + 0.8);
+  const strikeOut = flick(lE.start + 0.5, lC.start + 1.2) || flick(lV.start + 0.3, lV.start + 0.9);
+  boltIn.visible = strikeIn;
+  boltIn.position.y = plane.position.y;
+  boltOut.visible = strikeOut;
+  boltOut.position.y = plane.position.y;
+  flash.intensity = strikeIn || strikeOut ? 40 : 0;
+  // current on the skin: pulses travel nose → tail along the top of the fuselage while the strike is on
+  const flow = t >= lA.start + 0.6 && t <= lC.start + 1.6;
+  current.forEach((s, i) => {
+    s.visible = flow;
+    const u = (t * 0.7 + i / current.length) % 1;
+    const x = lerp(NOSE.x, TAIL.x + 0.1, u);
+    const ang = (i * 2.4) % (Math.PI * 2);
+    s.position.set(x, plane.position.y + Math.cos(ang) * 0.3 + (x < -1.2 ? (-1.2 - x) * 0.9 : 0), Math.sin(ang) * 0.3);
+  });
+  // cage + seats: the cage glows while current flows; seats stay calm green, brightest during 'cage'
+  const cageK = smooth(lA.start + 0.6, lA.start + 1.2, t) * (1 - smooth(lC.end - 0.6, lC.end, t));
+  cageMat.emissiveIntensity = 0.2 + 1.6 * cageK;
+  const safe = smooth(lC.start, lC.start + 0.8, t);
+  seatMat.emissiveIntensity = 0.4 + 1.2 * safe;
+  const shake = microShake(t, lA.start + 0.2, 0.25, 0.18) + microShake(t, lV.start + 0.2, 0.25, 0.12);
+  // camera: frame 0 close on the nose in the storm; wide for the strike; push into the cabin on 'cage'
+  const wide = smooth(0.3, lA.start, t);
+  const inCabin = smooth(lC.start - 0.2, lC.start + 1.0, t) * (1 - smooth(lV.start, lV.start + 1.0, t));
+  const look = new THREE.Vector3(lerp(1.3, 0, wide), plane.position.y + lerp(0.1, 0.2, wide), 0);
+  const dist = lerp(4.6, 12.0, wide) - inCabin * 6.0;
+  const ang = lerp(0.85, 0.22, wide) + t * 0.006;
+  const camY = lerp(0.6, 1.2, wide) - inCabin * 0.5;
+  stage.camera.position.set(look.x + Math.sin(ang) * dist + shake, look.y + camY, Math.cos(ang) * dist);
+  stage.camera.lookAt(look);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'LIGHTNING VS AIRLINER', subtitle: 'SCHEMATIC · NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'STRIKES', value: '~1 / PLANE / YR', color: '#FFFFFF' },
+      { label: 'CURRENT', value: flow ? 'ON THE SKIN' : t > lC.start + 1.6 ? 'GONE' : '—', color: '#38BDF8' },
+      { label: 'CABIN', value: 'SHIELDED', color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

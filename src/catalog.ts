@@ -36,7 +36,8 @@ export type PhysicsNiche =
   | "penny-drop-tower"
   | "falling-elevator-jump"
   | "earth-stops-spinning"
-  | "cannon-fire-vs-drop";
+  | "cannon-fire-vs-drop"
+  | "gravity-tunnel-earth";
 
 export type PhysicsJob = {
   id: string;
@@ -152,6 +153,22 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     categoryId: "28",
   },
   {
+    // Stok (2026-12-13) — Kinetic Lab 3D; anlatım beats.mts ile ölçüldü (26.8 s)
+    id: "gravity-tunnel-earth-seed314",
+    channel: "physics",
+    niche: "gravity-tunnel-earth",
+    seed: 314,
+    seconds: 29,
+    hook: "TUNNEL THROUGH EARTH?",
+    narration:
+      "What happens if you dig a tunnel straight through the Earth and jump in? You fall faster and faster as gravity pulls you toward the center. But the deeper you go, the less Earth is below you, so the pull gets weaker. At the center you are weightless, flying at about eight kilometers per second. You coast up the other side and arrive in about forty-two minutes, ignoring air and heat. Then you fall back again, forever. Comment TUNNEL if you would jump.",
+    title: "Jump Into a Tunnel Through the Earth?",
+    description:
+      "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
+    tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
     // "What Happens If…" Batch 3 (2026-12-10) — Clear Mechanics 3D stok takviyesi
     id: "explainer-elevator-cables-snap",
     channel: "explainer",
@@ -182,6 +199,17 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "In a modern diesel, the fuel also lubricates the high-pressure pump. Gasoline is thin and dry, so the pump's plunger and barrel start grinding and shedding tiny metal flakes — and those flakes travel on to the rail and injectors. If you notice at the pump, don't start the engine; have the tank drained.\n\nSimplified educational model.\n\n#shorts #diesel #cars #mechanic #engineering",
     tags: ["gas in diesel", "wrong fuel", "diesel fuel pump", "car engine", "shorts"],
+    categoryId: "27",
+  },
+  {
+    // Stok (2026-12-13) — Clear Mechanics 3D
+    id: "explainer-lightning-hits-plane",
+    channel: "explainer",
+    episode: "lightning-hits-plane",
+    title: "What Happens When Lightning Hits a Plane?",
+    description:
+      "On average an airliner is struck by lightning about once a year. The bolt usually attaches at an extremity like the nose, the current flows along the conductive skin, and it exits from another tip such as the tail or a wingtip. The skin acts like a Faraday cage, so the current stays outside the cabin, and fuel systems are designed to block sparks. Passengers may see a flash and hear a bang. Schematic 3D model, not to scale.\n\n#shorts #aviation #lightning #engineering #howitworks",
+    tags: ["lightning hits plane", "faraday cage", "airplane lightning strike", "aviation", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1546,6 +1574,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "gravity-tunnel-earth": {
+    hooks: ["TUNNEL THROUGH EARTH?", "JUMP IN. WHERE DO YOU END UP?", "42 MINUTES TO THE OTHER SIDE"],
+    narrations: [
+      "In a uniform-density Earth with no air, a fall through a straight tunnel takes about forty-two minutes; Earth's dense core makes it closer to thirty-eight.",
+      "Gravity weakens as you go deeper, so you hit about eight kilometers per second at the center and coast up the other side.",
+    ],
+    titlePrefix: "Tunnel Through the Earth",
+    topic: "simple harmonic motion and gravity inside a planet",
+  },
   "ames-window-illusion": {
     hooks: ["CAN YOU SEE IT SPIN 360°?", "WHY YOUR BRAIN BREAKS HERE", "THE AMES WINDOW PARADOX"],
     narrations: [
@@ -1668,6 +1705,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "falling-elevator-jump": "Falling Elevator Last-Second Jump",
   "earth-stops-spinning": "Earth Stops Spinning",
   "cannon-fire-vs-drop": "Fired vs Dropped Cannonball",
+  "gravity-tunnel-earth": "Tunnel Through the Earth",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1707,6 +1745,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "falling-elevator-jump": "WOULD YOU JUMP? GUESS FIRST",
   "earth-stops-spinning": "GUESS HOW FAST YOU WOULD SLIDE",
   "cannon-fire-vs-drop": "GUESS WHICH ONE LANDS FIRST",
+  "gravity-tunnel-earth": "GUESS HOW LONG THE TRIP TAKES",
 };
 
 function formatEpisodeLabel(slug: string): string {
