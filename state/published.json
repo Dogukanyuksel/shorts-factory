@@ -1100,6 +1100,21 @@
       },
       "publishedAt": "2026-12-12T20:17:53.656Z",
       "instagramMediaId": "17906522283377842"
+    },
+    {
+      "id": "spin-illusion-seed19",
+      "channel": "physics",
+      "title": "Which Way Is This Sphere Spinning? (Your Brain Decides) #shorts",
+      "videoId": "2D77vz8HfNI",
+      "url": "https://youtube.com/shorts/2D77vz8HfNI",
+      "poll": {
+        "optionAKey": "doubling-ladder",
+        "optionBKey": "spiral-escape",
+        "optionA": "How Many Doublings?",
+        "optionB": "Rainbow Spiral"
+      },
+      "publishedAt": "2026-12-13T05:43:36.422Z",
+      "instagramMediaId": "17891082372500604"
     }
   ],
   "removedVideoIds": [
