@@ -1130,6 +1130,21 @@
       },
       "publishedAt": "2026-12-13T05:58:33.562Z",
       "instagramMediaId": "18136003492801088"
+    },
+    {
+      "id": "explainer-lightning-hits-plane",
+      "channel": "explainer",
+      "title": "What Happens When Lightning Hits a Plane?",
+      "videoId": "COgme05ebYw",
+      "url": "https://youtube.com/shorts/COgme05ebYw",
+      "poll": {
+        "optionAKey": "engine-4way-battle",
+        "optionBKey": "pop-up-toaster",
+        "optionA": "Engine 4way Battle",
+        "optionB": "Pop Up Toaster"
+      },
+      "publishedAt": "2026-12-13T21:12:33.648Z",
+      "instagramMediaId": "18663647077000042"
     }
   ],
   "removedVideoIds": [
