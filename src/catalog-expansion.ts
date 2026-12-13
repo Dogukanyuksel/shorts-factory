@@ -35,6 +35,27 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-13) — kuyruğun başında.
+  {
+    id: "wealth-payday-loan-400",
+    channel: "wealth",
+    episode: "wealth-payday-loan-400",
+    title: "What a $400 Payday Loan Really Costs",
+    description:
+      "A typical payday loan fee is $15 per $100 borrowed for two weeks (CFPB example). On $400 that's $60 — about 391% as an annual percentage rate. Can't repay? Rolling it over means paying another $60 while the full $400 stays due. Five rollovers over ten weeks: $300 in fees, and you still owe $400.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #paydayloan #debt #apr #personalfinance",
+    tags: ["payday loan", "payday loan APR", "loan rollover", "debt trap", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-car-loan-72-vs-48",
+    channel: "wealth",
+    episode: "wealth-car-loan-72-vs-48",
+    title: "72-Month vs 48-Month Car Loan: Hidden Cost",
+    description:
+      "Same $30,000 car, same 8% APR. A 48-month loan costs about $732 a month and $5,155 in total interest. Stretch it to 72 months and the payment drops to about $526 — but total interest rises to about $7,872. That's roughly $2,717 more and two extra years of payments.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #carloan #carbuying #interest #personalfinance",
+    tags: ["car loan", "72 month car loan", "auto loan interest", "car payment", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-12, acil) — kuyruğun başında.
   {
     id: "wealth-invest-25-vs-35",
@@ -210,6 +231,27 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-13) — kuyruğun başında.
+  {
+    id: "bio-brain-freeze",
+    channel: "bio",
+    episode: "bio-brain-freeze",
+    title: "What Actually Causes Brain Freeze?",
+    description:
+      "Ice cream hits the roof of your mouth. Blood vessels there tighten from the cold, then quickly widen to rewarm the area. That sudden change in blood flow sets off the trigeminal nerve, and your brain reads it as pain in your forehead (blood-flow study: Serrador et al., 2012). Your brain doesn't actually freeze, and it usually passes in seconds. Pressing your tongue to the roof of your mouth helps warm it.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #brainfreeze #icecream #humanbody #biology",
+    tags: ["brain freeze", "ice cream headache", "trigeminal nerve", "human body", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-standing-up-too-fast",
+    channel: "bio",
+    episode: "bio-standing-up-too-fast",
+    title: "Why You Get Dizzy When You Stand Up Fast",
+    description:
+      "When you stand, gravity pulls roughly half a liter of blood into your legs. Less blood returns to your heart, so pressure to your brain dips for a moment — that's the head rush. Pressure sensors (baroreceptors) in your neck notice within seconds; your heart speeds up and blood vessels tighten to push blood back up. If it happens often or you faint, see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #dizzy #headrush #bloodpressure #biology",
+    tags: ["standing up dizzy", "head rush", "orthostatic hypotension", "blood pressure", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-12, acil) — kuyruğun başında.
   {
     id: "bio-cracking-knuckles",
