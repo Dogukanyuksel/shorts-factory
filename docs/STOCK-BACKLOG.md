@@ -13,7 +13,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A $400 payday loan — a $15 per $100 two-week fee ≈ 391% APR (CFPB example); show rollovers. → `wealth-payday-loan-400`
 - [x] A 72-month vs 48-month car loan — $30,000 at 8%: monthly payment and total interest for both. → `wealth-car-loan-72-vs-48`
 - [x] Mortgage biweekly payments — 13 payments a year on $300K, 30 yrs, 6.5%: years and interest saved. → `wealth-mortgage-biweekly`
-- [ ] A $10,000 bonus spent vs invested at 25 — value at 65 at an assumed 7%.
+- [x] A $10,000 bonus spent vs invested at 25 — value at 65 at an assumed 7%. → `wealth-bonus-spent-vs-invested`
 - [ ] A 0.5% savings account vs 4.5% high-yield — $200/mo for 10 years (rates assumed, not guaranteed).
 - [ ] Inflation at 3% for 25 years — what $100 buys at the end.
 - [ ] Why prices rise (viewer request) — inflation = rising average prices (BLS CPI); demand outpacing supply, rising costs, expectations; the Fed targets ~2%. Neutral, sourced, no political claims.
@@ -26,7 +26,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Brain freeze — cold palate causes rapid blood-vessel dilation and referred pain (sphenopalatine ganglioneuralgia). → `bio-brain-freeze`
 - [x] Standing up too fast — blood pools in the legs, blood pressure dips, baroreceptors fire, and the heart speeds up. → `bio-standing-up-too-fast`
 - [x] Your foot "falls asleep" — nerve compression gives pins and needles (paresthesia) when blood flow returns. → `bio-foot-falls-asleep`
-- [ ] Hiccups — the diaphragm spasms and the glottis snaps shut, making the "hic".
+- [x] Hiccups — the diaphragm spasms and the glottis snaps shut, making the "hic". → `bio-hiccups`
 - [ ] Why paper cuts hurt so much — dense nociceptors in the fingertips; a shallow cut stays open.
 - [ ] Eating a ghost pepper — capsaicin triggers TRPV1 heat receptors; there's no real burn.
 - [ ] Donating blood — about 1 pint (~470 mL); plasma is replaced in about 24 h, red cells in about 4–6 weeks (Red Cross).
@@ -37,7 +37,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 
 ## Kinetic Lab (physics)
 - [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
-- [ ] A 60 mph crash = falling about 12 stories (v²/2g ≈ 36.7 m).
+- [x] A 60 mph crash = falling about 12 stories (v²/2g ≈ 36.7 m). → `crash-equals-fall-seed315`
 - [ ] Doubling your speed quadruples braking distance (kinetic energy ∝ v²).
 - [ ] Domino chain where each is 1.5× bigger — the 29th is as tall as the Empire State Building (Whitehead 1983).
 - [ ] Swinging a bucket of water in a vertical loop — it doesn't spill when the top speed is ≥ √(g·r).
@@ -49,8 +49,8 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] A wine glass vs its resonant frequency — amplitude builds until the glass shatters.
 
 ## Clear Mechanics (explainer)
-- [ ] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms.
-- [ ] Pressing the brake pedal — Pascal's principle; hydraulic force multiplication at the calipers.
+- [x] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms. → dup (`explainer-airbag` zaten katalogda)
+- [x] Pressing the brake pedal — Pascal's principle; hydraulic force multiplication at the calipers. → `explainer-brake-pedal-hydraulics`
 - [x] Lightning hits a plane — current flows over the conductive skin and exits; the cabin is shielded. → `explainer-lightning-hits-plane`
 - [ ] A tire blows out at 70 mph — the car pulls toward the blown side; ease off, don't slam the brakes.
 - [ ] How a microwave heats food — a 2.45 GHz field flips water molecules back and forth.

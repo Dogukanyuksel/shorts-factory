@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-13, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-bonus-spent-vs-invested",
+    channel: "wealth",
+    episode: "wealth-bonus-spent-vs-invested",
+    title: "Spend or Invest a $10K Bonus at 25?",
+    description:
+      "Two copies of the same $10,000 bonus at age 25. Spent, it buys something nice today and then it's gone. Invested at an assumed 7% average yearly return, it roughly doubles every ten years — about $19,700 at 35, $38,700 at 45, $76,100 at 55 — and reaches about $149,700 at 65 (10,000 × 1.07^40, before taxes, fees and inflation). Returns aren't guaranteed and markets do fall.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #investing #compoundinterest #bonus #personalfinance",
+    tags: ["invest a bonus", "compound interest", "investing at 25", "spend vs invest", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-13, tur 2) — kuyruğun başında.
   {
     id: "wealth-mortgage-biweekly",
@@ -242,6 +253,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-13, tur 3) — kuyruğun başında.
+  {
+    id: "bio-hiccups",
+    channel: "bio",
+    episode: "bio-hiccups",
+    title: "Why Your Body Hiccups Over and Over",
+    description:
+      "A hiccup starts with a sudden, involuntary twitch of your diaphragm — the dome-shaped muscle under your lungs — which yanks air in. A split second later your vocal cords snap shut and stop the air: that's the \"hic\". It's a reflex involving the phrenic and vagus nerves; a stretched stomach, fizzy drinks or eating fast are common triggers (StatPearls; NHS). Most bouts stop on their own; hiccups that last more than two days should be checked by a doctor. Simplified, slowed-down model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #hiccups #diaphragm #humanbody #biology",
+    tags: ["hiccups", "why do we hiccup", "diaphragm spasm", "human body", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-13, tur 2) — kuyruğun başında.
   {
     id: "bio-foot-falls-asleep",

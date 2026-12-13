@@ -37,7 +37,8 @@ export type PhysicsNiche =
   | "falling-elevator-jump"
   | "earth-stops-spinning"
   | "cannon-fire-vs-drop"
-  | "gravity-tunnel-earth";
+  | "gravity-tunnel-earth"
+  | "crash-equals-fall";
 
 export type PhysicsJob = {
   id: string;
@@ -169,6 +170,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     categoryId: "28",
   },
   {
+    id: "crash-equals-fall-seed315",
+    channel: "physics",
+    niche: "crash-equals-fall",
+    seed: 315,
+    seconds: 29,
+    hook: "60 MPH INTO A WALL?",
+    narration:
+      "What happens when your car hits a wall at sixty miles per hour? Watch the same car fall from a building beside it. Speed squared, divided by twice gravity, gives the matching drop height. Sixty miles per hour equals a fall of about thirty-seven meters, roughly twelve stories. Double the speed and the height quadruples: one-twenty is like forty-eight stories. Seat belts and crumple zones are what let you walk away. Comment BELT.",
+    title: "A 60 mph Crash Is a 12-Story Fall",
+    description:
+      "Hitting a wall at 60 mph means the same energy as falling from a height you can work out: h = v² ÷ 2g. 60 mph is 26.8 m/s, so h ≈ 36.7 m — roughly 12 stories at about 3 m each, a free fall of about 2.7 seconds. Energy grows with speed squared, so 120 mph matches about 147 m, roughly 48 stories. Seat belts and crumple zones spread that stop over more time and distance. Ignores air drag; simplified 3D model, not to scale.\n\n#shorts #physics #carsafety #energy #science",
+    tags: ["60 mph crash", "crash vs fall", "kinetic energy", "seat belt physics", "shorts"],
+    categoryId: "28",
+  },
+  {
     // "What Happens If…" Batch 3 (2026-12-10) — Clear Mechanics 3D stok takviyesi
     id: "explainer-elevator-cables-snap",
     channel: "explainer",
@@ -210,6 +226,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "On average an airliner is struck by lightning about once a year. The bolt usually attaches at an extremity like the nose, the current flows along the conductive skin, and it exits from another tip such as the tail or a wingtip. The skin acts like a Faraday cage, so the current stays outside the cabin, and fuel systems are designed to block sparks. Passengers may see a flash and hear a bang. Schematic 3D model, not to scale.\n\n#shorts #aviation #lightning #engineering #howitworks",
     tags: ["lightning hits plane", "faraday cage", "airplane lightning strike", "aviation", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-brake-pedal-hydraulics",
+    channel: "explainer",
+    episode: "brake-pedal-hydraulics",
+    title: "How Your Foot Stops a 2-Ton Car",
+    description:
+      "Press the brake and your push gets multiplied twice. The pedal is a lever (about 4:1 in this example), so 100 N from your foot becomes about 400 N on the pushrod. That drives a small master-cylinder piston into brake fluid, which barely compresses, so the same pressure reaches every caliper (Pascal's principle). The caliper piston is much bigger — about 7.3× the area here — so the force on the pads is about 2,900 N. The pads clamp the spinning disc and friction turns motion into heat. Example sizes; real cars also add a power booster. Simplified educational model.\n\n#shorts #brakes #cars #engineering #howitworks",
+    tags: ["how brakes work", "brake hydraulics", "pascal's principle", "disc brakes", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1574,6 +1600,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "crash-equals-fall": {
+    hooks: ["60 MPH INTO A WALL?", "A CRASH IS A FALL", "HOW MANY STORIES IS 60 MPH?"],
+    narrations: [
+      "Hitting a wall at sixty miles per hour carries the same energy as falling about thirty-seven meters, roughly twelve stories, ignoring air drag.",
+      "Drop height is speed squared over twice gravity, so doubling your speed quadruples the fall: one hundred twenty miles per hour is about forty-eight stories.",
+    ],
+    titlePrefix: "Crash Speed vs Fall Height",
+    topic: "kinetic energy and free fall (v squared over 2g)",
+  },
   "gravity-tunnel-earth": {
     hooks: ["TUNNEL THROUGH EARTH?", "JUMP IN. WHERE DO YOU END UP?", "42 MINUTES TO THE OTHER SIDE"],
     narrations: [
@@ -1706,6 +1741,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "earth-stops-spinning": "Earth Stops Spinning",
   "cannon-fire-vs-drop": "Fired vs Dropped Cannonball",
   "gravity-tunnel-earth": "Tunnel Through the Earth",
+  "crash-equals-fall": "A 60 mph Crash vs a 12-Story Fall",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1746,6 +1782,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "earth-stops-spinning": "GUESS HOW FAST YOU WOULD SLIDE",
   "cannon-fire-vs-drop": "GUESS WHICH ONE LANDS FIRST",
   "gravity-tunnel-earth": "GUESS HOW LONG THE TRIP TAKES",
+  "crash-equals-fall": "GUESS THE FALL HEIGHT FOR YOUR SPEED",
 };
 
 function formatEpisodeLabel(slug: string): string {
