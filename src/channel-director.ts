@@ -347,9 +347,11 @@ async function main() {
         topTitle = r.title;
       }
     }
-    if (remainingStock <= 2) {
+    // Stok, 8 saatlik zamanlanmış üretim turuyla sürekli doluyor (docs/STOCK-PRODUCTION.md); "az kaldı" uyarısı
+    // gürültüydü. Yalnızca stok tamamen bittiyse uyar: bu, otomatik üretimin aksadığı anlamına gelir.
+    if (remainingStock === 0) {
       const label = ch === "wealth" ? "Wealth Mechanics" : "Bio Mechanics";
-      criticalAlerts.push(`${label}: Katalog stoku azaldı (kalan ${remainingStock} bölüm) — yeni bölüm eklenmeli.`);
+      criticalAlerts.push(`${label}: stok bitti — otomatik stok üretimi aksamış olabilir, son turu kontrol et.`);
     }
     return {
       channel: ch,
