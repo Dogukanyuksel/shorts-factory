@@ -1115,6 +1115,21 @@
       },
       "publishedAt": "2026-12-13T05:43:36.422Z",
       "instagramMediaId": "17891082372500604"
+    },
+    {
+      "id": "explainer-extreme-gear-ratio",
+      "channel": "explainer",
+      "title": "How Many Cranks to Spin the Last Gear Just Once? #shorts",
+      "videoId": "EyEvyrxNLZw",
+      "url": "https://youtube.com/shorts/EyEvyrxNLZw",
+      "poll": {
+        "optionAKey": "engine-4way-battle",
+        "optionBKey": "pop-up-toaster",
+        "optionA": "Engine 4way Battle",
+        "optionB": "Pop Up Toaster"
+      },
+      "publishedAt": "2026-12-13T05:58:33.562Z",
+      "instagramMediaId": "18136003492801088"
     }
   ],
   "removedVideoIds": [
