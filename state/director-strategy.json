@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-12T09:46:59.580Z",
+  "updatedAt": "2026-12-13T04:43:09.756Z",
   "physics": {
     "boostedNiches": [
+      "crusher-split",
       "pi-collisions",
-      "spin-illusion",
-      "duel-balls"
+      "spin-illusion"
     ],
     "cooledNiches": [
       "pendulum-wave",
@@ -12,15 +12,15 @@
     ],
     "topWinningTitles": [
       "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
-      "These Two Blocks Calculate Pi Just By Colliding #shorts",
-      "Your Mind Can Reverse This Spinning Cylinder #shorts"
+      "Will It Burst? Every Crushed Ball Splits in Two #shorts",
+      "These Two Blocks Calculate Pi Just By Colliding #shorts"
     ]
   },
   "explainer": {
     "topWinningTitles": [
-      "What Happens If You Put Gas in a Diesel?",
       "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
+      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
+      "What Happens If You Put Gas in a Diesel?"
     ],
     "highSaveTopics": []
   }
