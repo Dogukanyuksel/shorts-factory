@@ -1145,6 +1145,21 @@
       },
       "publishedAt": "2026-12-13T21:12:33.648Z",
       "instagramMediaId": "18663647077000042"
+    },
+    {
+      "id": "gravity-tunnel-earth-seed314",
+      "channel": "physics",
+      "title": "Jump Into a Tunnel Through the Earth?",
+      "videoId": "gaUwOazV3xw",
+      "url": "https://youtube.com/shorts/gaUwOazV3xw",
+      "poll": {
+        "optionAKey": "spiral-escape",
+        "optionBKey": "sorting-race",
+        "optionA": "Rainbow Spiral",
+        "optionB": "Sorting Race"
+      },
+      "publishedAt": "2026-12-13T21:13:28.461Z",
+      "instagramMediaId": "18360747598223087"
     }
   ],
   "removedVideoIds": [
