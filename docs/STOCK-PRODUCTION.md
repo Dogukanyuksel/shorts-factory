@@ -94,6 +94,7 @@
    ```
 
    Physics sahnelerinde ölçülen `B{}` zamanlarının her birinin +1 s sonrasını kullan.
+   Durum tutan simülasyon sahnelerinde (2D fizik simleri, uzun video sahneleri) `--sequential` ekle; yoksa kareler yanıltıcı olur.
    - `ERRORS: none` olmalı.
    - `out/snap/<id>-sheet.png` dosyasını **Read ile aç ve gerçekten bak**:
      - Ana nesne kadrajda ve okunur mu? (Dikey 9:16, kamera mesafesi genelde 7–12 birim.)

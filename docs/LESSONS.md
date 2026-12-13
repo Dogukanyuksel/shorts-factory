@@ -40,4 +40,41 @@ Kural: Yorumlara savunmayla değil düzeltmeyle cevap ver. Aynı hata iki kez yo
   yok; görselde fiziksel imkânsızlık (iç içe geçen parçalar, yanlış ölçek etiketi) sıfır. Hata yorumları en hızlı biçimde
   düzeltilir çünkü "AI yanlış" algısını besleyen asıl şey somut hatalardır.
 
-processed: (bu turun yorum kimlikleri logda yoktu; gelen kutusu dolunca bu dört yorum metniyle eşleşenler buraya eklenecek)
+processed: yt:Ugx0tZ8HFnRxdaue2vB4AaABAg, yt:Ugy6eIbdJ5GIneWLMYx4AaABAg, yt:UgymcK_pi8TLFSGCg654AaABAg, yt:UgxG68ayEFR1WjWM1ol4AaABAg
+
+---
+
+## 2026-12-13 — Gelen kutusunun ilk turu
+
+### D5 · HATA (görsel/mantık) — Kırıcı simülasyonu "çalışmıyor" görünüyor
+- Yorum (Kinetic Lab, crusher-split-seed118): "Yo bro i dont think it worked"
+- Değerlendirme: Haklı. Sıralı render'da toplar kırıcı kamasının içinde değil, menteşenin ÜSTÜNDE yığılıyor (kabın
+  dışında); sayaç 37 vuruşta 11,5 milyon gösteriyor (2^37 ile tutarsız); duvar sabit zamanda (%88) kırılıyor.
+- Düzeltme: niş `PHYSICS_ROTATION`'dan çıkarıldı (anket seçeneği olarak da önerilmez). Sahne yeniden yazılmadan geri alınmaz.
+- Kural → QA: Simülasyon (durum tutan) sahneler `snap.mts --sequential` ile çekilir; kare atlamalı snap yanıltır.
+  Sayaç değerleri ekrandaki olayla matematiksel olarak tutarlı olmalı; nesneler kabın dışına taşamaz.
+
+### D6 · HATA (algı) — İllüzyon, sahnenin kendi süsleri yüzünden oluşmuyor
+- Yorum (Kinetic Lab, optical-illusions short-3 motion-blindness): "what i see the yellow glow thing even when switched?"
+- Kaynak: `niches/longform-deep-dive/optical-illusions-brain-hack-deep-dive.html` (motion_blindness).
+- Kök neden: hedeflerin etrafında yanıp sönen kırmızı halka + koyu disk vardı; hedefi her an "tazeleyen" bu geçici
+  uyaranlar hareket kaynaklı körlüğü engeller. HUD'da uydurma, sürekli değişen "SUPPRESSION %" vardı.
+- Düzeltme: halka ve disk kaldırıldı, sabitleme noktası artık titremiyor, alt yazı "for many viewers" çekinceli,
+  uydurma yüzde yerine "GOLD DOTS: ALWAYS ON".
+- Kural → QA: İllüzyon sahnesinde illüzyonu bozan süs yok; HUD'da ölçülmemiş canlı yüzde/sayı yok.
+
+### D7 · HATA (görsel) — "Pembe dişli kavramıyor"
+- Yorum (Clear Mechanics, explainer-extreme-gear-ratio): "considering the pink gear isn't meshing I'm not sure how the yellow one turned"
+- Kaynak: `niches/how-it-works/episodes/extreme-gear-ratio.html`.
+- Kök neden: dişliler çapraz bir çizgiye "göz kararı" dizilmişti; merkezler arası boşluk 6–40 px, yani hiçbiri
+  temas etmiyordu. Çizilen diş sayıları (8T pinyon → 22T çark) iddia edilen 5:1 oranını da tutmuyordu.
+- Düzeltme: gerçek 5:1 kademeli dişli: 8T pinyon → 40T çark, eşit diş adımı, merkez uzaklığı = pinyon + çark adım
+  yarıçapı, faz `meshAngle()` ile kilitli; sayısal çakışma kontrolü 0.
+- Kural → QA (D1'in genişlemesi): "Birbirini çeviren" her parça gerçekten temas etmeli; çizilen diş sayısı oranı tutmalı.
+
+### İSTEK / GÜRÜLTÜ
+- İSTEK (Wealth, wealth-100-after-20-yrs-inflation): "fiyatlar NEDEN artıyor, onu anlatın" → backlog'a tarafsız,
+  kaynaklı bir enflasyon mekanizması konusu eklendi (siyasi iddia yok; Fed/BLS tanımları).
+- GÜRÜLTÜ: hapşırık "bastırmanın başka yolu var" (kaynaksız), "$100 bill will be the same value…" (belirsiz).
+
+processed: yt:UgwnAHfQNbvO__vPW4l4AaABAg, yt:Ugy2vhkSUEO14EIBPQB4AaABAg, yt:UgysGIgRqzltWsThsQJ4AaABAg, yt:UgzXpSfWJKTOxJUWMvN4AaABAg, yt:UgyHo_UBmFKNwGGgWZ54AaABAg, yt:Ugw3wMECouOFS-v4IXN4AaABAg

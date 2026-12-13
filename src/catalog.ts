@@ -216,7 +216,7 @@ export const PHYSICS_ROTATION: PhysicsNiche[] = [
   "pendulum-chaos-100",
   "chladni-sand",
   "gear-gauntlet-1000",
-  "crusher-split",
+  // "crusher-split" çıkarıldı (2026-12-13, LESSONS D5): toplar kabın dışına taşıyor, sayaç 2^n ile tutarsız.
   "black-hole-eat",
   "gravity-funnel",
   "spiral-escape",

@@ -93,82 +93,77 @@ function computeHandleTurns(t) {
   return lerp(baseTurns, TOTAL_RATIO, eased);
 }
 
-function drawNeonGear(cx, cy, outerR, teeth, angle, color, innerPinionR, S, blurSpin) {
+// Shared tooth profile for wheel AND pinion (same tooth pitch, so they genuinely mesh — viewer feedback 2026-12:
+// "the pink gear isn't meshing"). Tooth i is centred at angle + (i + 0.43) * step.
+function toothPath(pitchR, teeth, S) {
+  const step = (Math.PI * 2) / teeth;
+  const toothPitch = pitchR * step;
+  const add = toothPitch * 0.30;
+  const ded = add * 1.15;
+  const outerR = pitchR + add, rootR = pitchR - ded;
+  ctx.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a0 = i * step;
+    const pts = [[0, rootR], [0.17, rootR], [0.30, outerR], [0.56, outerR], [0.69, rootR]];
+    for (let k = 0; k < pts.length; k++) {
+      const a = a0 + step * pts[k][0];
+      const r = pts[k][1];
+      if (i === 0 && k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+  }
+  ctx.closePath();
+  return rootR;
+}
+
+// Driven gear angle so its tooth GAP sits where the driver's tooth is (centre distance = r1 + r2, equal tooth pitch).
+function meshAngle(driveAngle, nDrive, nDriven, contactDir) {
+  const s1 = (Math.PI * 2) / nDrive, s2 = (Math.PI * 2) / nDriven;
+  return contactDir + Math.PI - s2 * (1.36 - (contactDir - driveAngle) / s1);
+}
+
+function drawNeonWheel(cx, cy, pitchR, teeth, angle, color, hubR, S, blurSpin) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(angle);
-
   ctx.shadowColor = color;
   ctx.shadowBlur = (16 + blurSpin * 16) * S;
-
-  // Outer gear toothed ring
-  const rootR = outerR * 0.84;
-  const tipR = outerR;
   ctx.fillStyle = 'rgba(10,16,38,0.86)';
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2.4 * S;
-  ctx.beginPath();
-  for (let i = 0; i < teeth; i++) {
-    const a0 = (i / teeth) * Math.PI * 2;
-    const a1 = ((i + 0.22) / teeth) * Math.PI * 2;
-    const a2 = ((i + 0.48) / teeth) * Math.PI * 2;
-    const a3 = ((i + 0.70) / teeth) * Math.PI * 2;
-    if (i === 0) ctx.moveTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
-    else ctx.lineTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
-    ctx.lineTo(Math.cos(a1) * tipR, Math.sin(a1) * tipR);
-    ctx.lineTo(Math.cos(a2) * tipR, Math.sin(a2) * tipR);
-    ctx.lineTo(Math.cos(a3) * rootR, Math.sin(a3) * rootR);
-  }
-  ctx.closePath();
+  ctx.lineWidth = 2.2 * S;
+  const rootR = toothPath(pitchR, teeth, S);
   ctx.fill();
   ctx.stroke();
-
-  // Motion blur halo when spinning at hyper-speed
   if (blurSpin > 0.15) {
-    ctx.strokeStyle = color;
     ctx.globalAlpha = clamp(blurSpin * 0.5, 0, 0.55);
     ctx.lineWidth = 6 * S;
-    ctx.beginPath(); ctx.arc(0, 0, outerR * 0.94, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, pitchR, 0, Math.PI * 2); ctx.stroke();
     ctx.globalAlpha = 1;
   }
-
-  // Spokes inside gear
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = color;
   ctx.globalAlpha = 0.55;
   ctx.lineWidth = 3 * S;
   for (let s = 0; s < 5; s++) {
     const sa = (s * Math.PI * 2) / 5;
     ctx.beginPath();
-    ctx.moveTo(Math.cos(sa) * innerPinionR, Math.sin(sa) * innerPinionR);
+    ctx.moveTo(Math.cos(sa) * hubR, Math.sin(sa) * hubR);
     ctx.lineTo(Math.cos(sa) * rootR * 0.88, Math.sin(sa) * rootR * 0.88);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  ctx.restore();
+}
 
-  // Inner compound pinion (drives the next stage!)
-  if (innerPinionR > 0) {
-    const pTeeth = 8;
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.6 * S;
-    ctx.beginPath();
-    for (let i = 0; i < pTeeth; i++) {
-      const a0 = (i / pTeeth) * Math.PI * 2;
-      const a1 = ((i + 0.35) / pTeeth) * Math.PI * 2;
-      const a2 = ((i + 0.65) / pTeeth) * Math.PI * 2;
-      const rIn = innerPinionR * 0.76;
-      if (i === 0) ctx.moveTo(Math.cos(a0) * rIn, Math.sin(a0) * rIn);
-      else ctx.lineTo(Math.cos(a0) * rIn, Math.sin(a0) * rIn);
-      ctx.lineTo(Math.cos(a1) * innerPinionR, Math.sin(a1) * innerPinionR);
-      ctx.lineTo(Math.cos(a2) * innerPinionR, Math.sin(a2) * innerPinionR);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Axle hub
+function drawPinion(cx, cy, pitchR, teeth, angle, color, S) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.fillStyle = '#0f172a';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.6 * S;
+  toothPath(pitchR, teeth, S);
+  ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = color;
   ctx.beginPath(); ctx.arc(0, 0, 5.5 * S, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
@@ -242,62 +237,54 @@ function drawFrame(t) {
   ctx.restore();
 
   // === 6 CASCADED NEON COMPOUND GEARS (Bottom-Left -> Top-Right diagonal) ===
+  // Real 5:1 compound train: each 8-tooth pinion drives the next 40-tooth wheel (equal tooth pitch), so the
+  // centre distance is exactly pinion + wheel pitch radius and every contact is a true mesh (no gaps, no clipping).
+  const PIN_T = 8, WHEEL_T = 40;
+  const pinR = 13.5 * S, wheelR = pinR * (WHEEL_T / PIN_T);
   const stages = [
-    { color: '#06b6d4', ratioLabel: '1:1',    r: 58 * S, pinion: 20 * S, teeth: 20 },
-    { color: '#3b82f6', ratioLabel: '5:1',    r: 62 * S, pinion: 20 * S, teeth: 22 },
-    { color: '#8b5cf6', ratioLabel: '25:1',   r: 64 * S, pinion: 20 * S, teeth: 22 },
-    { color: '#ec4899', ratioLabel: '125:1',  r: 66 * S, pinion: 20 * S, teeth: 22 },
-    { color: '#f97316', ratioLabel: '625:1',  r: 68 * S, pinion: 20 * S, teeth: 24 },
-    { color: '#facc15', ratioLabel: '15,625:1', r: 78 * S, pinion: 0,    teeth: 26 },
+    { color: '#06b6d4', ratioLabel: '1:1' },
+    { color: '#3b82f6', ratioLabel: '5:1' },
+    { color: '#8b5cf6', ratioLabel: '25:1' },
+    { color: '#ec4899', ratioLabel: '125:1' },
+    { color: '#f97316', ratioLabel: '625:1' },
+    { color: '#facc15', ratioLabel: '15,625:1' },
   ];
-
-  // Diagonal coordinates strictly inside safe horizontal zone [W*0.08, W*0.86]
-  const startX = W * 0.21, startY = H * 0.662;
-  const endX = W * 0.72, endY = H * 0.362;
-
-  const positions = [];
-  for (let i = 0; i < 6; i++) {
-    const f = i / 5;
-    // Slight subtle S-curve so neighboring gears mesh cleanly
-    const px = lerp(startX, endX, f) + Math.sin(f * Math.PI) * 18 * S * (i % 2 === 0 ? -1 : 1);
-    const py = lerp(startY, endY, f);
-    positions.push({ x: px, y: py });
+  for (const st of stages) st.r = wheelR;
+  const step = pinR + wheelR;
+  // zig-zag around the bottom-left → top-right diagonal so non-neighbouring wheels never collide
+  const diag = Math.atan2(-(H * 0.30), W * 0.51);
+  const positions = [{ x: W * 0.47 - Math.cos(diag) * step * 2.2, y: H * 0.512 - Math.sin(diag) * step * 2.2 }];
+  const contactDirs = [];
+  for (let i = 1; i < 6; i++) {
+    const dirA = diag + (i % 2 === 0 ? 0.42 : -0.42);
+    contactDirs.push(dirA);
+    positions.push({ x: positions[i - 1].x + Math.cos(dirA) * step, y: positions[i - 1].y + Math.sin(dirA) * step });
   }
 
-  // Glowing power-flow spine connecting axles
-  ctx.save();
-  ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-  ctx.lineWidth = 4 * S;
-  ctx.setLineDash([6 * S, 6 * S]);
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    if (i === 0) ctx.moveTo(positions[i].x, positions[i].y);
-    else ctx.lineTo(positions[i].x, positions[i].y);
+  // Angles: stage 0 turns with the handle; every next wheel is phase-locked to the previous pinion
+  const angles = [(turns % 1) * Math.PI * 2];
+  for (let i = 1; i < 6; i++) {
+    const raw = meshAngle(angles[i - 1], PIN_T, WHEEL_T, contactDirs[i - 1]);
+    angles.push(((raw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2));
   }
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.restore();
 
-  // Draw all 6 gears from stage 0 to 5
+  // Back-to-front: wheel i, then the pinion on the same shaft (it sits in the next wheel's plane)
   for (let i = 0; i < 6; i++) {
     const st = stages[i];
     const pos = positions[i];
-    const stageDiv = Math.pow(5, i);
-    const dir = i % 2 === 0 ? 1 : -1;
-    // Visual angle (mod 2*PI so fast gears stay crisp without precision loss)
-    const stageTurns = turns / stageDiv;
-    const ang = ((stageTurns % 1) * Math.PI * 2) * dir;
-    const stageSpeed = speedRPS / stageDiv;
+    const stageSpeed = speedRPS / Math.pow(5, i);
     const blurSpin = clamp((stageSpeed - 3) / 18, 0, 1);
-
-    drawNeonGear(pos.x, pos.y, st.r, st.teeth, ang, st.color, st.pinion, S, blurSpin);
-
-    // Stage ratio tag
+    drawNeonWheel(pos.x, pos.y, wheelR, WHEEL_T, angles[i], st.color, pinR, S, blurSpin);
+    if (i < 5) drawPinion(pos.x, pos.y, pinR, PIN_T, angles[i], st.color, S);
+    else {
+      ctx.fillStyle = st.color;
+      ctx.beginPath(); ctx.arc(pos.x, pos.y, 5.5 * S, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.save();
     ctx.font = `800 ${Math.round(14 * S)}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const tagOffY = i % 2 === 0 ? st.r + 16 * S : -(st.r + 16 * S);
+    const tagOffY = i % 2 === 0 ? wheelR + 18 * S : -(wheelR + 18 * S);
     ctx.fillStyle = st.color;
     ctx.fillText(st.ratioLabel, pos.x, pos.y + tagOffY);
     ctx.restore();

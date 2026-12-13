@@ -16,6 +16,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] A $10,000 bonus spent vs invested at 25 — value at 65 at an assumed 7%.
 - [ ] A 0.5% savings account vs 4.5% high-yield — $200/mo for 10 years (rates assumed, not guaranteed).
 - [ ] Inflation at 3% for 25 years — what $100 buys at the end.
+- [ ] Why prices rise (viewer request) — inflation = rising average prices (BLS CPI); demand outpacing supply, rising costs, expectations; the Fed targets ~2%. Neutral, sourced, no political claims.
 - [ ] $15/mo subscription canceled and invested for 40 years at an assumed 7%.
 - [ ] A new $40K car vs a 3-year-old one — depreciation roughly 20% in year 1 (estimate; label it).
 
