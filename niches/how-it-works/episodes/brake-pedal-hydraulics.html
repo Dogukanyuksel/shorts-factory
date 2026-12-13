@@ -1,0 +1,252 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "What Happens If…": you press the brake pedal (hydraulic force multiplication).
+  Example sizes (labelled "EXAMPLE SIZES" on screen): foot force 100 N; pedal lever ratio 4:1 → 400 N on the pushrod;
+  master-cylinder bore 20 mm (A₁ = 314 mm²) → line pressure 400 N / 314 mm² ≈ 1.27 MPa (Pascal: the same everywhere in
+  the closed fluid). Caliper piston 54 mm (A₂ = 2,290 mm², A₂/A₁ ≈ 7.3) → ≈ 2,900 N per piston ≈ 29× the foot force.
+  Brake fluid is nearly incompressible. Real cars also have a power booster (not shown). Pads clamp the rotor and
+  friction converts kinetic energy into heat. Schematic, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does your foot stop a two-ton car when you press the brake?", caption: 'YOUR FOOT STOPS 2 TONS?' },
+  { id: 'loop', text: "Watch the force grow at every step.", caption: 'WATCH THE FORCE GROW' },
+  { id: 'lever', text: "The pedal is a lever, so your push gets about four times stronger.", caption: 'PEDAL LEVER: ×4' },
+  { id: 'fluid', text: "It drives a small piston into brake fluid, which barely compresses.", caption: 'SAME PRESSURE EVERYWHERE' },
+  { id: 'caliper', text: "That pressure pushes a much bigger piston, multiplying the force about seven times.", caption: 'BIG PISTON: ×7' },
+  { id: 'verdict', text: "The pads clamp the spinning disc and turn motion into heat. Comment BRAKE.", caption: "COMMENT 'BRAKE'" },
+];
+const PIV = new THREE.Vector3(-1.9, 2.2, 0), ROD_ARM = 0.6, PAD_ARM = 2.4; // 4:1 lever
+const MC_X0 = -1.4, MC_X1 = -0.1, MC_Y = PIV.y - ROD_ARM, MC_R = 0.16, CAL_R = 0.43; // radius ratio 2.7 → area ×7.3
+const ROT_C = new THREE.Vector3(0.9, -1.3, 0), ROT_R = 1.1;
+const NPULSE = 10;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let lever = null, foot = null, rod = null, mcPiston = null, fluidMC = null, lineCurve = null, pulses = [], calPiston = null, pad = null, rotor = null, rotorMat = null;
+let arrFoot = null, arrRod = null, arrCal = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function arrow(mat, r) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), mat);
+  shaft.position.y = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 7, 14), mat);
+  head.position.y = 1 + r * 3.5;
+  g.add(shaft, head);
+  g.traverse((o) => { o.renderOrder = 10; });
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.01, floorY: -2.6 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // pedal lever (pivot at top), pad at the bottom; rotates about z at the pivot
+  lever = new THREE.Group();
+  lever.position.copy(PIV);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, PAD_ARM, 0.12), mats.steel);
+  arm.position.y = -PAD_ARM / 2;
+  const padP = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.5), mats.darkMetal);
+  padP.position.set(-0.06, -PAD_ARM, 0);
+  const pivot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 20), mats.primary);
+  pivot.rotation.x = Math.PI / 2;
+  lever.add(arm, padP, pivot);
+  scene.add(lever);
+  const mount = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.5), mats.darkMetal);
+  mount.position.set(PIV.x, PIV.y + 0.2, 0);
+  scene.add(mount);
+  // foot (rounded shoe block) pushing the pad from the left
+  foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.5, 8, 16), mats.glass(0xffffff, 0.35));
+  foot.rotation.z = Math.PI / 2;
+  scene.add(foot);
+  // pushrod from the lever into the master cylinder
+  const rg = new THREE.CylinderGeometry(0.04, 0.04, 1, 12);
+  rg.rotateZ(Math.PI / 2);
+  rg.translate(0.5, 0, 0);
+  rod = new THREE.Mesh(rg, mats.steel);
+  scene.add(rod);
+  // master cylinder (small bore) + fluid column + piston
+  const mcLen = MC_X1 - MC_X0;
+  const mcGeo = new THREE.CylinderGeometry(MC_R + 0.03, MC_R + 0.03, mcLen, 28, 1, true);
+  mcGeo.rotateZ(Math.PI / 2);
+  const mc = new THREE.Mesh(mcGeo, mats.xrayGlass);
+  mc.position.set((MC_X0 + MC_X1) / 2, MC_Y, 0);
+  const mcEdges = addXrayEdges(mcGeo, 0xff9500, 0.6);
+  mcEdges.position.copy(mc.position);
+  scene.add(mc, mcEdges);
+  const fg = new THREE.CylinderGeometry(MC_R, MC_R, 1, 24);
+  fg.rotateZ(Math.PI / 2);
+  fg.translate(0.5, 0, 0);
+  fluidMC = new THREE.Mesh(fg, mats.glass(0x38bdf8, 0.55));
+  scene.add(fluidMC);
+  const pg = new THREE.CylinderGeometry(MC_R, MC_R, 0.1, 24);
+  pg.rotateZ(Math.PI / 2);
+  mcPiston = new THREE.Mesh(pg, mats.primary);
+  scene.add(mcPiston);
+  // brake line to the caliper on top of the rotor
+  const calPos = new THREE.Vector3(ROT_C.x, ROT_C.y + ROT_R - 0.15, 0.55);
+  lineCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(MC_X1, MC_Y, 0), new THREE.Vector3(MC_X1 + 0.5, MC_Y, 0), new THREE.Vector3(MC_X1 + 1.1, MC_Y - 0.5, 0.3),
+    new THREE.Vector3(calPos.x, calPos.y + 0.8, calPos.z + 0.35), new THREE.Vector3(calPos.x, calPos.y, calPos.z + 0.38),
+  ]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(lineCurve, 80, 0.05, 10, false), mats.glass(0x38bdf8, 0.5)));
+  const pug = new THREE.SphereGeometry(0.06, 12, 10);
+  const pm = mats.glow(0x38bdf8, 2.2);
+  pm.depthTest = false;
+  for (let i = 0; i < NPULSE; i++) {
+    const s = new THREE.Mesh(pug, pm);
+    s.renderOrder = 9;
+    s.visible = false;
+    scene.add(s);
+    pulses.push(s);
+  }
+  // rotor disc (normal along z) and caliper: big piston pushes the pad toward the disc face
+  rotorMat = new THREE.MeshStandardMaterial({ color: 0x8a8f98, metalness: 0.85, roughness: 0.35, emissive: 0xff5a00, emissiveIntensity: 0 });
+  const rotGeo = new THREE.CylinderGeometry(ROT_R, ROT_R, 0.1, 64);
+  rotGeo.rotateX(Math.PI / 2);
+  rotor = new THREE.Group();
+  rotor.position.copy(ROT_C);
+  const disc = new THREE.Mesh(rotGeo, rotorMat);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.2, 32).rotateX(Math.PI / 2), mats.darkMetal);
+  rotor.add(disc, hub);
+  for (let i = 0; i < 10; i++) {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.11), mats.darkMetal);
+    const a = (i / 10) * Math.PI * 2;
+    slot.position.set(Math.cos(a) * 0.75, Math.sin(a) * 0.75, 0);
+    slot.rotation.z = a + 0.4;
+    rotor.add(slot);
+  }
+  scene.add(rotor);
+  const calBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.18), mats.glass(0xff9500, 0.25));
+  calBody.position.set(calPos.x, calPos.y, calPos.z + 0.36);
+  const cbEdges = addXrayEdges(calBody.geometry, 0xff9500, 0.7);
+  cbEdges.position.copy(calBody.position);
+  scene.add(calBody, cbEdges);
+  const cpg = new THREE.CylinderGeometry(CAL_R * 0.55, CAL_R * 0.55, 0.22, 32); // drawn smaller in depth; face radius shown by ring
+  cpg.rotateX(Math.PI / 2);
+  calPiston = new THREE.Mesh(cpg, mats.primary);
+  scene.add(calPiston);
+  pad = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.36, 0.08), mats.copper);
+  scene.add(pad);
+  const fA = mats.glow(0xff9500, 1.8), rA = mats.glow(0xffffff, 1.8), cA = mats.glow(0x38bdf8, 2.0);
+  [fA, rA, cA].forEach((m) => { m.depthTest = false; });
+  arrFoot = arrow(fA, 0.025);
+  arrRod = arrow(rA, 0.04);
+  arrCal = arrow(cA, 0.06);
+  scene.add(arrFoot, arrRod, arrCal);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('lever', 2).start + 0.6), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('fluid', 3).start + 0.4), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('caliper', 4).start + 0.5), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.3), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lLv = getLine('lever', 2), lF = getLine('fluid', 3), lC = getLine('caliper', 4), lV = getLine('verdict', 5);
+  // pedal press during 'lever': θ up to 0.22 rad; pad travel = 4 × rod travel (same angle, 4× the arm)
+  const press = smooth(lLv.start + 0.2, lLv.start + 1.6, t);
+  const th = 0.22 * press;
+  lever.rotation.z = th; // positive z-rotation swings the lower end toward +x
+  const rodAttach = new THREE.Vector3(PIV.x + ROD_ARM * Math.sin(th), PIV.y - ROD_ARM * Math.cos(th), 0);
+  const padPos = new THREE.Vector3(PIV.x + PAD_ARM * Math.sin(th), PIV.y - PAD_ARM * Math.cos(th), 0);
+  foot.position.set(padPos.x - 0.12 - 0.2 - 0.25 - lerp(0.5, 0, smooth(0, lLv.start + 0.2, t)) , padPos.y, 0.0);
+  // pushrod: from the lever attach point to the master-cylinder piston
+  const pistonX = MC_X0 + 0.1 + (rodAttach.x - (PIV.x)) * 1.0;
+  rod.position.copy(rodAttach);
+  rod.scale.x = Math.max(0.01, pistonX - rodAttach.x);
+  mcPiston.position.set(pistonX, MC_Y, 0);
+  fluidMC.position.set(pistonX + 0.05, MC_Y, 0);
+  fluidMC.scale.x = Math.max(0.01, MC_X1 - pistonX - 0.05);
+  // pressure pulses travel the line during 'fluid' (and keep flowing gently afterward)
+  const fl = smooth(lF.start, lF.start + 0.5, t);
+  pulses.forEach((s, i) => {
+    const u = (((t - lF.start) * 0.5 + i / NPULSE) % 1 + 1) % 1;
+    s.visible = fl > 0.05 && t > lF.start;
+    s.position.copy(lineCurve.getPoint(u));
+    s.scale.setScalar(fl * (1 + 0.3 * Math.sin(t * 8 + i)));
+  });
+  // caliper piston + pad: close a small gap toward the disc face when the pedal goes down
+  const calPos = new THREE.Vector3(ROT_C.x, ROT_C.y + ROT_R - 0.15, 0.55);
+  const clamp01 = press;
+  calPiston.position.set(calPos.x, calPos.y, calPos.z + 0.18 - 0.08 * clamp01);
+  pad.position.set(calPos.x, calPos.y, 0.05 + 0.04 + 0.1 * (1 - clamp01)); // touches disc face (z = 0.05) when pressed
+  // rotor: spinning at frame 0, slows from the press to a stop by the end of 'verdict'; heats up
+  const brake = smooth(lLv.start + 1.0, lV.end - 0.4, t);
+  rotor.rotation.z = -Math.max(0, 9 * Math.min(t, lLv.start + 1.0) + (t > lLv.start + 1.0 ? 9 * (t - lLv.start - 1.0) * (1 - 0.5 * brake) : 0));
+  rotorMat.emissiveIntensity = 0.55 * smooth(lC.end - 1.0, lV.start + 2.0, t);
+  // force arrows grow step by step (lengths illustrate order, numbers in the HUD)
+  arrFoot.visible = t > lLv.start;
+  arrFoot.position.set(padPos.x - 0.9, padPos.y + 0.35, 0.3);
+  arrFoot.rotation.z = -Math.PI / 2;
+  arrFoot.scale.setScalar(0.5 * smooth(lLv.start, lLv.start + 0.6, t));
+  arrRod.visible = t > lLv.start + 1.2;
+  arrRod.position.set(rodAttach.x + 0.05, rodAttach.y + 0.35, 0.3);
+  arrRod.rotation.z = -Math.PI / 2;
+  arrRod.scale.setScalar(0.85 * smooth(lLv.start + 1.2, lLv.start + 2.0, t));
+  arrCal.visible = t > lC.start + 0.3;
+  arrCal.position.set(calPos.x + 0.75, calPos.y + 0.1, calPos.z + 1.0);
+  arrCal.rotation.x = -Math.PI / 2;
+  arrCal.scale.setScalar(0.6 * smooth(lC.start + 0.3, lC.start + 1.3, t));
+  const shake = microShake(t, lC.start + 0.5, 0.3, 0.12);
+  // camera: frame 0 close on the spinning disc, pull back to the whole system, push in on the caliper, orbit
+  const wide = smooth(0.4, lL.end, t);
+  const onCal = smooth(lC.start - 0.3, lC.start + 1.2, t) * (1 - smooth(lV.start + 0.5, lV.end, t));
+  const target = new THREE.Vector3(ROT_C.x, ROT_C.y + 0.2, 0).lerp(new THREE.Vector3(-0.35, 0.1, 0), wide).lerp(new THREE.Vector3(ROT_C.x, ROT_C.y + 0.7, 0.3), onCal);
+  const dist = lerp(lerp(4.8, 11.6, wide), 5.4, onCal);
+  const ang = lerp(0.6, 0.22, wide) + onCal * 0.35 + smooth(lV.start, lV.end, t) * -0.2;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + lerp(-0.3, 1.4, wide), target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const fFoot = t > lLv.start ? 100 : 0;
+  const fRod = press * 400;
+  const fCal = t > lC.start + 0.3 ? 2900 : 0;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'BRAKE PEDAL → DISC', subtitle: 'EXAMPLE SIZES · BOOSTER NOT SHOWN · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'FOOT', value: fFoot ? `${fFoot} N` : '—', color: '#FF9500' },
+      { label: 'PUSHROD (×4)', value: fRod > 1 ? `${Math.round(fRod)} N` : '—', color: '#FFFFFF' },
+      { label: 'CALIPER (×7.3)', value: fCal ? '≈ 2,900 N' : '—', color: '#38BDF8' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -1,0 +1,269 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": a 60 mph crash equals a fall of about 12 stories.
+  Energy match ½mv² = mgh → h = v²/(2g). 60 mph = 26.82 m/s → h = 26.82² / (2·9.81) ≈ 36.7 m ≈ 12 stories (~3 m each).
+  Free fall from 36.7 m takes √(2h/g) ≈ 2.73 s (shown in real time). 120 mph → h ≈ 146.7 m ≈ 48 stories (4×).
+  No air drag; storey height ~3 m assumed — stated on screen. Car speed on the road is not to scale.
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 29, HOOK = '60 MPH INTO A WALL?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let carA = null, carB = null, wall = null, building = null, floors = [], floorMat = null, ghost = null, ghostEdges = null;
+let debrisA = [], debrisB = [], flashA = null, flashB = null, heightBar = null, crumpleHot = null;
+
+const B = { hook: 0.25, watch: 4.11, formula: 7.17, twelve: 11.79, double: 17.71, belt: 22.78 };
+const STORY = 0.3, TOP = 12 * STORY; // 12 stories = 3.6 scene units
+const T_FALL = 2.73; // s, real free-fall time from 36.7 m
+const HIT_A = 3.5; // road impact (hook)
+const DROP_B = B.watch + 1.0, HIT_B = DROP_B + T_FALL;
+const WALL_X = -2.15, ROAD_Z = 1.3, BX = 1.45, BZ = -0.9, CAR_B_X = 0.25, CAR_B_Z = -0.6;
+const CAPS = [
+  [B.hook, '60 MPH INTO A WALL?'],
+  [B.watch, 'SAME CAR · DROPPED'],
+  [B.formula, 'DROP HEIGHT = v² ÷ 2g'],
+  [B.twelve, '≈ 37 M ≈ 12 STORIES'],
+  [B.double, '2× SPEED = 4× HEIGHT'],
+  [B.double + 2.6, '120 MPH ≈ 48 STORIES'],
+  [B.belt, 'BELTS + CRUMPLE ZONES'],
+  [B.belt + 2.6, "COMMENT 'BELT'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function makeCar(bodyMat) {
+  const g = new THREE.Group();
+  // local +x = rear, −x = nose; the front crumple block sits at the nose
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.3, 0.5), bodyMat);
+  body.position.set(0.15, 0.27, 0);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.24, 0.44), mats.xrayGlass);
+  cabin.position.set(0.2, 0.54, 0);
+  const frontGeo = new THREE.BoxGeometry(0.35, 0.26, 0.48);
+  frontGeo.translate(-0.175, 0, 0); // pivot at the firewall so scaling squashes toward it
+  const front = new THREE.Mesh(frontGeo, bodyMat);
+  front.position.set(-0.225, 0.25, 0);
+  const wg = new THREE.CylinderGeometry(0.11, 0.11, 0.08, 18);
+  wg.rotateX(Math.PI / 2);
+  for (const [x, z] of [[-0.3, 0.26], [-0.3, -0.26], [0.38, 0.26], [0.38, -0.26]]) {
+    const w = new THREE.Mesh(wg, mats.darkMetal);
+    w.position.set(x, 0.11, z);
+    g.add(w);
+  }
+  const edges = addXrayEdges(body.geometry, 0x00f0ff, 0.5);
+  edges.position.copy(body.position);
+  g.add(body, cabin, front, edges);
+  g.userData.front = front;
+  g.userData.bodyMat = bodyMat;
+  return g;
+}
+
+function makeDebris(arr, mat, n) {
+  const dg = new THREE.BoxGeometry(0.06, 0.06, 0.06);
+  for (let i = 0; i < n; i++) {
+    const d = new THREE.Mesh(dg, mat);
+    d.visible = false;
+    stage.scene.add(d);
+    const a = (i / n) * Math.PI * 2;
+    arr.push({ m: d, vx: Math.cos(a) * (0.8 + (i % 3) * 0.35), vy: 1.4 + (i % 4) * 0.5, vz: Math.sin(a) * (0.8 + (i % 2) * 0.4) });
+  }
+}
+function updateDebris(arr, t0, t, origin, horizontal) {
+  const k = t - t0;
+  arr.forEach((d) => {
+    d.m.visible = k > 0 && k < 1.3;
+    if (!d.m.visible) return;
+    const x = horizontal ? Math.abs(d.vx) * k : d.vx * k;
+    const y = Math.max(0.03, d.vy * k - 2.4 * k * k);
+    d.m.position.set(origin.x + x, origin.y + y, origin.z + d.vz * k);
+    d.m.rotation.set(k * 8, k * 5, 0);
+  });
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.006, floorY: 0 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  crumpleHot = mats.glow(0xff9500, 1.6);
+  carA = makeCar(mats.primary);
+  carB = makeCar(mats.glow(0x00f0ff, 0.5));
+  scene.add(carA, carB);
+  // road + concrete wall
+  const road = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.02, 0.9), mats.darkMetal);
+  road.position.set(0.85, 0.01, ROAD_Z);
+  const lane = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.025, 0.03), mats.glow(0xffd60a, 0.8));
+  lane.position.set(0.85, 0.02, ROAD_Z + 0.4);
+  wall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.1, 1.3), mats.steel);
+  wall.position.set(WALL_X - 0.15, 0.55, ROAD_Z);
+  const wallEdges = addXrayEdges(wall.geometry, 0xff3b30, 0.7);
+  wallEdges.position.copy(wall.position);
+  scene.add(road, lane, wall, wallEdges);
+  // 12-storey building (x-ray glass) with a floor slab per storey
+  building = new THREE.Mesh(new THREE.BoxGeometry(1.2, TOP, 1.0), mats.xrayGlass);
+  building.position.set(BX, TOP / 2, BZ);
+  const be = addXrayEdges(building.geometry, 0x00f0ff, 0.4);
+  be.position.copy(building.position);
+  scene.add(building, be);
+  floorMat = [];
+  for (let i = 1; i <= 12; i++) {
+    const m = mats.glow(0xffd60a, 0.15);
+    const s = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.025, 1.02), m);
+    s.position.set(BX, i * STORY, BZ);
+    scene.add(s);
+    floors.push(s);
+    floorMat.push(m);
+  }
+  // height bar beside the drop line
+  const hg = new THREE.BoxGeometry(0.05, 1, 0.05);
+  hg.translate(0, 0.5, 0);
+  heightBar = new THREE.Mesh(hg, mats.glow(0xff3b30, 1.6));
+  heightBar.position.set(CAR_B_X - 0.55, 0, CAR_B_Z);
+  scene.add(heightBar);
+  // 48-storey ghost tower (4× height) to the right, grows during 'double'
+  const gg = new THREE.BoxGeometry(1.2, 1, 1.0);
+  gg.translate(0, 0.5, 0);
+  ghost = new THREE.Mesh(gg, mats.glass(0xff3b30, 0.12));
+  ghostEdges = addXrayEdges(gg, 0xff3b30, 0.8);
+  ghost.position.set(BX + 1.9, 0, BZ);
+  ghostEdges.position.copy(ghost.position);
+  ghost.visible = ghostEdges.visible = false;
+  scene.add(ghost, ghostEdges);
+  const debrisMat = mats.glow(0xffd60a, 1.4);
+  makeDebris(debrisA, debrisMat, 10);
+  makeDebris(debrisB, debrisMat, 10);
+  flashA = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.03, 8, 40), mats.glow(0xffffff, 2.2));
+  flashA.rotation.y = Math.PI / 2;
+  flashB = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.03, 8, 40), mats.glow(0xffffff, 2.2));
+  flashB.rotation.x = Math.PI / 2;
+  scene.add(flashA, flashB);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 29;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: HIT_A, type: 'break', pitchIndex: 4, intensity: 1.0 },
+    { t: HIT_B, type: 'break', pitchIndex: 5, intensity: 1.0 },
+    { t: B.twelve + 0.3, type: 'bounce', pitchIndex: 7, intensity: 0.6 },
+    { t: B.double + 0.4, type: 'win', pitchIndex: 8, intensity: 0.9 },
+    { t: B.belt + 0.3, type: 'bounce', pitchIndex: 6, intensity: 0.6 },
+  ];
+  if (!built) buildScene();
+};
+
+const MPH = 60;
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  // car A drives at constant speed into the wall (moving at frame 0), crumples on impact
+  const NOSE = 0.575; // nose offset from group origin (firewall at −0.225, front block 0.35 long)
+  const startX = 3.4, endX = WALL_X + NOSE;
+  const kA = clamp(t / HIT_A, 0, 1);
+  const crushA = smooth(HIT_A, HIT_A + 0.12, t);
+  carA.position.set(lerp(startX, endX, kA) - 0.21 * crushA, 0, ROAD_Z); // nose stays on the wall face while the front block crushes
+  carA.userData.front.scale.x = 1 - 0.6 * crushA;
+  carA.userData.front.material = t > B.belt ? crumpleHot : carA.userData.bodyMat;
+  updateDebris(debrisA, HIT_A, t, new THREE.Vector3(WALL_X + 0.05, 0.3, ROAD_Z), true);
+  flashA.visible = t > HIT_A && t < HIT_A + 0.6;
+  flashA.position.set(WALL_X + 0.02, 0.3, ROAD_Z);
+  flashA.scale.setScalar(0.6 + (t - HIT_A) * 1.8);
+  // car B: appears on the roof edge, then free-falls nose-down for the real 2.73 s
+  carB.visible = t > B.watch;
+  carB.rotation.z = Math.PI / 2;
+  const fallT = clamp(t - DROP_B, 0, T_FALL);
+  const hTop = TOP + 0.8; // nose height at release
+  const noseY = Math.max(0, hTop - (hTop / (T_FALL * T_FALL)) * fallT * fallT);
+  const crushB = smooth(HIT_B, HIT_B + 0.12, t);
+  carB.position.set(CAR_B_X, noseY + NOSE - 0.21 * crushB + (t < DROP_B ? 0.04 * Math.sin(t * 8) : 0), CAR_B_Z);
+  carB.userData.front.scale.x = 1 - 0.6 * crushB;
+  updateDebris(debrisB, HIT_B, t, new THREE.Vector3(CAR_B_X, 0.05, CAR_B_Z), false);
+  flashB.visible = t > HIT_B && t < HIT_B + 0.6;
+  flashB.position.set(CAR_B_X, 0.04, CAR_B_Z);
+  flashB.scale.setScalar(1 + (t - HIT_B) * 3);
+  // storeys light up one by one; red height bar grows to the drop height
+  const lit = smooth(B.twelve, B.twelve + 3.5, t) * 12;
+  floorMat.forEach((m, i) => { m.emissiveIntensity = i < lit ? 1.6 : 0.15; });
+  heightBar.scale.y = Math.max(0.001, TOP * smooth(B.formula + 0.4, B.formula + 3.0, t));
+  // 4× ghost tower grows during 'double'
+  const gk = smooth(B.double + 0.3, B.double + 3.2, t) * (1 - smooth(B.belt + 0.5, B.belt + 1.5, t));
+  ghost.visible = ghostEdges.visible = gk > 0.01;
+  ghost.scale.y = ghostEdges.scale.y = Math.max(0.001, TOP * 4 * gk);
+  // camera: close tracking car A → building drop → 4× pull-back → back to the crushed car A
+  const k1 = smooth(B.watch - 0.2, B.watch + 1.0, t);
+  const k2 = smooth(B.double + 0.2, B.double + 3.0, t);
+  const k3 = smooth(B.belt, B.belt + 1.4, t);
+  const target = new THREE.Vector3(carA.position.x - 0.2, 0.45, ROAD_Z)
+    .lerp(new THREE.Vector3(0.7, 2.3, -0.1), k1)
+    .lerp(new THREE.Vector3(2.1, 6.6, -0.4), k2)
+    .lerp(new THREE.Vector3(WALL_X + 0.6, 0.35, ROAD_Z), k3);
+  const dist = lerp(lerp(lerp(3.2, 10.4, k1), 22.0, k2), 3.8, k3);
+  const ang = lerp(lerp(lerp(0.55, 0.3, k1), 0.2, k2), 1.05 + (t - B.belt) * 0.03, k3);
+  const shake = microShake(t, HIT_A, 0.35, 0.18) + microShake(t, HIT_B, 0.35, 0.2);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + lerp(0.6, 1.2, k1) * (1 - k3) + 2.0 * k3, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  // HUD: real speeds — road car 60 mph until impact; dropped car v = g·t (reaches ≈ 60 mph at the ground)
+  let speed = t < HIT_A ? MPH : 0;
+  if (t > B.watch) speed = t < DROP_B ? 0 : t < HIT_B ? MPH * (fallT / T_FALL) : 0;
+  if (t > B.double) speed = 120;
+  if (t > B.belt) speed = 0;
+  const hM = t > B.double + 0.3 ? lerp(36.7, 146.7, smooth(B.double + 0.3, B.double + 3.2, t) * (1 - k3)) : 36.7;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'CRASH SPEED = FALL HEIGHT', subtitle: 'NO AIR DRAG · ~3 M PER STORY · NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'SPEED', value: `${Math.round(speed)} mph`, color: '#00F0FF' },
+      { label: 'SAME AS FALLING', value: `${hM.toFixed(1)} m`, color: '#FF3B30' },
+      { label: 'STORIES', value: `≈ ${Math.round(hM / 3.05)}`, color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

@@ -1,0 +1,210 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": you get the hiccups (singultus).
+  Facts: a hiccup is a sudden involuntary contraction of the diaphragm (and intercostal muscles) that pulls air in,
+  followed within a fraction of a second (~35 ms) by abrupt closure of the glottis (vocal cords) — the "hic" sound.
+  A reflex arc via the vagus and phrenic nerves; common triggers include a distended stomach (big meals, carbonated
+  drinks, eating fast), sudden temperature changes and excitement. Most bouts stop on their own; hiccups lasting
+  longer than 48 hours (persistent) should be checked by a doctor. Sources: StatPearls "Hiccups"; NHS "Hiccups".
+  Simplified schematic model, not to scale; glottis closure slowed down so it is visible. HUD shows qualitative states only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does your body suddenly go hic, over and over?", caption: 'WHY DO YOU HICCUP?' },
+  { id: 'loop', text: "Watch the big muscle under your lungs.", caption: 'WATCH YOUR DIAPHRAGM' },
+  { id: 'spasm', text: "Your diaphragm suddenly twitches down, yanking air into your lungs.", caption: 'DIAPHRAGM SPASM' },
+  { id: 'snap', text: "A split second later, your vocal cords snap shut. That's the hic.", caption: 'VOCAL CORDS SNAP SHUT' },
+  { id: 'trigger', text: "A stretched stomach, fizzy drinks, or eating fast can set off the reflex.", caption: 'FULL STOMACH · FIZZY DRINKS' },
+  { id: 'verdict', text: "Most stop on their own. Lasting over two days? See a doctor. Comment HIC.", caption: "COMMENT 'HIC'" },
+];
+const DIA_Y = -0.9, LARYNX_Y = 2.0, NAIR = 12, NBUB = 10;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [], SPASMS = [];
+let stage = null, built = false, mats = null;
+let lungL = null, lungR = null, dia = null, diaMat = null, cordL = null, cordR = null, snapRing = null, air = [], stomach = null, bubbles = [], tracheaCurve = null, nerve = null, nerveMat = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.012, floorY: -3.0 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // torso outline (x-ray glass)
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(1.35, 2.6, 10, 28), mats.glass(0x34c759, 0.08));
+  torso.position.set(0, 0.0, 0);
+  torso.scale.set(1, 1, 0.6);
+  const te = addXrayEdges(new THREE.CapsuleGeometry(1.35, 2.6, 4, 14), 0x34c759, 0.12);
+  te.position.copy(torso.position);
+  te.scale.copy(torso.scale);
+  scene.add(torso, te);
+  // lungs
+  const lg = new THREE.SphereGeometry(0.62, 32, 24);
+  lungL = new THREE.Mesh(lg, mats.glass(0xff2d55, 0.42));
+  lungR = new THREE.Mesh(lg, mats.glass(0xff2d55, 0.42));
+  scene.add(lungL, lungR);
+  // trachea up to the larynx
+  tracheaCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 1.1, 0.05), new THREE.Vector3(0, 1.55, 0.05), new THREE.Vector3(0, LARYNX_Y - 0.1, 0.05), new THREE.Vector3(0, LARYNX_Y + 0.5, 0.05),
+  ]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(tracheaCurve, 40, 0.14, 14, false), mats.glass(0xffffff, 0.22)));
+  const bronchi = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.55, 0.75, 0.05), new THREE.Vector3(0, 1.13, 0.05), new THREE.Vector3(0.55, 0.75, 0.05)]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(bronchi, 30, 0.08, 10, false), mats.glass(0xffffff, 0.22)));
+  // vocal cords: two flaps inside the larynx that swing shut
+  const cg = new THREE.BoxGeometry(0.12, 0.05, 0.24);
+  cg.translate(0.06, 0, 0);
+  cordL = new THREE.Mesh(cg, mats.copper);
+  cordR = new THREE.Mesh(cg, mats.copper);
+  cordL.position.set(-0.13, LARYNX_Y, 0.05);
+  cordR.position.set(0.13, LARYNX_Y, 0.05);
+  cordR.rotation.y = Math.PI;
+  scene.add(cordL, cordR);
+  const lar = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 30), mats.glass(0x34c759, 0.5));
+  lar.rotation.x = Math.PI / 2;
+  lar.position.set(0, LARYNX_Y, 0.05);
+  scene.add(lar);
+  snapRing = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.025, 8, 40), mats.glow(0xffffff, 2.4));
+  snapRing.rotation.x = Math.PI / 2;
+  snapRing.visible = false;
+  scene.add(snapRing);
+  // diaphragm: flattened dome under the lungs
+  diaMat = mats.glow(0x34c759, 0.9);
+  const dg = new THREE.SphereGeometry(1.3, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+  dia = new THREE.Mesh(dg, diaMat);
+  dia.material.side = THREE.DoubleSide;
+  dia.scale.set(1, 0.42, 0.62);
+  scene.add(dia);
+  // phrenic nerve (left) from the neck to the diaphragm — flashes with each spasm
+  const nc = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.42, LARYNX_Y + 0.3, 0.2), new THREE.Vector3(-0.4, 1.2, 0.48), new THREE.Vector3(-0.9, -0.1, 0.42), new THREE.Vector3(-0.85, DIA_Y + 0.35, 0.3)]);
+  nerveMat = mats.glow(0xffd60a, 0.4);
+  nerve = new THREE.Mesh(new THREE.TubeGeometry(nc, 50, 0.025, 8, false), nerveMat);
+  scene.add(nerve);
+  // stomach below the left diaphragm, with bubbles for 'fizzy drinks'
+  stomach = new THREE.Mesh(new THREE.SphereGeometry(0.45, 28, 20), mats.glass(0xff9500, 0.4));
+  stomach.scale.set(1.2, 0.85, 0.7);
+  scene.add(stomach);
+  const bg = new THREE.SphereGeometry(0.05, 10, 8);
+  for (let i = 0; i < NBUB; i++) {
+    const b = new THREE.Mesh(bg, mats.glow(0xffffff, 1.2));
+    b.visible = false;
+    scene.add(b);
+    bubbles.push(b);
+  }
+  // air particles rushing down the trachea on each spasm
+  const ag = new THREE.SphereGeometry(0.045, 10, 8);
+  const am = mats.glow(0x38bdf8, 2.0);
+  am.depthTest = false;
+  for (let i = 0; i < NAIR; i++) {
+    const a = new THREE.Mesh(ag, am);
+    a.renderOrder = 10;
+    a.visible = false;
+    scene.add(a);
+    air.push(a);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  // a hiccup every ~2.3 s from frame 0 to the end (the first one fires right away)
+  SPASMS = [];
+  for (let ts = 0.35; ts < DUR - 0.5; ts += 2.3) SPASMS.push(ts);
+  EVENTS = SPASMS.filter((s, i) => i % 2 === 0).map((s) => ({ t: s + 0.18, type: 'bounce', intensity: 0.45 }));
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lS = getLine('spasm', 2), lN = getLine('snap', 3), lT = getLine('trigger', 4), lV = getLine('verdict', 5);
+  // latest spasm
+  let last = -10;
+  for (const s of SPASMS) if (s <= t) last = s;
+  const k = t - last;
+  const jerk = k < 0.08 ? k / 0.08 : Math.max(0, 1 - (k - 0.08) / 0.7); // fast down, slower recovery
+  const breathe = 0.04 * Math.sin(t * 1.6);
+  // diaphragm flattens and drops; lungs expand with it
+  dia.position.set(0, DIA_Y - 0.28 * jerk + breathe, 0);
+  dia.scale.y = 0.42 - 0.16 * jerk;
+  diaMat.emissiveIntensity = 0.7 + 1.8 * jerk;
+  const ex = 1 + 0.1 * jerk + breathe * 0.5;
+  lungL.position.set(-0.6, 0.5 - 0.1 * jerk, 0.05);
+  lungR.position.set(0.6, 0.5 - 0.1 * jerk, 0.05);
+  lungL.scale.set(0.85 * ex, 1.25 * ex + 0.12 * jerk, 0.7 * ex);
+  lungR.scale.copy(lungL.scale);
+  nerveMat.emissiveIntensity = 0.4 + 2.2 * (k < 0.3 ? 1 - k / 0.3 : 0);
+  // vocal cords: open, then snap shut ~0.15 s after the spasm (slowed for the eye), reopen after ~0.5 s
+  const shut = smooth(0.12, 0.17, k) * (1 - smooth(0.55, 0.8, k));
+  cordL.rotation.y = lerp(0.65, 0, shut);
+  cordR.rotation.y = Math.PI - lerp(0.65, 0, shut);
+  const sk = k - 0.17;
+  snapRing.visible = sk > 0 && sk < 0.45;
+  snapRing.position.set(0, LARYNX_Y, 0.05);
+  snapRing.scale.setScalar(1 + sk * 4);
+  // air rushes in during the gulp, then stops dead when the cords close
+  air.forEach((a, i) => {
+    const u = clamp((k - i * 0.012) / 0.16, 0, 1);
+    a.visible = k < 0.17 && u > 0 && u < 1;
+    a.position.copy(tracheaCurve.getPoint(1 - u * 0.9));
+    a.position.x += ((i % 3) - 1) * 0.05;
+  });
+  // stomach swells and fizzes during 'trigger'
+  const tr = smooth(lT.start, lT.start + 1.2, t) * (1 - smooth(lV.start + 0.5, lV.end - 0.5, t));
+  stomach.position.set(0.55, DIA_Y - 0.8 - 0.1 * jerk, 0.05);
+  stomach.scale.set(1.2 + 0.3 * tr, 0.85 + 0.22 * tr, 0.7 + 0.1 * tr);
+  bubbles.forEach((b, i) => {
+    const ph = (t * 0.8 + i / NBUB) % 1;
+    b.visible = tr > 0.1;
+    b.position.set(0.55 + Math.sin(i * 2.3) * 0.32, DIA_Y - 1.08 + ph * 0.5, 0.05 + Math.cos(i * 1.7) * 0.15);
+    b.scale.setScalar(tr * (0.6 + 0.4 * Math.sin(i)));
+  });
+  const shake = 0.06 * jerk * (k < 0.25 ? 1 : 0) + microShake(t, lN.start + 0.3, 0.2, 0.05);
+  // camera: frame 0 on the diaphragm, wide torso, push in on the larynx for 'snap', down to the stomach, wide
+  const wide = smooth(0.4, lL.end, t);
+  const onLar = smooth(lN.start - 0.2, lN.start + 1.0, t) * (1 - smooth(lT.start - 0.3, lT.start + 0.8, t));
+  const onSt = smooth(lT.start - 0.3, lT.start + 0.9, t) * (1 - smooth(lV.start, lV.start + 1.4, t));
+  const ty = lerp(lerp(lerp(DIA_Y + 0.2, 0.6, wide), LARYNX_Y, onLar), DIA_Y - 0.6, onSt);
+  const dist = lerp(lerp(lerp(4.4, 8.6, wide), 2.6, onLar), 4.8, onSt);
+  const ang = lerp(0.35, 0.2, wide) + 0.25 * onLar - 0.15 * onSt + smooth(lV.start, lV.end, t) * 0.25;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, ty + 0.5 + 1.9 * onLar, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, ty, 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY YOU HICCUP', subtitle: 'SIMPLIFIED MODEL · SLOWED DOWN · EDUCATIONAL BIOLOGY', progress: p,
+    metrics: [
+      { label: 'DIAPHRAGM', value: jerk > 0.3 ? 'SPASM' : 'RELAXED', color: '#34C759' },
+      { label: 'VOCAL CORDS', value: shut > 0.5 ? 'SHUT — HIC!' : 'OPEN', color: '#FF9500' },
+      { label: 'STOMACH', value: tr > 0.5 ? 'STRETCHED' : 'NORMAL', color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
