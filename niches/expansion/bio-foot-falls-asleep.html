@@ -1,0 +1,262 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": your foot falls asleep (transient paresthesia).
+  Facts: sitting cross-legged or on a leg presses the common peroneal (fibular) nerve where it wraps the outside of
+  the knee near the fibular head. Pressure disrupts the nerve's signalling and squeezes the small vessels that feed
+  it, so sensation from the foot fades (numbness). When the pressure is released, the recovering nerve fibres fire
+  erratically for a short while — the "pins and needles". Usually harmless; frequent or persistent numbness without
+  an obvious cause warrants a doctor. Sources: NHS "Pins and needles"; Cleveland Clinic "Paresthesia".
+  Simplified schematic model (leg drawn straight, not to scale). HUD shows qualitative states only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What actually happens when your foot falls asleep?", caption: 'FOOT FALLS ASLEEP?' },
+  { id: 'press', text: "Sitting cross-legged presses on a nerve near the outside of your knee.", caption: 'NERVE GETS SQUEEZED' },
+  { id: 'block', text: "The pressure blocks its signals and squeezes the tiny blood vessels that feed it.", caption: 'SIGNALS BLOCKED' },
+  { id: 'numb', text: "Messages from your foot stop reaching your brain, so it feels numb.", caption: 'FOOT GOES NUMB' },
+  { id: 'tingle', text: "When you move, the nerve wakes up and fires in random bursts. That's the pins and needles.", caption: 'PINS AND NEEDLES' },
+  { id: 'verdict', text: "It's harmless if it fades fast. If it keeps happening, see a doctor. Comment ZZZ.", caption: "COMMENT 'ZZZ'" },
+];
+const FLOOR = -2.4, KNEE_Y = FLOOR + 3.4, NSEG = 64, NSIG = 7, NEND = 9, NSPARK = 40, NCELL = 14;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let nerveCurve = null, nerveSegs = [], segU = [], uKnee = 0.6, pad = null, padEdges = null;
+let nDim = null, signals = [], endings = [], endMat = [], sparks = [], arteryCurve = null, cells = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+function capsuleBetween(r, y0, y1, mat, x = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.01, y1 - y0 - 2 * r), 8, 20), mat);
+  m.position.set(x, (y0 + y1) / 2, z);
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.012, floorY: FLOOR });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // skin: x-ray glass shin, thigh and foot; bones inside
+  const shin = capsuleBetween(0.34, FLOOR + 0.3, KNEE_Y + 0.25, mats.glass(0x34c759, 0.14));
+  const thigh = capsuleBetween(0.4, KNEE_Y - 0.1, FLOOR + 5.6, mats.glass(0x34c759, 0.14));
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.4, 0.66), mats.glass(0x34c759, 0.14));
+  foot.position.set(0.5, FLOOR + 0.2, 0);
+  scene.add(shin, thigh, foot);
+  [shin, thigh, foot].forEach((m) => {
+    const e = addXrayEdges(m.geometry, 0x34c759, 0.18);
+    e.position.copy(m.position);
+    scene.add(e);
+  });
+  scene.add(capsuleBetween(0.08, FLOOR + 0.45, KNEE_Y, mats.steel, -0.08, -0.08));
+  scene.add(capsuleBetween(0.1, KNEE_Y + 0.12, FLOOR + 5.5, mats.steel, -0.08, -0.08));
+  // nerve: toes → ankle → outer shin → outer knee → thigh → on toward the brain (segments so it can flatten)
+  nerveCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(1.05, FLOOR + 0.27, 0.18), new THREE.Vector3(0.55, FLOOR + 0.3, 0.2), new THREE.Vector3(0.18, FLOOR + 0.55, 0.2),
+    new THREE.Vector3(0.21, FLOOR + 2.0, 0.2), new THREE.Vector3(0.24, KNEE_Y, 0.19), new THREE.Vector3(0.2, FLOOR + 4.6, 0.22),
+    new THREE.Vector3(0.14, FLOOR + 5.5, 0.2), new THREE.Vector3(0.1, FLOOR + 6.1, 0.2),
+  ]);
+  let best = 1e9;
+  for (let i = 0; i <= 400; i++) {
+    const u = i / 400, d = Math.abs(nerveCurve.getPoint(u).y - KNEE_Y);
+    if (d < best) { best = d; uKnee = u; }
+  }
+  const sg = new THREE.CylinderGeometry(0.055, 0.055, 1, 12);
+  const nMat = mats.glow(0xffd60a, 1.4);
+  nDim = mats.glow(0xffd60a, 1.4);
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < NSEG; i++) {
+    const u0 = i / NSEG, u1 = (i + 1) / NSEG;
+    const a = nerveCurve.getPoint(u0), b = nerveCurve.getPoint(u1);
+    const m = new THREE.Mesh(sg, (u0 + u1) / 2 < uKnee ? nDim : nMat);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+    m.userData.len = a.distanceTo(b) * 1.15;
+    m.scale.set(1, m.userData.len, 1);
+    scene.add(m);
+    nerveSegs.push(m);
+    segU.push((u0 + u1) / 2);
+  }
+  // artery beside the nerve: blood cells flow down toward the foot
+  arteryCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.02, FLOOR + 5.6, 0.26), new THREE.Vector3(0.06, KNEE_Y, 0.25), new THREE.Vector3(0.04, FLOOR + 0.7, 0.24), new THREE.Vector3(0.7, FLOOR + 0.22, 0.1),
+  ]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(arteryCurve, 80, 0.035, 8, false), mats.glass(0xff2d55, 0.35)));
+  const cg = new THREE.SphereGeometry(0.045, 10, 8);
+  for (let i = 0; i < NCELL; i++) {
+    const c = new THREE.Mesh(cg, mats.crimson);
+    scene.add(c);
+    cells.push(c);
+  }
+  // signals travel foot → brain along the nerve
+  const sgeo = new THREE.SphereGeometry(0.1, 16, 12);
+  for (let i = 0; i < NSIG; i++) {
+    const s = new THREE.Mesh(sgeo, mats.glow(0x34c759, 2.2));
+    s.material.depthTest = false;
+    s.renderOrder = 10;
+    scene.add(s);
+    signals.push(s);
+  }
+  // touch sensors in the foot (nerve endings)
+  const eg = new THREE.SphereGeometry(0.06, 12, 10);
+  for (let i = 0; i < NEND; i++) {
+    const m = new THREE.MeshStandardMaterial({ color: 0x34c759, emissive: 0x34c759, emissiveIntensity: 1.5 });
+    const e = new THREE.Mesh(eg, m);
+    e.position.set(lerp(-0.05, 1.1, i / (NEND - 1)), FLOOR + 0.08 + (i % 2) * 0.12, lerp(-0.2, 0.22, hash(i)));
+    scene.add(e);
+    endings.push(e);
+    endMat.push(m);
+  }
+  // pins-and-needles sparks (hidden until the 'tingle' beat)
+  const kg = new THREE.OctahedronGeometry(0.06, 0);
+  for (let i = 0; i < NSPARK; i++) {
+    const k = new THREE.Mesh(kg, mats.glow(0xffffff, 2.5));
+    k.material.depthTest = false;
+    k.renderOrder = 11;
+    k.visible = false;
+    scene.add(k);
+    sparks.push(k);
+  }
+  // the other leg pressing on the outer knee (abstract padded bar)
+  pad = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 1.0, 8, 20), mats.glass(0xff2d55, 0.55));
+  pad.rotation.z = Math.PI / 2;
+  padEdges = addXrayEdges(pad.geometry, 0xff2d55, 0.6);
+  padEdges.rotation.copy(pad.rotation);
+  scene.add(pad, padEdges);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('press', 1).start + 1.2), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('numb', 3).start + 0.4), type: 'break', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('tingle', 4).start + 0.5), type: 'win', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.6 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lP = getLine('press', 1), lB = getLine('block', 2), lN = getLine('numb', 3), lT = getLine('tingle', 4), lV = getLine('verdict', 5);
+  // press: pad slides in to touch the outer knee; released at the start of 'tingle'
+  const press = smooth(lP.start + 0.4, lP.start + 1.6, t) * (1 - smooth(lT.start, lT.start + 0.6, t));
+  const block = smooth(lB.start, lB.start + 1.5, t) * (1 - smooth(lT.start + 0.3, lT.end - 0.5, t));
+  const tingle = smooth(lT.start + 0.3, lT.start + 0.9, t) * (1 - smooth(lT.end - 0.6, lV.start + 2.2, t));
+  const numb = smooth(lN.start - 0.5, lN.start + 1.0, t) * (1 - smooth(lT.start + 0.2, lT.start + 0.8, t));
+  // pad (other leg) touches the knee skin: skin r 0.34 + capsule half-length 0.5 + r 0.34
+  pad.position.set(lerp(3.6, 0.34 + 0.5 + 0.34, press), KNEE_Y, 0.05);
+  padEdges.position.copy(pad.position);
+  // nerve flattens under the pad (wider in z, thinner in x) — up to 55% squeeze; glow dims below the knee
+  nerveSegs.forEach((m, i) => {
+    const near = Math.exp(-Math.pow((segU[i] - uKnee) / 0.035, 2));
+    const sq = 1 - 0.55 * press * near;
+    m.scale.set(sq, m.userData.len, 2 - sq);
+  });
+  // below the knee the nerve dims while blocked (still alive), flickers while waking up
+  const dimK = block * (1 - tingle);
+  nDim.color.setRGB(lerp(1, 0.28, dimK), lerp(0.84, 0.26, dimK), lerp(0.04, 0.2, dimK));
+  nDim.emissive.copy(nDim.color);
+  nDim.emissiveIntensity = lerp(1.4, 0.12, dimK) + tingle * (hash(Math.floor(t * 15)) > 0.5 ? 1.2 : 0.2);
+  // signals: spaced along the nerve, moving up; while blocked they stall and fade at the knee
+  const speed = 0.16;
+  signals.forEach((s, i) => {
+    let u = ((t * speed + i / NSIG) % 1);
+    let vis = 1;
+    if (u > uKnee - 0.02) vis = 1 - block;
+    if (u < uKnee && block > 0.5) {
+      // stalled pulses bunch up just below the compression and fade
+      vis = 1 - smooth(0.5, 1, block) * smooth(uKnee - 0.25, uKnee, u);
+    }
+    s.position.copy(nerveCurve.getPoint(u));
+    s.visible = vis > 0.05;
+    s.scale.setScalar(Math.max(0.05, vis) * (1 + 0.2 * Math.sin(t * 9 + i)));
+  });
+  // blood cells flow down the artery; flow slows under the pad
+  cells.forEach((c, i) => {
+    const flow = lerp(0.12, 0.03, press);
+    const u = ((t * flow + i / NCELL) % 1);
+    c.position.copy(arteryCurve.getPoint(u));
+    c.visible = !(press > 0.6 && u > 0.38 && hash(i + Math.floor(t * 2)) > 0.6);
+  });
+  // foot endings: green → grey (numb) → flicker (tingle) → green
+  endings.forEach((e, i) => {
+    const flick = tingle * (hash(i * 13 + Math.floor(t * 18)) > 0.5 ? 1 : 0);
+    const grey = numb;
+    endMat[i].color.setRGB(lerp(0.2, 0.45, grey) + flick * 0.8, lerp(0.78, 0.45, grey) + flick * 0.2, lerp(0.35, 0.48, grey) + flick * 0.6);
+    endMat[i].emissive.copy(endMat[i].color);
+    endMat[i].emissiveIntensity = lerp(1.5, 0.15, grey) + flick * 2.5;
+    e.scale.setScalar(1 + flick * 0.6);
+  });
+  // sparks: random bursts on the foot and along the lower nerve while it wakes up
+  const fr = Math.floor(t * 20);
+  sparks.forEach((k, i) => {
+    const on = tingle > 0.05 && hash(i * 7.3 + fr) < 0.45 * tingle + 0.1 * tingle;
+    k.visible = on;
+    if (!on) return;
+    if (i % 2 === 0) {
+      k.position.set(lerp(-0.1, 1.15, hash(i + fr * 3.1)), FLOOR + lerp(0.05, 0.4, hash(i * 2 + fr)), lerp(-0.3, 0.33, hash(i * 5 + fr)));
+    } else {
+      const pt = nerveCurve.getPoint(hash(i * 3 + fr) * uKnee);
+      k.position.set(pt.x + (hash(i + fr * 1.7) - 0.5) * 0.25, pt.y, pt.z + 0.05);
+    }
+    k.rotation.set(fr * 0.7 + i, fr * 0.3, 0);
+    k.scale.setScalar(1.1 + hash(i * 11 + fr) * 1.3);
+  });
+  const shake = microShake(t, lP.start + 1.4, 0.3, 0.15) + microShake(t, lT.start + 0.5, 0.35, 0.22);
+  // camera: frame 0 close on the foot (pulses already moving), pull up to the knee, wide on the whole leg
+  const toKnee = smooth(0.4, lP.start + 1.2, t);
+  const wide = smooth(lN.start, lN.end, t);
+  const ty = lerp(lerp(FLOOR + 0.6, KNEE_Y - 0.4, toKnee), FLOOR + 2.4, wide);
+  const tx = lerp(0.5, 0.6, toKnee);
+  const dist = lerp(lerp(3.6, 5.6, toKnee), 8.6, wide);
+  const ang = lerp(0.55, 0.3, toKnee) + smooth(lV.start, lV.end, t) * 0.3;
+  stage.camera.position.set(tx + Math.sin(ang) * dist + shake, ty + 0.7, Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, ty, 0);
+  stage.renderTo(ctx, W, H);
+  const nerve = press > 0.5 ? (block > 0.5 ? 'BLOCKED' : 'SQUEEZED') : tingle > 0.3 ? 'WAKING UP' : 'SIGNALING';
+  const feel = tingle > 0.3 ? 'PINS & NEEDLES' : numb > 0.5 ? 'NUMB' : 'NORMAL';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY YOUR FOOT FALLS ASLEEP', subtitle: 'SIMPLIFIED MODEL · NOT TO SCALE · EDUCATIONAL BIOLOGY', progress: p,
+    metrics: [
+      { label: 'NERVE', value: nerve, color: '#FFD60A' },
+      { label: 'FOOT FEELS', value: feel, color: '#34C759' },
+      { label: 'BLOOD TO NERVE', value: press > 0.5 ? 'REDUCED' : 'NORMAL', color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

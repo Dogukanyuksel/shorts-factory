@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-13, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-mortgage-biweekly",
+    channel: "wealth",
+    episode: "wealth-biweekly-mortgage",
+    title: "Pay Your Mortgage Every 2 Weeks: What Changes?",
+    description:
+      "A $300,000 mortgage at 6.5% for 30 years costs about $1,896 a month and about $382,600 in total interest. Pay half of that every two weeks instead and you make 26 half-payments a year — 13 full payments, not 12. If the extra goes to principal, the loan is paid off in about 24 years and you save roughly $87,000 in interest (approximate; assumes no program fees and fixed rate). Check that your lender applies extra payments to principal.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #mortgage #biweekly #interest #personalfinance",
+    tags: ["biweekly mortgage", "mortgage payoff", "extra mortgage payment", "mortgage interest", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-13) — kuyruğun başında.
   {
     id: "wealth-payday-loan-400",
@@ -231,6 +242,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-13, tur 2) — kuyruğun başında.
+  {
+    id: "bio-foot-falls-asleep",
+    channel: "bio",
+    episode: "bio-foot-falls-asleep",
+    title: "What Happens When Your Foot Falls Asleep?",
+    description:
+      "Sitting cross-legged presses on a nerve near the outside of your knee (the common peroneal nerve). The pressure disrupts its signals and squeezes the small blood vessels that feed it, so feeling from your foot fades — it goes numb. When you move, the recovering nerve fires in random bursts: that's pins and needles (NHS; Cleveland Clinic). It's usually harmless and fades quickly; if numbness keeps coming back without a clear cause, see a doctor. Simplified model, not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #pinsandneedles #numbness #nerves #biology",
+    tags: ["foot falls asleep", "pins and needles", "paresthesia", "peroneal nerve", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-13) — kuyruğun başında.
   {
     id: "bio-brain-freeze",

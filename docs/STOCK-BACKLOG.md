@@ -12,7 +12,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Rule of 72 — at 8% money doubles about every 9 years; at 3% inflation prices double about every 24 years. → (zaten yayınlanmış konu, dup)
 - [x] A $400 payday loan — a $15 per $100 two-week fee ≈ 391% APR (CFPB example); show rollovers. → `wealth-payday-loan-400`
 - [x] A 72-month vs 48-month car loan — $30,000 at 8%: monthly payment and total interest for both. → `wealth-car-loan-72-vs-48`
-- [ ] Mortgage biweekly payments — 13 payments a year on $300K, 30 yrs, 6.5%: years and interest saved.
+- [x] Mortgage biweekly payments — 13 payments a year on $300K, 30 yrs, 6.5%: years and interest saved. → `wealth-mortgage-biweekly`
 - [ ] A $10,000 bonus spent vs invested at 25 — value at 65 at an assumed 7%.
 - [ ] A 0.5% savings account vs 4.5% high-yield — $200/mo for 10 years (rates assumed, not guaranteed).
 - [ ] Inflation at 3% for 25 years — what $100 buys at the end.
@@ -25,7 +25,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Holding in a sneeze — pressure spike; rare injuries (2018 BMJ case: throat rupture). Advise against holding it in. → bio-holding-in-sneeze
 - [x] Brain freeze — cold palate causes rapid blood-vessel dilation and referred pain (sphenopalatine ganglioneuralgia). → `bio-brain-freeze`
 - [x] Standing up too fast — blood pools in the legs, blood pressure dips, baroreceptors fire, and the heart speeds up. → `bio-standing-up-too-fast`
-- [ ] Your foot "falls asleep" — nerve compression gives pins and needles (paresthesia) when blood flow returns.
+- [x] Your foot "falls asleep" — nerve compression gives pins and needles (paresthesia) when blood flow returns. → `bio-foot-falls-asleep`
 - [ ] Hiccups — the diaphragm spasms and the glottis snaps shut, making the "hic".
 - [ ] Why paper cuts hurt so much — dense nociceptors in the fingertips; a shallow cut stays open.
 - [ ] Eating a ghost pepper — capsaicin triggers TRPV1 heat receptors; there's no real burn.
@@ -36,7 +36,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA).
 
 ## Kinetic Lab (physics)
-- [ ] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model).
+- [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
 - [ ] A 60 mph crash = falling about 12 stories (v²/2g ≈ 36.7 m).
 - [ ] Doubling your speed quadruples braking distance (kinetic energy ∝ v²).
 - [ ] Domino chain where each is 1.5× bigger — the 29th is as tall as the Empire State Building (Whitehead 1983).
@@ -51,7 +51,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 ## Clear Mechanics (explainer)
 - [ ] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms.
 - [ ] Pressing the brake pedal — Pascal's principle; hydraulic force multiplication at the calipers.
-- [ ] Lightning hits a plane — current flows over the conductive skin and exits; the cabin is shielded.
+- [x] Lightning hits a plane — current flows over the conductive skin and exits; the cabin is shielded. → `explainer-lightning-hits-plane`
 - [ ] A tire blows out at 70 mph — the car pulls toward the blown side; ease off, don't slam the brakes.
 - [ ] How a microwave heats food — a 2.45 GHz field flips water molecules back and forth.
 - [ ] How a submarine dives — ballast tanks flood and the boat goes from positive to negative buoyancy.
