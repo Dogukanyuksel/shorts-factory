@@ -1358,24 +1358,8 @@
         const tx = cx + Math.cos(a) * targetR;
         const ty = cy + Math.sin(a) * targetR;
 
-        // Cortical suppression wave (visualizing perceptual fading while physical dot stays 100% present)
-        const suppress = 0.5 + 0.5 * Math.sin(t * 1.15 - k * 2.05);
-
-        // Dark exclusion ring (classic MIB protection zone)
-        ctx.fillStyle = 'rgba(11, 15, 25, 0.82)';
-        ctx.beginPath();
-        ctx.arc(tx, ty, 20 * S, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Suppression halo
-        ctx.strokeStyle = hexToRgba(CRIMSON, suppress * 0.65);
-        ctx.lineWidth = 1.6 * S;
-        ctx.setLineDash([4 * S, 4 * S]);
-        ctx.beginPath();
-        ctx.arc(tx, ty, 19 * S, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
+        // Viewer feedback (2026-12, LESSONS D6): no halo/ring/flicker around the targets — any transient around a
+        // target refreshes it and blocks motion-induced blindness. Targets stay plain, static and bright.
         // Stationary bright Gold orb (always 100% physically present!)
         const orbGrad = ctx.createRadialGradient(tx, ty, 1, tx, ty, 11 * S);
         orbGrad.addColorStop(0, WHITE);
@@ -1388,8 +1372,8 @@
       }
 
       // Central pulsing Crimson fixation point
-      const fixPulse = 0.7 + 0.3 * Math.sin(t * 6.0);
-      ctx.fillStyle = hexToRgba(CRIMSON, 0.35 * fixPulse);
+      // steady fixation point (a pulsing fixation pulls attention and weakens the effect)
+      ctx.fillStyle = hexToRgba(CRIMSON, 0.3);
       ctx.beginPath();
       ctx.arc(cx, cy, 14 * S, 0, Math.PI * 2);
       ctx.fill();
@@ -1401,7 +1385,7 @@
       ctx.fillStyle = WHITE;
       ctx.font = `800 ${12 * S}px ui-monospace, monospace`;
       ctx.textAlign = 'center';
-      ctx.fillText('FIXATE ON RED DOT · GOLD TARGETS VANISH FROM AWARENESS', cx, vp.y + vp.h - 22 * S);
+      ctx.fillText('STARE AT THE RED DOT · FOR MANY VIEWERS THE GOLD DOTS FADE', cx, vp.y + vp.h - 22 * S);
       ctx.restore();
 
     } else if (phase === 'prediction_delay') {
@@ -1656,10 +1640,10 @@
         { label: 'ATTRACTORS', val: 'BISTABLE', col: CYAN }
       ];
     }
-    const suppress = Math.round((0.5 + 0.5 * Math.sin(t * 1.15)) * 100);
+    // no invented live percentage (LESSONS D6): the targets never change; only perception does
     return [
-      { label: 'NEURAL LAG', val: '100 ms', col: CRIMSON },
-      { label: 'SUPPRESSION', val: `${suppress}%`, col: GOLD },
+      { label: 'NEURAL LAG', val: '~100 ms', col: CRIMSON },
+      { label: 'GOLD DOTS', val: 'ALWAYS ON', col: GOLD },
       { label: 'MODEL', val: 'BAYESIAN', col: CYAN },
       { label: 'PREDICTION', val: 'ACTIVE', col: WHITE }
     ];

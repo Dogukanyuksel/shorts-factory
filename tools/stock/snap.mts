@@ -1,7 +1,7 @@
 // Kare kontrolü: bir 3D sahneyi headless Chromium (SwiftShader WebGL) ile verilen saniyelerde render eder,
 // her kareyi PNG olarak kaydeder ve tek bir yan yana "contact sheet" üretir. Konsol hatalarını raporlar.
 //
-//   npx tsx tools/stock/snap.mts <scene.html> <out-prefix> [--duration 33] [--times 0.3,5,10,15,20,25,31]
+//   npx tsx tools/stock/snap.mts <scene.html> <out-prefix> [--duration 33] [--times 0.3,5,10,15,20,25,31] [--sequential]
 //
 // Çıktı: <out-prefix>-<t>.png ve <out-prefix>-sheet.png (yarı çözünürlük, Read aracıyla incelenir).
 // Not: Pipeline'ın gerçek satır zamanlamaları yerine sahnenin eşit-segment yedeği kullanılır
@@ -69,6 +69,22 @@ await page.evaluate(
     : `window.initScene({width:540,height:960,fps:30,duration:${duration}})`,
 );
 const files: string[] = [];
+// --sequential: durum tutan (simülasyon) sahneler kare atlamada yanlış görünür; 0'dan itibaren her kareyi sırayla oynat
+if (legacy && process.argv.includes("--sequential")) {
+  const want = new Map(times.map((t) => [Math.round(t * 30), t]));
+  const last = Math.max(...want.keys());
+  for (let fr = 0; fr <= last; fr++) {
+    const b64 = (await page.evaluate(`window.renderBatch(${fr}, 1)[0]`)) as string;
+    const t = want.get(fr);
+    if (t === undefined) continue;
+    const jpg = `${outPrefix}-${t}.jpg`;
+    const f = `${outPrefix}-${t}.png`;
+    writeFileSync(jpg, Buffer.from(b64, "base64"));
+    execFileSync(ffmpegPath as unknown as string, ["-y", "-loglevel", "error", "-i", jpg, f]);
+    files.push(f);
+  }
+  times.length = 0;
+}
 for (const t of times) {
   const f = `${outPrefix}-${t}.png`;
   if (legacy) {
