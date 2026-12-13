@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-12T09:46:59.580Z",
+  "generatedAt": "2026-12-13T04:43:09.756Z",
   "healthy": false,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 51,
-      "shortsCount": 41,
+      "totalPublished": 53,
+      "shortsCount": 43,
       "longformCount": 8,
-      "hoursSinceLastShort": 2.7,
-      "hoursSinceLastLongform": 132.7,
+      "hoursSinceLastShort": 8.4,
+      "hoursSinceLastLongform": 151.7,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 2,
-      "totalYtViews": 39341,
+      "totalYtViews": 41845,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 351.3,
+          "ageHours": 370.2,
           "ytViews": 2801,
           "ytLikes": 7,
           "ytComments": 1,
@@ -32,8 +32,28 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 2801,
-          "viewsPerHour": 8,
-          "viralScore": 362.6
+          "viewsPerHour": 7.6,
+          "viralScore": 362
+        },
+        {
+          "id": "crusher-split-seed118",
+          "channel": "physics",
+          "nicheOrEpisode": "crusher-split",
+          "title": "Will It Burst? Every Crushed Ball Splits in Two #shorts",
+          "url": "https://youtube.com/shorts/VFLlDXMWvv0",
+          "publishedAt": "2026-12-12T20:17:53.656Z",
+          "ageHours": 8.4,
+          "ytViews": 1120,
+          "ytLikes": 3,
+          "ytComments": 3,
+          "igViews": 0,
+          "igLikes": 4,
+          "igComments": 1,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 1120,
+          "viewsPerHour": 133.3,
+          "viralScore": 360.9
         },
         {
           "id": "pi-collisions-seed113",
@@ -42,7 +62,7 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 373.6,
+          "ageHours": 392.6,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -52,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1892,
-          "viewsPerHour": 5.1,
-          "viralScore": 282.2
+          "viewsPerHour": 4.8,
+          "viralScore": 281.7
         },
         {
           "id": "spin-illusion-seed1",
@@ -62,7 +82,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 379.3,
+          "ageHours": 398.3,
           "ytViews": 1840,
           "ytLikes": 4,
           "ytComments": 5,
@@ -72,28 +92,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1840,
-          "viewsPerHour": 4.9,
-          "viralScore": 254.1
-        },
-        {
-          "id": "cannon-fire-vs-drop-seed313",
-          "channel": "physics",
-          "nicheOrEpisode": "cannon-fire-vs-drop",
-          "title": "Fired vs Dropped Cannonball: Which Lands First?",
-          "url": "https://youtube.com/shorts/-CXykfYIqq0",
-          "publishedAt": "2026-12-11T15:13:40.287Z",
-          "ageHours": 18.6,
-          "ytViews": 958,
-          "ytLikes": 19,
-          "ytComments": 3,
-          "igViews": 0,
-          "igLikes": 8,
-          "igComments": 2,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 958,
-          "viewsPerHour": 51.5,
-          "viralScore": 252.7
+          "viewsPerHour": 4.6,
+          "viralScore": 253.7
         },
         {
           "id": "duel-balls-seed102",
@@ -102,7 +102,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 406.6,
+          "ageHours": 425.6,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -112,12 +112,12 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1781,
-          "viewsPerHour": 4.4,
-          "viralScore": 250.3
+          "viewsPerHour": 4.2,
+          "viralScore": 250
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 132.7 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 151.7 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "2 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -125,36 +125,16 @@
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 43,
-      "shortsCount": 33,
+      "totalPublished": 45,
+      "shortsCount": 35,
       "longformCount": 8,
-      "hoursSinceLastShort": 2.5,
-      "hoursSinceLastLongform": 66,
-      "pendingDerivedShorts": 2,
+      "hoursSinceLastShort": 8.5,
+      "hoursSinceLastLongform": 84.9,
+      "pendingDerivedShorts": 0,
       "missingInstagramCount": 3,
-      "totalYtViews": 24606,
+      "totalYtViews": 25403,
       "totalIgViews": 0,
       "topPerformers": [
-        {
-          "id": "explainer-gas-in-diesel",
-          "channel": "explainer",
-          "nicheOrEpisode": "gas-in-diesel",
-          "title": "What Happens If You Put Gas in a Diesel?",
-          "url": "https://youtube.com/shorts/ZniJItMsEHo",
-          "publishedAt": "2026-12-11T15:15:31.019Z",
-          "ageHours": 18.5,
-          "ytViews": 1059,
-          "ytLikes": 18,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 7,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 1059,
-          "viewsPerHour": 57.2,
-          "viralScore": 254.4
-        },
         {
           "id": "explainer-sun-black-hole",
           "channel": "explainer",
@@ -162,7 +142,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 358.1,
+          "ageHours": 377.1,
           "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
@@ -172,8 +152,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1472,
-          "viewsPerHour": 4.1,
-          "viralScore": 227.8
+          "viewsPerHour": 3.9,
+          "viralScore": 227.5
         },
         {
           "id": "explainer-four-stroke-3d",
@@ -182,7 +162,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 354.8,
+          "ageHours": 373.8,
           "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
@@ -192,8 +172,28 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1513,
-          "viewsPerHour": 4.3,
-          "viralScore": 223.5
+          "viewsPerHour": 4,
+          "viralScore": 223.1
+        },
+        {
+          "id": "explainer-gas-in-diesel",
+          "channel": "explainer",
+          "nicheOrEpisode": "gas-in-diesel",
+          "title": "What Happens If You Put Gas in a Diesel?",
+          "url": "https://youtube.com/shorts/ZniJItMsEHo",
+          "publishedAt": "2026-12-11T15:15:31.019Z",
+          "ageHours": 37.5,
+          "ytViews": 1078,
+          "ytLikes": 18,
+          "ytComments": 1,
+          "igViews": 0,
+          "igLikes": 7,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 1078,
+          "viewsPerHour": 28.7,
+          "viralScore": 213.9
         },
         {
           "id": "explainer-earth-to-marble",
@@ -202,7 +202,7 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 385.2,
+          "ageHours": 404.1,
           "ytViews": 1343,
           "ytLikes": 23,
           "ytComments": 2,
@@ -212,8 +212,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1343,
-          "viewsPerHour": 3.5,
-          "viralScore": 208.9
+          "viewsPerHour": 3.3,
+          "viralScore": 208.6
         },
         {
           "id": "explainer-car-differential-3d",
@@ -222,7 +222,7 @@
           "title": "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
           "url": "https://youtube.com/shorts/qdabM4YFU20",
           "publishedAt": "2026-11-29T20:50:06.879Z",
-          "ageHours": 300.9,
+          "ageHours": 319.9,
           "ytViews": 1314,
           "ytLikes": 21,
           "ytComments": 1,
@@ -232,12 +232,12 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1314,
-          "viewsPerHour": 4.4,
-          "viralScore": 199.8
+          "viewsPerHour": 4.1,
+          "viralScore": 199.3
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 66 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 84.9 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -247,30 +247,30 @@
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 30,
+      "totalPublished": 32,
       "remainingStock": 0,
-      "totalYtViews": 2721,
+      "totalYtViews": 2973,
       "totalIgViews": 0,
       "topTitle": "Renting vs Buying a $400,000 House: The Hidden Math #shorts",
-      "topViews": 511
+      "topViews": 512
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 31,
+      "totalPublished": 33,
       "remainingStock": 0,
-      "totalYtViews": 12087,
+      "totalYtViews": 14231,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1273
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-12T09:46:59.580Z",
+    "updatedAt": "2026-12-13T04:43:09.756Z",
     "physics": {
       "boostedNiches": [
+        "crusher-split",
         "pi-collisions",
-        "spin-illusion",
-        "duel-balls"
+        "spin-illusion"
       ],
       "cooledNiches": [
         "pendulum-wave",
@@ -278,15 +278,15 @@
       ],
       "topWinningTitles": [
         "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
-        "These Two Blocks Calculate Pi Just By Colliding #shorts",
-        "Your Mind Can Reverse This Spinning Cylinder #shorts"
+        "Will It Burst? Every Crushed Ball Splits in Two #shorts",
+        "These Two Blocks Calculate Pi Just By Colliding #shorts"
       ]
     },
     "explainer": {
       "topWinningTitles": [
-        "What Happens If You Put Gas in a Diesel?",
         "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-        "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
+        "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
+        "What Happens If You Put Gas in a Diesel?"
       ],
       "highSaveTopics": []
     }
