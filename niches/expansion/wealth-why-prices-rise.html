@@ -1,0 +1,219 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": why prices rise (viewer request; neutral, textbook mechanisms).
+  Inflation = a rise in the general level of prices, measured in the US by the BLS Consumer Price Index (a basket of
+  goods and services). Textbook drivers: demand-pull (spending grows faster than what can be supplied), cost-push
+  (higher energy, materials or labour costs partly passed on), plus expectations. The Federal Reserve targets 2%
+  inflation over the longer run (PCE index) and mainly uses its policy interest rate (federalreserve.gov).
+  At a steady 2%: 1.02^35 ≈ 2.00 → prices double in about 35 years ($100 → $200).
+  Price rises in the demand/cost beats are illustrative only (HUD says "RISING", no invented figures). No political claims.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does the same grocery basket cost you more every single year?", caption: 'WHY DO PRICES RISE?' },
+  { id: 'loop', text: "Watch what pushes the price of one basket up.", caption: 'WATCH THE BASKET' },
+  { id: 'demand', text: "When people want to buy more than businesses can supply, prices rise.", caption: 'DEMAND > SUPPLY' },
+  { id: 'cost', text: "When energy, materials, or wages cost more, businesses pass some of it on.", caption: 'COSTS GET PASSED ON' },
+  { id: 'target', text: "The Federal Reserve aims for about two percent a year, mainly using interest rates.", caption: 'FED TARGET ≈ 2% A YEAR' },
+  { id: 'verdict', text: "Even at two percent, prices double in about thirty-five years. Comment PRICES.", caption: "COMMENT 'PRICES'" },
+];
+const FLOOR = -2.0, PX = 0.0, H0 = 1.0, NCOIN = 14, NCRATE = 4;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let fulcrum = null, pillar = null, pillarEdges = null, basket = null, beam = null, coins = [], crates = [], costs = [], dial = null, needle = null, guide = null, today = null, future = null, futureEdges = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.012, floorY: FLOOR });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  // price pillar (gold) with the basket riding on top
+  const pg = new THREE.BoxGeometry(0.7, 1, 0.7);
+  pg.translate(0, 0.5, 0);
+  pillar = new THREE.Mesh(pg, mats.gold);
+  pillarEdges = addXrayEdges(pg, 0xffd60a, 0.8);
+  pillar.position.set(PX, FLOOR, 0);
+  pillarEdges.position.copy(pillar.position);
+  scene.add(pillar, pillarEdges);
+  basket = new THREE.Group();
+  const bk = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.36, 0.55), mats.glass(0x30d158, 0.3));
+  bk.position.y = 0.18;
+  const bke = addXrayEdges(bk.geometry, 0x30d158, 0.9);
+  bke.position.copy(bk.position);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 8, 30, Math.PI), mats.steel);
+  handle.position.y = 0.36;
+  basket.add(bk, bke, handle);
+  const itemMats = [mats.crimson, mats.emerald, mats.gold, mats.copper];
+  for (let i = 0; i < 5; i++) {
+    const it = new THREE.Mesh(i % 2 ? new THREE.SphereGeometry(0.1, 16, 12) : new THREE.BoxGeometry(0.15, 0.2, 0.12), itemMats[i % 4]);
+    it.position.set(-0.26 + i * 0.13, 0.3, (i % 2) * 0.1 - 0.05);
+    basket.add(it);
+  }
+  scene.add(basket);
+  // demand vs supply see-saw on the left: coins (demand) vs crates (supply)
+  beam = new THREE.Group();
+  beam.position.set(-1.6, FLOOR + 0.55, 0);
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 0.4), mats.darkMetal);
+  beam.add(plank);
+  fulcrum = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 4), mats.steel);
+  fulcrum.position.set(-1.6, FLOOR + 0.25, 0);
+  scene.add(beam, fulcrum);
+  const cg = new THREE.CylinderGeometry(0.13, 0.13, 0.05, 24);
+  for (let i = 0; i < NCOIN; i++) {
+    const c = new THREE.Mesh(cg, mats.gold);
+    c.visible = false;
+    beam.add(c);
+    coins.push(c);
+  }
+  const crg = new THREE.BoxGeometry(0.26, 0.22, 0.26);
+  for (let i = 0; i < NCRATE; i++) {
+    const c = new THREE.Mesh(crg, mats.copper);
+    c.position.set(0.55 - (i % 2) * 0.28, 0.14 + Math.floor(i / 2) * 0.22, 0);
+    beam.add(c);
+    crates.push(c);
+  }
+  // cost tokens: energy (glow), materials (crate), wages (coin stack) — slide into the pillar from the right
+  const energy = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), mats.glow(0xffd60a, 2.0));
+  const material = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), mats.copper);
+  const wages = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.22, 24), mats.emerald);
+  costs.push(energy, material, wages);
+  costs.forEach((c) => { c.visible = false; scene.add(c); });
+  // rates dial (thermostat) above-right
+  dial = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.04, 10, 48), mats.glass(0xffffff, 0.6));
+  dial.position.set(1.05, FLOOR + 2.75, 0);
+  const ng = new THREE.BoxGeometry(0.04, 0.3, 0.04);
+  ng.translate(0, 0.15, 0);
+  needle = new THREE.Mesh(ng, mats.glow(0x30d158, 2.0));
+  needle.position.copy(dial.position);
+  dial.visible = needle.visible = false;
+  scene.add(dial, needle);
+  // 2% guide line: steady slope shown on the pillar's right
+  guide = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.4, 0.03), mats.glow(0x30d158, 1.6));
+  guide.visible = false;
+  scene.add(guide);
+  // verdict: TODAY $100 vs IN 35 YEARS $200 (2× height)
+  const sg = new THREE.BoxGeometry(0.45, 1, 0.45);
+  sg.translate(0, 0.5, 0);
+  today = new THREE.Mesh(sg, mats.emerald);
+  future = new THREE.Mesh(sg, mats.gold);
+  futureEdges = addXrayEdges(sg, 0xffd60a, 0.8);
+  today.position.set(1.05, FLOOR, 0);
+  future.position.set(1.8, FLOOR, 0);
+  futureEdges.position.copy(future.position);
+  today.visible = future.visible = futureEdges.visible = false;
+  scene.add(today, future, futureEdges);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('demand', 2).start + 1.4), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('cost', 3).start + 1.0), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('target', 4).start + 0.6), type: 'win', intensity: 0.6 },
+    { t: Math.max(0.4, getLine('verdict', 5).end - 1.2), type: 'win', intensity: 0.9 },
+  ];
+};
+
+const toV0 = (t, lV) => smooth(lV.start - 0.3, lV.start + 1.2, t);
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lD = getLine('demand', 2), lC = getLine('cost', 3), lT = getLine('target', 4), lV = getLine('verdict', 5);
+  // coins (demand) drop onto the left end of the see-saw; it tips once demand outweighs the supply crates
+  const nC = NCOIN * smooth(lD.start, lD.end - 1.0, t);
+  coins.forEach((c, i) => {
+    const k = clamp(nC - i, 0, 1);
+    c.visible = k > 0;
+    const col = i % 3, row = Math.floor(i / 3);
+    c.position.set(-0.6 + col * 0.27, lerp(2.2, 0.06 + row * 0.055, smooth(0, 1, k)), 0);
+  });
+  const tip = smooth(lD.start + 1.2, lD.start + 2.4, t);
+  beam.rotation.z = lerp(-0.12, 0.2, tip); // supply side heavier at first; demand side down later
+  // pillar: gentle drift from frame 0 (motion), then demand and costs push it up (illustrative heights)
+  const costIn = smooth(lC.start + 0.3, lC.end - 0.5, t);
+  const hP = H0 + 0.06 * Math.sin(t * 2.2) * (1 - smooth(0, lD.start, t)) + 0.35 * tip + 0.45 * costIn + 0.2 * smooth(lT.start, lT.end, t);
+  pillar.scale.y = pillarEdges.scale.y = hP;
+  basket.position.set(PX, FLOOR + hP, 0);
+  basket.rotation.y = 0.3 * Math.sin(t * 0.8);
+  // cost tokens slide in one after another and merge into the pillar base
+  costs.forEach((c, i) => {
+    const t0 = lC.start + 0.3 + i * 1.0;
+    const k = smooth(t0, t0 + 0.9, t);
+    c.visible = k > 0.001 && k < 0.99;
+    c.position.set(lerp(2.3, PX + 0.2, k), FLOOR + 0.25 + i * 0.3, lerp(0.3, 0, k));
+    c.rotation.y = t * 2;
+  });
+  // Fed dial turns up during 'target'; pillar growth steadies along a 2% guide
+  const dk = smooth(lT.start, lT.start + 1.0, t);
+  dial.visible = needle.visible = t > lT.start && t < lV.start + 1.0;
+  dial.scale.setScalar(dk);
+  needle.scale.setScalar(dk);
+  needle.rotation.z = lerp(1.0, -0.6, smooth(lT.start + 0.6, lT.start + 2.2, t));
+  guide.visible = t > lT.start + 1.2 && t < lV.start + 1.0;
+  guide.position.set(PX + 0.5, FLOOR + hP - 0.5, 0.36);
+  guide.rotation.z = -0.25;
+  // verdict: two bars — $100 today vs $200 after 35 years at 2% (1.02^35 ≈ 2.0)
+  const vk = smooth(lV.start + 0.2, lV.end - 1.2, t);
+  const years = 35 * vk;
+  today.visible = future.visible = futureEdges.visible = t > lV.start;
+  today.scale.y = 0.8;
+  future.scale.y = futureEdges.scale.y = Math.max(0.001, 0.8 * Math.pow(1.02, years));
+  // verdict: the comparison bars take the stage on their own
+  const solo = toV0(t, lV) < 0.5;
+  pillar.visible = pillarEdges.visible = basket.visible = beam.visible = fulcrum.visible = solo;
+  const shake = microShake(t, lD.start + 1.4, 0.3, 0.1);
+  // camera: frame 0 close on the basket, wide for the see-saw and costs, then to the verdict bars
+  const wide = smooth(0.4, lL.end, t);
+  const toV = smooth(lV.start - 0.3, lV.start + 1.2, t);
+  const tx = lerp(lerp(PX, -0.55, wide), 1.42, toV);
+  const ty = lerp(lerp(FLOOR + H0 + 0.3, FLOOR + 1.3, wide), FLOOR + 1.2, toV);
+  const dist = lerp(lerp(3.4, 8.0, wide), 5.4, toV);
+  const ang = lerp(0.3, 0.12, wide) + toV * 0.25;
+  stage.camera.position.set(tx + Math.sin(ang) * dist + shake, ty + 0.9, Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, ty, 0);
+  stage.renderTo(ctx, W, H);
+  const driver = t < lD.start ? '—' : t < lC.start ? 'DEMAND > SUPPLY' : t < lT.start ? 'HIGHER COSTS' : t < lV.start ? 'FED: INTEREST RATES' : '2% A YEAR';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'WHY PRICES RISE', subtitle: 'SIMPLIFIED MODEL · SOURCES: BLS CPI, FEDERAL RESERVE · EDUCATIONAL', progress: p,
+    metrics: [
+      { label: 'BASKET PRICE', value: t < lV.start ? (t < lD.start ? '$100' : 'RISING') : `$${Math.round(100 * Math.pow(1.02, years))}`, color: '#FFD60A' },
+      { label: 'DRIVER', value: driver, color: '#FFFFFF' },
+      { label: 'YEARS AT 2%', value: t < lV.start ? '—' : `${Math.round(years)}`, color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

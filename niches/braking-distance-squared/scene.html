@@ -1,0 +1,248 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": double your speed → four times the braking distance.
+  Braking distance d = v² / (2·μ·g). Dry road μ ≈ 0.7 (assumed, on screen):
+  30 mph = 13.41 m/s → d ≈ 13.1 m; 60 mph = 26.82 m/s → d ≈ 52.4 m (4×).
+  Reaction distance at 1.5 s (assumed): 20.1 m vs 40.2 m → total stopping ≈ 33 m vs ≈ 93 m.
+  Scene: 1 m = 0.1 units; both cars decelerate at the same rate (same μ), time slowed down for readability.
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 28, HOOK = '2× SPEED = ? STOPPING';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let carA = null, carB = null, barA = null, barB = null, spanA = null, spanB = null, reactA = null, reactB = null, stopA = null, stopB = null;
+
+const B = { hook: 0.25, watch: 4.44, thirty: 8.06, sixty: 12.03, energy: 17.18, react: 22.09 };
+const LA = -0.62, LB = 0.62; // lane x
+const VA = 0.6, VB = 1.2; // scene units / s (B is twice as fast)
+const DA = 1.31, DB = 5.24; // braking distances in scene units (13.1 m, 52.4 m)
+const ACC = (VA * VA) / (2 * DA); // same deceleration for both (same friction)
+const T_BRAKE = 4.9; // both cars cross the brake line together
+const RA = 2.01, RB = 4.02; // reaction distances (20.1 m, 40.2 m)
+const CAPS = [
+  [B.hook, '2× SPEED = ? STOPPING'],
+  [B.watch, 'SAME CARS · SAME ROAD'],
+  [B.thirty, '30 MPH → ≈ 13 M'],
+  [B.sixty, '60 MPH → ≈ 52 M'],
+  [B.sixty + 2.4, '4× AS FAR, NOT 2×'],
+  [B.energy, 'ENERGY GROWS WITH SPEED²'],
+  [B.react, '+ REACTION: 33 M VS 93 M'],
+  [B.react + 2.6, "COMMENT 'FOUR'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+// distance travelled past the brake line (negative before it) and speed, for a car with initial speed v
+function motion(v, t) {
+  const tb = t - T_BRAKE;
+  if (tb < 0) return { s: v * tb, v };
+  const tStop = v / ACC;
+  const tt = Math.min(tb, tStop);
+  return { s: v * tt - 0.5 * ACC * tt * tt, v: Math.max(0, v - ACC * tb) };
+}
+
+function makeCar(bodyMat) {
+  const g = new THREE.Group();
+  // nose points to −z
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.85), bodyMat);
+  body.position.y = 0.17;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.15, 0.42), mats.xrayGlass);
+  cabin.position.set(0, 0.33, 0.05);
+  const edges = addXrayEdges(body.geometry, 0xffffff, 0.35);
+  edges.position.copy(body.position);
+  g.add(body, cabin, edges);
+  const wg = new THREE.CylinderGeometry(0.08, 0.08, 0.06, 16);
+  wg.rotateZ(Math.PI / 2);
+  const brakeMat = mats.glow(0xff3b30, 0.2);
+  for (const [x, z] of [[-0.22, -0.28], [0.22, -0.28], [-0.22, 0.28], [0.22, 0.28]]) {
+    const w = new THREE.Mesh(wg, mats.darkMetal);
+    w.position.set(x, 0.08, z);
+    g.add(w);
+  }
+  const lights = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.05, 0.02), brakeMat);
+  lights.position.set(0, 0.22, 0.43);
+  g.add(lights);
+  g.userData.brake = brakeMat;
+  return g;
+}
+function span(mat) {
+  const g = new THREE.BoxGeometry(0.5, 0.02, 1);
+  g.translate(0, 0, -0.5);
+  const m = new THREE.Mesh(g, mat);
+  m.position.y = 0.015;
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.006, floorY: 0 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const road = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.01, 14), mats.darkMetal);
+  road.position.set(0, 0.005, 0);
+  scene.add(road);
+  for (const x of [-1.0, 0, 1.0]) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.012, 14), mats.glow(0xffffff, x === 0 ? 0.6 : 0.3));
+    l.position.set(x, 0.008, 0);
+    scene.add(l);
+  }
+  // brake line + 10 m tick marks
+  const line = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.02, 0.05), mats.glow(0xffd60a, 1.6));
+  line.position.set(0, 0.012, 0);
+  scene.add(line);
+  for (let m = 10; m <= 60; m += 10) {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.015, 0.025), mats.glow(0xffffff, 0.7));
+    tk.position.set(-1.12, 0.01, -m / 10);
+    scene.add(tk);
+  }
+  carA = makeCar(mats.primary);
+  carB = makeCar(mats.crimson);
+  scene.add(carA, carB);
+  // braking-distance spans (grow behind each car while it brakes) and stop rings
+  spanA = span(mats.glass(0x00f0ff, 0.45));
+  spanA.position.x = LA;
+  spanB = span(mats.glass(0xff3b30, 0.45));
+  spanB.position.x = LB;
+  scene.add(spanA, spanB);
+  // reaction-distance spans before the line (shown on the last beat)
+  const rg = new THREE.BoxGeometry(0.5, 0.02, 1);
+  rg.translate(0, 0, 0.5);
+  reactA = new THREE.Mesh(rg, mats.glass(0xffd60a, 0.4));
+  reactB = new THREE.Mesh(rg, mats.glass(0xffd60a, 0.4));
+  reactA.position.set(LA, 0.016, 0);
+  reactB.position.set(LB, 0.016, 0);
+  reactA.visible = reactB.visible = false;
+  scene.add(reactA, reactB);
+  const sr = new THREE.TorusGeometry(0.34, 0.025, 8, 40);
+  stopA = new THREE.Mesh(sr, mats.glow(0x00f0ff, 2.0));
+  stopB = new THREE.Mesh(sr, mats.glow(0xff3b30, 2.0));
+  stopA.rotation.x = stopB.rotation.x = Math.PI / 2;
+  stopA.visible = stopB.visible = false;
+  scene.add(stopA, stopB);
+  // kinetic-energy bars beside each lane (height ∝ v², B starts 4× A)
+  const bg = new THREE.BoxGeometry(0.16, 1, 0.16);
+  bg.translate(0, 0.5, 0);
+  barA = new THREE.Mesh(bg, mats.glow(0x00f0ff, 1.2));
+  barB = new THREE.Mesh(bg, mats.glow(0xff3b30, 1.2));
+  scene.add(barA, barB);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 28;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: T_BRAKE, type: 'bounce', pitchIndex: 5, intensity: 0.7 },
+    { t: T_BRAKE + VA / ACC, type: 'win', pitchIndex: 6, intensity: 0.7 },
+    { t: T_BRAKE + VB / ACC, type: 'break', pitchIndex: 8, intensity: 1.0 },
+    { t: B.react + 0.4, type: 'bounce', pitchIndex: 4, intensity: 0.6 },
+  ];
+  if (!built) buildScene();
+};
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const a = motion(VA, t), b = motion(VB, t);
+  carA.position.set(LA, 0, -a.s);
+  carB.position.set(LB, 0, -b.s);
+  const brakingA = t > T_BRAKE && a.v > 0, brakingB = t > T_BRAKE && b.v > 0;
+  carA.userData.brake.emissiveIntensity = t > T_BRAKE ? 2.2 : 0.2;
+  carB.userData.brake.emissiveIntensity = t > T_BRAKE ? 2.2 : 0.2;
+  carA.rotation.x = brakingA ? 0.025 : 0; // nose dips while braking
+  carB.rotation.x = brakingB ? 0.025 : 0;
+  spanA.scale.z = Math.max(0.001, Math.max(0, a.s));
+  spanB.scale.z = Math.max(0.001, Math.max(0, b.s));
+  spanA.visible = a.s > 0.01;
+  spanB.visible = b.s > 0.01;
+  const tA = T_BRAKE + VA / ACC, tB = T_BRAKE + VB / ACC;
+  stopA.visible = t > tA;
+  stopB.visible = t > tB;
+  stopA.position.set(LA, 0.03, -DA);
+  stopB.position.set(LB, 0.03, -DB);
+  stopA.scale.setScalar(1 + 0.1 * Math.sin(t * 6));
+  stopB.scale.setScalar(1 + 0.1 * Math.sin(t * 6 + 1));
+  // energy bars ride beside the cars; height ∝ v² (B starts at 4× A)
+  const eK = 0.35;
+  // on the 'energy' beat the bars return to the brake line showing the energy each car carried into it (1 : 4)
+  const eb = smooth(B.energy, B.energy + 0.8, t);
+  barA.position.set(LA - 0.4, 0, lerp(carA.position.z, 0.3, eb));
+  barB.position.set(LB + 0.4, 0, lerp(carB.position.z, 0.3, eb));
+  barA.scale.y = Math.max(0.001, eK * lerp((a.v / VA) ** 2, 1, eb));
+  barB.scale.y = Math.max(0.001, eK * 4 * lerp((b.v / VB) ** 2, 1, eb));
+  barA.material.emissiveIntensity = barB.material.emissiveIntensity = 1.2 + 1.2 * smooth(B.energy, B.energy + 0.6, t) * (1 - smooth(B.react, B.react + 0.5, t));
+  // reaction distances grow back from the line on the last beat
+  const rk = smooth(B.react + 0.2, B.react + 1.6, t);
+  reactA.visible = reactB.visible = rk > 0.01;
+  reactA.scale.z = Math.max(0.001, RA * rk);
+  reactB.scale.z = Math.max(0.001, RB * rk);
+  // camera: behind the cars (moving at frame 0) → follow → high view of both spans → overview incl. reaction
+  const k1 = smooth(B.sixty - 0.5, B.sixty + 1.5, t);
+  const k2 = smooth(B.react, B.react + 1.6, t);
+  const k0 = smooth(B.watch, B.thirty, t);
+  const tz = lerp(lerp(lerp((carA.position.z + carB.position.z) / 2 - 1.0, -1.6, k0), -2.6, k1), -1.2, k2);
+  const camZ = lerp(carB.position.z + 3.0, tz + 3.6, k0) + lerp(0, 2.0, k1) + lerp(0, 1.4, k2);
+  const camY = lerp(lerp(lerp(2.4, 1.6, k0), 4.2, k1), 6.2, k2);
+  const shake = microShake(t, tB, 0.3, 0.08);
+  stage.camera.position.set(lerp(1.0, 0.6, k1) + shake, camY, camZ);
+  stage.camera.lookAt(0, 0, tz);
+  stage.renderTo(ctx, W, H);
+  const mA = Math.max(0, a.s) * 10, mB = Math.max(0, b.s) * 10;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'DOUBLE SPEED · BRAKING DISTANCE', subtitle: 'DRY ROAD μ≈0.7 · REACTION 1.5 S (ASSUMED) · SLOWED DOWN', progress: p,
+    metrics: [
+      { label: '30 MPH CAR', value: `${Math.round(30 * a.v / VA)} mph · ${mA.toFixed(1)} m`, color: '#00F0FF' },
+      { label: '60 MPH CAR', value: `${Math.round(60 * b.v / VB)} mph · ${mB.toFixed(1)} m`, color: '#FF3B30' },
+      { label: 'RATIO', value: mA > 0.5 ? `${(mB / mA).toFixed(1)}×` : '—', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

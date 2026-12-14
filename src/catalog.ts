@@ -38,7 +38,8 @@ export type PhysicsNiche =
   | "earth-stops-spinning"
   | "cannon-fire-vs-drop"
   | "gravity-tunnel-earth"
-  | "crash-equals-fall";
+  | "crash-equals-fall"
+  | "braking-distance-squared";
 
 export type PhysicsJob = {
   id: string;
@@ -170,6 +171,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     categoryId: "28",
   },
   {
+    id: "braking-distance-squared-seed316",
+    channel: "physics",
+    niche: "braking-distance-squared",
+    seed: 316,
+    seconds: 28,
+    hook: "2× SPEED = ? STOPPING",
+    narration:
+      "If you double your speed, how much farther does your car need to stop? Watch two identical cars brake hard on the same road. At thirty miles per hour, the brakes need about thirteen meters. At sixty, they need about fifty-two meters. Four times as far, not twice. Moving energy grows with speed squared, and the brakes must remove all of it. Add reaction time and the gap grows even more. Comment FOUR.",
+    title: "Double Your Speed, 4× the Braking Distance",
+    description:
+      "Braking distance is d = v² ÷ (2μg). On a dry road (μ ≈ 0.7, assumed), 30 mph (13.4 m/s) needs about 13.1 m of braking, while 60 mph (26.8 m/s) needs about 52.4 m — four times as far, because kinetic energy grows with speed squared and the brakes must turn all of it into heat. Add a 1.5 s reaction time (about 20 m vs 40 m) and total stopping is roughly 33 m vs 93 m. Simplified 3D model, slowed down.\n\n#shorts #physics #driving #energy #science",
+    tags: ["braking distance", "stopping distance", "double speed", "kinetic energy", "shorts"],
+    categoryId: "28",
+  },
+  {
     id: "crash-equals-fall-seed315",
     channel: "physics",
     niche: "crash-equals-fall",
@@ -236,6 +252,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Press the brake and your push gets multiplied twice. The pedal is a lever (about 4:1 in this example), so 100 N from your foot becomes about 400 N on the pushrod. That drives a small master-cylinder piston into brake fluid, which barely compresses, so the same pressure reaches every caliper (Pascal's principle). The caliper piston is much bigger — about 7.3× the area here — so the force on the pads is about 2,900 N. The pads clamp the spinning disc and friction turns motion into heat. Example sizes; real cars also add a power booster. Simplified educational model.\n\n#shorts #brakes #cars #engineering #howitworks",
     tags: ["how brakes work", "brake hydraulics", "pascal's principle", "disc brakes", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-tire-blowout-70mph",
+    channel: "explainer",
+    episode: "tire-blowout-70mph",
+    title: "Front Tire Blowout at 70 mph: What to Do",
+    description:
+      "When a front tire blows out at highway speed, the flat tire suddenly has far more drag than the others, so it slows its corner and pulls the car toward that side. Slamming the brakes shifts weight forward and can make you lose control. Standard safety advice (NHTSA tire safety, tire makers): hold the wheel firmly, keep the car straight, ease off the gas, let it slow down, then pull over safely. Simplified educational model, not to scale.\n\n#shorts #driving #carsafety #tires #howitworks",
+    tags: ["tire blowout", "what to do tire blowout", "driving safety", "car safety", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1600,6 +1626,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "braking-distance-squared": {
+    hooks: ["2× SPEED = ? STOPPING", "WHY 60 MPH NEEDS 4× THE ROAD", "BRAKING DISTANCE ISN'T LINEAR"],
+    narrations: [
+      "On a dry road, braking from thirty miles per hour takes about thirteen meters; from sixty it takes about fifty-two — four times as far.",
+      "Kinetic energy grows with speed squared, and the brakes must turn all of it into heat, so doubling speed quadruples braking distance.",
+    ],
+    titlePrefix: "Braking Distance vs Speed",
+    topic: "kinetic energy and braking distance (v squared over 2 mu g)",
+  },
   "crash-equals-fall": {
     hooks: ["60 MPH INTO A WALL?", "A CRASH IS A FALL", "HOW MANY STORIES IS 60 MPH?"],
     narrations: [
@@ -1742,6 +1777,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "cannon-fire-vs-drop": "Fired vs Dropped Cannonball",
   "gravity-tunnel-earth": "Tunnel Through the Earth",
   "crash-equals-fall": "A 60 mph Crash vs a 12-Story Fall",
+  "braking-distance-squared": "Double Speed, Quadruple Braking Distance",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1783,6 +1819,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "cannon-fire-vs-drop": "GUESS WHICH ONE LANDS FIRST",
   "gravity-tunnel-earth": "GUESS HOW LONG THE TRIP TAKES",
   "crash-equals-fall": "GUESS THE FALL HEIGHT FOR YOUR SPEED",
+  "braking-distance-squared": "GUESS HOW FAR 60 MPH NEEDS TO STOP",
 };
 
 function formatEpisodeLabel(slug: string): string {

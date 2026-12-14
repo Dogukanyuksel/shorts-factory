@@ -14,11 +14,21 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A 72-month vs 48-month car loan — $30,000 at 8%: monthly payment and total interest for both. → `wealth-car-loan-72-vs-48`
 - [x] Mortgage biweekly payments — 13 payments a year on $300K, 30 yrs, 6.5%: years and interest saved. → `wealth-mortgage-biweekly`
 - [x] A $10,000 bonus spent vs invested at 25 — value at 65 at an assumed 7%. → `wealth-bonus-spent-vs-invested`
-- [ ] A 0.5% savings account vs 4.5% high-yield — $200/mo for 10 years (rates assumed, not guaranteed).
-- [ ] Inflation at 3% for 25 years — what $100 buys at the end.
-- [ ] Why prices rise (viewer request) — inflation = rising average prices (BLS CPI); demand outpacing supply, rising costs, expectations; the Fed targets ~2%. Neutral, sourced, no political claims.
+- [x] A 0.5% savings account vs 4.5% high-yield — $200/mo for 10 years (rates assumed, not guaranteed). → dup (`wealth-savings-rate-gap` zaten katalogda)
+- [x] Inflation at 3% for 25 years — what $100 buys at the end. → dup (`wealth-100-after-20-yrs-inflation` ile neredeyse aynı)
+- [x] Why prices rise (viewer request) — inflation = rising average prices (BLS CPI); demand outpacing supply, rising costs, expectations; the Fed targets ~2%. Neutral, sourced, no political claims. → `wealth-why-prices-rise`
 - [ ] $15/mo subscription canceled and invested for 40 years at an assumed 7%.
 - [ ] A new $40K car vs a 3-year-old one — depreciation roughly 20% in year 1 (estimate; label it).
+- [ ] 15-year vs 30-year mortgage on $300K (rates assumed, e.g. 5.75% vs 6.5%): monthly payment and total interest for both.
+- [ ] A $1M jackpot: lump sum vs 30 yearly payments — present value at an assumed discount rate (label assumptions; before taxes).
+- [ ] $30K student loan at 6.5% over 10 years vs paying $100 extra a month: years and interest saved.
+- [ ] 5% vs 20% down on a $350K home — loan size, monthly payment and PMI (PMI ~0.5–1%/yr is an estimate; label it).
+- [ ] "0% for 12 months" deferred-interest promo — miss the payoff by $1 and back interest hits the whole balance (CFPB explainer).
+- [ ] Packing lunch saves $10 a workday — 250 days a year invested for 20 years at an assumed 7%.
+- [ ] Waiting one year to start investing $500/month — 30 vs 29 years at an assumed 7%: the cost of one year.
+- [ ] A $35 overdraft fee on a $5 coffee — the equivalent APR if repaid in 3 days (CFPB: typical fee ~$35).
+- [ ] $100 extra a month on a $250K, 6.5%, 30-year mortgage — years and interest saved.
+- [ ] A 2% raise during 4% inflation — your real pay after 5 years (purchasing power math).
 
 ## Bio Mechanics (bio)
 - [x] Cracking your knuckles — gas bubbles in synovial fluid pop; no proven arthritis link (Unger's 60-year self-test). → bio-cracking-knuckles
@@ -27,7 +37,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Standing up too fast — blood pools in the legs, blood pressure dips, baroreceptors fire, and the heart speeds up. → `bio-standing-up-too-fast`
 - [x] Your foot "falls asleep" — nerve compression gives pins and needles (paresthesia) when blood flow returns. → `bio-foot-falls-asleep`
 - [x] Hiccups — the diaphragm spasms and the glottis snaps shut, making the "hic". → `bio-hiccups`
-- [ ] Why paper cuts hurt so much — dense nociceptors in the fingertips; a shallow cut stays open.
+- [x] Why paper cuts hurt so much — dense nociceptors in the fingertips; a shallow cut stays open. → `bio-paper-cut`
 - [ ] Eating a ghost pepper — capsaicin triggers TRPV1 heat receptors; there's no real burn.
 - [ ] Donating blood — about 1 pint (~470 mL); plasma is replaced in about 24 h, red cells in about 4–6 weeks (Red Cross).
 - [ ] A bee sting — the venom sac keeps pumping, so scrape the stinger out. Allergy warning: anaphylaxis means call emergency services.
@@ -38,7 +48,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 ## Kinetic Lab (physics)
 - [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
 - [x] A 60 mph crash = falling about 12 stories (v²/2g ≈ 36.7 m). → `crash-equals-fall-seed315`
-- [ ] Doubling your speed quadruples braking distance (kinetic energy ∝ v²).
+- [x] Doubling your speed quadruples braking distance (kinetic energy ∝ v²). → `braking-distance-squared-seed316`
 - [ ] Domino chain where each is 1.5× bigger — the 29th is as tall as the Empire State Building (Whitehead 1983).
 - [ ] Swinging a bucket of water in a vertical loop — it doesn't spill when the top speed is ≥ √(g·r).
 - [ ] Jumping on the Moon — 1/6 gravity, so a 0.5 m jump becomes about 3 m.
@@ -52,7 +62,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms. → dup (`explainer-airbag` zaten katalogda)
 - [x] Pressing the brake pedal — Pascal's principle; hydraulic force multiplication at the calipers. → `explainer-brake-pedal-hydraulics`
 - [x] Lightning hits a plane — current flows over the conductive skin and exits; the cabin is shielded. → `explainer-lightning-hits-plane`
-- [ ] A tire blows out at 70 mph — the car pulls toward the blown side; ease off, don't slam the brakes.
+- [x] A tire blows out at 70 mph — the car pulls toward the blown side; ease off, don't slam the brakes. → `explainer-tire-blowout-70mph`
 - [ ] How a microwave heats food — a 2.45 GHz field flips water molecules back and forth.
 - [ ] How a submarine dives — ballast tanks flood and the boat goes from positive to negative buoyancy.
 - [ ] A bird hits a jet engine — fan blades are certified with bird-ingestion tests.

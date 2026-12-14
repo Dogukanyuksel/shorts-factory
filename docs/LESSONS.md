@@ -78,3 +78,9 @@ processed: yt:Ugx0tZ8HFnRxdaue2vB4AaABAg, yt:Ugy6eIbdJ5GIneWLMYx4AaABAg, yt:Ugym
 - GÜRÜLTÜ: hapşırık "bastırmanın başka yolu var" (kaynaksız), "$100 bill will be the same value…" (belirsiz).
 
 processed: yt:UgwnAHfQNbvO__vPW4l4AaABAg, yt:Ugy2vhkSUEO14EIBPQB4AaABAg, yt:UgysGIgRqzltWsThsQJ4AaABAg, yt:UgzXpSfWJKTOxJUWMvN4AaABAg, yt:UgyHo_UBmFKNwGGgWZ54AaABAg, yt:Ugw3wMECouOFS-v4IXN4AaABAg
+
+### 2026-12-14 · GÜRÜLTÜ (olumlu sinyal)
+- GÜRÜLTÜ: "Hic" (Bio, bio-hiccups) — videonun sonundaki "Comment HIC" çağrısına verilmiş yanıt. Hata yok;
+  tek kelimelik yorum çağrısının çalıştığını gösteriyor (kural §2 "son satır tek kelimelik yorum çağrısı" korunur).
+
+processed: yt:UgwlkuQCFwG2H9aKh6d4AaABAg

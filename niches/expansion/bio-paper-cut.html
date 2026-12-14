@@ -1,0 +1,209 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why a paper cut hurts so much.
+  Facts: fingertips have one of the highest densities of sensory nerve endings in the body (touch receptors and
+  free nerve endings / nociceptors). A paper edge looks smooth but is microscopically uneven, so it tears the skin
+  rather than slicing cleanly. Paper cuts are usually shallow: they reach the nerve-rich outer skin but often not
+  the larger blood vessels deeper down, so they bleed little and form little clot cover, leaving nerve endings
+  exposed; fingers bend constantly, pulling the edges apart. Sources: Cleveland Clinic; Scientific American
+  "Why do paper cuts hurt so much?". Simplified schematic model, not to scale. HUD shows qualitative states only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does a tiny paper cut hurt you more than a big scrape?", caption: 'WHY DO PAPER CUTS HURT?' },
+  { id: 'loop', text: "Watch the edge of a sheet of paper up close.", caption: 'WATCH THE PAPER EDGE' },
+  { id: 'jagged', text: "Magnified, the edge is uneven, so it tears skin instead of slicing it.", caption: 'ROUGH EDGE TEARS' },
+  { id: 'nerves', text: "Your fingertips are packed with nerve endings, right near the surface.", caption: 'PACKED WITH NERVES' },
+  { id: 'open', text: "The cut is shallow, barely bleeds, and opens every time you bend your finger.", caption: 'SHALLOW · STAYS OPEN' },
+  { id: 'verdict', text: "It's tiny, but your nerves can't tell. Comment OUCH if you hate them.", caption: "COMMENT 'OUCH'" },
+];
+const TOP = 0.0, EPI = 0.22, DERM = 0.9, LEN = 3.2, DEP = 1.6, NNERVE = 16, NTEETH = 26;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let epiA = null, epiB = null, dermA = null, dermB = null, cutLine = null, paper = null, nerves = [], tipMats = [], vessel = null, drops = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.012, floorY: -1.6 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // skin block split along the future cut (two halves meet at z = 0; they pull apart on 'open')
+  const eg = new THREE.BoxGeometry(LEN, EPI, DEP / 2);
+  const dg = new THREE.BoxGeometry(LEN, DERM, DEP / 2);
+  const epiMat = new THREE.MeshStandardMaterial({ color: 0xe8b49a, roughness: 0.7, metalness: 0.0, transparent: true, opacity: 0.55 });
+  const dermMat = new THREE.MeshStandardMaterial({ color: 0xc96f6f, roughness: 0.6, metalness: 0.0, transparent: true, opacity: 0.35 });
+  epiA = new THREE.Mesh(eg, epiMat);
+  epiB = new THREE.Mesh(eg, epiMat);
+  dermA = new THREE.Mesh(dg, dermMat);
+  dermB = new THREE.Mesh(dg, dermMat);
+  scene.add(epiA, epiB, dermA, dermB);
+  [epiA, epiB].forEach((m) => { const e = addXrayEdges(eg, 0xffffff, 0.2); m.add(e); });
+  // blood vessel deep in the dermis (the shallow cut does not reach it)
+  vessel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, LEN, 18).rotateZ(Math.PI / 2), mats.glass(0xff2d55, 0.6));
+  vessel.position.set(0, TOP - EPI - DERM + 0.2, 0);
+  scene.add(vessel);
+  // nerve endings: thin stalks rising from the dermis with glowing tips just under the surface
+  const sg = new THREE.CylinderGeometry(0.012, 0.012, 1, 6);
+  sg.translate(0, 0.5, 0);
+  const tg = new THREE.SphereGeometry(0.035, 10, 8);
+  for (let i = 0; i < NNERVE; i++) {
+    const x = lerp(-LEN / 2 + 0.15, LEN / 2 - 0.15, hash(i * 3.1));
+    const z = (i % 2 ? 1 : -1) * lerp(0.05, DEP / 2 - 0.1, hash(i * 7.7));
+    const h = lerp(0.55, 0.8, hash(i * 1.3));
+    const stalk = new THREE.Mesh(sg, mats.glow(0xffd60a, 0.6));
+    stalk.position.set(x, TOP - EPI - DERM + 0.35, z);
+    stalk.scale.y = h;
+    const m = mats.glow(0xffd60a, 1.0);
+    const tip = new THREE.Mesh(tg, m);
+    tip.position.set(x, TOP - EPI - DERM + 0.35 + h, z);
+    scene.add(stalk, tip);
+    nerves.push({ stalk, tip, x, z, side: z > 0 ? 1 : -1 });
+    tipMats.push(m);
+  }
+  // the cut: dark-red line along the seam (grows as the paper passes)
+  const cg = new THREE.BoxGeometry(1, 0.012, 0.03);
+  cg.translate(0.5, 0, 0);
+  cutLine = new THREE.Mesh(cg, mats.glow(0xff2d55, 1.2));
+  scene.add(cutLine);
+  // paper sheet standing on edge, with an uneven (serrated) bottom edge
+  const shape = new THREE.Shape();
+  const pw = 2.2, ph = 1.6;
+  shape.moveTo(0, ph);
+  shape.lineTo(0, 0);
+  for (let i = 1; i <= NTEETH; i++) {
+    const x = (i / NTEETH) * pw;
+    shape.lineTo(x - pw / NTEETH / 2, -0.03 - 0.03 * hash(i));
+    shape.lineTo(x, 0);
+  }
+  shape.lineTo(pw, ph);
+  shape.closePath();
+  const pg = new THREE.ShapeGeometry(shape);
+  paper = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.92 }));
+  const pe = new THREE.LineSegments(new THREE.EdgesGeometry(pg), new THREE.LineBasicMaterial({ color: 0x34c759 }));
+  paper.add(pe);
+  scene.add(paper);
+  // a few tiny drops (barely bleeds)
+  const drg = new THREE.SphereGeometry(0.03, 10, 8);
+  for (let i = 0; i < 3; i++) {
+    const d = new THREE.Mesh(drg, mats.crimson);
+    d.visible = false;
+    scene.add(d);
+    drops.push(d);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('jagged', 2).start + 0.8), type: 'break', intensity: 0.8 },
+    { t: Math.max(0.2, getLine('nerves', 3).start + 0.5), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('open', 4).start + 0.8), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.6 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lJ = getLine('jagged', 2), lN = getLine('nerves', 3), lO = getLine('open', 4), lV = getLine('verdict', 5);
+  // paper: hovers and sways above the skin from frame 0; slides along the seam during 'jagged', then lifts away
+  const slide = smooth(lJ.start + 0.2, lJ.start + 2.6, t);
+  const lift = smooth(lJ.end - 0.6, lJ.end + 0.4, t);
+  const px = lerp(-1.1, LEN / 2 - 1.2, slide);
+  const py = lerp(0.32 + 0.06 * Math.sin(t * 2.5), TOP - 0.06, smooth(lJ.start, lJ.start + 0.4, t)) + lift * 1.6;
+  paper.position.set(px, py, 0);
+  paper.rotation.set(0, 0, 0.02 * Math.sin(t * 3) * (1 - slide));
+  // cut grows behind the paper's leading edge, along the seam (only through the outer skin)
+  const cutEnd = clamp(px + 2.2, -LEN / 2, LEN / 2);
+  const CUT0 = -1.1;
+  const cutLen = Math.max(0, Math.min(cutEnd, LEN / 2 - 0.3) - CUT0) * smooth(lJ.start + 0.3, lJ.start + 0.5, t);
+  cutLine.visible = cutLen > 0.01;
+  cutLine.position.set(CUT0, TOP + 0.002, 0);
+  cutLine.scale.x = Math.max(0.001, cutLen);
+  // skin halves: pull apart a little on 'open' with a rhythmic bend (finger flexing)
+  const open = smooth(lO.start + 0.4, lO.start + 1.2, t) * (0.6 + 0.4 * Math.sin((t - lO.start) * 3.5));
+  const gap = 0.07 * Math.max(0, open);
+  epiA.position.set(0, TOP - EPI / 2, -DEP / 4 - gap);
+  epiB.position.set(0, TOP - EPI / 2, DEP / 4 + gap);
+  dermA.position.set(0, TOP - EPI - DERM / 2, -DEP / 4 - gap * 0.4);
+  dermB.position.set(0, TOP - EPI - DERM / 2, DEP / 4 + gap * 0.4);
+  // nerve endings: brighten on 'nerves'; those near the cut fire red-hot and flicker while it is open
+  const nv = smooth(lN.start, lN.start + 0.8, t);
+  nerves.forEach((n, i) => {
+    const near = Math.abs(n.z) < 0.35 && n.x > -1.1 && n.x < -1.1 + cutLen;
+    const fire = near && cutLen > 0 ? (0.6 + 0.4 * (hash(i + Math.floor(t * 12)) > 0.5 ? 1 : 0)) : 0;
+    tipMats[i].color.setRGB(1, lerp(0.84, 0.18, fire), lerp(0.04, 0.2, fire));
+    tipMats[i].emissive.copy(tipMats[i].color);
+    tipMats[i].emissiveIntensity = 0.6 + 0.7 * nv + 1.2 * fire;
+    n.tip.scale.setScalar(1 + 0.25 * nv + 0.3 * fire);
+    const dz = n.side * (n.side > 0 ? gap : gap);
+    n.stalk.position.z = n.z + dz * 0.6;
+    n.tip.position.z = n.z + dz;
+  });
+  // vessel pulses gently (blood flow below the cut — it stays intact)
+  vessel.scale.y = vessel.scale.z = 1 + 0.06 * Math.sin(t * 6);
+  // barely bleeds: a couple of tiny drops on 'open'
+  drops.forEach((d, i) => {
+    d.visible = t > lO.start + 0.8 + i * 0.6;
+    d.position.set(-0.6 + i * 0.7, TOP + 0.02, 0);
+    d.scale.setScalar(smooth(lO.start + 0.8 + i * 0.6, lO.start + 1.6 + i * 0.6, t));
+  });
+  const shake = microShake(t, lJ.start + 0.8, 0.3, 0.08);
+  // camera: frame 0 close on the hovering paper edge, then wide 3/4 skin block, low macro on the nerves, orbit
+  const wide = smooth(0.4, lL.end, t);
+  const macro = smooth(lN.start - 0.2, lN.start + 1.0, t) * (1 - smooth(lV.start, lV.start + 1.2, t));
+  const ty = lerp(lerp(0.55, -0.35, wide), -0.45, macro);
+  const dist = lerp(lerp(2.6, 5.4, wide), 3.4, macro);
+  const ang = lerp(0.5, 0.75, wide) + 0.25 * macro + smooth(lV.start, lV.end, t) * 0.4;
+  const elev = lerp(0.5, 1.6, wide) - 0.9 * macro;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, ty + elev, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, ty, 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY PAPER CUTS HURT', subtitle: 'SIMPLIFIED MODEL · NOT TO SCALE · EDUCATIONAL BIOLOGY', progress: p,
+    metrics: [
+      { label: 'CUT DEPTH', value: cutLen > 0.01 ? 'SHALLOW' : '—', color: '#FFFFFF' },
+      { label: 'NERVE ENDINGS', value: cutLen > 0.01 ? 'EXPOSED · FIRING' : 'QUIET', color: '#FFD60A' },
+      { label: 'BLEEDING', value: t > lO.start + 0.8 ? 'MINIMAL' : '—', color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
