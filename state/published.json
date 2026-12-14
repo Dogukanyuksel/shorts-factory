@@ -1188,6 +1188,21 @@
         "optionB": "Pop Up Toaster"
       },
       "publishedAt": "2026-12-14T05:24:44.037Z"
+    },
+    {
+      "id": "bucket-loop-water-seed317",
+      "channel": "physics",
+      "title": "Why Water Stays in an Upside-Down Bucket",
+      "videoId": "HyAwdlQ94RM",
+      "url": "https://youtube.com/shorts/HyAwdlQ94RM",
+      "poll": {
+        "optionAKey": "spiral-escape",
+        "optionBKey": "sorting-race",
+        "optionA": "Rainbow Spiral",
+        "optionB": "Sorting Race"
+      },
+      "publishedAt": "2026-12-14T14:16:35.541Z",
+      "instagramMediaId": "18118265210153594"
     }
   ],
   "removedVideoIds": [
