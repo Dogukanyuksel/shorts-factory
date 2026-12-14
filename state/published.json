@@ -1203,6 +1203,21 @@
       },
       "publishedAt": "2026-12-14T14:16:35.541Z",
       "instagramMediaId": "18118265210153594"
+    },
+    {
+      "id": "explainer-tire-blowout-70mph",
+      "channel": "explainer",
+      "title": "Front Tire Blowout at 70 mph: What to Do",
+      "videoId": "cb-KJJL4sto",
+      "url": "https://youtube.com/shorts/cb-KJJL4sto",
+      "poll": {
+        "optionAKey": "engine-4way-battle",
+        "optionBKey": "pop-up-toaster",
+        "optionA": "Engine 4way Battle",
+        "optionB": "Pop Up Toaster"
+      },
+      "publishedAt": "2026-12-14T14:47:05.707Z",
+      "instagramMediaId": "17983583972917899"
     }
   ],
   "removedVideoIds": [
