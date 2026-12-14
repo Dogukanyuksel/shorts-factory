@@ -167,6 +167,18 @@
       "likes": 0,
       "commentedAt": "2026-12-14T05:45:21Z",
       "seenAt": "2026-12-14T06:24:01.136Z"
+    },
+    {
+      "id": "yt:UgxGrVuVGBJ70av6G8B4AaABAg",
+      "platform": "youtube",
+      "channel": "explainer",
+      "videoId": "gJ1cj7VjkL8",
+      "jobId": "explainer-brake-pedal-hydraulics",
+      "title": "How Your Foot Stops a 2-Ton Car",
+      "text": "Btw u forgot ABS but I guess this is as simple as u can get",
+      "likes": 0,
+      "commentedAt": "2026-12-14T12:08:14Z",
+      "seenAt": "2026-12-14T14:03:20.427Z"
     }
   ]
 }
