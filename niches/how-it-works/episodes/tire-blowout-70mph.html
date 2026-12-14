@@ -1,0 +1,240 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "What Happens If…": a front tire blows out at 70 mph.
+  Mechanism (simplified): the deflated tire has far more rolling resistance and drag than the others, so it slows its
+  corner of the car and yaws the car toward the blown side. Hard braking adds load transfer and can unsettle the car
+  further. Standard safety guidance (NHTSA tire safety; tire-maker advice): hold the wheel firmly, keep the car
+  straight, ease off the accelerator gradually, avoid hard braking, and pull off the road once the car has slowed.
+  Schematic, not to scale; HUD shows qualitative states only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens if your front tire blows out at seventy miles per hour?", caption: 'TIRE BLOWOUT AT 70?' },
+  { id: 'loop', text: "Watch the forces on the car the moment it pops.", caption: 'WATCH THE MOMENT IT POPS' },
+  { id: 'pull', text: "The flat tire drags hard, so the car pulls toward that side.", caption: 'CAR PULLS TO THE FLAT' },
+  { id: 'brake', text: "Slamming the brakes shifts weight forward and can make you lose control.", caption: "DON'T SLAM THE BRAKES" },
+  { id: 'right', text: "Hold the wheel firmly, keep it straight, and ease off the gas.", caption: 'HOLD STRAIGHT · EASE OFF' },
+  { id: 'verdict', text: "Let the car slow down, then pull over safely. Comment STEADY.", caption: "COMMENT 'STEADY'" },
+];
+const NDASH = 14, DASH_GAP = 1.4, LANE_X = 0.0, SHOULDER_X = 1.55;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let car = null, tires = [], flTire = null, dashes = [], debris = [], popRing = null, dragArrow = null, yawArrow = null, ghost = null, ghostMat = null, goodPath = null, badPath = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function arrow(mat, r) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), mat);
+  shaft.position.y = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 7, 14), mat);
+  head.position.y = 1 + r * 3.5;
+  g.add(shaft, head);
+  g.traverse((o) => { o.renderOrder = 10; });
+  return g;
+}
+function carModel(bodyMat, glassMat) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.32, 1.9), bodyMat);
+  body.position.y = 0.36;
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.28, 0.95), glassMat);
+  cabin.position.set(0, 0.66, 0.1);
+  g.add(body, cabin);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.02, floorY: 0 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const road = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.01, 40), mats.darkMetal);
+  road.position.set(0.4, 0.005, -8);
+  scene.add(road);
+  for (const x of [-1.15, 1.15]) {
+    const e = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 40), mats.glow(0xffffff, 0.5));
+    e.position.set(x, 0.008, -8);
+    scene.add(e);
+  }
+  const dg = new THREE.BoxGeometry(0.06, 0.012, 0.6);
+  for (let i = 0; i < NDASH; i++) {
+    const d = new THREE.Mesh(dg, mats.glow(0xff9500, 0.9));
+    scene.add(d);
+    dashes.push(d);
+  }
+  // planned paths: red (hard braking → loss of control, curving off), green (straight, then gently to the shoulder)
+  badPath = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.02, 0), new THREE.Vector3(-0.3, 0.02, -2.5), new THREE.Vector3(-1.4, 0.02, -4.8), new THREE.Vector3(-2.8, 0.02, -6.0),
+  ]), 60, 0.04, 8, false), mats.glow(0xff3b30, 1.4));
+  goodPath = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.02, 0), new THREE.Vector3(0, 0.02, -3.0), new THREE.Vector3(0.6, 0.02, -5.5), new THREE.Vector3(SHOULDER_X, 0.02, -7.5),
+  ]), 60, 0.04, 8, false), mats.glow(0x30d158, 1.4));
+  badPath.visible = goodPath.visible = false;
+  scene.add(badPath, goodPath);
+  car = carModel(mats.primary, mats.xrayGlass);
+  const edges = addXrayEdges(new THREE.BoxGeometry(0.9, 0.32, 1.9), 0xffffff, 0.35);
+  edges.position.y = 0.36;
+  car.add(edges);
+  // wheels: FL is the one that blows; nose points to −z
+  const tg = new THREE.TorusGeometry(0.15, 0.07, 10, 24);
+  tg.rotateY(Math.PI / 2);
+  for (const [x, z] of [[-0.48, -0.62], [0.48, -0.62], [-0.48, 0.62], [0.48, 0.62]]) {
+    const w = new THREE.Mesh(tg, mats.darkMetal);
+    w.position.set(x, 0.22, z);
+    car.add(w);
+    tires.push(w);
+  }
+  flTire = tires[0];
+  scene.add(car);
+  // ghost car for the "slam the brakes" outcome
+  ghostMat = mats.glass(0xff3b30, 0.35);
+  ghost = carModel(ghostMat, ghostMat);
+  ghost.visible = false;
+  scene.add(ghost);
+  const db = new THREE.BoxGeometry(0.07, 0.03, 0.05);
+  for (let i = 0; i < 12; i++) {
+    const d = new THREE.Mesh(db, mats.darkMetal);
+    d.visible = false;
+    scene.add(d);
+    debris.push(d);
+  }
+  popRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.03, 8, 40), mats.glow(0xffffff, 2.4));
+  popRing.rotation.y = Math.PI / 2;
+  popRing.visible = false;
+  scene.add(popRing);
+  const am = mats.glow(0xff3b30, 2.0), ym = mats.glow(0xff9500, 2.0);
+  am.depthTest = false;
+  ym.depthTest = false;
+  dragArrow = arrow(am, 0.035);
+  dragArrow.rotation.x = Math.PI / 2; // points to +z (backward drag at the flat tire)
+  yawArrow = arrow(ym, 0.035);
+  yawArrow.rotation.z = Math.PI / 2; // points to −x (pull toward the flat side)
+  dragArrow.visible = yawArrow.visible = false;
+  scene.add(dragArrow, yawArrow);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('loop', 1).start + 0.9), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.2, getLine('brake', 3).start + 0.8), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('right', 4).start + 0.4), type: 'win', intensity: 0.6 },
+    { t: Math.max(0.4, getLine('verdict', 5).end - 1.5), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lP = getLine('pull', 2), lB = getLine('brake', 3), lR = getLine('right', 4), lV = getLine('verdict', 5);
+  const tPop = lL.start + 0.9;
+  const popped = t > tPop;
+  // road scrolls under the car (car is moving from frame 0); speed eases off on 'right' and stops on 'verdict'
+  const sp = 1 - 0.55 * smooth(lR.start + 0.6, lR.end, t) - 0.45 * smooth(lV.start, lV.end - 1.2, t);
+  // integrate scroll distance analytically enough for a smooth scroll: piecewise via small steps
+  let dist = 0;
+  const step = 1 / 30;
+  for (let tt = 0; tt < t; tt += step) {
+    const s2 = 1 - 0.55 * smooth(lR.start + 0.6, lR.end, tt) - 0.45 * smooth(lV.start, lV.end - 1.2, tt);
+    dist += 9 * s2 * Math.min(step, t - tt);
+  }
+  dashes.forEach((d, i) => {
+    const z = ((i * DASH_GAP + dist) % (NDASH * DASH_GAP)) - (NDASH * DASH_GAP - 4);
+    d.position.set(0.6, 0.009, z);
+  });
+  // tires spin; FL flattens and wobbles after the pop
+  tires.forEach((w, i) => { w.rotation.x = -dist * 4; });
+  const flat = smooth(tPop, tPop + 0.15, t);
+  flTire.scale.set(1, 1 - 0.45 * flat, 1 + 0.25 * flat);
+  flTire.position.y = 0.22 - 0.07 * flat;
+  // car: small pull toward the flat (left) during 'pull', corrected and held straight during 'right',
+  // then drifts gently onto the shoulder on 'verdict'
+  const pull = smooth(tPop, lP.end, t) * (1 - smooth(lR.start, lR.start + 1.2, t));
+  const yaw = 0.12 * pull;
+  const toShoulder = smooth(lV.start + 0.6, lV.end - 1.0, t);
+  car.position.set(lerp(LANE_X - 0.25 * pull, SHOULDER_X, toShoulder), 0.0 + (popped ? 0.015 * Math.sin(t * 40) * (1 - toShoulder) : 0), 0);
+  car.rotation.set(0, yaw - 0.08 * Math.sin(Math.PI * toShoulder), popped ? -0.035 * flat : 0);
+  // pop: ring + rubber debris
+  const kp = t - tPop;
+  popRing.visible = kp > 0 && kp < 0.5;
+  const flWorld = new THREE.Vector3();
+  flTire.getWorldPosition(flWorld);
+  popRing.position.copy(flWorld);
+  popRing.scale.setScalar(1 + kp * 5);
+  debris.forEach((d, i) => {
+    d.visible = kp > 0 && kp < 1.4;
+    if (!d.visible) return;
+    const a = (i / debris.length) * Math.PI * 2;
+    d.position.set(flWorld.x - 0.1 - Math.abs(Math.cos(a)) * kp * 1.2, Math.max(0.02, 0.2 + 1.8 * kp - 3 * kp * kp), flWorld.z + Math.sin(a) * kp * 0.8 + kp * 3);
+    d.rotation.set(kp * 9, kp * 6, 0);
+  });
+  // force arrows at the flat tire: drag (backward) and yaw pull (toward the flat side)
+  const fa = smooth(lP.start, lP.start + 0.6, t) * (1 - smooth(lR.end - 0.5, lR.end, t));
+  dragArrow.visible = yawArrow.visible = fa > 0.02;
+  dragArrow.position.set(flWorld.x - 0.25, 0.5, flWorld.z + 0.1);
+  dragArrow.scale.setScalar(0.9 * fa);
+  yawArrow.position.set(flWorld.x - 0.15, 0.5, flWorld.z - 0.2);
+  yawArrow.scale.setScalar(0.8 * fa);
+  // 'brake': red ghost car follows the bad path and spins; 'right': green straight path
+  const gb = smooth(lB.start + 0.3, lB.end - 0.3, t);
+  badPath.visible = t > lB.start && t < lR.start + 1.0;
+  ghost.visible = t > lB.start + 0.2 && t < lR.start + 0.8;
+  const bc = badPath.geometry.parameters.path;
+  const gp = bc.getPoint(gb);
+  ghost.position.set(gp.x + car.position.x, 0, gp.z);
+  ghost.rotation.y = gb * 1.9;
+  goodPath.visible = t > lR.start;
+  goodPath.position.x = 0;
+  const shake = microShake(t, tPop, 0.4, 0.15);
+  // camera: frame 0 low behind the car at speed, then high behind for the paths, orbit at the end
+  const up = smooth(0.4, lL.end, t);
+  const high = smooth(lB.start - 0.3, lB.start + 1.0, t);
+  const target = new THREE.Vector3(car.position.x * 0.6, 0.3, lerp(-0.6, -2.4, high));
+  const dist2 = lerp(lerp(4.4, 5.6, up), 7.8, high);
+  const elev = lerp(lerp(1.3, 2.0, up), 5.0, high);
+  const ang = lerp(-0.6, -0.42, up) + high * 0.3 + smooth(lV.start, lV.end, t) * 0.2;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist2 + shake, elev, target.z + Math.cos(ang) * dist2);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const state = !popped ? 'CRUISING' : t < lB.start ? 'PULLING LEFT' : t < lR.start ? 'HARD BRAKE = RISK' : t < lV.start ? 'HELD STRAIGHT' : toShoulder > 0.9 ? 'STOPPED SAFELY' : 'SLOWING DOWN';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'FRONT TIRE BLOWOUT · 70 MPH', subtitle: 'SCHEMATIC · NOT TO SCALE · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'FRONT-LEFT TIRE', value: popped ? 'FLAT' : 'OK', color: popped ? '#FF3B30' : '#FFFFFF' },
+      { label: 'CAR', value: state, color: '#FF9500' },
+      { label: 'SPEED', value: sp > 0.97 ? '70 MPH' : sp > 0.05 ? 'EASING OFF' : 'STOPPED', color: '#38BDF8' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

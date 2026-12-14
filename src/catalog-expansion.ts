@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-14) — kuyruğun başında.
+  {
+    id: "wealth-why-prices-rise",
+    channel: "wealth",
+    episode: "wealth-why-prices-rise",
+    title: "Why Do Prices Keep Rising Every Year?",
+    description:
+      "Inflation is a rise in the average level of prices — in the US it's tracked by the BLS Consumer Price Index, a basket of everyday goods and services. Two textbook drivers: demand (people want to buy more than businesses can supply) and costs (when energy, materials or wages cost more, businesses pass some of it on); expectations matter too. The Federal Reserve aims for about 2% inflation a year over the long run, mainly by adjusting interest rates. Even at a steady 2%, prices double in about 35 years: $100 becomes about $200 (1.02^35 ≈ 2). Simplified model; viewer request.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #inflation #prices #economics #personalfinance",
+    tags: ["why prices rise", "inflation explained", "what causes inflation", "federal reserve 2 percent", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-13, tur 3) — kuyruğun başında.
   {
     id: "wealth-bonus-spent-vs-invested",
@@ -253,6 +264,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-14) — kuyruğun başında.
+  {
+    id: "bio-paper-cut",
+    channel: "bio",
+    episode: "bio-paper-cut",
+    title: "Why a Tiny Paper Cut Hurts So Much",
+    description:
+      "Your fingertips have one of the highest densities of nerve endings in your body, many sitting just under the surface. A paper edge looks smooth but is uneven up close, so it tears the skin instead of slicing it cleanly. The cut is shallow — deep enough to hit those nerve endings, usually not deep enough to reach bigger blood vessels — so it barely bleeds, leaves the nerves exposed, and opens up again every time you bend your finger (Cleveland Clinic; Scientific American). Simplified model, not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #papercut #nerves #humanbody #biology",
+    tags: ["paper cut", "why paper cuts hurt", "nerve endings", "fingertips", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-13, tur 3) — kuyruğun başında.
   {
     id: "bio-hiccups",
