@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-13T21:58:21.449Z",
+  "generatedAt": "2026-12-14T14:34:22.450Z",
   "healthy": true,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 55,
-      "shortsCount": 45,
+      "totalPublished": 57,
+      "shortsCount": 47,
       "longformCount": 8,
-      "hoursSinceLastShort": 0.7,
-      "hoursSinceLastLongform": 168.9,
+      "hoursSinceLastShort": 0.3,
+      "hoursSinceLastLongform": 185.5,
       "pendingDerivedShorts": 0,
-      "missingInstagramCount": 2,
-      "totalYtViews": 43347,
+      "missingInstagramCount": 3,
+      "totalYtViews": 44486,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 387.5,
+          "ageHours": 404.1,
           "ytViews": 2801,
           "ytLikes": 7,
           "ytComments": 1,
@@ -32,8 +32,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 2801,
-          "viewsPerHour": 7.2,
-          "viralScore": 361.4
+          "viewsPerHour": 6.9,
+          "viralScore": 361
         },
         {
           "id": "pi-collisions-seed113",
@@ -42,7 +42,7 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 409.8,
+          "ageHours": 426.4,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -52,8 +52,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1892,
-          "viewsPerHour": 4.6,
-          "viralScore": 281.4
+          "viewsPerHour": 4.4,
+          "viralScore": 281.1
         },
         {
           "id": "spin-illusion-seed1",
@@ -62,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 415.5,
+          "ageHours": 432.1,
           "ytViews": 1844,
           "ytLikes": 4,
           "ytComments": 5,
@@ -72,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1844,
-          "viewsPerHour": 4.4,
-          "viralScore": 253.9
+          "viewsPerHour": 4.3,
+          "viralScore": 253.7
         },
         {
           "id": "duel-balls-seed102",
@@ -82,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 442.8,
+          "ageHours": 459.4,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -92,69 +92,49 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1781,
-          "viewsPerHour": 4,
-          "viralScore": 249.7
+          "viewsPerHour": 3.9,
+          "viralScore": 249.6
         },
         {
-          "id": "spin-illusion-seed19",
+          "id": "ames-window-illusion-seed127",
           "channel": "physics",
-          "nicheOrEpisode": "spin-illusion",
-          "title": "Which Way Is This Sphere Spinning? (Your Brain Decides) #shorts",
-          "url": "https://youtube.com/shorts/2D77vz8HfNI",
-          "publishedAt": "2026-12-13T05:43:36.422Z",
-          "ageHours": 16.2,
-          "ytViews": 1045,
-          "ytLikes": 5,
-          "ytComments": 1,
+          "nicheOrEpisode": "ames-window-illusion",
+          "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
+          "url": "https://youtube.com/shorts/_V6uH-K_mVA",
+          "publishedAt": "2026-11-29T14:13:39.812Z",
+          "ageHours": 360.3,
+          "ytViews": 1456,
+          "ytLikes": 12,
+          "ytComments": 4,
           "igViews": 0,
-          "igLikes": 10,
+          "igLikes": 0,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1045,
-          "viewsPerHour": 64.5,
-          "viralScore": 248.6
+          "totalViews": 1456,
+          "viewsPerHour": 4,
+          "viralScore": 214.7
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 168.9 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 185.5 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
-        "2 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
+        "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
       ]
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 47,
-      "shortsCount": 37,
+      "totalPublished": 48,
+      "shortsCount": 38,
       "longformCount": 8,
-      "hoursSinceLastShort": 0.8,
-      "hoursSinceLastLongform": 102.2,
+      "hoursSinceLastShort": 9.2,
+      "hoursSinceLastLongform": 118.8,
       "pendingDerivedShorts": 0,
-      "missingInstagramCount": 3,
-      "totalYtViews": 26718,
+      "missingInstagramCount": 4,
+      "totalYtViews": 27610,
       "totalIgViews": 0,
       "topPerformers": [
-        {
-          "id": "explainer-extreme-gear-ratio",
-          "channel": "explainer",
-          "nicheOrEpisode": "extreme-gear-ratio",
-          "title": "How Many Cranks to Spin the Last Gear Just Once? #shorts",
-          "url": "https://youtube.com/shorts/EyEvyrxNLZw",
-          "publishedAt": "2026-12-13T05:58:33.562Z",
-          "ageHours": 16,
-          "ytViews": 1021,
-          "ytLikes": 16,
-          "ytComments": 2,
-          "igViews": 0,
-          "igLikes": 8,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 1021,
-          "viewsPerHour": 63.8,
-          "viralScore": 262.2
-        },
         {
           "id": "explainer-sun-black-hole",
           "channel": "explainer",
@@ -162,7 +142,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 394.3,
+          "ageHours": 410.9,
           "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
@@ -172,8 +152,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1472,
-          "viewsPerHour": 3.7,
-          "viralScore": 227.2
+          "viewsPerHour": 3.6,
+          "viralScore": 227
         },
         {
           "id": "explainer-four-stroke-3d",
@@ -182,7 +162,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 391,
+          "ageHours": 407.6,
           "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
@@ -192,8 +172,48 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1513,
-          "viewsPerHour": 3.9,
-          "viralScore": 222.9
+          "viewsPerHour": 3.7,
+          "viralScore": 222.6
+        },
+        {
+          "id": "explainer-extreme-gear-ratio",
+          "channel": "explainer",
+          "nicheOrEpisode": "extreme-gear-ratio",
+          "title": "How Many Cranks to Spin the Last Gear Just Once? #shorts",
+          "url": "https://youtube.com/shorts/EyEvyrxNLZw",
+          "publishedAt": "2026-12-13T05:58:33.562Z",
+          "ageHours": 32.6,
+          "ytViews": 1026,
+          "ytLikes": 16,
+          "ytComments": 2,
+          "igViews": 0,
+          "igLikes": 8,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 1026,
+          "viewsPerHour": 31.5,
+          "viralScore": 214.4
+        },
+        {
+          "id": "explainer-brake-pedal-hydraulics",
+          "channel": "explainer",
+          "nicheOrEpisode": "brake-pedal-hydraulics",
+          "title": "How Your Foot Stops a 2-Ton Car",
+          "url": "https://youtube.com/shorts/gJ1cj7VjkL8",
+          "publishedAt": "2026-12-14T05:24:44.037Z",
+          "ageHours": 9.2,
+          "ytViews": 629,
+          "ytLikes": 10,
+          "ytComments": 4,
+          "igViews": 0,
+          "igLikes": 0,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 629,
+          "viewsPerHour": 68.4,
+          "viralScore": 209.1
         },
         {
           "id": "explainer-earth-to-marble",
@@ -202,7 +222,7 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 421.4,
+          "ageHours": 438,
           "ytViews": 1343,
           "ytLikes": 23,
           "ytComments": 2,
@@ -212,60 +232,40 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1343,
-          "viewsPerHour": 3.2,
-          "viralScore": 208.5
-        },
-        {
-          "id": "explainer-gas-in-diesel",
-          "channel": "explainer",
-          "nicheOrEpisode": "gas-in-diesel",
-          "title": "What Happens If You Put Gas in a Diesel?",
-          "url": "https://youtube.com/shorts/ZniJItMsEHo",
-          "publishedAt": "2026-12-11T15:15:31.019Z",
-          "ageHours": 54.7,
-          "ytViews": 1088,
-          "ytLikes": 18,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 7,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 1088,
-          "viewsPerHour": 19.9,
-          "viralScore": 201.9
+          "viewsPerHour": 3.1,
+          "viralScore": 208.3
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 102.2 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 118.8 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
-        "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
+        "4 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
       ]
     }
   },
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 34,
+      "totalPublished": 36,
       "remainingStock": 3,
-      "totalYtViews": 3225,
+      "totalYtViews": 3549,
       "totalIgViews": 0,
       "topTitle": "Renting vs Buying a $400,000 House: The Hidden Math #shorts",
       "topViews": 512
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 35,
-      "remainingStock": 3,
-      "totalYtViews": 15889,
+      "totalPublished": 36,
+      "remainingStock": 4,
+      "totalYtViews": 17933,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1273
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-13T21:58:21.449Z",
+    "updatedAt": "2026-12-14T14:34:22.450Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -284,9 +284,9 @@
     },
     "explainer": {
       "topWinningTitles": [
-        "How Many Cranks to Spin the Last Gear Just Once? #shorts",
         "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-        "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
+        "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
+        "How Many Cranks to Spin the Last Gear Just Once? #shorts"
       ],
       "highSaveTopics": []
     }
