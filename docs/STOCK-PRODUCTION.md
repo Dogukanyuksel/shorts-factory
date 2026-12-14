@@ -83,6 +83,8 @@
 - **Fiziksel olarak mümkün görsel** (`LESSONS.md` D1): parçalar birbirinin içinden geçmez. Kavrayan dişliler aynı diş
   adımını (r/n) paylaşır, merkez uzaklığı r1 + r2'dir ve faz hesaplanır (bkz. `meshAngle` gear-ratios sahnesinde).
   Ölçek etiketleri çizilenle aynıdır (çizilen 25 diş ise "50T" yazılmaz).
+- **Gösterilmeyen alt sistem ekranda söylenir** (`LESSONS.md` D9): izleyicinin bildiği büyük bir parça (ABS, servo, şanzıman…)
+  sahneden çıkarıldıysa HUD/altyazı "X NOT SHOWN" der. Mekanizma cümlesinde önce kuvvet/neden, sonra enerji dönüşümü (D8).
 - **"AI" hissini azalt** (`LESSONS.md` D3): somut sayı + kaynak (yıl/kurum), şablon dolgu cümlesi yok.
 - Konular daha önce yayınlananları tekrar etmemeli. `tools/stock/titlecheck.mts` her yeni iş için `OK` vermeli (Jaccard < 0.5, ≤ 50 karakter, 3D kapısı true).
 

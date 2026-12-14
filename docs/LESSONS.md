@@ -101,3 +101,14 @@ processed: yt:UgwlkuQCFwG2H9aKh6d4AaABAg
   (ör. medyan değerler) ve "örnek" olduğunu belirt.
 
 processed: yt:UgwU0I3Wa5vOP-nJZnJ4AaABAg, yt:UgzwFxp-apmzMIpYGh94AaABAg, yt:UgxEB0bqMFwzDTgX6Zd4AaABAg
+
+### D9 · EKSİK (kapsam) — "ABS'yi unuttun"
+- Yorum (Clear Mechanics, explainer-brake-pedal-hydraulics): "Btw u forgot ABS but I guess this is as simple as u can get"
+- Değerlendirme: Haklı ama sahne bilerek basitleştirilmişti; eksik olan, neyin gösterilmediğinin ekranda söylenmemesiydi
+  (HUD yalnızca "BOOSTER NOT SHOWN" diyordu).
+- Düzeltme: HUD alt başlığı "BOOSTER & ABS NOT SHOWN"; açıklamaya ABS'nin basıncı saniyede birçok kez bırakıp
+  yeniden uyguladığı cümlesi eklendi. Konu, sıradaki explainer bölümü olarak üretildi (`explainer-abs-brakes`).
+- Kural → QA: Basitleştirilmiş mekanizmada izleyicinin bildiği büyük alt sistem (ABS, servo, şanzıman…) gösterilmiyorsa
+  HUD/altyazı "X NOT SHOWN" der.
+
+processed: yt:UgxGrVuVGBJ70av6G8B4AaABAg

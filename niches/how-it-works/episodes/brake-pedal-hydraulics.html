@@ -230,7 +230,7 @@ window.renderFrame = function (t) {
   const fCal = t > lC.start + 0.3 ? 2900 : 0;
   drawStudioHud(ctx, {
     width: W, height: H, channel: 'explainer',
-    title: 'BRAKE PEDAL → DISC', subtitle: 'EXAMPLE SIZES · BOOSTER NOT SHOWN · SIMPLIFIED MODEL', progress: p,
+    title: 'BRAKE PEDAL → DISC', subtitle: 'EXAMPLE SIZES · BOOSTER & ABS NOT SHOWN · SIMPLIFIED MODEL', progress: p,
     metrics: [
       { label: 'FOOT', value: fFoot ? `${fFoot} N` : '—', color: '#FF9500' },
       { label: 'PUSHROD (×4)', value: fRod > 1 ? `${Math.round(fRod)} N` : '—', color: '#FFFFFF' },

@@ -1,0 +1,296 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": anti-lock brakes (ABS) under a hard stop on a wet road.
+  Facts (simplified): a locked (skidding) tire has little side grip, so the driver can't steer. ABS uses a wheel-speed
+  sensor reading a toothed tone ring; when a wheel slows much faster than the car (about to lock), the controller
+  briefly releases, holds and reapplies that wheel's brake pressure with valves in a hydraulic unit, many times a
+  second, so the wheel keeps rolling near peak grip. NHTSA: ABS mainly helps you keep steering control; on loose
+  gravel or fresh snow stopping distances can even be longer. Pulse rate shown slowed down. Schematic, not to scale.
+  Rim face omitted so the brake disc, caliper, tone ring and sensor are visible (cutaway).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens to your wheels when you slam the brakes on a wet road?", caption: 'SLAM THE BRAKES?' },
+  { id: 'loop', text: "Watch the front wheel and the little sensor beside it.", caption: 'WATCH THE SENSOR' },
+  { id: 'lock', text: "Without ABS, the wheel can lock and skid, and a skidding tire can't steer.", caption: 'LOCKED WHEEL = NO STEERING' },
+  { id: 'sense', text: "ABS uses a toothed ring and a sensor to spot a wheel that's about to lock.", caption: 'SENSOR SPOTS THE LOCK' },
+  { id: 'pulse', text: "Valves then release and reapply the brake pressure many times a second.", caption: 'RELEASE · REAPPLY · REPEAT' },
+  { id: 'verdict', text: "The wheel keeps rolling, so you can still steer around trouble. Comment ABS.", caption: "COMMENT 'ABS'" },
+];
+const RW = 1.0, NTEETH = 24, NDASH = 9, DASH_GAP = 1.6, NSPRAY = 22;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let wheel = null, steer = null, toneRing = null, sensorMat = null, valveMat = null, lineMat = null, padL = null, padR = null;
+let road = null, dashes = [], skid = null, spray = [], lockMat = null, lockRing = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: -1.6 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // wet road
+  road = new THREE.Mesh(new THREE.BoxGeometry(14, 0.04, 3.2), new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.75, metalness: 0.0 }));
+  road.position.set(0, -RW - 0.02, 0);
+  scene.add(road);
+  const dm = mats.glow(0xffffff, 0.6);
+  for (let i = 0; i < NDASH; i++) {
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.01, 0.08), dm);
+    d.position.set(0, -RW + 0.005, 1.25);
+    scene.add(d);
+    dashes.push(d);
+  }
+  skid = new THREE.Mesh(new THREE.BoxGeometry(1, 0.012, 0.36), new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1 }));
+  skid.visible = false;
+  scene.add(skid);
+  // steering knuckle group (yaws on 'verdict') holding the spinning wheel group
+  steer = new THREE.Group();
+  scene.add(steer);
+  wheel = new THREE.Group();
+  steer.add(wheel);
+  const tire = new THREE.Mesh(new THREE.TorusGeometry(RW - 0.22, 0.22, 20, 64), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.85 }));
+  wheel.add(tire);
+  // tread blocks make the rotation readable
+  const tb = new THREE.BoxGeometry(0.1, 0.06, 0.34);
+  for (let i = 0; i < 28; i++) {
+    const b = new THREE.Mesh(tb, mats.darkMetal);
+    const a = (i / 28) * Math.PI * 2;
+    b.position.set(Math.cos(a) * (RW - 0.01), Math.sin(a) * (RW - 0.01), 0);
+    b.rotation.z = a;
+    wheel.add(b);
+  }
+  // rim barrel + 5 spokes at the back (face omitted = cutaway)
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.4, 48, 1, true).rotateX(Math.PI / 2), mats.steel);
+  barrel.material.side = THREE.DoubleSide;
+  wheel.add(barrel);
+  for (let i = 0; i < 5; i++) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.05), mats.steel);
+    const a = (i / 5) * Math.PI * 2;
+    s.position.set(Math.cos(a) * 0.3, Math.sin(a) * 0.3, -0.18);
+    s.rotation.z = a - Math.PI / 2;
+    wheel.add(s);
+  }
+  // brake disc (spins with the wheel) with vent slots
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 48).rotateX(Math.PI / 2), mats.steel);
+  disc.position.z = 0.08;
+  wheel.add(disc);
+  for (let i = 0; i < 12; i++) {
+    const v = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.06), mats.darkMetal);
+    const a = (i / 12) * Math.PI * 2;
+    v.position.set(Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0.08);
+    v.rotation.z = a - Math.PI / 2;
+    wheel.add(v);
+  }
+  // tone ring: toothed ring on the hub (spins)
+  toneRing = new THREE.Group();
+  const tr = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 10, 48), mats.copper);
+  toneRing.add(tr);
+  const tg = new THREE.BoxGeometry(0.045, 0.06, 0.05);
+  for (let i = 0; i < NTEETH; i++) {
+    const t = new THREE.Mesh(tg, mats.copper);
+    const a = (i / NTEETH) * Math.PI * 2;
+    t.position.set(Math.cos(a) * 0.245, Math.sin(a) * 0.245, 0);
+    t.rotation.z = a - Math.PI / 2;
+    toneRing.add(t);
+  }
+  toneRing.position.z = 0.16;
+  wheel.add(toneRing);
+  // fixed parts (do not spin, but steer): caliper over the disc top-left, wheel-speed sensor at the tone ring top-right
+  const cal = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.26), mats.primary);
+  const ca = 2.3;
+  cal.position.set(Math.cos(ca) * 0.47, Math.sin(ca) * 0.47, 0.08);
+  cal.rotation.z = ca - Math.PI / 2;
+  steer.add(cal);
+  const pg = new THREE.BoxGeometry(0.26, 0.1, 0.03);
+  padL = new THREE.Mesh(pg, mats.darkMetal);
+  padR = new THREE.Mesh(pg, mats.darkMetal);
+  [padL, padR].forEach((pd) => { pd.position.copy(cal.position); pd.rotation.z = cal.rotation.z; steer.add(pd); });
+  sensorMat = mats.glow(0x38bdf8, 0.6);
+  const sensor = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 14), sensorMat);
+  const sa = 0.7;
+  sensor.position.set(Math.cos(sa) * 0.42, Math.sin(sa) * 0.42, 0.16);
+  sensor.rotation.z = sa - Math.PI / 2;
+  steer.add(sensor);
+  // hydraulic unit (ABS modulator) up and to the right + brake line to the caliper
+  const unit = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.45), mats.darkMetal);
+  unit.position.set(1.25, 1.55, -0.2);
+  steer.add(unit, addXrayEdges(new THREE.BoxGeometry(0.7, 0.5, 0.45), 0xff9500, 0.6).translateX(1.25).translateY(1.55).translateZ(-0.2));
+  valveMat = mats.glow(0xff9500, 0.5);
+  const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 20).rotateX(Math.PI / 2), valveMat);
+  valve.position.set(1.25, 1.55, 0.1);
+  steer.add(valve);
+  const path = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(1.0, 1.4, 0.0), new THREE.Vector3(0.4, 1.25, 0.2), new THREE.Vector3(-0.2, 0.8, 0.22), cal.position.clone().add(new THREE.Vector3(0, 0.08, 0.06)),
+  ]);
+  lineMat = mats.glow(0xff9500, 0.4);
+  steer.add(new THREE.Mesh(new THREE.TubeGeometry(path, 40, 0.025, 8, false), lineMat));
+  const scab = new THREE.CatmullRomCurve3([
+    sensor.position.clone(), new THREE.Vector3(0.6, 0.9, 0.25), new THREE.Vector3(1.0, 1.3, 0.1),
+  ]);
+  steer.add(new THREE.Mesh(new THREE.TubeGeometry(scab, 30, 0.015, 6, false), sensorMat));
+  // lock warning ring around the tire contact (red, on 'lock')
+  lockMat = mats.glow(0xff3b30, 2.0);
+  lockMat.depthTest = false;
+  lockRing = new THREE.Mesh(new THREE.TorusGeometry(RW + 0.08, 0.025, 8, 72), lockMat);
+  lockRing.renderOrder = 10;
+  lockRing.visible = false;
+  steer.add(lockRing);
+  // water spray from the contact patch
+  const sg = new THREE.SphereGeometry(0.035, 8, 6);
+  const sm = mats.glow(0x38bdf8, 1.2);
+  for (let i = 0; i < NSPRAY; i++) {
+    const d = new THREE.Mesh(sg, sm);
+    scene.add(d);
+    spray.push(d);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('lock', 2).start + 0.4), type: 'break', intensity: 0.8 },
+    { t: Math.max(0.2, getLine('sense', 3).start + 1.5), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('pulse', 4).start + 0.3), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.3), type: 'win', intensity: 0.7 },
+  ];
+};
+
+// phases: A rolling at speed; B (lock) ABS off, wheel locked & sliding; C (sense+pulse) replay with ABS on; D stop & steer
+function state(t) {
+  const lK = getLine('lock', 2), lS = getLine('sense', 3), lP = getLine('pulse', 4), lV = getLine('verdict', 5);
+  const V0 = 6.0;
+  if (t < lK.start) return { phase: 'A', v: V0, ratio: 1, press: 0 };
+  if (t < lS.start) {
+    const k = t - lK.start;
+    return { phase: 'B', v: Math.max(1.5, V0 - k * 1.1), ratio: 0, press: 1, k };
+  }
+  const tEnd = lV.start + 2.6;
+  const v = V0 * (1 - smooth(lS.start, tEnd, t));
+  if (t < lP.start) {
+    // wheel slowing faster than the car: about to lock (ratio drops)
+    const r = lerp(1, 0.55, smooth(lS.start + 0.6, lP.start - 0.2, t));
+    return { phase: 'C1', v, ratio: r, press: 1 };
+  }
+  // ABS cycling, shown slowed down (~2.5 visible cycles per second)
+  const ph = ((t - lP.start) * 2.5) % 1;
+  const press = ph < 0.4 ? 0 : ph < 0.55 ? 0.5 : 1;
+  const ratio = t < lV.start ? lerp(0.75, 0.95, press < 1 ? 1 - ph : 0.4) : 1;
+  return { phase: t < lV.start ? 'C2' : 'D', v, ratio, press: t < lV.start ? press : smooth(lV.start, lV.start + 0.5, t) * 0.6 };
+}
+// integrate road travel and wheel angle numerically (deterministic, no per-frame state)
+function integrate(t) {
+  let x = 0, ang = 0, sinceLock = 0;
+  const dt = 1 / 120;
+  for (let s = 0; s < t; s += dt) {
+    const st = state(s);
+    const h = Math.min(dt, t - s);
+    x += st.v * h;
+    ang += (st.v * st.ratio / RW) * h;
+    if (st.phase === 'B') sinceLock += st.v * h;
+  }
+  return { x, ang, sinceLock };
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lK = getLine('lock', 2), lS = getLine('sense', 3), lP = getLine('pulse', 4), lV = getLine('verdict', 5);
+  const st = state(t);
+  const it = integrate(t);
+  wheel.rotation.z = -it.ang; // rolling toward +x
+  // road dashes move toward −x
+  dashes.forEach((d, i) => {
+    const span = NDASH * DASH_GAP;
+    d.position.x = ((i * DASH_GAP - it.x) % span + span) % span - span / 2;
+  });
+  // skid mark painted during the locked slide (ABS off), cleared for the replay
+  const inB = st.phase === 'B';
+  skid.visible = inB;
+  lockRing.visible = inB;
+  lockRing.scale.setScalar(1 + 0.03 * Math.sin(t * 10));
+  const L = Math.min(6.5, it.sinceLock);
+  skid.scale.x = Math.max(0.01, L);
+  skid.position.set(-L / 2, -RW + 0.012, 0);
+  // spray from the contact patch while moving
+  spray.forEach((d, i) => {
+    const u = (t * 1.6 + hash(i)) % 1;
+    const vis = st.v > 0.3;
+    d.visible = vis;
+    if (!vis) return;
+    const k = inB ? 1.6 : 1.0;
+    d.position.set(-0.6 - u * 2.2 * k * (st.v / 6), -RW + 0.05 + Math.sin(u * Math.PI) * 0.5 * hash(i * 3) * k, (hash(i * 5) - 0.5) * 0.6);
+  });
+  // brake pressure → pads squeeze + line glow; valve flickers while ABS cycles
+  const gap = lerp(0.07, 0.035, st.press);
+  const ca = 2.3, nz = 0.08;
+  padL.position.set(Math.cos(ca) * 0.47, Math.sin(ca) * 0.47, nz + gap);
+  padR.position.set(Math.cos(ca) * 0.47, Math.sin(ca) * 0.47, nz - gap);
+  lineMat.emissiveIntensity = 0.3 + 1.8 * st.press;
+  valveMat.emissiveIntensity = st.phase === 'C2' ? (st.press < 0.5 ? 2.4 : 0.6) : 0.4;
+  // sensor flickers as teeth pass; flashes when it detects the lock
+  const toothPhase = Math.abs(Math.sin(it.ang * NTEETH / 2));
+  const detect = smooth(lS.start + 1.2, lS.start + 1.6, t) * (1 - smooth(lP.start + 0.2, lP.start + 0.6, t));
+  sensorMat.emissiveIntensity = 0.4 + 0.8 * toothPhase + 2.0 * detect;
+  // steer on 'verdict'
+  steer.rotation.y = 0.38 * smooth(lV.start + 0.2, lV.start + 1.4, t);
+  const shake = microShake(t, lK.start + 0.4, 0.4, 0.1);
+  // camera: frame 0 close 3/4 on the spinning wheel; wider for the skid; close on the sensor for 'sense'; pull back
+  const wide = smooth(0.3, lL.end, t);
+  const skidW = smooth(lK.start, lK.start + 1.0, t) * (1 - smooth(lS.start - 0.3, lS.start + 0.5, t));
+  const close = smooth(lS.start, lS.start + 1.0, t) * (1 - smooth(lP.start + 0.5, lP.start + 1.8, t));
+  const target = new THREE.Vector3(lerp(0.3, 0.25, wide) - 1.3 * skidW, lerp(0.3, 0.45, wide) - 0.35 * skidW, 0);
+  const dist = lerp(lerp(7.0, 8.6, wide), 6.4, close) + 1.8 * skidW;
+  const ang = lerp(0.35, 0.5, wide) - 0.2 * close + smooth(lV.start, lV.end, t) * 0.35;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + lerp(1.0, 1.5, wide), Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const abs = st.phase === 'A' ? '—' : inB ? 'OFF' : 'ON';
+  const wheelTxt = inB ? 'LOCKED · SKIDDING' : st.phase === 'C1' && t > lS.start + 1.2 ? 'ABOUT TO LOCK' : st.v < 0.05 ? 'STOPPED' : 'ROLLING';
+  const pressTxt = st.phase === 'C2' ? (st.press < 0.5 ? 'RELEASE' : st.press < 1 ? 'HOLD' : 'REAPPLY') : st.press > 0.5 ? 'FULL' : '—';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: inB ? 'HARD STOP · ABS OFF' : t >= lS.start ? 'REPLAY · ABS ON' : 'HARD STOP · WET ROAD', subtitle: 'PULSES SLOWED DOWN · CUTAWAY · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'ABS', value: abs, color: inB ? '#FF3B30' : '#FF9500' },
+      { label: 'WHEEL', value: wheelTxt, color: inB ? '#FF3B30' : '#FFFFFF' },
+      { label: 'BRAKE PRESSURE', value: pressTxt, color: '#38BDF8' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

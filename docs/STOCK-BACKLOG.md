@@ -20,7 +20,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] $15/mo subscription canceled and invested for 40 years at an assumed 7%. → dup (`wealth-8-subscriptions-10-years`)
 - [ ] A new $40K car vs a 3-year-old one — depreciation roughly 20% in year 1 (estimate; label it). → ertelendi (kaynaklı amortisman rakamı gerekli)
 - [x] 15-year vs 30-year mortgage on $300K (rates assumed, e.g. 5.75% vs 6.5%): monthly payment and total interest for both. → `wealth-15-vs-30-mortgage`
-- [ ] A $1M jackpot: lump sum vs 30 yearly payments — present value at an assumed discount rate (label assumptions; before taxes).
+- [x] A $1M jackpot: lump sum vs 30 yearly payments — present value at an assumed discount rate (label assumptions; before taxes). → wealth-jackpot-lump-vs-yearly
 - [ ] $30K student loan at 6.5% over 10 years vs paying $100 extra a month: years and interest saved.
 - [ ] 5% vs 20% down on a $350K home — loan size, monthly payment and PMI (PMI ~0.5–1%/yr is an estimate; label it).
 - [ ] "0% for 12 months" deferred-interest promo — miss the payoff by $1 and back interest hits the whole balance (CFPB explainer).
@@ -39,11 +39,21 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Hiccups — the diaphragm spasms and the glottis snaps shut, making the "hic". → `bio-hiccups`
 - [x] Why paper cuts hurt so much — dense nociceptors in the fingertips; a shallow cut stays open. → `bio-paper-cut`
 - [x] Eating a ghost pepper — capsaicin triggers TRPV1 heat receptors; there's no real burn. → `bio-ghost-pepper`
-- [ ] Donating blood — about 1 pint (~470 mL); plasma is replaced in about 24 h, red cells in about 4–6 weeks (Red Cross).
+- [x] Donating blood — about 1 pint (~470 mL); plasma is replaced in about 24 h, red cells in about 4–6 weeks (Red Cross). → bio-blood-donation-refill
 - [ ] A bee sting — the venom sac keeps pumping, so scrape the stinger out. Allergy warning: anaphylaxis means call emergency services.
 - [ ] A sunburn — UVB damages skin-cell DNA; damaged cells self-destruct (apoptosis), causing peeling.
 - [ ] Ears popping on a plane — the Eustachian tube equalizes pressure; swallowing or yawning helps.
 - [ ] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA).
+- [ ] Goosebumps — tiny arrector pili muscles pull each hair upright (cold or strong emotion).
+- [ ] Ears ringing after a loud concert — stressed hair cells in the cochlea; repeated loud exposure can cause lasting hearing loss (NIDCD).
+- [ ] Why your recorded voice sounds strange — you normally hear yourself partly through bone conduction.
+- [ ] Hitting your "funny bone" — it's the ulnar nerve, lying close to the skin at the elbow.
+- [ ] Cutting an onion — it releases syn-propanethial-S-oxide, which irritates the eyes and triggers tears.
+- [ ] Sore muscles 1–2 days after a workout — delayed-onset muscle soreness usually peaks around 24–72 h.
+- [ ] Wrinkly fingers in the bath — it's nerve-controlled (blood vessels narrow), not just skin soaking up water.
+- [ ] A sneeze when you step into bright sunlight — the photic sneeze reflex (affects a sizable minority; label the estimate).
+- [ ] Stomach growling — muscle waves push gas and fluid along the gut (it happens when full, too).
+- [ ] Why you yawn — leading hypothesis: brain cooling (label it as a hypothesis).
 
 ## Kinetic Lab (physics)
 - [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
@@ -51,7 +61,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Doubling your speed quadruples braking distance (kinetic energy ∝ v²). → `braking-distance-squared-seed316`
 - [x] Domino chain where each is 1.5× bigger — the 29th is as tall as the Empire State Building (Whitehead 1983). → dup (`domino-chain-seed110`)
 - [x] Swinging a bucket of water in a vertical loop — it doesn't spill when the top speed is ≥ √(g·r). → `bucket-loop-water-seed317`
-- [ ] Jumping on the Moon — 1/6 gravity, so a 0.5 m jump becomes about 3 m.
+- [x] Jumping on the Moon — 1/6 gravity, so a 0.5 m jump becomes about 3 m. → moon-jump-height-seed318
 - [ ] A heavy vs a light pendulum — same period; only length matters (T = 2π√(L/g)).
 - [ ] An ice skater pulls in her arms — conservation of angular momentum makes her spin faster.
 - [ ] Newton's cradle — why exactly one ball flies out (momentum + energy conservation).
@@ -66,8 +76,18 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a microwave heats food — a 2.45 GHz field flips water molecules back and forth. → dup (`explainer-microwave-oven`)
 - [x] How a submarine dives — ballast tanks flood and the boat goes from positive to negative buoyancy. → dup (`explainer-submarine`)
 - [x] A bird hits a jet engine — fan blades are certified with bird-ingestion tests. → `explainer-bird-hits-jet-engine`
-- [ ] ABS braking — the valves pulse the brakes up to about 15 times a second, so you keep steering.
+- [x] ABS braking — the valves pulse the brakes up to about 15 times a second, so you keep steering. → explainer-abs-brakes (izleyici isteği D9; sayı kaynaksız olduğu için "many times a second")
 - [ ] How a turbocharger works — exhaust spins a turbine that drives the intake compressor.
-- [ ] Turning a key in a pin-tumbler lock — the pins align at the shear line.
-- [ ] A plane's vacuum toilet — a pressure difference pulls waste to the tank.
+- [x] Turning a key in a pin-tumbler lock — the pins align at the shear line. → dup (`explainer-pin-tumbler-lock`)
+- [x] A plane's vacuum toilet — a pressure difference pulls waste to the tank. → dup (`explainer-airplane-vacuum-toilet`)
 - [ ] How escalator steps flatten — two wheel tracks per step.
+- [ ] How a refrigerator moves heat — refrigerant evaporates inside (absorbs heat) and condenses outside (releases it).
+- [ ] How a catalytic converter cleans exhaust — platinum-group metals turn CO, unburned fuel and NOx into CO2, water and N2.
+- [ ] How a zipper locks — the slider's Y-channel wedges the teeth into each other.
+- [ ] How a hard drive reads data — the head flies a few nanometers above a platter spinning ~5,400–7,200 rpm.
+- [ ] What happens when a timing belt snaps — in an "interference" engine the open valves can hit the pistons.
+- [ ] How a smoke alarm senses smoke — photoelectric: smoke scatters a light beam onto a sensor.
+- [ ] How a toilet flush works — a siphon in the bowl's trapway pulls the water out.
+- [ ] How a bike derailleur shifts — a cable pulls a spring-loaded cage sideways onto the next sprocket.
+- [ ] How a dishwasher's spray arm spins — the water jets push it around (reaction force), no motor on the arm.
+- [ ] How electric power steering helps you turn — a torque sensor reads your effort and a motor adds force.

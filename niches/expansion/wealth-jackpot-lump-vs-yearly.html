@@ -1,0 +1,214 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": a $1,000,000 prize paid as 30 equal yearly payments, valued today.
+  Simplified model (stated on screen): 30 equal payments of $33,333.33, the first one today, discounted at an ASSUMED
+  5% a year; before taxes. (Real lottery annuities differ — e.g. payments that grow each year — and the offered cash
+  option is set by the lottery; this is time-value-of-money math only.)
+  Present value of payment k (k = 0..29) = 33,333.33 / 1.05^k. Last payment (k = 29) ≈ $8,098 today.
+  Sum ≈ $538,036 (3%: ≈ $672,948; 4%: ≈ $599,457). Computed below with the same formula.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why is your one million dollar prize, paid over thirty years, worth so much less today?", caption: 'IS $1M REALLY $1M?' },
+  { id: 'loop', text: "Watch each yearly payment shrink as it moves into the future.", caption: 'WATCH THE PAYMENTS' },
+  { id: 'equal', text: "Split into thirty payments, that's about thirty-three thousand dollars a year.", caption: '30 × $33,333' },
+  { id: 'later', text: "Money you get later is worth less today, because today's money could grow.", caption: 'LATER MONEY = WORTH LESS NOW' },
+  { id: 'last', text: "At an assumed five percent, the final payment is worth only about eight thousand today.", caption: 'LAST ONE ≈ $8,100 TODAY' },
+  { id: 'verdict', text: "All thirty together are worth about five hundred thirty-eight thousand today, before taxes. Comment CASH.", caption: "COMMENT 'CASH'" },
+];
+const N = 30, PAY = 1000000 / N, RATE = 0.05, FLOOR = -2.0, H0 = 0.9;
+const PV = Array.from({ length: N }, (_, k) => PAY / Math.pow(1 + RATE, k));
+const PV_SUM = PV.reduce((a, b) => a + b, 0);
+const COLS = 6;
+const slot = (k) => {
+  const c = k % COLS, r = Math.floor(k / COLS);
+  return new THREE.Vector3(-1.25 + c * 0.5, FLOOR + r * 0.72, 1.0 - r * 0.6);
+};
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let bars = [], steps = [], coins = [], lastRing = null, cmpGhost = null, cmpBar = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) {
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  // stadium steps: one row per 6 years, further rows = further in the future
+  for (let r = 0; r < N / COLS; r++) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.06, 0.6), mats.darkMetal);
+    const p = slot(r * COLS);
+    st.position.set(0, p.y - 0.03, p.z);
+    scene.add(st, addXrayEdges(st.geometry, 0xffd60a, 0.25).translateY(p.y - 0.03).translateZ(p.z));
+    steps.push(st);
+  }
+  const bg = new THREE.BoxGeometry(0.3, 1, 0.3);
+  bg.translate(0, 0.5, 0);
+  for (let k = 0; k < N; k++) {
+    const b = new THREE.Mesh(bg, mats.gold);
+    b.position.copy(slot(k));
+    scene.add(b);
+    bars.push(b);
+  }
+  const cg = new THREE.CylinderGeometry(0.11, 0.11, 0.03, 24);
+  for (let i = 0; i < 10; i++) {
+    const c = new THREE.Mesh(cg, mats.gold);
+    c.visible = false;
+    scene.add(c);
+    coins.push(c);
+  }
+  lastRing = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.025, 8, 40), mats.glow(0xffd60a, 2.4));
+  lastRing.rotation.x = -Math.PI / 2;
+  lastRing.material.depthTest = false;
+  lastRing.renderOrder = 10;
+  lastRing.visible = false;
+  scene.add(lastRing);
+  // comparison bars at the front for the verdict: ghost = $1M, solid = value today
+  cmpGhost = new THREE.Mesh(new THREE.BoxGeometry(1, 0.22, 0.22), mats.glass(0xffd60a, 0.18));
+  cmpGhost.add(addXrayEdges(new THREE.BoxGeometry(1, 0.22, 0.22), 0xffd60a, 0.8));
+  const cbg = new THREE.BoxGeometry(1, 0.22, 0.22);
+  cbg.translate(0.5, 0, 0);
+  cmpBar = new THREE.Mesh(cbg, mats.emerald);
+  cmpGhost.visible = cmpBar.visible = false;
+  scene.add(cmpGhost, cmpBar);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('equal', 2).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('later', 3).start + 0.5), type: 'break', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('last', 4).start + 0.4), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.6), type: 'win', intensity: 0.8 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function project(v) {
+  tmpV.copy(v).project(stage.camera);
+  return [(tmpV.x * 0.5 + 0.5) * W, (-tmpV.y * 0.5 + 0.5) * H];
+}
+function label(text, v, color, size) {
+  const [x, y] = project(v);
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lE = getLine('equal', 2), lA = getLine('later', 3), lZ = getLine('last', 4), lV = getLine('verdict', 5);
+  // bars grow in one by one from frame 0 (payments arriving), then shrink to their value today in a wave
+  const growEnd = lL.end - 0.3;
+  let worth = 0;
+  bars.forEach((b, k) => {
+    const g0 = (k / N) * growEnd;
+    const grow = smooth(g0, g0 + 0.5, t);
+    const d0 = lA.start + 0.3 + k * 0.06;
+    const shrink = smooth(d0, d0 + 1.2, t);
+    const f = lerp(1, PV[k] / PAY, shrink);
+    b.scale.y = Math.max(0.001, H0 * f * grow);
+    b.visible = grow > 0.001;
+    worth += grow * PAY * f;
+  });
+  // coins dropping onto the bars that are growing
+  coins.forEach((c, i) => {
+    const k = Math.floor(clamp(t / growEnd, 0, 0.999) * N) + i % 3;
+    const u = ((t * 2.2 + i * 0.37) % 1);
+    c.visible = t < growEnd + 0.3 && k < N;
+    if (!c.visible) return;
+    const s = slot(Math.min(N - 1, k));
+    c.position.set(s.x + ((i % 2) - 0.5) * 0.06, s.y + H0 + 1.6 * (1 - u), s.z);
+    c.rotation.set(u * 6, 0, u * 3);
+  });
+  const lastS = slot(N - 1);
+  lastRing.visible = t > lZ.start && t < lV.start + 0.5;
+  lastRing.position.set(lastS.x, lastS.y + 0.02, lastS.z);
+  lastRing.scale.setScalar(1 + 0.1 * Math.sin(t * 6));
+  // verdict comparison bars (front): 2.6 units = $1M
+  const kv = smooth(lV.start + 0.2, lV.start + 1.6, t);
+  cmpGhost.visible = cmpBar.visible = kv > 0.001;
+  const LEN = 2.6, cy = FLOOR - 0.45, cz = 1.9;
+  cmpGhost.scale.x = LEN;
+  cmpGhost.position.set(-1.3 + LEN / 2, cy, cz);
+  cmpBar.scale.x = Math.max(0.001, LEN * (PV_SUM / 1000000) * kv);
+  cmpBar.position.set(-1.3, cy, cz);
+  const shake = microShake(t, lA.start + 0.5, 0.3, 0.08);
+  // camera: frame 0 close on the first bars, wide for the grid, push toward the last bar, then down to the comparison
+  const wide = smooth(0.3, lL.end, t);
+  const toLast = smooth(lZ.start, lZ.start + 1.0, t) * (1 - smooth(lV.start, lV.start + 1.0, t));
+  const down = smooth(lV.start, lV.start + 1.2, t);
+  const target = new THREE.Vector3(lerp(-0.6, 0, wide) + 0.6 * toLast, lerp(FLOOR + 0.7, FLOOR + 1.9, wide) + 0.6 * toLast - 0.9 * down, lerp(0.8, -0.2, wide) - 0.8 * toLast + 0.6 * down);
+  const dist = lerp(5.4, 9.4, wide) - 1.2 * toLast + 0.4 * down;
+  const ang = lerp(-0.25, 0.12, wide) + 0.15 * toLast + smooth(lV.start + 1, lV.end, t) * 0.12;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 1.6 + 0.6 * down, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  // labels
+  if (t > lE.start && t < lZ.start) {
+    const s0 = slot(0);
+    const f0 = bars[0].scale.y;
+    label('YEAR 1 · ' + money(PAY), new THREE.Vector3(s0.x + 0.55, s0.y + f0 + 0.25, s0.z), '#FFD60A', 22);
+  }
+  if (t > lZ.start && t < lV.start + 0.5) {
+    label('YEAR 30 · ≈ ' + money(Math.round(PV[N - 1] / 100) * 100) + ' TODAY', new THREE.Vector3(lastS.x - 0.4, lastS.y + bars[N - 1].scale.y + 0.35, lastS.z), '#FFD60A', 22);
+  }
+  if (kv > 0.5) {
+    label('$1,000,000 PROMISED', new THREE.Vector3(0, cy + 0.35, cz), '#FFFFFF', 24);
+    label('≈ ' + money(Math.round(PV_SUM / 1000) * 1000) + ' TODAY', new THREE.Vector3(-1.3 + LEN * 0.27, cy - 0.45, cz), '#30D158', 26);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$1M OVER 30 YEARS · VALUE TODAY', subtitle: 'ASSUMED 5%/YR · BEFORE TAXES · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'PAYMENTS', value: '30 × $33,333', color: '#FFFFFF' },
+      { label: 'ASSUMED RATE', value: '5% / YEAR', color: '#FFD60A' },
+      { label: 'WORTH TODAY', value: money(worth), color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
