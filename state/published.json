@@ -1174,6 +1174,20 @@
         "optionB": "Sorting Race"
       },
       "publishedAt": "2026-12-14T05:09:04.970Z"
+    },
+    {
+      "id": "explainer-brake-pedal-hydraulics",
+      "channel": "explainer",
+      "title": "How Your Foot Stops a 2-Ton Car",
+      "videoId": "gJ1cj7VjkL8",
+      "url": "https://youtube.com/shorts/gJ1cj7VjkL8",
+      "poll": {
+        "optionAKey": "engine-4way-battle",
+        "optionBKey": "pop-up-toaster",
+        "optionA": "Engine 4way Battle",
+        "optionB": "Pop Up Toaster"
+      },
+      "publishedAt": "2026-12-14T05:24:44.037Z"
     }
   ],
   "removedVideoIds": [
