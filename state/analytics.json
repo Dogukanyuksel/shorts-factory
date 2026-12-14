@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-07T00:03:58.084Z",
+  "updatedAt": "2026-12-14T07:40:55.468Z",
   "totals": {
-    "videos": 66,
-    "views": 51232,
-    "likes": 484,
-    "comments": 80
+    "videos": 100,
+    "views": 71235,
+    "likes": 707,
+    "comments": 123
   },
   "topByChannel": {
     "physics": [
@@ -35,8 +35,8 @@
         "comments": 4,
         "engagementRatePct": 1.74,
         "recentComments": [
-          "VOTE NEXT SIMULATION 👇\nA) Fastest Ramp Race\nB) Langton's Ant\nComment A or B & Subscribe so you don't miss the winner! 🔔",
-          "B"
+          "B",
+          "VOTE NEXT SIMULATION 👇\nA) Fastest Ramp Race\nB) Langton's Ant\nComment A or B & Subscribe so you don't miss the winner! 🔔"
         ]
       },
       {
@@ -46,14 +46,14 @@
         "videoId": "2Ob4OJPc-wY",
         "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
         "publishedAt": "2026-11-26T14:27:12.259Z",
-        "views": 1840,
+        "views": 1844,
         "likes": 4,
         "comments": 5,
         "engagementRatePct": 1.03,
         "recentComments": [
           "My brain can't function with the arrows going in reverse I can only see the image not different rotations. It's going left and right simultaneously",
-          "VOTE NEXT SIMULATION 👇\nA) How Many Doublings?\nB) Chaos Arena Duel\nComment A or B & Subscribe so you don't miss the winner! 🔔",
-          "I see you going clockwise"
+          "I see you going clockwise",
+          "VOTE NEXT SIMULATION 👇\nA) How Many Doublings?\nB) Chaos Arena Duel\nComment A or B & Subscribe so you don't miss the winner! 🔔"
         ]
       },
       {
@@ -93,7 +93,7 @@
         "videoId": "-D71y8sEf5c",
         "url": "https://youtube.com/shorts/-D71y8sEf5c",
         "publishedAt": "2026-11-27T14:57:23.745Z",
-        "views": 1512,
+        "views": 1513,
         "likes": 21,
         "comments": 1,
         "engagementRatePct": 1.59,
@@ -108,7 +108,7 @@
         "videoId": "fXhRUADixW8",
         "url": "https://youtube.com/shorts/fXhRUADixW8",
         "publishedAt": "2026-11-27T11:39:17.409Z",
-        "views": 1471,
+        "views": 1472,
         "likes": 22,
         "comments": 3,
         "engagementRatePct": 2.11,
@@ -124,7 +124,7 @@
         "videoId": "PdztJTz6WxM",
         "url": "https://youtube.com/shorts/PdztJTz6WxM",
         "publishedAt": "2026-11-29T17:10:29.860Z",
-        "views": 1349,
+        "views": 1351,
         "likes": 17,
         "comments": 1,
         "engagementRatePct": 1.48,
@@ -139,7 +139,7 @@
         "videoId": "4hWKnZfXP0I",
         "url": "https://youtube.com/shorts/4hWKnZfXP0I",
         "publishedAt": "2026-11-26T08:34:49.975Z",
-        "views": 1342,
+        "views": 1343,
         "likes": 23,
         "comments": 2,
         "engagementRatePct": 2.16,
@@ -154,7 +154,7 @@
         "videoId": "qdabM4YFU20",
         "url": "https://youtube.com/shorts/qdabM4YFU20",
         "publishedAt": "2026-11-29T20:50:06.879Z",
-        "views": 1308,
+        "views": 1314,
         "likes": 21,
         "comments": 1,
         "engagementRatePct": 1.83,
@@ -172,7 +172,7 @@
       "videoId": "_d3s2xk_wrU",
       "url": "https://youtube.com/shorts/_d3s2xk_wrU",
       "publishedAt": "2026-11-25T10:08:09.835Z",
-      "views": 1254,
+      "views": 1255,
       "likes": 14,
       "comments": 2,
       "engagementRatePct": 1.59,
@@ -187,10 +187,10 @@
       "videoId": "YKVBMuQOwC0",
       "url": "https://youtube.com/shorts/YKVBMuQOwC0",
       "publishedAt": "2026-11-25T10:16:12.546Z",
-      "views": 239,
-      "likes": 2,
+      "views": 240,
+      "likes": 1,
       "comments": 0,
-      "engagementRatePct": 0.84,
+      "engagementRatePct": 0.42,
       "recentComments": []
     },
     {
@@ -213,7 +213,7 @@
       "videoId": "f7D81Xv-AMk",
       "url": "https://youtube.com/shorts/f7D81Xv-AMk",
       "publishedAt": "2026-11-25T11:08:54.612Z",
-      "views": 1208,
+      "views": 1211,
       "likes": 15,
       "comments": 0,
       "engagementRatePct": 1.24,
@@ -239,7 +239,7 @@
       "videoId": "14i-C8Jfr6g",
       "url": "https://youtube.com/shorts/14i-C8Jfr6g",
       "publishedAt": "2026-11-25T17:55:10.000Z",
-      "views": 10,
+      "views": 11,
       "likes": 0,
       "comments": 0,
       "engagementRatePct": 0,
@@ -265,7 +265,7 @@
       "videoId": "0FmssjdgqqI",
       "url": "https://www.youtube.com/watch?v=0FmssjdgqqI",
       "publishedAt": "2026-11-25T18:26:56.988Z",
-      "views": 9,
+      "views": 12,
       "likes": 0,
       "comments": 0,
       "engagementRatePct": 0,
@@ -278,7 +278,7 @@
       "videoId": "RdO0mBz6VnI",
       "url": "https://youtube.com/shorts/RdO0mBz6VnI",
       "publishedAt": "2026-11-26T08:33:59.420Z",
-      "views": 1343,
+      "views": 1344,
       "likes": 11,
       "comments": 0,
       "engagementRatePct": 0.82,
@@ -291,7 +291,7 @@
       "videoId": "4hWKnZfXP0I",
       "url": "https://youtube.com/shorts/4hWKnZfXP0I",
       "publishedAt": "2026-11-26T08:34:49.975Z",
-      "views": 1342,
+      "views": 1343,
       "likes": 23,
       "comments": 2,
       "engagementRatePct": 2.16,
@@ -306,14 +306,14 @@
       "videoId": "2Ob4OJPc-wY",
       "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
       "publishedAt": "2026-11-26T14:27:12.259Z",
-      "views": 1840,
+      "views": 1844,
       "likes": 4,
       "comments": 5,
       "engagementRatePct": 1.03,
       "recentComments": [
         "My brain can't function with the arrows going in reverse I can only see the image not different rotations. It's going left and right simultaneously",
-        "VOTE NEXT SIMULATION 👇\nA) How Many Doublings?\nB) Chaos Arena Duel\nComment A or B & Subscribe so you don't miss the winner! 🔔",
-        "I see you going clockwise"
+        "I see you going clockwise",
+        "VOTE NEXT SIMULATION 👇\nA) How Many Doublings?\nB) Chaos Arena Duel\nComment A or B & Subscribe so you don't miss the winner! 🔔"
       ]
     },
     {
@@ -336,7 +336,7 @@
       "videoId": "poAINYA1Z_c",
       "url": "https://youtube.com/shorts/poAINYA1Z_c",
       "publishedAt": "2026-11-26T17:11:05.815Z",
-      "views": 1138,
+      "views": 1140,
       "likes": 7,
       "comments": 1,
       "engagementRatePct": 0.88,
@@ -369,8 +369,8 @@
       "comments": 4,
       "engagementRatePct": 1.74,
       "recentComments": [
-        "VOTE NEXT SIMULATION 👇\nA) Fastest Ramp Race\nB) Langton's Ant\nComment A or B & Subscribe so you don't miss the winner! 🔔",
-        "B"
+        "B",
+        "VOTE NEXT SIMULATION 👇\nA) Fastest Ramp Race\nB) Langton's Ant\nComment A or B & Subscribe so you don't miss the winner! 🔔"
       ]
     },
     {
@@ -411,7 +411,7 @@
       "videoId": "wopJKYHv9oE",
       "url": "https://youtube.com/shorts/wopJKYHv9oE",
       "publishedAt": "2026-11-27T06:47:08.494Z",
-      "views": 1284,
+      "views": 1286,
       "likes": 11,
       "comments": 1,
       "engagementRatePct": 1.09,
@@ -426,7 +426,7 @@
       "videoId": "6UufvZUWh20",
       "url": "https://youtube.com/shorts/6UufvZUWh20",
       "publishedAt": "2026-11-27T06:49:25.843Z",
-      "views": 1286,
+      "views": 1287,
       "likes": 13,
       "comments": 2,
       "engagementRatePct": 1.48,
@@ -441,7 +441,7 @@
       "videoId": "sfWQBPQiDiw",
       "url": "https://www.youtube.com/watch?v=sfWQBPQiDiw",
       "publishedAt": "2026-11-27T06:51:54.384Z",
-      "views": 1,
+      "views": 3,
       "likes": 0,
       "comments": 0,
       "engagementRatePct": 0,
@@ -454,7 +454,7 @@
       "videoId": "k0dVVW_hhj0",
       "url": "https://youtube.com/shorts/k0dVVW_hhj0",
       "publishedAt": "2026-11-27T11:09:48.218Z",
-      "views": 1164,
+      "views": 1169,
       "likes": 7,
       "comments": 1,
       "engagementRatePct": 0.86,
@@ -469,7 +469,7 @@
       "videoId": "fXhRUADixW8",
       "url": "https://youtube.com/shorts/fXhRUADixW8",
       "publishedAt": "2026-11-27T11:39:17.409Z",
-      "views": 1471,
+      "views": 1472,
       "likes": 22,
       "comments": 3,
       "engagementRatePct": 2.11,
@@ -485,7 +485,7 @@
       "videoId": "-D71y8sEf5c",
       "url": "https://youtube.com/shorts/-D71y8sEf5c",
       "publishedAt": "2026-11-27T14:57:23.745Z",
-      "views": 1512,
+      "views": 1513,
       "likes": 21,
       "comments": 1,
       "engagementRatePct": 1.59,
@@ -500,10 +500,10 @@
       "videoId": "H92qhYlJvOQ",
       "url": "https://youtube.com/shorts/H92qhYlJvOQ",
       "publishedAt": "2026-11-27T14:58:41.321Z",
-      "views": 1188,
+      "views": 1193,
       "likes": 11,
       "comments": 1,
-      "engagementRatePct": 1.18,
+      "engagementRatePct": 1.17,
       "recentComments": [
         "VOTE NEXT SIMULATION 👇\nA) Chladni Sound Sand\nB) Pendulum Crusher 2x\nComment A or B & Subscribe so you don't miss the winner! 🔔"
       ]
@@ -528,7 +528,7 @@
       "videoId": "H69nPT99Jrk",
       "url": "https://youtube.com/shorts/H69nPT99Jrk",
       "publishedAt": "2026-11-27T17:09:43.279Z",
-      "views": 1222,
+      "views": 1224,
       "likes": 12,
       "comments": 1,
       "engagementRatePct": 1.23,
@@ -543,7 +543,7 @@
       "videoId": "MxssRTWI2jI",
       "url": "https://www.youtube.com/watch?v=MxssRTWI2jI",
       "publishedAt": "2026-11-27T17:27:16.312Z",
-      "views": 13,
+      "views": 15,
       "likes": 0,
       "comments": 0,
       "engagementRatePct": 0,
@@ -556,7 +556,7 @@
       "videoId": "wj_8h5LAmng",
       "url": "https://www.youtube.com/watch?v=wj_8h5LAmng",
       "publishedAt": "2026-11-27T17:29:10.506Z",
-      "views": 3,
+      "views": 4,
       "likes": 0,
       "comments": 0,
       "engagementRatePct": 0,
@@ -584,10 +584,10 @@
       "videoId": "X0J-lvMpNEI",
       "url": "https://youtube.com/shorts/X0J-lvMpNEI",
       "publishedAt": "2026-11-27T18:30:00.750Z",
-      "views": 1221,
+      "views": 1225,
       "likes": 18,
       "comments": 1,
-      "engagementRatePct": 1.72,
+      "engagementRatePct": 1.71,
       "recentComments": [
         "🎬 Want the full 4-minute breakdown + failure mode? Watch the full video here: https://www.youtube.com/watch?v=wj_8h5LAmng\n👇 Which part surprised you most?"
       ]
@@ -599,7 +599,7 @@
       "videoId": "GZnOArlONbU",
       "url": "https://www.youtube.com/watch?v=GZnOArlONbU",
       "publishedAt": "2026-11-27T22:58:40.144Z",
-      "views": 4,
+      "views": 6,
       "likes": 0,
       "comments": 0,
       "engagementRatePct": 0,
@@ -612,7 +612,7 @@
       "videoId": "CvuZRVFbVLQ",
       "url": "https://youtube.com/shorts/CvuZRVFbVLQ",
       "publishedAt": "2026-11-28T00:10:10.263Z",
-      "views": 434,
+      "views": 435,
       "likes": 2,
       "comments": 1,
       "engagementRatePct": 1.15,
@@ -627,10 +627,10 @@
       "videoId": "sRY5SXw860c",
       "url": "https://youtube.com/shorts/sRY5SXw860c",
       "publishedAt": "2026-11-28T01:30:09.464Z",
-      "views": 647,
+      "views": 651,
       "likes": 7,
       "comments": 1,
-      "engagementRatePct": 1.55,
+      "engagementRatePct": 1.54,
       "recentComments": [
         "🎬 Want the full 4-minute breakdown + failure mode? Watch the full video here: https://www.youtube.com/watch?v=wj_8h5LAmng\n👇 Which part surprised you most?"
       ]
@@ -642,7 +642,7 @@
       "videoId": "c6WOPSro6Rg",
       "url": "https://youtube.com/shorts/c6WOPSro6Rg",
       "publishedAt": "2026-11-28T14:13:20.023Z",
-      "views": 1016,
+      "views": 1020,
       "likes": 13,
       "comments": 1,
       "engagementRatePct": 1.57,
@@ -657,10 +657,10 @@
       "videoId": "ac1wWp2L0hY",
       "url": "https://youtube.com/shorts/ac1wWp2L0hY",
       "publishedAt": "2026-11-28T14:56:21.047Z",
-      "views": 1231,
+      "views": 1239,
       "likes": 13,
       "comments": 5,
-      "engagementRatePct": 2.27,
+      "engagementRatePct": 2.26,
       "recentComments": [
         "Can you fix the animation before uploading?",
         "I dont think your AI understands the concept of collision, so yes those gears would jam in this case.",
@@ -689,10 +689,10 @@
       "videoId": "o73sMZY_GWQ",
       "url": "https://youtube.com/shorts/o73sMZY_GWQ",
       "publishedAt": "2026-11-28T22:04:57.934Z",
-      "views": 109,
+      "views": 111,
       "likes": 2,
       "comments": 2,
-      "engagementRatePct": 7.34,
+      "engagementRatePct": 7.21,
       "recentComments": [
         "🎉🎉",
         "VOTE NEXT EPISODE 👇\nA) Countersteering 3d\nB) Extreme Gear Ratio\nComment A or B & Subscribe so you don't miss the winner! 🔔"
@@ -705,14 +705,14 @@
       "videoId": "_V6uH-K_mVA",
       "url": "https://youtube.com/shorts/_V6uH-K_mVA",
       "publishedAt": "2026-11-29T14:13:39.812Z",
-      "views": 1367,
-      "likes": 11,
+      "views": 1455,
+      "likes": 12,
       "comments": 4,
-      "engagementRatePct": 1.68,
+      "engagementRatePct": 1.65,
       "recentComments": [
-        "VOTE NEXT SIMULATION 👇\nA) Necker Cube Flip Illusion\nB) 100 Pendulums Chaos\nComment A or B & Subscribe so you don't miss the winner! 🔔",
+        "I must be different cuz I see it going 360 degrees. Its for sure not rocking back and forth.",
         "LoL\nIt is spinning...Bad done :D",
-        "I must be different cuz I see it going 360 degrees. Its for sure not rocking back and forth."
+        "VOTE NEXT SIMULATION 👇\nA) Necker Cube Flip Illusion\nB) 100 Pendulums Chaos\nComment A or B & Subscribe so you don't miss the winner! 🔔"
       ]
     },
     {
@@ -722,7 +722,7 @@
       "videoId": "PdztJTz6WxM",
       "url": "https://youtube.com/shorts/PdztJTz6WxM",
       "publishedAt": "2026-11-29T17:10:29.860Z",
-      "views": 1349,
+      "views": 1351,
       "likes": 17,
       "comments": 1,
       "engagementRatePct": 1.48,
@@ -752,7 +752,7 @@
       "videoId": "qdabM4YFU20",
       "url": "https://youtube.com/shorts/qdabM4YFU20",
       "publishedAt": "2026-11-29T20:50:06.879Z",
-      "views": 1308,
+      "views": 1314,
       "likes": 21,
       "comments": 1,
       "engagementRatePct": 1.83,
@@ -780,10 +780,10 @@
       "videoId": "lAHEJAHLNU4",
       "url": "https://youtube.com/shorts/lAHEJAHLNU4",
       "publishedAt": "2026-11-30T12:35:38.441Z",
-      "views": 69,
+      "views": 73,
       "likes": 0,
       "comments": 1,
-      "engagementRatePct": 4.35,
+      "engagementRatePct": 4.11,
       "recentComments": [
         "Want to see them all unite right now without waiting? Watch the full 1-Hour Zero-Text 3D Ambience 👉 https://www.youtube.com/watch?v=K8TbqvCLdsU"
       ]
@@ -823,10 +823,10 @@
       "videoId": "M6u4ea9Ou60",
       "url": "https://youtube.com/shorts/M6u4ea9Ou60",
       "publishedAt": "2026-12-01T05:18:30.290Z",
-      "views": 994,
+      "views": 996,
       "likes": 8,
       "comments": 1,
-      "engagementRatePct": 1.11,
+      "engagementRatePct": 1.1,
       "recentComments": [
         "VOTE NEXT EPISODE 👇\nA) Jet Engine\nB) MRI Scanner\nComment A or B & Subscribe so you don't miss the winner! 🔔"
       ]
@@ -838,10 +838,10 @@
       "videoId": "JtewDMFfp24",
       "url": "https://youtube.com/shorts/JtewDMFfp24",
       "publishedAt": "2026-12-01T22:38:58.172Z",
-      "views": 910,
+      "views": 918,
       "likes": 9,
       "comments": 2,
-      "engagementRatePct": 1.65,
+      "engagementRatePct": 1.63,
       "recentComments": [
         "1 giant vs 100 balls",
         "VOTE NEXT SIMULATION 👇\nA) Rainbow Spiral\nB) 1 Giant vs 100 Balls\nComment A or B & Subscribe so you don't miss the winner! 🔔"
@@ -854,10 +854,10 @@
       "videoId": "krEzj_U-Flw",
       "url": "https://youtube.com/shorts/krEzj_U-Flw",
       "publishedAt": "2026-12-01T22:41:26.536Z",
-      "views": 391,
+      "views": 394,
       "likes": 3,
       "comments": 2,
-      "engagementRatePct": 2.3,
+      "engagementRatePct": 2.28,
       "recentComments": [
         "VOTE NEXT EPISODE 👇\nA) Fiber Optic\nB) Hydraulic Press\nComment A or B & Subscribe so you don't miss the winner! 🔔"
       ]
@@ -869,7 +869,7 @@
       "videoId": "7tsMXNIEm1c",
       "url": "https://youtube.com/shorts/7tsMXNIEm1c",
       "publishedAt": "2026-12-02T12:28:06.105Z",
-      "views": 738,
+      "views": 739,
       "likes": 1,
       "comments": 1,
       "engagementRatePct": 0.54,
@@ -884,10 +884,10 @@
       "videoId": "SvGpjGi3ez8",
       "url": "https://youtube.com/shorts/SvGpjGi3ez8",
       "publishedAt": "2026-12-02T12:50:30.313Z",
-      "views": 568,
+      "views": 574,
       "likes": 5,
       "comments": 1,
-      "engagementRatePct": 1.41,
+      "engagementRatePct": 1.39,
       "recentComments": [
         "VOTE NEXT EPISODE 👇\nA) Electric Motor\nB) Barcode Scanner\nComment A or B & Subscribe so you don't miss the winner! 🔔"
       ]
@@ -899,7 +899,7 @@
       "videoId": "E-leU1OCWB4",
       "url": "https://www.youtube.com/watch?v=E-leU1OCWB4",
       "publishedAt": "2026-12-02T17:58:52.062Z",
-      "views": 76,
+      "views": 73,
       "likes": 0,
       "comments": 0,
       "engagementRatePct": 0,
@@ -912,10 +912,10 @@
       "videoId": "rWctdZiNZxc",
       "url": "https://youtube.com/shorts/rWctdZiNZxc",
       "publishedAt": "2026-12-02T17:59:16.620Z",
-      "views": 252,
+      "views": 258,
       "likes": 4,
       "comments": 1,
-      "engagementRatePct": 2.78,
+      "engagementRatePct": 2.71,
       "recentComments": [
         "VOTE NEXT EPISODE 👇\nA) Barcode Scanner\nB) Induction Cooktop\nComment A or B & Subscribe so you don't miss the winner! 🔔"
       ]
@@ -942,10 +942,10 @@
       "videoId": "unavddZq_KE",
       "url": "https://youtube.com/shorts/unavddZq_KE",
       "publishedAt": "2026-12-03T16:41:11.192Z",
-      "views": 608,
+      "views": 614,
       "likes": 4,
       "comments": 1,
-      "engagementRatePct": 1.15,
+      "engagementRatePct": 1.14,
       "recentComments": [
         "What should we simulate next? Tell us below & Subscribe so you don't miss it! 🔔"
       ]
@@ -957,10 +957,10 @@
       "videoId": "Jr38fqQje_A",
       "url": "https://www.youtube.com/watch?v=Jr38fqQje_A",
       "publishedAt": "2026-12-04T19:07:04.889Z",
-      "views": 46,
+      "views": 52,
       "likes": 0,
       "comments": 3,
-      "engagementRatePct": 19.57,
+      "engagementRatePct": 17.31,
       "recentComments": [
         "A legend is born…",
         "I’m the first commenter in this channel."
@@ -973,7 +973,7 @@
       "videoId": "I4v4VYNayds",
       "url": "https://youtube.com/shorts/I4v4VYNayds",
       "publishedAt": "2026-12-05T14:14:32.660Z",
-      "views": 1054,
+      "views": 1055,
       "likes": 6,
       "comments": 3,
       "engagementRatePct": 1.42,
@@ -989,10 +989,10 @@
       "videoId": "WUm4WmfWmN8",
       "url": "https://youtube.com/shorts/WUm4WmfWmN8",
       "publishedAt": "2026-12-05T17:58:34.433Z",
-      "views": 143,
+      "views": 164,
       "likes": 5,
       "comments": 1,
-      "engagementRatePct": 5.59,
+      "engagementRatePct": 4.88,
       "recentComments": [
         "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=wj_8h5LAmng"
       ]
@@ -1004,10 +1004,10 @@
       "videoId": "CFDUQtIVUW8",
       "url": "https://youtube.com/shorts/CFDUQtIVUW8",
       "publishedAt": "2026-12-05T19:16:46.374Z",
-      "views": 965,
-      "likes": 13,
+      "views": 1023,
+      "likes": 14,
       "comments": 2,
-      "engagementRatePct": 1.97,
+      "engagementRatePct": 1.96,
       "recentComments": [
         "VOTE NEXT SIMULATION 👇\nA) 1,000 Balls vs Gears\nB) Pendulum Crusher 2x\nComment A or B & Subscribe so you don't miss the winner! 🔔",
         "A"
@@ -1020,10 +1020,10 @@
       "videoId": "JiMyIXeOzVg",
       "url": "https://youtube.com/shorts/JiMyIXeOzVg",
       "publishedAt": "2026-12-05T21:57:27.935Z",
-      "views": 836,
-      "likes": 5,
+      "views": 1114,
+      "likes": 9,
       "comments": 2,
-      "engagementRatePct": 1.32,
+      "engagementRatePct": 1.35,
       "recentComments": [
         "It never moved back and forth for me it just spun to the right",
         "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=OYej2ZP38Jo"
@@ -1036,10 +1036,10 @@
       "videoId": "JZHM_oRuZeo",
       "url": "https://youtube.com/shorts/JZHM_oRuZeo",
       "publishedAt": "2026-12-05T22:11:21.947Z",
-      "views": 1122,
-      "likes": 10,
+      "views": 1245,
+      "likes": 12,
       "comments": 1,
-      "engagementRatePct": 1.16,
+      "engagementRatePct": 1.2,
       "recentComments": [
         "VOTE NEXT EPISODE 👇\nA) Extreme Gear Ratio\nB) Engine 4way Battle\nComment A or B & Subscribe so you don't miss the winner! 🔔"
       ]
@@ -1051,10 +1051,10 @@
       "videoId": "7oUy_s4-_i8",
       "url": "https://www.youtube.com/watch?v=7oUy_s4-_i8",
       "publishedAt": "2026-12-05T22:17:27.261Z",
-      "views": 10,
+      "views": 18,
       "likes": 1,
       "comments": 0,
-      "engagementRatePct": 10,
+      "engagementRatePct": 5.56,
       "recentComments": []
     },
     {
@@ -1064,10 +1064,10 @@
       "videoId": "0fbvQFTUh-U",
       "url": "https://youtube.com/shorts/0fbvQFTUh-U",
       "publishedAt": "2026-12-06T14:11:32.866Z",
-      "views": 1115,
+      "views": 1126,
       "likes": 5,
       "comments": 3,
-      "engagementRatePct": 1.26,
+      "engagementRatePct": 1.24,
       "recentComments": [
         "It’s a WHAT cube??",
         "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=OYej2ZP38Jo"
@@ -1080,10 +1080,10 @@
       "videoId": "WGQhiishq1w",
       "url": "https://youtube.com/shorts/WGQhiishq1w",
       "publishedAt": "2026-12-06T17:24:29.623Z",
-      "views": 516,
-      "likes": 8,
+      "views": 1295,
+      "likes": 13,
       "comments": 1,
-      "engagementRatePct": 2.13,
+      "engagementRatePct": 1.24,
       "recentComments": [
         "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=GZnOArlONbU"
       ]
@@ -1095,8 +1095,8 @@
       "videoId": "CpQiM_kngvY",
       "url": "https://youtube.com/shorts/CpQiM_kngvY",
       "publishedAt": "2026-12-06T20:36:58.200Z",
-      "views": 1058,
-      "likes": 12,
+      "views": 1117,
+      "likes": 13,
       "comments": 2,
       "engagementRatePct": 1.7,
       "recentComments": [
@@ -1111,12 +1111,14 @@
       "videoId": "y_jE1nzE3k8",
       "url": "https://youtube.com/shorts/y_jE1nzE3k8",
       "publishedAt": "2026-12-06T20:39:14.787Z",
-      "views": 133,
-      "likes": 0,
-      "comments": 1,
-      "engagementRatePct": 2.26,
+      "views": 740,
+      "likes": 9,
+      "comments": 3,
+      "engagementRatePct": 2.43,
       "recentComments": [
-        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=GZnOArlONbU"
+        "your gears teeth  are clipping man, thats not healthy",
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=GZnOArlONbU",
+        "holy shit this ai crap needs to stop. ffs get off my feed."
       ]
     },
     {
@@ -1126,11 +1128,525 @@
       "videoId": "uBjKo-yukYo",
       "url": "https://www.youtube.com/watch?v=uBjKo-yukYo",
       "publishedAt": "2026-12-06T21:02:27.100Z",
-      "views": 3,
+      "views": 72,
       "likes": 0,
       "comments": 0,
       "engagementRatePct": 0,
       "recentComments": []
+    },
+    {
+      "id": "narrative-physics-sound-geometry-short-1-sound-geometry",
+      "channel": "physics",
+      "title": "2,600 Sand Grains Snapping Into Sound Geometry #shorts",
+      "videoId": "b_RSo61TRps",
+      "url": "https://youtube.com/shorts/b_RSo61TRps",
+      "publishedAt": "2026-12-07T15:54:21.157Z",
+      "views": 1001,
+      "likes": 13,
+      "comments": 1,
+      "engagementRatePct": 1.6,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=E-leU1OCWB4"
+      ]
+    },
+    {
+      "id": "narrative-explainer-gear-ratios-short-3-tooth-shear",
+      "channel": "explainer",
+      "title": "Why Planetary Gears Beat Standard Gears (3D Cutaway) #shorts",
+      "videoId": "FS6qUqx26mY",
+      "url": "https://youtube.com/shorts/FS6qUqx26mY",
+      "publishedAt": "2026-12-07T15:57:40.099Z",
+      "views": 564,
+      "likes": 3,
+      "comments": 1,
+      "engagementRatePct": 1.06,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=GZnOArlONbU"
+      ]
+    },
+    {
+      "id": "narrative-physics-sound-geometry-short-2-silent-nodes",
+      "channel": "physics",
+      "title": "Why Sand Only Hides on Silent Nodal Lines #shorts",
+      "videoId": "EcI_6k9-hw8",
+      "url": "https://youtube.com/shorts/EcI_6k9-hw8",
+      "publishedAt": "2026-12-08T03:34:56.341Z",
+      "views": 718,
+      "likes": 8,
+      "comments": 1,
+      "engagementRatePct": 1.53,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=E-leU1OCWB4"
+      ]
+    },
+    {
+      "id": "narrative-explainer-jet-engine-short-1-bypass-secret",
+      "channel": "explainer",
+      "title": "85% of a Jet Engine's Air Never Touches the Fire #shorts",
+      "videoId": "HLtil8Tpm_E",
+      "url": "https://youtube.com/shorts/HLtil8Tpm_E",
+      "publishedAt": "2026-12-08T03:53:29.234Z",
+      "views": 313,
+      "likes": 1,
+      "comments": 1,
+      "engagementRatePct": 1.28,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=vRCwQMLPMmc"
+      ]
+    },
+    {
+      "id": "narrative-physics-sound-geometry-short-3-resonance-shatter",
+      "channel": "physics",
+      "title": "How 1 Matched Frequency Snaps a Solid Structure #shorts",
+      "videoId": "uvapE61GqpU",
+      "url": "https://youtube.com/shorts/uvapE61GqpU",
+      "publishedAt": "2026-12-08T16:58:05.247Z",
+      "views": 279,
+      "likes": 4,
+      "comments": 1,
+      "engagementRatePct": 2.51,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=E-leU1OCWB4"
+      ]
+    },
+    {
+      "id": "narrative-explainer-jet-engine-short-2-blade-cooling",
+      "channel": "explainer",
+      "title": "How Jet Blades Survive Gas Hotter Than Their Melting Point #shorts",
+      "videoId": "R-Mjp8pUths",
+      "url": "https://youtube.com/shorts/R-Mjp8pUths",
+      "publishedAt": "2026-12-08T17:05:23.902Z",
+      "views": 78,
+      "likes": 1,
+      "comments": 1,
+      "engagementRatePct": 5.13,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=vRCwQMLPMmc"
+      ]
+    },
+    {
+      "id": "narrative-physics-black-hole-gravity-short-1-photon-sphere",
+      "channel": "physics",
+      "title": "Why Light Orbits in Circles Around a Black Hole #shorts",
+      "videoId": "Kmy3L4fh2u8",
+      "url": "https://youtube.com/shorts/Kmy3L4fh2u8",
+      "publishedAt": "2026-12-08T19:13:01.698Z",
+      "views": 183,
+      "likes": 1,
+      "comments": 1,
+      "engagementRatePct": 2.19,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=Jr38fqQje_A"
+      ]
+    },
+    {
+      "id": "narrative-physics-black-hole-gravity-short-2-spaghettification",
+      "channel": "physics",
+      "title": "Why a Black Hole Stretches You Into a Single Atom Stream #shorts",
+      "videoId": "lrgYxEe21e0",
+      "url": "https://youtube.com/shorts/lrgYxEe21e0",
+      "publishedAt": "2026-12-09T00:43:35.652Z",
+      "views": 171,
+      "likes": 3,
+      "comments": 1,
+      "engagementRatePct": 3.51,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=Jr38fqQje_A"
+      ]
+    },
+    {
+      "id": "narrative-explainer-jet-engine-short-3-compressor-stall",
+      "channel": "explainer",
+      "title": "When 40 Atmospheres Blast Backward Out of a Jet Engine #shorts",
+      "videoId": "hfh8JgQPDDU",
+      "url": "https://youtube.com/shorts/hfh8JgQPDDU",
+      "publishedAt": "2026-12-09T01:02:56.343Z",
+      "views": 292,
+      "likes": 2,
+      "comments": 1,
+      "engagementRatePct": 1.71,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=vRCwQMLPMmc"
+      ]
+    },
+    {
+      "id": "narrative-physics-black-hole-gravity-short-3-earth-9mm",
+      "channel": "physics",
+      "title": "Earth vs Sun vs a Black Hole 4 Million Suns Heavy #shorts",
+      "videoId": "FBPdyosFfTc",
+      "url": "https://youtube.com/shorts/FBPdyosFfTc",
+      "publishedAt": "2026-12-09T15:26:22.072Z",
+      "views": 389,
+      "likes": 3,
+      "comments": 1,
+      "engagementRatePct": 1.54,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=Jr38fqQje_A"
+      ]
+    },
+    {
+      "id": "narrative-explainer-taipei-101-damper-short-1-typhoon-meter",
+      "channel": "explainer",
+      "title": "Taipei 101's 660-Ton Ball Hit Its Record Swing in 2015 #shorts",
+      "videoId": "F6f5Zs8obWk",
+      "url": "https://youtube.com/shorts/F6f5Zs8obWk",
+      "publishedAt": "2026-12-09T15:29:13.567Z",
+      "views": 298,
+      "likes": 8,
+      "comments": 1,
+      "engagementRatePct": 3.69,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=7oUy_s4-_i8"
+      ]
+    },
+    {
+      "id": "narrative-explainer-jet-engine-meltdown",
+      "channel": "explainer",
+      "title": "Jet Engines Burn at 1,700°C. Their Blades Melt at 1,400°C.",
+      "videoId": "HbrAOJ3tKbU",
+      "url": "https://www.youtube.com/watch?v=HbrAOJ3tKbU",
+      "publishedAt": "2026-12-09T15:48:58.792Z",
+      "views": 41,
+      "likes": 0,
+      "comments": 0,
+      "engagementRatePct": 0,
+      "recentComments": []
+    },
+    {
+      "id": "narrative-explainer-taipei-101-damper-short-2-remove-damper",
+      "channel": "explainer",
+      "title": "Same Skyscraper, Same Wind: With vs Without a 660-Ton Damper #shorts",
+      "videoId": "6i3_9eJ90pA",
+      "url": "https://youtube.com/shorts/6i3_9eJ90pA",
+      "publishedAt": "2026-12-09T21:29:50.550Z",
+      "views": 604,
+      "likes": 6,
+      "comments": 2,
+      "engagementRatePct": 1.99,
+      "recentComments": [
+        "wow ai is wrong what a shocker",
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=7oUy_s4-_i8"
+      ]
+    },
+    {
+      "id": "narrative-physics-speed-of-light-paradox-short-1-99999c-clocks",
+      "channel": "physics",
+      "title": "What Happens to Your Clock at 99.999% the Speed of Light #shorts",
+      "videoId": "zwS9FHeMKEI",
+      "url": "https://youtube.com/shorts/zwS9FHeMKEI",
+      "publishedAt": "2026-12-09T21:32:13.123Z",
+      "views": 244,
+      "likes": 2,
+      "comments": 1,
+      "engagementRatePct": 2.05,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=uBjKo-yukYo"
+      ]
+    },
+    {
+      "id": "narrative-physics-speed-of-light-paradox-short-2-infinite-wall",
+      "channel": "physics",
+      "title": "Why Infinite Energy Still Can't Push You to Light Speed #shorts",
+      "videoId": "zd_sfgPrL54",
+      "url": "https://youtube.com/shorts/zd_sfgPrL54",
+      "publishedAt": "2026-12-10T05:04:32.748Z",
+      "views": 429,
+      "likes": 6,
+      "comments": 1,
+      "engagementRatePct": 2.1,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=uBjKo-yukYo"
+      ]
+    },
+    {
+      "id": "narrative-explainer-taipei-101-damper-short-3-tuned-pendulum",
+      "channel": "explainer",
+      "title": "Why This 660-Ton Ball Swings Against the Wind on Purpose #shorts",
+      "videoId": "rj-wPgDt1iU",
+      "url": "https://youtube.com/shorts/rj-wPgDt1iU",
+      "publishedAt": "2026-12-10T05:20:34.281Z",
+      "views": 542,
+      "likes": 4,
+      "comments": 1,
+      "engagementRatePct": 1.29,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=7oUy_s4-_i8"
+      ]
+    },
+    {
+      "id": "explainer-elevator-cables-snap",
+      "channel": "explainer",
+      "title": "What Happens If Elevator Cables Snap?",
+      "videoId": "6VK0q1fyKDo",
+      "url": "https://youtube.com/shorts/6VK0q1fyKDo",
+      "publishedAt": "2026-12-10T22:26:45.540Z",
+      "views": 349,
+      "likes": 4,
+      "comments": 1,
+      "engagementRatePct": 2.01,
+      "recentComments": [
+        "VOTE NEXT EPISODE 👇\nA) Extreme Gear Ratio\nB) Engine 4way Battle\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "falling-elevator-jump-seed311",
+      "channel": "physics",
+      "title": "Jump in a Falling Elevator — Does It Help?",
+      "videoId": "1TMLV5JoJSs",
+      "url": "https://youtube.com/shorts/1TMLV5JoJSs",
+      "publishedAt": "2026-12-10T22:28:02.521Z",
+      "views": 750,
+      "likes": 11,
+      "comments": 1,
+      "engagementRatePct": 1.87,
+      "recentComments": [
+        "VOTE NEXT SIMULATION 👇\nA) 1,000 Balls vs Gears\nB) Pendulum Crusher 2x\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "earth-stops-spinning-seed312",
+      "channel": "physics",
+      "title": "What If Earth Suddenly Stopped Spinning?",
+      "videoId": "5a_yI3Jn1gk",
+      "url": "https://youtube.com/shorts/5a_yI3Jn1gk",
+      "publishedAt": "2026-12-11T07:17:14.979Z",
+      "views": 1006,
+      "likes": 15,
+      "comments": 1,
+      "engagementRatePct": 1.79,
+      "recentComments": [
+        "VOTE NEXT SIMULATION 👇\nA) 1,000 Balls vs Gears\nB) Pendulum Crusher 2x\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "explainer-plane-both-engines-out",
+      "channel": "explainer",
+      "title": "What If a Plane Loses Both Engines?",
+      "videoId": "4vNTUn0Q71I",
+      "url": "https://youtube.com/shorts/4vNTUn0Q71I",
+      "publishedAt": "2026-12-11T07:23:31.565Z",
+      "views": 568,
+      "likes": 10,
+      "comments": 1,
+      "engagementRatePct": 2.29,
+      "recentComments": [
+        "VOTE NEXT EPISODE 👇\nA) Extreme Gear Ratio\nB) Engine 4way Battle\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "cannon-fire-vs-drop-seed313",
+      "channel": "physics",
+      "title": "Fired vs Dropped Cannonball: Which Lands First?",
+      "videoId": "-CXykfYIqq0",
+      "url": "https://youtube.com/shorts/-CXykfYIqq0",
+      "publishedAt": "2026-12-11T15:13:40.287Z",
+      "views": 1058,
+      "likes": 19,
+      "comments": 3,
+      "engagementRatePct": 2.65,
+      "recentComments": [
+        "Wrong, air slows the shot cannonballs drop.",
+        "VOTE NEXT SIMULATION 👇\nA) 1,000 Balls vs Gears\nB) Pendulum Crusher 2x\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "explainer-gas-in-diesel",
+      "channel": "explainer",
+      "title": "What Happens If You Put Gas in a Diesel?",
+      "videoId": "ZniJItMsEHo",
+      "url": "https://youtube.com/shorts/ZniJItMsEHo",
+      "publishedAt": "2026-12-11T15:15:31.019Z",
+      "views": 1089,
+      "likes": 18,
+      "comments": 1,
+      "engagementRatePct": 1.93,
+      "recentComments": [
+        "VOTE NEXT EPISODE 👇\nA) Extreme Gear Ratio\nB) Engine 4way Battle\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "narrative-physics-speed-of-light-paradox-short-3-photon-view",
+      "channel": "physics",
+      "title": "Why Light Never Experiences Time (A Photon's Perspective) #shorts",
+      "videoId": "KC7ZKM-dhPY",
+      "url": "https://youtube.com/shorts/KC7ZKM-dhPY",
+      "publishedAt": "2026-12-12T07:04:44.162Z",
+      "views": 386,
+      "likes": 2,
+      "comments": 1,
+      "engagementRatePct": 1.3,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=uBjKo-yukYo"
+      ]
+    },
+    {
+      "id": "narrative-explainer-jet-engine-meltdown-short-1-1700c-pores",
+      "channel": "explainer",
+      "title": "400 Laser Holes Stop Jet Blades Melting at 1,700°C #shorts",
+      "videoId": "ehWYRC0X5Yk",
+      "url": "https://youtube.com/shorts/ehWYRC0X5Yk",
+      "publishedAt": "2026-12-12T07:19:08.175Z",
+      "views": 251,
+      "likes": 2,
+      "comments": 1,
+      "engagementRatePct": 1.99,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=HbrAOJ3tKbU"
+      ]
+    },
+    {
+      "id": "gear-gauntlet-1000-seed124",
+      "channel": "physics",
+      "title": "1,000 Balls vs Spinning Gear Gauntlet: How Many Survive? #shorts",
+      "videoId": "9DUmkYzSjoY",
+      "url": "https://youtube.com/shorts/9DUmkYzSjoY",
+      "publishedAt": "2026-12-12T14:27:11.789Z",
+      "views": 910,
+      "likes": 3,
+      "comments": 1,
+      "engagementRatePct": 0.66,
+      "recentComments": [
+        "VOTE NEXT SIMULATION 👇\nA) Pendulum Crusher 2x\nB) Rainbow Spiral\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "narrative-explainer-jet-engine-meltdown-short-2-compressor-stall",
+      "channel": "explainer",
+      "title": "What Happens Inside a Jet Engine During a Compressor Stall #shorts",
+      "videoId": "TaNvKHD-9-g",
+      "url": "https://youtube.com/shorts/TaNvKHD-9-g",
+      "publishedAt": "2026-12-12T15:02:37.535Z",
+      "views": 555,
+      "likes": 11,
+      "comments": 1,
+      "engagementRatePct": 2.52,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=HbrAOJ3tKbU"
+      ]
+    },
+    {
+      "id": "narrative-explainer-jet-engine-meltdown-short-3-blade-off-test",
+      "channel": "explainer",
+      "title": "Why Engineers Blow Up a Jet Engine Fan Blade at Full RPM #shorts",
+      "videoId": "atzTzQsYi1M",
+      "url": "https://youtube.com/shorts/atzTzQsYi1M",
+      "publishedAt": "2026-12-12T20:11:29.884Z",
+      "views": 141,
+      "likes": 1,
+      "comments": 1,
+      "engagementRatePct": 2.84,
+      "recentComments": [
+        "Which stage surprised you most? Full 8-min 3D breakdown here 👉 https://www.youtube.com/watch?v=HbrAOJ3tKbU"
+      ]
+    },
+    {
+      "id": "crusher-split-seed118",
+      "channel": "physics",
+      "title": "Will It Burst? Every Crushed Ball Splits in Two #shorts",
+      "videoId": "VFLlDXMWvv0",
+      "url": "https://youtube.com/shorts/VFLlDXMWvv0",
+      "publishedAt": "2026-12-12T20:17:53.656Z",
+      "views": 1173,
+      "likes": 3,
+      "comments": 3,
+      "engagementRatePct": 1.02,
+      "recentComments": [
+        "Yo bro i dont think it worked",
+        "VOTE NEXT SIMULATION 👇\nA) Rainbow Spiral\nB) Sorting Race\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "spin-illusion-seed19",
+      "channel": "physics",
+      "title": "Which Way Is This Sphere Spinning? (Your Brain Decides) #shorts",
+      "videoId": "2D77vz8HfNI",
+      "url": "https://youtube.com/shorts/2D77vz8HfNI",
+      "publishedAt": "2026-12-13T05:43:36.422Z",
+      "views": 1057,
+      "likes": 5,
+      "comments": 1,
+      "engagementRatePct": 0.76,
+      "recentComments": [
+        "VOTE NEXT SIMULATION 👇\nA) How Many Doublings?\nB) Rainbow Spiral\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "explainer-extreme-gear-ratio",
+      "channel": "explainer",
+      "title": "How Many Cranks to Spin the Last Gear Just Once? #shorts",
+      "videoId": "EyEvyrxNLZw",
+      "url": "https://youtube.com/shorts/EyEvyrxNLZw",
+      "publishedAt": "2026-12-13T05:58:33.562Z",
+      "views": 1025,
+      "likes": 16,
+      "comments": 2,
+      "engagementRatePct": 2.15,
+      "recentComments": [
+        "Well considering the pink gear isn’t meshing I’m not sure how the yellow one turned at all",
+        "VOTE NEXT EPISODE 👇\nA) Engine 4way Battle\nB) Pop Up Toaster\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "explainer-lightning-hits-plane",
+      "channel": "explainer",
+      "title": "What Happens When Lightning Hits a Plane?",
+      "videoId": "COgme05ebYw",
+      "url": "https://youtube.com/shorts/COgme05ebYw",
+      "publishedAt": "2026-12-13T21:12:33.648Z",
+      "views": 220,
+      "likes": 5,
+      "comments": 1,
+      "engagementRatePct": 3.64,
+      "recentComments": [
+        "VOTE NEXT EPISODE 👇\nA) Engine 4way Battle\nB) Pop Up Toaster\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "gravity-tunnel-earth-seed314",
+      "channel": "physics",
+      "title": "Jump Into a Tunnel Through the Earth?",
+      "videoId": "gaUwOazV3xw",
+      "url": "https://youtube.com/shorts/gaUwOazV3xw",
+      "publishedAt": "2026-12-13T21:13:28.461Z",
+      "views": 617,
+      "likes": 8,
+      "comments": 1,
+      "engagementRatePct": 1.78,
+      "recentComments": [
+        "VOTE NEXT SIMULATION 👇\nA) Rainbow Spiral\nB) Sorting Race\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "braking-distance-squared-seed316",
+      "channel": "physics",
+      "title": "Double Your Speed, 4× the Braking Distance",
+      "videoId": "x0O9fohzxPI",
+      "url": "https://youtube.com/shorts/x0O9fohzxPI",
+      "publishedAt": "2026-12-14T05:09:04.970Z",
+      "views": 272,
+      "likes": 1,
+      "comments": 1,
+      "engagementRatePct": 1.47,
+      "recentComments": [
+        "VOTE NEXT SIMULATION 👇\nA) Rainbow Spiral\nB) Sorting Race\nComment A or B & Subscribe so you don't miss the winner! 🔔"
+      ]
+    },
+    {
+      "id": "explainer-brake-pedal-hydraulics",
+      "channel": "explainer",
+      "title": "How Your Foot Stops a 2-Ton Car",
+      "videoId": "gJ1cj7VjkL8",
+      "url": "https://youtube.com/shorts/gJ1cj7VjkL8",
+      "publishedAt": "2026-12-14T05:24:44.037Z",
+      "views": 217,
+      "likes": 2,
+      "comments": 3,
+      "engagementRatePct": 5.07,
+      "recentComments": [
+        "Heat is a biproduct of the friction, not what you want to stop the rotor from moving.",
+        "VOTE NEXT EPISODE 👇\nA) Engine 4way Battle\nB) Pop Up Toaster\nComment A or B & Subscribe so you don't miss the winner! 🔔",
+        "A"
+      ]
     }
   ]
 }
