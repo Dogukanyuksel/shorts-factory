@@ -84,3 +84,20 @@ processed: yt:UgwnAHfQNbvO__vPW4l4AaABAg, yt:Ugy2vhkSUEO14EIBPQB4AaABAg, yt:Ugys
   tek kelimelik yorum çağrısının çalıştığını gösteriyor (kural §2 "son satır tek kelimelik yorum çağrısı" korunur).
 
 processed: yt:UgwlkuQCFwG2H9aKh6d4AaABAg
+
+### D8 · EKSİK (ifade) — "Isı amaç değil, yan ürün"
+- Yorum (Clear Mechanics, explainer-brake-pedal-hydraulics): "Heat is a biproduct of the friction, not what you want to stop the rotor from moving."
+- Kaynak: `niches/how-it-works/episodes/brake-pedal-hydraulics.html` (verdict satırı) + katalog açıklaması.
+- Kök neden: "pads … turn motion into heat" fiziksel olarak doğru (enerji korunumu) ama ısıyı mekanizma gibi
+  okutuyor; diski yavaşlatan kuvvet sürtünme.
+- Düzeltme: "Pad friction slows the disc, and the car's motion energy ends up as heat." — önce neden (sürtünme
+  kuvveti), sonra enerjinin nereye gittiği. Açıklama aynı sırayla güncellendi.
+- Kural → QA: Mekanizma cümlesinde önce kuvveti/nedeni, sonra enerji dönüşümünü söyle; yan ürünü amaç gibi yazma.
+
+### 2026-12-14 · GÜRÜLTÜ
+- "A" (Clear Mechanics, fren) — anlamsız.
+- "Don't loose your job that pays 2x the avg salary for 24 years ... ok bet" (Wealth, mortgage-biweekly) — alaycı
+  görüş, hata yok. Sinyal: wealth örneklerinde tutar seçerken izleyicinin gerçekliğine yakın, kaynaklı değerler kullan
+  (ör. medyan değerler) ve "örnek" olduğunu belirt.
+
+processed: yt:UgwU0I3Wa5vOP-nJZnJ4AaABAg, yt:UgzwFxp-apmzMIpYGh94AaABAg, yt:UgxEB0bqMFwzDTgX6Zd4AaABAg

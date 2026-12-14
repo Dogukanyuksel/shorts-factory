@@ -1,0 +1,247 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": you bite a ghost pepper.
+  Facts: capsaicin binds the TRPV1 receptor on pain-sensing nerve endings; TRPV1 is normally activated by heat above
+  roughly 43 °C, so the nerves send "burning" signals although the tissue is not actually heating up (Caterina et al.,
+  Nature 1997). The body reacts as if overheating: sweating, flushing, watery eyes and a runny nose. Capsaicin is
+  oily/fat-soluble, so milk tends to help more than water. Ghost pepper (bhut jolokia) ≈ 1,000,000 Scoville heat units
+  (Guinness 2007). Simplified schematic model, not to scale; HUD shows qualitative states only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens inside your mouth when you bite a ghost pepper?", caption: 'BITE A GHOST PEPPER?' },
+  { id: 'loop', text: "Watch the heat sensors on your tongue.", caption: 'WATCH THE HEAT SENSORS' },
+  { id: 'trick', text: "Capsaicin locks onto receptors that normally detect heat above about forty-three degrees.", caption: 'CAPSAICIN → HEAT SENSOR' },
+  { id: 'burn', text: "They fire burn signals, but your tongue isn't actually getting hotter.", caption: 'FEELS HOT · ISN\'T HOT' },
+  { id: 'cool', text: "Your body still tries to cool down: sweat, tears, and a runny nose.", caption: 'SWEAT · TEARS · RUNNY NOSE' },
+  { id: 'verdict', text: "Milk helps more than water, because capsaicin is oily. Comment FIRE.", caption: "COMMENT 'FIRE'" },
+];
+const TOP = 0, NREC = 9, NMOL = 36, NPAP = 40, NDROP = 12;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let pepper = null, recs = [], recMats = [], mols = [], nerve = null, nerveCurve = null, pulses = [], thermo = null, feel = null, feelMat = null, drops = [], milk = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.012, floorY: -2.2 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // tongue tissue block (glass) with papillae bumps on top
+  const tongue = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.2, 2.0), new THREE.MeshStandardMaterial({ color: 0xd9707a, roughness: 0.55, transparent: true, opacity: 0.45 }));
+  tongue.position.set(0, TOP - 0.6, 0);
+  const te = addXrayEdges(tongue.geometry, 0xff2d55, 0.35);
+  te.position.copy(tongue.position);
+  scene.add(tongue, te);
+  const pg = new THREE.SphereGeometry(0.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  const pm = new THREE.MeshStandardMaterial({ color: 0xe8909a, roughness: 0.5 });
+  for (let i = 0; i < NPAP; i++) {
+    const b = new THREE.Mesh(pg, pm);
+    b.position.set(lerp(-1.6, 1.6, hash(i * 2.1)), TOP, lerp(-0.9, 0.9, hash(i * 5.3)));
+    scene.add(b);
+  }
+  // nerve fibre running under the surface to the left (toward the brain), with TRPV1 receptor ends near the top
+  nerveCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(1.5, TOP - 0.55, 0), new THREE.Vector3(0, TOP - 0.6, 0.1), new THREE.Vector3(-1.7, TOP - 0.7, 0), new THREE.Vector3(-2.6, TOP - 0.9, -0.1)]);
+  nerve = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 60, 0.04, 8, false), mats.glow(0xffd60a, 0.9));
+  scene.add(nerve);
+  const sg = new THREE.CylinderGeometry(0.015, 0.015, 1, 6);
+  sg.translate(0, 0.5, 0);
+  const rg = new THREE.TorusGeometry(0.07, 0.025, 8, 20);
+  for (let i = 0; i < NREC; i++) {
+    const u = 0.05 + (i / (NREC - 1)) * 0.55;
+    const base = nerveCurve.getPoint(u);
+    const stalk = new THREE.Mesh(sg, mats.glow(0xffd60a, 0.6));
+    stalk.position.copy(base);
+    stalk.scale.y = TOP - 0.1 - base.y;
+    const m = mats.glow(0xffd60a, 1.0);
+    const ring = new THREE.Mesh(rg, m);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(base.x, TOP - 0.1, base.z);
+    scene.add(stalk, ring);
+    recs.push(ring);
+    recMats.push(m);
+  }
+  // pepper chunk (wrinkled red ellipsoid) landing on the tongue
+  const pgeo = new THREE.SphereGeometry(0.42, 32, 24);
+  const pos = pgeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(pos, i);
+    v.multiplyScalar(1 + 0.06 * Math.sin(v.x * 18) * Math.cos(v.z * 14));
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  pgeo.computeVertexNormals();
+  pepper = new THREE.Mesh(pgeo, mats.crimson);
+  pepper.scale.set(1.3, 0.7, 0.9);
+  scene.add(pepper);
+  // capsaicin molecules spreading from the pepper to the receptors
+  const mg = new THREE.TetrahedronGeometry(0.04, 0);
+  const mm = mats.glow(0xff9500, 2.0);
+  for (let i = 0; i < NMOL; i++) {
+    const d = new THREE.Mesh(mg, mm);
+    d.visible = false;
+    scene.add(d);
+    mols.push(d);
+  }
+  // "burn" signal pulses along the nerve toward the brain
+  const plg = new THREE.SphereGeometry(0.07, 12, 10);
+  const plm = mats.glow(0xff2d55, 2.4);
+  plm.depthTest = false;
+  for (let i = 0; i < 8; i++) {
+    const s = new THREE.Mesh(plg, plm);
+    s.renderOrder = 10;
+    s.visible = false;
+    scene.add(s);
+    pulses.push(s);
+  }
+  // two gauges at the right: real tongue temperature (stays put) vs how hot it feels (climbs)
+  const gg = new THREE.BoxGeometry(0.16, 1, 0.16);
+  gg.translate(0, 0.5, 0);
+  for (const x of [-1.35, -0.9]) {
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.7, 20, 1, true), mats.glass(0xffffff, 0.25));
+    tube.position.set(x, TOP + 0.85, -0.75);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), mats.glass(0xffffff, 0.3));
+    cap.position.set(x, TOP + 0.05, -0.75);
+    scene.add(tube, cap);
+  }
+  thermo = new THREE.Mesh(gg, mats.glow(0x34c759, 1.4));
+  thermo.position.set(-1.35, TOP + 0.05, -0.75);
+  feelMat = mats.glow(0xff2d55, 1.6);
+  feel = new THREE.Mesh(gg, feelMat);
+  feel.position.set(-0.9, TOP + 0.05, -0.75);
+  scene.add(thermo, feel);
+  // sweat/tear droplets on 'cool'
+  const dg = new THREE.SphereGeometry(0.06, 14, 10);
+  for (let i = 0; i < NDROP; i++) {
+    const d = new THREE.Mesh(dg, mats.glass(0x38bdf8, 0.75));
+    d.visible = false;
+    scene.add(d);
+    drops.push(d);
+  }
+  // milk wash on 'verdict'
+  milk = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 2.0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, transparent: true, opacity: 0.6 }));
+  milk.visible = false;
+  scene.add(milk);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: 1.6, type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('trick', 2).start + 1.2), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.3, getLine('cool', 4).start + 0.5), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.6), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lT = getLine('trick', 2), lB = getLine('burn', 3), lC = getLine('cool', 4), lV = getLine('verdict', 5);
+  // pepper drops onto the tongue from frame 0 and squashes slightly
+  const fall = smooth(0, 1.6, t);
+  pepper.position.set(0.9, lerp(1.5, TOP + 0.26, fall * fall), 0);
+  pepper.rotation.set(0.3, t * 0.4 * (1 - fall) + 0.5, 0.2);
+  pepper.scale.set(1.3, 0.7 - 0.08 * smooth(1.5, 1.7, t), 0.9);
+  // capsaicin spreads from the pepper to the receptors during 'trick'; washed off by the milk on 'verdict'
+  const spread = smooth(lT.start, lT.start + 2.0, t);
+  const wash = smooth(lV.start + 0.4, lV.start + 2.4, t);
+  mols.forEach((m, i) => {
+    const r = recs[i % NREC];
+    m.visible = spread > 0.02;
+    const from = new THREE.Vector3(0.9 + (hash(i) - 0.5) * 0.6, TOP + 0.1, (hash(i * 3) - 0.5) * 0.5);
+    const to = new THREE.Vector3(r.position.x + (hash(i * 5) - 0.5) * 0.12, TOP - 0.05, r.position.z + (hash(i * 7) - 0.5) * 0.12);
+    const k = clamp(spread * 1.3 - hash(i * 11) * 0.3, 0, 1);
+    m.position.lerpVectors(from, to, k);
+    m.position.y += wash * (0.25 + hash(i) * 0.1); // carried up into the milk layer
+    m.position.x -= wash * hash(i * 13) * 0.8;
+    m.rotation.set(t * 3 + i, t * 2, 0);
+  });
+  // receptors: yellow → red-hot when bound; calm down when washed
+  const bound = smooth(lT.start + 1.0, lT.start + 2.2, t) * (1 - 0.8 * wash);
+  recMats.forEach((m, i) => {
+    const flick = bound * (hash(i + Math.floor(t * 10)) > 0.4 ? 1 : 0.6);
+    m.color.setRGB(1, lerp(0.84, 0.16, flick), lerp(0.04, 0.3, flick));
+    m.emissive.copy(m.color);
+    m.emissiveIntensity = 1.0 + 1.8 * flick;
+    recs[i].scale.setScalar(1 + 0.4 * flick);
+  });
+  // burn pulses race along the nerve to the brain (left) while receptors are triggered
+  pulses.forEach((s, i) => {
+    const u = ((t * 0.7 + i / pulses.length) % 1);
+    s.visible = bound > 0.3;
+    s.position.copy(nerveCurve.getPoint(u));
+  });
+  // gauges: real temperature flat; "feels like" climbs to the top during 'burn', falls with the milk
+  thermo.scale.y = 0.6 + 0.02 * Math.sin(t * 2);
+  feel.scale.y = Math.max(0.001, lerp(0.6, 1.62, smooth(lT.start + 1.0, lB.start + 1.5, t)) - 0.9 * wash);
+  feelMat.emissiveIntensity = 1.6 + 0.8 * Math.sin(t * 9) * bound;
+  // droplets bead up on 'cool' (sweat, tears)
+  drops.forEach((d, i) => {
+    const t0 = lC.start + 0.3 + i * 0.2;
+    const k = smooth(t0, t0 + 0.5, t);
+    d.visible = k > 0.01 && t < lV.start + 1.0;
+    d.position.set(lerp(-1.5, 1.5, hash(i * 9)), TOP + 0.08 + 0.02 * Math.sin(t * 4 + i), lerp(-0.85, 0.85, hash(i * 4)));
+    d.scale.setScalar(k);
+  });
+  // milk wash
+  milk.visible = t > lV.start + 0.3;
+  milk.position.set(lerp(-3.6, 0, smooth(lV.start + 0.3, lV.start + 1.4, t)), TOP + 0.12, 0);
+  const shake = microShake(t, 1.6, 0.25, 0.1) + microShake(t, lT.start + 1.2, 0.3, 0.12);
+  // camera: frame 0 on the falling pepper, then a low macro across the tongue surface, wide for the gauges
+  const wide = smooth(0.4, lL.end, t);
+  const macro = smooth(lT.start - 0.2, lT.start + 1.0, t) * (1 - smooth(lB.start + 1.0, lB.start + 2.0, t));
+  const tx = lerp(lerp(0.9, 0.0, wide), 0.4, macro);
+  const ty = lerp(lerp(TOP + 0.5, TOP + 0.2, wide), TOP - 0.2, macro);
+  const dist = lerp(lerp(3.6, 6.6, wide), 4.0, macro);
+  const ang = lerp(0.4, 0.3, wide) + 0.2 * macro + smooth(lV.start, lV.end, t) * 0.3;
+  const elev = lerp(0.6, 1.8, wide) - 0.9 * macro;
+  stage.camera.position.set(tx + Math.sin(ang) * dist + shake, ty + elev, Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, ty, 0);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'GHOST PEPPER ON YOUR TONGUE', subtitle: 'SIMPLIFIED MODEL · NOT TO SCALE · EDUCATIONAL BIOLOGY', progress: p,
+    metrics: [
+      { label: 'TONGUE TEMP', value: '≈ 37 °C (NORMAL)', color: '#34C759' },
+      { label: 'FEELS LIKE', value: bound > 0.5 ? 'BURNING' : wash > 0.5 ? 'EASING' : 'NORMAL', color: '#FF2D55' },
+      { label: 'HEAT SENSORS', value: bound > 0.5 ? 'TRIGGERED' : 'QUIET', color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

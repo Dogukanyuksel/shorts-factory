@@ -39,7 +39,8 @@ export type PhysicsNiche =
   | "cannon-fire-vs-drop"
   | "gravity-tunnel-earth"
   | "crash-equals-fall"
-  | "braking-distance-squared";
+  | "braking-distance-squared"
+  | "bucket-loop-water";
 
 export type PhysicsJob = {
   id: string;
@@ -171,6 +172,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     categoryId: "28",
   },
   {
+    id: "bucket-loop-water-seed317",
+    channel: "physics",
+    niche: "bucket-loop-water",
+    seed: 317,
+    seconds: 29,
+    hook: "BUCKET UPSIDE DOWN?",
+    narration:
+      "What happens if you swing a bucket of water upside down over your head? Watch the water at the very top of the loop. Too slow, and gravity pulls the water down faster than the bucket can follow. Fast enough, and the bucket has to push the water down just to keep it turning. The minimum top speed is the square root of gravity times the radius. For an eighty centimeter swing, that is about one loop every two seconds. Comment SPLASH.",
+    title: "Why Water Stays in an Upside-Down Bucket",
+    description:
+      "Swing a bucket of water in a vertical loop. At the top, the water needs a downward acceleration of v²/r to keep moving in a circle. If that's more than g, the bucket has to push the water down and it stays in; if you swing too slowly, gravity wins and the water falls out. The minimum top speed is v = √(g·r): for a 0.8 m swing that's about 2.8 m/s, roughly one loop every 1.8 seconds. Constant-speed model, real-time 3D simulation.\n\n#shorts #physics #centripetal #experiment #science",
+    tags: ["bucket of water loop", "centripetal force", "vertical circle physics", "minimum speed", "shorts"],
+    categoryId: "28",
+  },
+  {
     id: "braking-distance-squared-seed316",
     channel: "physics",
     niche: "braking-distance-squared",
@@ -250,7 +266,7 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     episode: "brake-pedal-hydraulics",
     title: "How Your Foot Stops a 2-Ton Car",
     description:
-      "Press the brake and your push gets multiplied twice. The pedal is a lever (about 4:1 in this example), so 100 N from your foot becomes about 400 N on the pushrod. That drives a small master-cylinder piston into brake fluid, which barely compresses, so the same pressure reaches every caliper (Pascal's principle). The caliper piston is much bigger — about 7.3× the area here — so the force on the pads is about 2,900 N. The pads clamp the spinning disc and friction turns motion into heat. Example sizes; real cars also add a power booster. Simplified educational model.\n\n#shorts #brakes #cars #engineering #howitworks",
+      "Press the brake and your push gets multiplied twice. The pedal is a lever (about 4:1 in this example), so 100 N from your foot becomes about 400 N on the pushrod. That drives a small master-cylinder piston into brake fluid, which barely compresses, so the same pressure reaches every caliper (Pascal's principle). The caliper piston is much bigger — about 7.3× the area here — so the force on the pads is about 2,900 N. Friction between the pads and the spinning disc is what slows it; the car's motion energy ends up as heat in the brakes. Example sizes; real cars also add a power booster. Simplified educational model.\n\n#shorts #brakes #cars #engineering #howitworks",
     tags: ["how brakes work", "brake hydraulics", "pascal's principle", "disc brakes", "shorts"],
     categoryId: "27",
   },
@@ -262,6 +278,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "When a front tire blows out at highway speed, the flat tire suddenly has far more drag than the others, so it slows its corner and pulls the car toward that side. Slamming the brakes shifts weight forward and can make you lose control. Standard safety advice (NHTSA tire safety, tire makers): hold the wheel firmly, keep the car straight, ease off the gas, let it slow down, then pull over safely. Simplified educational model, not to scale.\n\n#shorts #driving #carsafety #tires #howitworks",
     tags: ["tire blowout", "what to do tire blowout", "driving safety", "car safety", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-bird-hits-jet-engine",
+    channel: "explainer",
+    episode: "bird-hits-jet-engine",
+    title: "What Happens When a Bird Hits a Jet Engine?",
+    description:
+      "A big jet engine's fan spins thousands of times a minute at takeoff, so a bird hits the blades very hard. That's why engines must pass bird-ingestion tests before they can fly: real (dead) birds are launched into a running engine at takeoff power. For the large-bird test the engine must not catch fire or burst, and broken pieces must stay inside the case (FAA rule 14 CFR 33.76). Most reported strikes do little or no damage, and pilots train for an engine failure on takeoff. Fan shown slowed down; simplified educational model.\n\n#shorts #aviation #jetengine #engineering #howitworks",
+    tags: ["bird strike", "jet engine bird", "bird ingestion test", "aviation safety", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1626,6 +1652,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "bucket-loop-water": {
+    hooks: ["BUCKET UPSIDE DOWN?", "WHY THE WATER STAYS IN", "SWING IT TOO SLOW = SPLASH"],
+    narrations: [
+      "Water stays in an upside-down bucket only if the top speed is at least the square root of gravity times the radius, about two point eight meters per second for an eighty centimeter swing.",
+      "Below that speed, gravity pulls the water down faster than the bucket's circular path can follow, and it falls out.",
+    ],
+    titlePrefix: "Bucket of Water in a Loop",
+    topic: "centripetal acceleration and the minimum speed in a vertical circle",
+  },
   "braking-distance-squared": {
     hooks: ["2× SPEED = ? STOPPING", "WHY 60 MPH NEEDS 4× THE ROAD", "BRAKING DISTANCE ISN'T LINEAR"],
     narrations: [
@@ -1778,6 +1813,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "gravity-tunnel-earth": "Tunnel Through the Earth",
   "crash-equals-fall": "A 60 mph Crash vs a 12-Story Fall",
   "braking-distance-squared": "Double Speed, Quadruple Braking Distance",
+  "bucket-loop-water": "Bucket of Water in a Vertical Loop",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1820,6 +1856,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "gravity-tunnel-earth": "GUESS HOW LONG THE TRIP TAKES",
   "crash-equals-fall": "GUESS THE FALL HEIGHT FOR YOUR SPEED",
   "braking-distance-squared": "GUESS HOW FAR 60 MPH NEEDS TO STOP",
+  "bucket-loop-water": "GUESS THE SPEED THAT KEEPS YOU DRY",
 };
 
 function formatEpisodeLabel(slug: string): string {

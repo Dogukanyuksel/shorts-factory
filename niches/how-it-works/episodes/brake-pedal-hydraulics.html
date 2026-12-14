@@ -4,8 +4,8 @@
   Example sizes (labelled "EXAMPLE SIZES" on screen): foot force 100 N; pedal lever ratio 4:1 → 400 N on the pushrod;
   master-cylinder bore 20 mm (A₁ = 314 mm²) → line pressure 400 N / 314 mm² ≈ 1.27 MPa (Pascal: the same everywhere in
   the closed fluid). Caliper piston 54 mm (A₂ = 2,290 mm², A₂/A₁ ≈ 7.3) → ≈ 2,900 N per piston ≈ 29× the foot force.
-  Brake fluid is nearly incompressible. Real cars also have a power booster (not shown). Pads clamp the rotor and
-  friction converts kinetic energy into heat. Schematic, not to scale.
+  Brake fluid is nearly incompressible. Real cars also have a power booster (not shown). Pads clamp the rotor; friction is what
+  slows it, and the kinetic energy ends up as heat (a by-product, not the cause). Schematic, not to scale.
 -->
 <meta charset="utf-8">
 <style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
@@ -23,7 +23,7 @@ const SCRIPT = [
   { id: 'lever', text: "The pedal is a lever, so your push gets about four times stronger.", caption: 'PEDAL LEVER: ×4' },
   { id: 'fluid', text: "It drives a small piston into brake fluid, which barely compresses.", caption: 'SAME PRESSURE EVERYWHERE' },
   { id: 'caliper', text: "That pressure pushes a much bigger piston, multiplying the force about seven times.", caption: 'BIG PISTON: ×7' },
-  { id: 'verdict', text: "The pads clamp the spinning disc and turn motion into heat. Comment BRAKE.", caption: "COMMENT 'BRAKE'" },
+  { id: 'verdict', text: "Pad friction slows the disc, and the car's motion energy ends up as heat. Comment BRAKE.", caption: "COMMENT 'BRAKE'" },
 ];
 const PIV = new THREE.Vector3(-1.9, 2.2, 0), ROD_ARM = 0.6, PAD_ARM = 2.4; // 4:1 lever
 const MC_X0 = -1.4, MC_X1 = -0.1, MC_Y = PIV.y - ROD_ARM, MC_R = 0.16, CAL_R = 0.43; // radius ratio 2.7 → area ×7.3

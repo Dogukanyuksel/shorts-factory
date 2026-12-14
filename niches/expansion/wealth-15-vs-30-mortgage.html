@@ -1,0 +1,198 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": a 15-year vs a 30-year mortgage on the same $300,000 loan.
+  Rates ASSUMED (15-year loans usually price below 30-year — Freddie Mac PMMS): 5.75% vs 6.5%, fixed, no fees/taxes/PMI.
+  15 yr: M = $2,491.23/mo, total interest ≈ $148,421. 30 yr: M = $1,896.20/mo, total interest ≈ $382,633.
+  Difference ≈ +$595/mo and ≈ $234,212 less interest; debt-free 15 years sooner. Computed below with the same formula.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What if you picked a fifteen-year mortgage instead of the usual thirty?", caption: '15-YEAR OR 30-YEAR?' },
+  { id: 'loop', text: "Watch the same three hundred thousand dollar loan paid two ways.", caption: 'SAME $300K LOAN' },
+  { id: 'pay', text: "The fifteen-year payment is about twenty-five hundred a month, roughly six hundred more.", caption: '≈ $2,491 VS $1,896 A MONTH' },
+  { id: 'interest', text: "But total interest drops from about three hundred eighty-three thousand to one forty-eight thousand.", caption: 'INTEREST $383K → $148K' },
+  { id: 'keep', text: "That's about two hundred thirty-four thousand dollars kept, and you're debt-free fifteen years sooner.", caption: 'KEEP ≈ $234K' },
+  { id: 'verdict', text: "Rates are assumed, and the bigger payment has to fit your budget. Comment 15.", caption: "COMMENT '15'" },
+];
+const P = 300000, FLOOR = -2.0, XL = -1.0, XR = 1.0, BRICK = 25000, BH = 0.18;
+function schedule(rate, years) {
+  const i = rate / 12, n = years * 12;
+  const M = (P * i) / (1 - Math.pow(1 + i, -n));
+  const bal = [P], cum = [0];
+  let b = P, c = 0;
+  for (let k = 1; k <= 360; k++) {
+    if (k <= n) { const it = b * i; c += it; b = Math.max(0, b + it - M); }
+    bal.push(b); cum.push(c);
+  }
+  return { M, bal, cum, n };
+}
+const S15 = schedule(0.0575, 15), S30 = schedule(0.065, 30);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let houseL = null, houseR = null, debtL = null, debtR = null, bricksL = [], bricksR = [], ringL = null, ringR = null, keepBar = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function house(roofMat) {
+  const g = new THREE.Group();
+  const walls = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.6), mats.gold);
+  walls.position.y = 0.25;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.56, 0.4, 4), roofMat);
+  roof.rotation.y = Math.PI / 4;
+  roof.position.y = 0.7;
+  const e = addXrayEdges(walls.geometry, 0xffd60a, 0.6);
+  e.position.copy(walls.position);
+  g.add(walls, roof, e);
+  return g;
+}
+function stack(x, mat, n) {
+  const arr = [];
+  const g = new THREE.BoxGeometry(0.6, BH - 0.02, 0.4);
+  for (let i = 0; i < n; i++) {
+    const b = new THREE.Mesh(g, mat);
+    b.visible = false;
+    b.position.set(x, FLOOR + 0.3 + BH / 2 + i * BH, 0.45);
+    stage.scene.add(b);
+    arr.push(b);
+  }
+  return arr;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.012, floorY: FLOOR });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  for (const [x, col] of [[XL, 0x30d158], [XR, 0xff3b30]]) {
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 2.0), mats.darkMetal);
+    ped.position.set(x, FLOOR + 0.15, 0.2);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.03, 0.04), mats.glow(col, 1.6));
+    strip.position.set(x, FLOOR + 0.31, 1.2);
+    scene.add(ped, strip);
+  }
+  houseL = house(mats.emerald);
+  houseR = house(mats.crimson);
+  houseL.position.set(XL + 0.3, FLOOR + 0.3, -0.3);
+  houseR.position.set(XR - 0.3, FLOOR + 0.3, -0.3);
+  scene.add(houseL, houseR);
+  // remaining-debt columns behind each house (shrink to zero at payoff)
+  const dg = new THREE.BoxGeometry(0.5, 1, 0.1);
+  dg.translate(0, 0.5, 0);
+  debtL = new THREE.Mesh(dg, mats.glass(0x30d158, 0.4));
+  debtR = new THREE.Mesh(dg, mats.glass(0xff3b30, 0.4));
+  debtL.position.set(XL + 0.3, FLOOR + 0.3, -0.75);
+  debtR.position.set(XR - 0.3, FLOOR + 0.3, -0.75);
+  scene.add(debtL, debtR);
+  // interest towers in front: one brick per $25K of interest paid
+  bricksL = stack(XL - 0.38, mats.emerald, 6);
+  bricksR = stack(XR + 0.38, mats.crimson, 16);
+  const rg = new THREE.TorusGeometry(0.5, 0.03, 8, 48);
+  ringL = new THREE.Mesh(rg, mats.glow(0xffd60a, 2.2));
+  ringR = new THREE.Mesh(rg, mats.glow(0xffd60a, 2.2));
+  ringL.rotation.x = ringR.rotation.x = Math.PI / 2;
+  ringL.visible = ringR.visible = false;
+  scene.add(ringL, ringR);
+  // "kept" bar: the interest difference, rising beside the 15-year lane on 'keep'
+  const kg = new THREE.BoxGeometry(0.2, 1, 0.2);
+  kg.translate(0, 0.5, 0);
+  keepBar = new THREE.Mesh(kg, mats.glow(0xffd60a, 1.6));
+  keepBar.position.set(0, FLOOR, 0.45);
+  keepBar.visible = false;
+  scene.add(keepBar);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('pay', 2).start + 0.4), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('interest', 3).start + 1.5), type: 'win', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('keep', 4).start + 0.6), type: 'win', intensity: 1.0 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'bounce', intensity: 0.5 },
+  ];
+};
+
+const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lP = getLine('pay', 2), lI = getLine('interest', 3), lK = getLine('keep', 4), lV = getLine('verdict', 5);
+  // years run 0 → 30 from 'pay' through 'interest'
+  const yr = 30 * smooth(lP.start + 0.3, lI.end - 0.4, t);
+  const m = Math.min(360, Math.floor(yr * 12));
+  const iL = S15.cum[m], iR = S30.cum[m];
+  houseL.rotation.y = 0.35 * Math.sin(t * 0.9);
+  houseR.rotation.y = -0.35 * Math.sin(t * 0.9);
+  debtL.scale.y = Math.max(0.001, 1.5 * S15.bal[m] / P);
+  debtR.scale.y = Math.max(0.001, 1.5 * S30.bal[m] / P);
+  // towers: bricks fill as interest accumulates (top brick partial); the first brick pulses from frame 0
+  const fill = (arr, v) => arr.forEach((b, i) => {
+    const f = clamp(v / BRICK - i, 0, 1);
+    b.visible = f > 0.02 || i === 0;
+    b.scale.set(1, i === 0 && f <= 0.02 ? 0.15 + 0.1 * Math.sin(t * 5) : Math.max(0.02, f), 1);
+    b.position.y = FLOOR + 0.3 + i * BH + (BH * b.scale.y) / 2;
+  });
+  fill(bricksL, iL);
+  fill(bricksR, iR);
+  ringL.visible = m >= S15.n;
+  ringR.visible = m >= S30.n;
+  ringL.position.set(XL + 0.3, FLOOR + 0.35, -0.3);
+  ringR.position.set(XR - 0.3, FLOOR + 0.35, -0.3);
+  ringL.scale.setScalar(1 + 0.08 * Math.sin(t * 6));
+  ringR.scale.setScalar(1 + 0.08 * Math.sin(t * 6 + 1));
+  // kept bar = interest difference at year 30, scaled like the bricks
+  const kk = smooth(lK.start + 0.3, lK.start + 2.0, t);
+  keepBar.visible = kk > 0.01;
+  keepBar.scale.y = Math.max(0.001, ((S30.cum[360] - S15.cum[360]) / BRICK) * BH * kk);
+  const shake = microShake(t, lK.start + 0.6, 0.3, 0.12);
+  // camera: frame 0 low between the houses, then wide; rise with the towers; orbit on the verdict
+  const wide = smooth(0.3, lL.end, t);
+  const rise = smooth(lP.start, lI.end, t);
+  const ty = lerp(FLOOR + 0.8, FLOOR + 1.2, wide) + rise * 0.9;
+  const dist = lerp(4.4, 6.8, wide) + rise * 1.6;
+  const ang = lerp(0.35, 0.18, wide) + smooth(lV.start, lV.end, t) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, ty + 1.0 + rise * 1.2, 0.4 + Math.cos(ang) * dist);
+  stage.camera.lookAt(0, ty, 0.2);
+  stage.renderTo(ctx, W, H);
+  const showKeep = t > lK.start;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$300K · 15-YR VS 30-YR', subtitle: 'ASSUMED 5.75% VS 6.5% · FIXED · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'YEAR', value: `${Math.floor(yr)}`, color: '#FFFFFF' },
+      { label: showKeep ? 'INTEREST KEPT' : '15-YR INTEREST', value: showKeep ? money(S30.cum[360] - S15.cum[360]) : money(iL), color: '#30D158' },
+      { label: '30-YR INTEREST', value: money(iR), color: '#FF3B30' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
