@@ -143,6 +143,30 @@
       "likes": 0,
       "commentedAt": "2026-12-14T01:28:40Z",
       "seenAt": "2026-12-14T02:24:16.946Z"
+    },
+    {
+      "id": "yt:UgzwFxp-apmzMIpYGh94AaABAg",
+      "platform": "youtube",
+      "channel": "explainer",
+      "videoId": "gJ1cj7VjkL8",
+      "jobId": "explainer-brake-pedal-hydraulics",
+      "title": "How Your Foot Stops a 2-Ton Car",
+      "text": "A",
+      "likes": 0,
+      "commentedAt": "2026-12-14T05:38:10Z",
+      "seenAt": "2026-12-14T06:24:01.136Z"
+    },
+    {
+      "id": "yt:UgwU0I3Wa5vOP-nJZnJ4AaABAg",
+      "platform": "youtube",
+      "channel": "explainer",
+      "videoId": "gJ1cj7VjkL8",
+      "jobId": "explainer-brake-pedal-hydraulics",
+      "title": "How Your Foot Stops a 2-Ton Car",
+      "text": "Heat is a biproduct of the friction, not what you want to stop the rotor from moving.",
+      "likes": 0,
+      "commentedAt": "2026-12-14T05:45:21Z",
+      "seenAt": "2026-12-14T06:24:01.136Z"
     }
   ]
 }
