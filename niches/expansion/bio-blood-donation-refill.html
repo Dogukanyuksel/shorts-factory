@@ -1,0 +1,254 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": what the body does after a whole-blood donation.
+  Facts (American Red Cross, "Blood donation process / What happens to donated blood"): a whole-blood donation is about
+  1 pint; an average adult has about 10 pints of blood. The body replaces the lost plasma (fluid) within about 24 hours;
+  red blood cells take about 4–6 weeks to be fully replaced (made in the bone marrow). US Red Cross: whole-blood donors
+  wait at least 8 weeks (56 days) between donations. Eligibility rules vary — no medical advice; on-screen statuses are
+  qualitative. Simplified model, not to scale: the two gauges stand for the donated pint's plasma and red-cell share.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens to your body after you give a pint of blood?", caption: 'YOU GIVE A PINT. THEN WHAT?' },
+  { id: 'loop', text: "Watch the two parts of that pint come back.", caption: 'WATCH IT REFILL' },
+  { id: 'tenth', text: "An average adult has about ten pints, so one pint is roughly a tenth.", caption: '1 OF ≈ 10 PINTS' },
+  { id: 'plasma', text: "Within about a day, your body replaces the plasma, the watery part.", caption: 'PLASMA: ≈ 24 HOURS' },
+  { id: 'red', text: "Red blood cells take longer, about four to six weeks, made in your bone marrow.", caption: 'RED CELLS: 4–6 WEEKS' },
+  { id: 'verdict', text: "That's part of why the Red Cross asks donors to wait eight weeks. Comment DONOR.", caption: "COMMENT 'DONOR'" },
+];
+const FLOOR = -2.0, NP = 10, GH = 1.45;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let pints = [], pintFill = null, bag = null, bagFill = null, flow = [], plasmaFill = null, redFill = null, ring = null, rbcs = [], drops = [], marrowMat = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+const pintPos = (i) => new THREE.Vector3(-1.35 + i * 0.3, FLOOR + 2.2, -1.0);
+const PLX = -0.55, RDX = 0.35, GZ = 0.3, GY = FLOOR + 0.05;
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.01, floorY: FLOOR });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // shelf with the body's ~10 pints
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.06, 0.5), mats.darkMetal);
+  shelf.position.set(0, FLOOR + 2.15, -1.0);
+  scene.add(shelf);
+  const redM = mats.glow(0xff2d55, 0.7);
+  const pg = new THREE.CylinderGeometry(0.11, 0.1, 0.42, 20);
+  const fg = new THREE.CylinderGeometry(0.095, 0.088, 1, 18);
+  fg.translate(0, 0.5, 0);
+  for (let i = 0; i < NP; i++) {
+    const g = new THREE.Mesh(pg, mats.glass(0xffffff, 0.18));
+    g.position.copy(pintPos(i)).add(new THREE.Vector3(0, 0.24, 0));
+    const f = new THREE.Mesh(fg, redM);
+    f.position.copy(pintPos(i)).add(new THREE.Vector3(0, 0.04, 0));
+    f.scale.y = 0.38;
+    scene.add(g, f);
+    pints.push(f);
+  }
+  pintFill = pints[NP - 1];
+  ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 8, 40), mats.glow(0xffd60a, 2.2));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.copy(pintPos(NP - 1)).add(new THREE.Vector3(0, 0.05, 0));
+  ring.material.depthTest = false;
+  ring.renderOrder = 10;
+  scene.add(ring);
+  // donation bag (right) + tube from the 10th pint
+  bag = new THREE.Group();
+  const bagShell = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.16), mats.glass(0xffffff, 0.2));
+  bag.add(bagShell, addXrayEdges(bagShell.geometry, 0xffffff, 0.5));
+  const bfg = new THREE.BoxGeometry(0.56, 1, 0.12);
+  bfg.translate(0, 0.5, 0);
+  bagFill = new THREE.Mesh(bfg, mats.glow(0xff2d55, 0.9));
+  bagFill.position.y = -0.4;
+  bag.add(bagFill);
+  bag.position.set(1.35, FLOOR + 1.25, 0.2);
+  scene.add(bag);
+  const tube = new THREE.CatmullRomCurve3([
+    pintPos(NP - 1).add(new THREE.Vector3(0.05, 0.05, 0.1)), new THREE.Vector3(1.45, FLOOR + 2.0, -0.4), new THREE.Vector3(1.4, FLOOR + 1.85, 0.2), new THREE.Vector3(1.35, FLOOR + 1.68, 0.2),
+  ]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(tube, 40, 0.018, 8, false), mats.glass(0xffffff, 0.35)));
+  const flg = new THREE.SphereGeometry(0.03, 8, 6);
+  const flm = mats.glow(0xff2d55, 1.6);
+  for (let i = 0; i < 14; i++) {
+    const d = new THREE.Mesh(flg, flm);
+    d.userData.curve = tube;
+    scene.add(d);
+    flow.push(d);
+  }
+  // two gauges for the donated pint: plasma (straw-yellow) and red cells
+  const tg = new THREE.CylinderGeometry(0.26, 0.26, GH, 32, 1, true);
+  const gfg = new THREE.CylinderGeometry(0.235, 0.235, 1, 28);
+  gfg.translate(0, 0.5, 0);
+  [[PLX, 0xffd60a], [RDX, 0xff2d55]].forEach(([x, c], j) => {
+    const shell = new THREE.Mesh(tg, mats.glass(0xffffff, 0.15));
+    shell.material.side = THREE.DoubleSide;
+    shell.position.set(x, GY + GH / 2, GZ);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.08, 32), mats.steel);
+    base.position.set(x, GY - 0.02, GZ);
+    const fill = new THREE.Mesh(gfg, mats.glow(c, 0.9));
+    fill.position.set(x, GY + 0.02, GZ);
+    scene.add(shell, base, fill, addXrayEdges(tg, c, 0.45).translateX(x).translateY(GY + GH / 2).translateZ(GZ));
+    if (j === 0) plasmaFill = fill; else redFill = fill;
+  });
+  // bone (marrow glows) below-right of the red gauge
+  const bone = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.9, 20).rotateZ(Math.PI / 2), mats.glass(0xf2efe6, 0.55));
+  marrowMat = mats.glow(0xff2d55, 0.4);
+  const marrow = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.86, 16).rotateZ(Math.PI / 2), marrowMat);
+  bone.add(shaft, marrow);
+  [-0.48, 0.48].forEach((x) => {
+    [0.08, -0.08].forEach((y) => {
+      const k = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), mats.glass(0xf2efe6, 0.7));
+      k.position.set(x, y, 0);
+      bone.add(k);
+    });
+  });
+  bone.position.set(1.05, FLOOR + 0.18, 0.9);
+  scene.add(bone);
+  // red blood cells (flattened discs) travelling from the marrow into the red gauge
+  const rg = new THREE.TorusGeometry(0.045, 0.025, 8, 20);
+  const rm = mats.glow(0xff2d55, 1.4);
+  for (let i = 0; i < 18; i++) {
+    const r = new THREE.Mesh(rg, rm);
+    r.visible = false;
+    scene.add(r);
+    rbcs.push(r);
+  }
+  // plasma droplets (water from tissues and drinks) falling into the plasma gauge
+  const dg = new THREE.SphereGeometry(0.04, 10, 8);
+  const dm = mats.glow(0xffd60a, 1.4);
+  for (let i = 0; i < 14; i++) {
+    const d = new THREE.Mesh(dg, dm);
+    d.visible = false;
+    scene.add(d);
+    drops.push(d);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('tenth', 2).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('plasma', 3).end - 0.3), type: 'win', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('red', 4).end - 0.3), type: 'win', intensity: 0.7 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.3), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lT = getLine('tenth', 2), lP = getLine('plasma', 3), lR = getLine('red', 4), lV = getLine('verdict', 5);
+  // donation: the 10th pint drains into the bag from frame 0
+  const drain = smooth(0, lL.end - 0.3, t);
+  const plas = smooth(lP.start + 0.4, lP.end - 0.4, t);
+  const red = smooth(lR.start + 0.4, lR.end - 0.2, t);
+  pintFill.scale.y = Math.max(0.001, 0.38 * (1 - drain) + 0.38 * (0.55 * plas + 0.45 * red));
+  bagFill.scale.y = Math.max(0.001, 0.8 * drain);
+  flow.forEach((d, i) => {
+    const u = (t * 0.9 + i / flow.length) % 1;
+    d.visible = drain < 0.98;
+    d.position.copy(d.userData.curve.getPoint(u));
+  });
+  ring.visible = t > lT.start && t < lV.start;
+  ring.scale.setScalar(1 + 0.1 * Math.sin(t * 6));
+  // gauges: both drain with the donation, plasma refills in ~a day, red cells over weeks
+  plasmaFill.scale.y = Math.max(0.001, GH * 0.98 * ((1 - drain) + plas));
+  redFill.scale.y = Math.max(0.001, GH * 0.98 * ((1 - drain) + red));
+  drops.forEach((d, i) => {
+    const u = ((t * 1.3 + hash(i)) % 1);
+    d.visible = t > lP.start + 0.2 && plas < 0.99;
+    d.position.set(PLX + (hash(i * 3) - 0.5) * 0.3, GY + GH + 0.9 - u * (0.9 + GH * (1 - plas)), GZ + (hash(i * 7) - 0.5) * 0.2);
+  });
+  marrowMat.emissiveIntensity = 0.4 + 2.0 * smooth(lR.start, lR.start + 0.6, t) * (1 - smooth(lR.end, lR.end + 0.8, t));
+  rbcs.forEach((r, i) => {
+    const u = ((t * 0.55 + i / rbcs.length) % 1);
+    r.visible = t > lR.start + 0.2 && red < 0.99;
+    if (!r.visible) return;
+    const a = new THREE.Vector3(1.05 + (hash(i) - 0.5) * 0.6, FLOOR + 0.2, 0.9);
+    const b = new THREE.Vector3(RDX, GY + GH * red + 0.2, GZ);
+    r.position.set(lerp(a.x, b.x, u), lerp(a.y, b.y, u) + Math.sin(u * Math.PI) * 0.7, lerp(a.z, b.z, u));
+    r.rotation.set(u * 5 + i, u * 3, 0);
+  });
+  const shake = microShake(t, lT.start + 0.3, 0.25, 0.06);
+  // camera: frame 0 close on the draining pint + tube, wide for the gauges, tilt down to the marrow, orbit at the end
+  const wide = smooth(0.3, lL.end, t);
+  const up = smooth(lT.start - 0.2, lT.start + 0.8, t) * (1 - smooth(lP.start - 0.4, lP.start + 0.6, t));
+  const lowR = smooth(lR.start - 0.2, lR.start + 0.8, t) * (1 - smooth(lV.start, lV.start + 1.0, t));
+  const target = new THREE.Vector3(lerp(0.6, 0.1, wide) + 0.3 * lowR, lerp(FLOOR + 1.6, FLOOR + 1.1, wide) + 0.5 * up - 0.2 * lowR, lerp(-0.3, 0.0, wide));
+  const dist = lerp(6.0, 7.4, wide) + 0.3 * up - 0.4 * lowR;
+  const ang = lerp(0.3, 0.12, wide) + 0.2 * lowR + smooth(lV.start, lV.end, t) * 0.3;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 1.2, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.5 && t < lV.start + 0.3) {
+    label('PLASMA', new THREE.Vector3(PLX, GY + GH + 0.25, GZ), '#FFD60A', 24);
+    label('RED CELLS', new THREE.Vector3(RDX, GY + GH + 0.25, GZ), '#FF2D55', 24);
+  }
+  if (t > lT.start && t < lP.start + 0.5) label('1 OF ≈ 10', pintPos(NP - 1).add(new THREE.Vector3(-0.15, 0.7, 0)), '#FFD60A', 22);
+  if (t > lV.start + 0.3) label('WAIT 8 WEEKS', new THREE.Vector3(-0.1, GY + GH + 0.3, GZ), '#34C759', 32);
+  const when = t < lP.start ? 'DONATION' : t < lR.start ? (plas < 0.99 ? 'FIRST DAY' : '≈ 24 HOURS') : red < 0.99 ? 'WEEKS 1–6' : '≈ 4–6 WEEKS';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'AFTER YOU DONATE A PINT', subtitle: 'SIMPLIFIED MODEL · NOT TO SCALE · EDUCATIONAL BIOLOGY', progress: p,
+    metrics: [
+      { label: 'TIME', value: when, color: '#FFFFFF' },
+      { label: 'PLASMA', value: t < lP.start ? 'GIVEN' : plas < 0.99 ? 'REFILLING' : 'REPLACED', color: '#FFD60A' },
+      { label: 'RED CELLS', value: t < lR.start ? (t < lL.start ? 'GIVEN' : 'LOWER') : red < 0.99 ? 'REBUILDING' : 'REPLACED', color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

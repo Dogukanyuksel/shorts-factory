@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-14, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-jackpot-lump-vs-yearly",
+    channel: "wealth",
+    episode: "wealth-jackpot-lump-vs-yearly",
+    title: "Why a $1M Prize Over 30 Years Is Worth Less",
+    description:
+      "A $1,000,000 prize paid as 30 equal yearly payments is about $33,333 a year. Money you get later is worth less today, because money you have now could grow in the meantime. Discounted at an assumed 5% a year, the final payment is worth only about $8,100 today, and all 30 together are worth about $538,000 today (about $599,000 at 4%, $673,000 at 3%), before taxes. Simplified model: real lottery annuities can use payments that grow each year, and the cash option is set by the lottery. Time-value-of-money math only.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #moneymath #timevalueofmoney #lottery #personalfinance",
+    tags: ["lump sum vs annuity", "time value of money", "present value explained", "lottery annuity math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-14, tur 2) — kuyruğun başında.
   {
     id: "wealth-15-vs-30-mortgage",
@@ -275,6 +286,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-14, tur 3) — kuyruğun başında.
+  {
+    id: "bio-blood-donation-refill",
+    channel: "bio",
+    episode: "bio-blood-donation-refill",
+    title: "What Your Body Does After You Give Blood",
+    description:
+      "A whole-blood donation is about one pint, and an average adult has about ten pints of blood — so roughly a tenth. According to the American Red Cross, the body replaces the lost plasma (the watery part of blood) within about 24 hours, while red blood cells, made in the bone marrow, take about four to six weeks to be fully replaced. That's part of why the Red Cross asks whole-blood donors to wait at least 8 weeks (56 days) between donations. Eligibility rules vary; ask your blood center, and see a doctor if you have health questions. Simplified model, not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #blooddonation #biology #redbloodcells #science",
+    tags: ["after donating blood", "how fast does blood regenerate", "plasma replacement", "red blood cells", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-14, tur 2) — kuyruğun başında.
   {
     id: "bio-ghost-pepper",

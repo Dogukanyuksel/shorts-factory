@@ -1,0 +1,251 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": the same jump on Earth and on the Moon.
+  Same takeoff speed on both (idealized, stated on screen; no spacesuit, no air drag — negligible at ~3 m/s on Earth, none on the Moon).
+  Earth g = 9.81 m/s², Moon g = 1.62 m/s² (NASA Moon fact sheet) → ratio ≈ 1/6.
+  A 0.5 m jump on Earth: v = √(2·9.81·0.5) ≈ 3.13 m/s, air time 2v/g ≈ 0.64 s.
+  Same v on the Moon: h = v²/(2·1.62) ≈ 3.03 m, air time 2v/1.62 ≈ 3.87 s.
+  Real Apollo suits + life-support packs were heavy and stiff, so real lunar hops were far lower (stated on screen).
+  Scene: 1 unit = 1 m, real time. Beat times match the measured Kokoro narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 28, HOOK = 'JUMP ON THE MOON?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let earthMan = null, moonMan = null, moonPeak = null, earthPeak = null, trail = [];
+
+const B = { hook: 0.25, watch: 3.36, earth: 6.32, moon: 10.74, three: 17.39, verdict: 21.3 };
+const FLOOR = -2.2;
+const GE = 9.81, GM = 1.62;
+const V0 = Math.sqrt(2 * GE * 0.5);
+const TE = 2 * V0 / GE, TM = 2 * V0 / GM;
+const HM = V0 * V0 / (2 * GM);
+const XE = -1.2, XM = 1.2;
+const CROUCH = 0.22;
+const P_E = TE + 0.34; // Earth hop period (air + crouch + rest)
+const MOON_STARTS = [0.0, 4.25, 10.95, 17.55, 21.75];
+const CAPS = [
+  [B.hook, 'JUMP ON THE MOON?'],
+  [B.watch, 'SAME PUSH-OFF, TWO WORLDS'],
+  [B.earth, 'EARTH: 0.5 M · 0.64 S'],
+  [B.moon, 'MOON GRAVITY ≈ 1/6'],
+  [B.moon + 3.2, 'SAME SPEED → 6× HIGHER'],
+  [B.three, '≈ 3 M · ≈ 3.9 S IN THE AIR'],
+  [B.verdict, 'REAL SUITS: MUCH LOWER HOPS'],
+  [B.verdict + 3.0, "COMMENT 'MOON'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+// height of the feet above the ground + squash (0..1) for a jumper whose jumps start at `starts`
+function moonState(t) {
+  let s = -1;
+  for (const st of MOON_STARTS) if (t >= st) s = st;
+  if (s < 0) return { y: 0, sq: 0, air: 0 };
+  const k = t - s;
+  if (k < TM) return { y: V0 * k - 0.5 * GM * k * k, sq: 0, air: k };
+  const land = k - TM;
+  return { y: 0, sq: land < CROUCH ? Math.sin((land / CROUCH) * Math.PI) : 0, air: 0 };
+}
+function earthState(t) {
+  const k = ((t - 0.05) % P_E + P_E) % P_E;
+  if (t < 0.05) return { y: 0, sq: 0 };
+  if (k < TE) return { y: V0 * k - 0.5 * GE * k * k, sq: 0 };
+  const land = k - TE;
+  return { y: 0, sq: land < CROUCH ? Math.sin((land / CROUCH) * Math.PI) : 0 };
+}
+
+function makeMan(bodyMat) {
+  const g = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.5, 6, 16), bodyMat);
+  torso.position.y = 1.15;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), bodyMat);
+  head.position.y = 1.62;
+  const lg = new THREE.CapsuleGeometry(0.065, 0.62, 4, 10);
+  const l1 = new THREE.Mesh(lg, bodyMat), l2 = new THREE.Mesh(lg, bodyMat);
+  l1.position.set(-0.09, 0.4, 0);
+  l2.position.set(0.09, 0.4, 0);
+  const ag = new THREE.CapsuleGeometry(0.05, 0.5, 4, 10);
+  const a1 = new THREE.Mesh(ag, bodyMat), a2 = new THREE.Mesh(ag, bodyMat);
+  a1.position.set(-0.24, 1.15, 0); a1.rotation.z = 0.25;
+  a2.position.set(0.24, 1.15, 0); a2.rotation.z = -0.25;
+  g.add(torso, head, l1, l2, a1, a2);
+  g.userData.arms = [a1, a2];
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.006, floorY: FLOOR - 0.3 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  // ground pads: Earth (blue-green) and Moon (grey regolith with craters)
+  const pg = new THREE.BoxGeometry(1.9, 0.3, 1.6);
+  const earthPad = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: 0x1f6f8b, roughness: 0.7, metalness: 0.05 }));
+  earthPad.position.set(XE, FLOOR - 0.15, 0);
+  const moonPad = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: 0x8a8d93, roughness: 0.95, metalness: 0.0 }));
+  moonPad.position.set(XM, FLOOR - 0.15, 0);
+  scene.add(earthPad, moonPad);
+  const cm = new THREE.MeshStandardMaterial({ color: 0x5e6168, roughness: 1 });
+  [[0.45, 0.4, 0.16], [-0.5, -0.35, 0.11], [0.2, -0.55, 0.08], [-0.4, 0.5, 0.07]].forEach(([dx, dz, r]) => {
+    const c = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.25, 6, 24), cm);
+    c.rotation.x = -Math.PI / 2;
+    c.position.set(XM + dx, FLOOR + 0.01, dz);
+    scene.add(c);
+  });
+  earthMan = makeMan(mats.primary);
+  earthMan.position.set(XE, FLOOR, 0);
+  moonMan = makeMan(mats.steel);
+  moonMan.position.set(XM, FLOOR, 0);
+  scene.add(earthMan, moonMan);
+  // height ruler between the pads: 0–3.5 m, ticks every 0.5 m
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 3.6, 10), mats.darkMetal);
+  pole.position.set(0, FLOOR + 1.8, -0.5);
+  scene.add(pole);
+  const tickM = mats.glow(0x00f0ff, 0.9);
+  for (let i = 1; i <= 7; i++) {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(i % 2 === 0 ? 0.22 : 0.12, 0.015, 0.015), tickM);
+    tk.position.set(0, FLOOR + i * 0.5, -0.5);
+    scene.add(tk);
+  }
+  // peak markers (feet height): Earth 0.5 m, Moon ≈ 3.03 m
+  earthPeak = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.02, 0.02), mats.glow(0x00f0ff, 2.0));
+  earthPeak.position.set(XE, FLOOR + 0.5, 0.5);
+  moonPeak = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.02, 0.02), mats.glow(0xffd60a, 2.2));
+  moonPeak.position.set(XM, FLOOR + HM, 0.5);
+  scene.add(earthPeak, moonPeak);
+  const tg = new THREE.SphereGeometry(0.04, 8, 6);
+  const tm = mats.glow(0xffd60a, 1.4);
+  for (let i = 0; i < 12; i++) {
+    const s = new THREE.Mesh(tg, tm);
+    s.visible = false;
+    scene.add(s);
+    trail.push(s);
+  }
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 28;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = MOON_STARTS.filter((s) => s + TM < DUR).map((s, i) => ({ t: s + TM, type: 'bounce', pitchIndex: 3 + i, intensity: 0.6 }));
+  cachedEvents.push({ t: B.moon + 3.2, type: 'win', pitchIndex: 7, intensity: 0.7 }, { t: B.three + 0.3, type: 'win', pitchIndex: 8, intensity: 0.8 });
+  if (!built) buildScene();
+};
+
+function pose(man, st) {
+  man.position.y = FLOOR + st.y;
+  man.scale.set(1 + 0.08 * st.sq, 1 - 0.18 * st.sq, 1 + 0.08 * st.sq);
+  const up = st.y > 0.02 ? 1 : 0;
+  man.userData.arms[0].rotation.z = lerp(0.25, 2.6, up);
+  man.userData.arms[1].rotation.z = lerp(-0.25, -2.6, up);
+  man.userData.arms[0].position.y = lerp(1.15, 1.45, up);
+  man.userData.arms[1].position.y = lerp(1.15, 1.45, up);
+}
+
+const tmpV = new THREE.Vector3();
+function project(x, y, z) {
+  tmpV.set(x, y, z).project(stage.camera);
+  return [(tmpV.x * 0.5 + 0.5) * W, (-tmpV.y * 0.5 + 0.5) * H];
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const es = earthState(t), ms = moonState(t);
+  pose(earthMan, es);
+  pose(moonMan, ms);
+  earthPeak.visible = t > B.earth;
+  moonPeak.visible = t > B.moon + 3.2;
+  // trail of the Moon jumper's head from the 'three' beat
+  trail.forEach((s, i) => {
+    const tt = t - (i + 1) * 0.18;
+    const st = moonState(tt);
+    s.visible = t > B.watch && st.y > 0.05;
+    s.position.set(XM, FLOOR + st.y + 1.62, 0.05);
+    s.scale.setScalar(1 - i / trail.length);
+  });
+  // camera: frame 0 a bit closer and lower, then the full 0–3.5 m height
+  const wide = smooth(0.2, B.watch, t);
+  const target = new THREE.Vector3(0, lerp(FLOOR + 1.35, FLOOR + 1.75, wide), 0);
+  const dist = lerp(11.0, 14.2, wide);
+  const ang = 0.22 * Math.sin(t * 0.18) + smooth(B.verdict, DUR, t) * 0.25;
+  const shake = microShake(t, MOON_STARTS[3] + TM, 0.25, 0.05);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.6, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  // labels: ruler metres + world names under the pads
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `800 ${Math.round(20 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.fillStyle = '#00F0FF';
+  ctx.textAlign = 'left';
+  for (let m = 1; m <= 3; m++) {
+    const [x, y] = project(0.14, FLOOR + m, -0.5);
+    ctx.fillText(`${m} m`, x, y + 7 * S);
+  }
+  ctx.textAlign = 'center';
+  ctx.font = `900 ${Math.round(24 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const [ex, ey] = project(XE, FLOOR - 0.3, 0.8);
+  const [mx, my] = project(XM, FLOOR - 0.3, 0.8);
+  ctx.lineWidth = 6 * S; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineJoin = 'round';
+  ctx.strokeText('EARTH · g 9.8', ex, ey + 26 * S); ctx.fillStyle = '#38bdf8'; ctx.fillText('EARTH · g 9.8', ex, ey + 26 * S);
+  ctx.strokeText('MOON · g 1.6', mx, my + 26 * S); ctx.fillStyle = '#D9DCE1'; ctx.fillText('MOON · g 1.6', mx, my + 26 * S);
+  ctx.restore();
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'SAME JUMP: EARTH VS MOON', subtitle: 'SAME TAKEOFF SPEED · NO SPACESUIT · REAL TIME', progress: p,
+    metrics: [
+      { label: 'TAKEOFF (BOTH)', value: `${V0.toFixed(1)} m/s`, color: '#00F0FF' },
+      { label: 'EARTH PEAK', value: '0.5 m', color: '#38bdf8' },
+      { label: 'MOON HEIGHT', value: `${ms.y.toFixed(1)} m`, color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

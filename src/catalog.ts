@@ -40,7 +40,8 @@ export type PhysicsNiche =
   | "gravity-tunnel-earth"
   | "crash-equals-fall"
   | "braking-distance-squared"
-  | "bucket-loop-water";
+  | "bucket-loop-water"
+  | "moon-jump-height";
 
 export type PhysicsJob = {
   id: string;
@@ -172,6 +173,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     categoryId: "28",
   },
   {
+    id: "moon-jump-height-seed318",
+    channel: "physics",
+    niche: "moon-jump-height",
+    seed: 318,
+    seconds: 28,
+    hook: "JUMP ON THE MOON?",
+    narration:
+      "How high could you jump on the Moon with the same legs? Watch the same push off on Earth and on the Moon. On Earth, a half meter jump is over in about two thirds of a second. The Moon pulls with only one sixth of the gravity, so the same takeoff speed lifts you six times higher. That is about three meters, and almost four seconds in the air. Real spacesuits are heavy, so astronauts jumped much lower. Comment MOON.",
+    title: "How High Could You Jump on the Moon?",
+    description:
+      "The same jump on Earth and on the Moon, side by side in real time. A 0.5 m jump on Earth means a takeoff speed of about 3.1 m/s and about 0.64 s in the air. The Moon's surface gravity is 1.62 m/s² — about 1/6 of Earth's 9.81 (NASA). With the same takeoff speed, height scales with 1/g: about 3.0 m, and about 3.9 s in the air. Idealized: same takeoff speed, no spacesuit. Real Apollo suits and backpacks were heavy and stiff, so real lunar hops were much lower.\n\n#shorts #physics #moon #gravity #space",
+    tags: ["jump on the moon", "moon gravity", "how high can you jump on the moon", "gravity comparison", "shorts"],
+    categoryId: "28",
+  },
+  {
     id: "bucket-loop-water-seed317",
     channel: "physics",
     niche: "bucket-loop-water",
@@ -266,7 +282,7 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     episode: "brake-pedal-hydraulics",
     title: "How Your Foot Stops a 2-Ton Car",
     description:
-      "Press the brake and your push gets multiplied twice. The pedal is a lever (about 4:1 in this example), so 100 N from your foot becomes about 400 N on the pushrod. That drives a small master-cylinder piston into brake fluid, which barely compresses, so the same pressure reaches every caliper (Pascal's principle). The caliper piston is much bigger — about 7.3× the area here — so the force on the pads is about 2,900 N. Friction between the pads and the spinning disc is what slows it; the car's motion energy ends up as heat in the brakes. Example sizes; real cars also add a power booster. Simplified educational model.\n\n#shorts #brakes #cars #engineering #howitworks",
+      "Press the brake and your push gets multiplied twice. The pedal is a lever (about 4:1 in this example), so 100 N from your foot becomes about 400 N on the pushrod. That drives a small master-cylinder piston into brake fluid, which barely compresses, so the same pressure reaches every caliper (Pascal's principle). The caliper piston is much bigger — about 7.3× the area here — so the force on the pads is about 2,900 N. Friction between the pads and the spinning disc is what slows it; the car's motion energy ends up as heat in the brakes. Example sizes; real cars also add a power booster, and ABS (anti-lock braking) can pulse this pressure many times a second so the wheels don't lock. Simplified educational model.\n\n#shorts #brakes #cars #engineering #howitworks",
     tags: ["how brakes work", "brake hydraulics", "pascal's principle", "disc brakes", "shorts"],
     categoryId: "27",
   },
@@ -288,6 +304,15 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A big jet engine's fan spins thousands of times a minute at takeoff, so a bird hits the blades very hard. That's why engines must pass bird-ingestion tests before they can fly: real (dead) birds are launched into a running engine at takeoff power. For the large-bird test the engine must not catch fire or burst, and broken pieces must stay inside the case (FAA rule 14 CFR 33.76). Most reported strikes do little or no damage, and pilots train for an engine failure on takeoff. Fan shown slowed down; simplified educational model.\n\n#shorts #aviation #jetengine #engineering #howitworks",
     tags: ["bird strike", "jet engine bird", "bird ingestion test", "aviation safety", "shorts"],
+    categoryId: "27",
+  },  {
+    id: "explainer-abs-brakes",
+    channel: "explainer",
+    episode: "abs-brakes",
+    title: "What ABS Does When You Slam the Brakes",
+    description:
+      "Slam the brakes on a wet road and a wheel can lock. A locked, skidding tire has very little side grip, so turning the steering wheel does almost nothing. Anti-lock brakes (ABS) watch each wheel with a speed sensor reading a toothed ring on the hub. When a wheel suddenly slows much faster than the car — about to lock — valves in the ABS unit release, hold and reapply that wheel's brake pressure, many times a second. The wheel keeps rolling near its best grip, so you can still steer. NHTSA notes ABS is mainly about steering control; on loose gravel or fresh snow it can even take longer to stop. Viewer request. Pulses shown slowed down; simplified educational model.\n\n#shorts #cars #brakes #abs #howitworks",
+    tags: ["how abs works", "anti lock brakes", "abs brakes explained", "car safety", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1652,6 +1677,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "moon-jump-height": {
+    hooks: ["JUMP ON THE MOON?", "SAME LEGS, 6× HIGHER", "4 SECONDS IN THE AIR"],
+    narrations: [
+      "The Moon's gravity is about one sixth of Earth's, so the same takeoff speed that lifts you half a meter on Earth lifts you about three meters on the Moon.",
+      "Air time also grows six times: about two thirds of a second on Earth, almost four seconds on the Moon, ignoring the weight of a spacesuit.",
+    ],
+    titlePrefix: "Jumping on the Moon",
+    topic: "how jump height and air time scale with surface gravity",
+  },
   "bucket-loop-water": {
     hooks: ["BUCKET UPSIDE DOWN?", "WHY THE WATER STAYS IN", "SWING IT TOO SLOW = SPLASH"],
     narrations: [
@@ -1814,6 +1848,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "crash-equals-fall": "A 60 mph Crash vs a 12-Story Fall",
   "braking-distance-squared": "Double Speed, Quadruple Braking Distance",
   "bucket-loop-water": "Bucket of Water in a Vertical Loop",
+  "moon-jump-height": "Jumping on the Moon vs Earth",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1857,6 +1892,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "crash-equals-fall": "GUESS THE FALL HEIGHT FOR YOUR SPEED",
   "braking-distance-squared": "GUESS HOW FAR 60 MPH NEEDS TO STOP",
   "bucket-loop-water": "GUESS THE SPEED THAT KEEPS YOU DRY",
+  "moon-jump-height": "GUESS YOUR MOON JUMP HEIGHT",
 };
 
 function formatEpisodeLabel(slug: string): string {
