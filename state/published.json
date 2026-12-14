@@ -1160,6 +1160,20 @@
       },
       "publishedAt": "2026-12-13T21:13:28.461Z",
       "instagramMediaId": "18360747598223087"
+    },
+    {
+      "id": "braking-distance-squared-seed316",
+      "channel": "physics",
+      "title": "Double Your Speed, 4× the Braking Distance",
+      "videoId": "x0O9fohzxPI",
+      "url": "https://youtube.com/shorts/x0O9fohzxPI",
+      "poll": {
+        "optionAKey": "spiral-escape",
+        "optionBKey": "sorting-race",
+        "optionA": "Rainbow Spiral",
+        "optionB": "Sorting Race"
+      },
+      "publishedAt": "2026-12-14T05:09:04.970Z"
     }
   ],
   "removedVideoIds": [
