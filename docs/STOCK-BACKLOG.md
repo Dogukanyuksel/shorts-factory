@@ -17,9 +17,9 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A 0.5% savings account vs 4.5% high-yield — $200/mo for 10 years (rates assumed, not guaranteed). → dup (`wealth-savings-rate-gap` zaten katalogda)
 - [x] Inflation at 3% for 25 years — what $100 buys at the end. → dup (`wealth-100-after-20-yrs-inflation` ile neredeyse aynı)
 - [x] Why prices rise (viewer request) — inflation = rising average prices (BLS CPI); demand outpacing supply, rising costs, expectations; the Fed targets ~2%. Neutral, sourced, no political claims. → `wealth-why-prices-rise`
-- [ ] $15/mo subscription canceled and invested for 40 years at an assumed 7%.
-- [ ] A new $40K car vs a 3-year-old one — depreciation roughly 20% in year 1 (estimate; label it).
-- [ ] 15-year vs 30-year mortgage on $300K (rates assumed, e.g. 5.75% vs 6.5%): monthly payment and total interest for both.
+- [x] $15/mo subscription canceled and invested for 40 years at an assumed 7%. → dup (`wealth-8-subscriptions-10-years`)
+- [ ] A new $40K car vs a 3-year-old one — depreciation roughly 20% in year 1 (estimate; label it). → ertelendi (kaynaklı amortisman rakamı gerekli)
+- [x] 15-year vs 30-year mortgage on $300K (rates assumed, e.g. 5.75% vs 6.5%): monthly payment and total interest for both. → `wealth-15-vs-30-mortgage`
 - [ ] A $1M jackpot: lump sum vs 30 yearly payments — present value at an assumed discount rate (label assumptions; before taxes).
 - [ ] $30K student loan at 6.5% over 10 years vs paying $100 extra a month: years and interest saved.
 - [ ] 5% vs 20% down on a $350K home — loan size, monthly payment and PMI (PMI ~0.5–1%/yr is an estimate; label it).
@@ -38,7 +38,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Your foot "falls asleep" — nerve compression gives pins and needles (paresthesia) when blood flow returns. → `bio-foot-falls-asleep`
 - [x] Hiccups — the diaphragm spasms and the glottis snaps shut, making the "hic". → `bio-hiccups`
 - [x] Why paper cuts hurt so much — dense nociceptors in the fingertips; a shallow cut stays open. → `bio-paper-cut`
-- [ ] Eating a ghost pepper — capsaicin triggers TRPV1 heat receptors; there's no real burn.
+- [x] Eating a ghost pepper — capsaicin triggers TRPV1 heat receptors; there's no real burn. → `bio-ghost-pepper`
 - [ ] Donating blood — about 1 pint (~470 mL); plasma is replaced in about 24 h, red cells in about 4–6 weeks (Red Cross).
 - [ ] A bee sting — the venom sac keeps pumping, so scrape the stinger out. Allergy warning: anaphylaxis means call emergency services.
 - [ ] A sunburn — UVB damages skin-cell DNA; damaged cells self-destruct (apoptosis), causing peeling.
@@ -49,8 +49,8 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
 - [x] A 60 mph crash = falling about 12 stories (v²/2g ≈ 36.7 m). → `crash-equals-fall-seed315`
 - [x] Doubling your speed quadruples braking distance (kinetic energy ∝ v²). → `braking-distance-squared-seed316`
-- [ ] Domino chain where each is 1.5× bigger — the 29th is as tall as the Empire State Building (Whitehead 1983).
-- [ ] Swinging a bucket of water in a vertical loop — it doesn't spill when the top speed is ≥ √(g·r).
+- [x] Domino chain where each is 1.5× bigger — the 29th is as tall as the Empire State Building (Whitehead 1983). → dup (`domino-chain-seed110`)
+- [x] Swinging a bucket of water in a vertical loop — it doesn't spill when the top speed is ≥ √(g·r). → `bucket-loop-water-seed317`
 - [ ] Jumping on the Moon — 1/6 gravity, so a 0.5 m jump becomes about 3 m.
 - [ ] A heavy vs a light pendulum — same period; only length matters (T = 2π√(L/g)).
 - [ ] An ice skater pulls in her arms — conservation of angular momentum makes her spin faster.
@@ -63,9 +63,9 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Pressing the brake pedal — Pascal's principle; hydraulic force multiplication at the calipers. → `explainer-brake-pedal-hydraulics`
 - [x] Lightning hits a plane — current flows over the conductive skin and exits; the cabin is shielded. → `explainer-lightning-hits-plane`
 - [x] A tire blows out at 70 mph — the car pulls toward the blown side; ease off, don't slam the brakes. → `explainer-tire-blowout-70mph`
-- [ ] How a microwave heats food — a 2.45 GHz field flips water molecules back and forth.
-- [ ] How a submarine dives — ballast tanks flood and the boat goes from positive to negative buoyancy.
-- [ ] A bird hits a jet engine — fan blades are certified with bird-ingestion tests.
+- [x] How a microwave heats food — a 2.45 GHz field flips water molecules back and forth. → dup (`explainer-microwave-oven`)
+- [x] How a submarine dives — ballast tanks flood and the boat goes from positive to negative buoyancy. → dup (`explainer-submarine`)
+- [x] A bird hits a jet engine — fan blades are certified with bird-ingestion tests. → `explainer-bird-hits-jet-engine`
 - [ ] ABS braking — the valves pulse the brakes up to about 15 times a second, so you keep steering.
 - [ ] How a turbocharger works — exhaust spins a turbine that drives the intake compressor.
 - [ ] Turning a key in a pin-tumbler lock — the pins align at the shear line.

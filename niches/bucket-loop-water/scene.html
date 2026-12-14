@@ -1,0 +1,279 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": swing a bucket of water in a vertical loop.
+  Constant-speed model (stated on screen). At the top the water needs centripetal acceleration v²/r toward the centre.
+  If v²/r ≥ g the bucket must push the water down (normal force ≥ 0) and it stays in; if slower, the water leaves the
+  bucket where g·cos φ > v²/r (φ = angle from the top) and falls as a projectile.
+  Minimum top speed v = √(g·r): r = 0.8 m → √(9.81·0.8) ≈ 2.80 m/s → one loop ≈ 2π·0.8 / 2.8 ≈ 1.8 s.
+  Scene: 1 unit = 0.5 m (r = 1.6 units), g = 19.62 units/s², real time.
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 29, HOOK = 'BUCKET UPSIDE DOWN?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let arm = null, bucket = null, water = null, drops = [], puddle = null, gArrow = null, nArrow = null, topRing = null, trail = [];
+
+const B = { hook: 0.25, watch: 4.68, slow: 7.39, fast: 12.21, formula: 16.84, verdict: 21.37 };
+const UNIT = 0.5; // metres per scene unit
+const R = 1.6, G = 9.81 / UNIT, FLOOR = -2.4, PIV = new THREE.Vector3(0, FLOOR + R + 0.75, 0);
+const VMIN = Math.sqrt(G * R);
+const T_SLOW = B.slow + 0.2;
+const W_FAST = (6 * 2 * Math.PI) / T_SLOW; // exactly 6 loops before the slow try → bucket at the bottom
+const K_SLOW = 0.4; // v²/(g r) on the slow try
+const W_SLOW = Math.sqrt(K_SLOW * G * R) / R;
+const W_MIN = VMIN / R;
+const TH_SEP = Math.PI - Math.acos(K_SLOW); // angle from the bottom where the water leaves (≈ 113.6°)
+const T_SEP = T_SLOW + TH_SEP / W_SLOW;
+const CAPS = [
+  [B.hook, 'BUCKET UPSIDE DOWN?'],
+  [B.watch, 'WATCH THE TOP'],
+  [B.slow, 'TOO SLOW → SPLASH'],
+  [B.fast, 'FAST: BUCKET PUSHES DOWN'],
+  [B.formula, 'MIN TOP SPEED = √(g·r)'],
+  [B.formula + 2.4, 'r = 0.8 M → ≈ 2.8 M/S'],
+  [B.verdict, '≈ 1 LOOP EVERY 2 S'],
+  [B.verdict + 2.6, "COMMENT 'SPLASH'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function omegaAt(t) {
+  if (t < T_SLOW) return W_FAST;
+  if (t < B.fast) return W_SLOW;
+  if (t < B.formula) return W_FAST;
+  return W_MIN;
+}
+function thetaAt(t) {
+  const segs = [[0, T_SLOW, W_FAST], [T_SLOW, B.fast, W_SLOW], [B.fast, B.formula, W_FAST], [B.formula, 1e9, W_MIN]];
+  let th = 0;
+  for (const [a, b, w] of segs) {
+    if (t <= a) break;
+    th += (Math.min(t, b) - a) * w;
+  }
+  return th;
+}
+// the bucket is refilled the first time it passes the bottom after the 'fast' beat starts
+const T_REFILL = (() => {
+  const a = thetaAt(B.fast);
+  const d = (2 * Math.PI - (a % (2 * Math.PI))) % (2 * Math.PI);
+  return B.fast + d / W_FAST;
+})();
+const posOn = (th, r) => new THREE.Vector3(PIV.x + r * Math.sin(th), PIV.y - r * Math.cos(th), 0);
+
+function arrow(mat, r) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), mat);
+  shaft.position.y = 0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 7, 14), mat);
+  head.position.y = 1 + r * 3.5;
+  g.add(shaft, head);
+  g.traverse((o) => { o.renderOrder = 11; });
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.008, floorY: FLOOR });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const piv = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 18), mats.steel);
+  piv.position.copy(PIV);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, PIV.y - FLOOR, 16), mats.darkMetal);
+  post.position.set(PIV.x, (PIV.y + FLOOR) / 2, -0.35);
+  scene.add(piv, post);
+  // the loop path (faint)
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(R, 0.012, 6, 120), mats.glow(0x00f0ff, 0.35));
+  loop.position.copy(PIV);
+  scene.add(loop);
+  // arm/rope from the pivot to the bucket handle (radius to the water = R)
+  const ag = new THREE.CylinderGeometry(0.025, 0.025, 1, 10);
+  ag.translate(0, -0.5, 0);
+  arm = new THREE.Mesh(ag, mats.steel);
+  arm.position.copy(PIV);
+  arm.scale.y = R - 0.42;
+  scene.add(arm);
+  // bucket: opening faces the pivot (local +y), bottom outward (local −y); water sits on the bottom
+  bucket = new THREE.Group();
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.21, 0.42, 32, 1, true), mats.glass(0x00f0ff, 0.35));
+  wall.material.side = THREE.DoubleSide;
+  const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.03, 32), mats.steel);
+  bottom.position.y = -0.21;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.015, 8, 40), mats.steel);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = 0.21;
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.012, 8, 40, Math.PI), mats.steel);
+  handle.position.y = 0.21;
+  bucket.add(wall, bottom, rim, handle, addXrayEdges(new THREE.CylinderGeometry(0.26, 0.21, 0.42, 12, 1, true), 0x00f0ff, 0.5));
+  const wm = mats.glow(0x38bdf8, 1.2);
+  wm.transparent = true;
+  wm.opacity = 0.85;
+  water = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.205, 0.16, 28), wm);
+  water.position.y = -0.11;
+  bucket.add(water);
+  scene.add(bucket);
+  // falling water drops + puddle
+  const dg = new THREE.SphereGeometry(0.07, 14, 10);
+  for (let i = 0; i < 14; i++) {
+    const d = new THREE.Mesh(dg, wm);
+    d.visible = false;
+    scene.add(d);
+    drops.push({ m: d, dvx: (i % 5 - 2) * 0.18, dvy: (i % 3 - 1) * 0.25, spread: (i % 7) * 0.012 });
+  }
+  puddle = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.02, 40), wm);
+  puddle.visible = false;
+  scene.add(puddle);
+  // force arrows on the water at the top: gravity (red) and the bucket's push (cyan), both toward the centre
+  const gm = mats.glow(0xff3b30, 2.0), nm = mats.glow(0x00f0ff, 2.0);
+  gm.depthTest = false;
+  nm.depthTest = false;
+  gArrow = arrow(gm, 0.03);
+  nArrow = arrow(nm, 0.03);
+  gArrow.rotation.z = nArrow.rotation.z = Math.PI; // point down
+  scene.add(gArrow, nArrow);
+  topRing = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.025, 8, 40), mats.glow(0xffd60a, 2.0));
+  topRing.position.copy(posOn(Math.PI, R));
+  topRing.visible = false;
+  scene.add(topRing);
+  const tg = new THREE.SphereGeometry(0.035, 8, 6);
+  const tm = mats.glow(0x00f0ff, 1.2);
+  for (let i = 0; i < 10; i++) {
+    const s = new THREE.Mesh(tg, tm);
+    scene.add(s);
+    trail.push(s);
+  }
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 29;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: T_SEP, type: 'break', pitchIndex: 3, intensity: 0.8 },
+    { t: B.fast + 0.3, type: 'bounce', pitchIndex: 6, intensity: 0.6 },
+    { t: B.formula + 0.3, type: 'win', pitchIndex: 7, intensity: 0.7 },
+    { t: B.verdict + 0.3, type: 'win', pitchIndex: 8, intensity: 0.8 },
+  ];
+  if (!built) buildScene();
+};
+
+// water drops after leaving the bucket on the slow try: projectile from the separation point
+const SEP_POS = posOn(TH_SEP, R - 0.11);
+const SEP_V = new THREE.Vector3(Math.cos(TH_SEP), Math.sin(TH_SEP), 0).multiplyScalar(W_SLOW * R);
+let landT = 0;
+{
+  // time to reach the floor: y0 + vy t − ½ g t² = FLOOR + 0.03
+  const a = 0.5 * G, b = -SEP_V.y, c = FLOOR + 0.03 - SEP_POS.y;
+  landT = (-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a);
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const th = thetaAt(t);
+  const w = omegaAt(t);
+  const bp = posOn(th, R - 0.11);
+  bucket.position.copy(bp);
+  bucket.rotation.z = th; // local −y points outward (away from the pivot)
+  arm.rotation.z = th;
+  // water: gone between leaving on the slow try and the refill at the bottom
+  const empty = t >= T_SEP && t < T_REFILL;
+  water.visible = !empty;
+  const k = t - T_SEP;
+  drops.forEach((d) => {
+    d.m.visible = t >= T_SEP && k < landT + 0.05;
+    if (!d.m.visible) return;
+    const tt = Math.min(k, landT) + d.spread;
+    d.m.position.set(SEP_POS.x + (SEP_V.x + d.dvx) * tt, Math.max(FLOOR + 0.03, SEP_POS.y + (SEP_V.y + d.dvy) * tt - 0.5 * G * tt * tt), d.dvx * 0.3 * tt);
+  });
+  const landX = SEP_POS.x + SEP_V.x * landT;
+  puddle.visible = t >= T_SEP + landT;
+  puddle.position.set(landX, FLOOR + 0.012, 0);
+  puddle.scale.set(lerp(0.1, 0.75, smooth(T_SEP + landT, T_SEP + landT + 0.5, t)), 1, lerp(0.1, 0.5, smooth(T_SEP + landT, T_SEP + landT + 0.5, t)));
+  // trail behind the bucket
+  trail.forEach((s, i) => {
+    const pt = posOn(thetaAt(t - (i + 1) * 0.03), R - 0.11);
+    s.position.copy(pt);
+    s.scale.setScalar(1 - i / trail.length);
+  });
+  // forces at the top (shown from the 'fast' beat): push ∝ (v²/(g r) − 1), zero at the minimum speed
+  const phiTop = Math.abs(((th % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI);
+  const showF = t > B.fast && phiTop < 0.6 && !empty;
+  const wp = posOn(th, R - 0.11 - 0.11);
+  const kk = (w * w * R) / G;
+  gArrow.visible = showF;
+  nArrow.visible = showF && kk - 1 > 0.05;
+  gArrow.position.set(wp.x - 0.12, wp.y + 0.9, 0.3);
+  gArrow.scale.setScalar(0.6);
+  nArrow.position.set(wp.x + 0.12, wp.y + 0.9, 0.3);
+  nArrow.scale.setScalar(0.6 * Math.max(0.01, kk - 1));
+  topRing.visible = t > B.formula;
+  topRing.scale.setScalar(1 + 0.08 * Math.sin(t * 6));
+  // camera: frame 0 close on the spinning bucket, then the whole loop, follow the splash, back to the loop
+  const wide = smooth(0.3, B.watch + 1.0, t);
+  const splash = smooth(T_SEP - 0.2, T_SEP + 0.4, t) * (1 - smooth(B.fast - 0.6, B.fast + 0.6, t));
+  const target = new THREE.Vector3(PIV.x, lerp(PIV.y - 0.2, PIV.y + 0.05, wide) - 0.5 * splash, 0);
+  const dist = lerp(7.0, 10.6, wide) + 0.4 * splash;
+  const ang = 0.32 + smooth(B.verdict, B.verdict + 6, t) * 0.3;
+  const shake = microShake(t, T_SEP + landT, 0.3, 0.12);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.5, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const vNow = w * R * UNIT;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'BUCKET OF WATER IN A LOOP', subtitle: 'r = 0.8 M · CONSTANT-SPEED MODEL · REAL TIME', progress: p,
+    metrics: [
+      { label: 'SPEED', value: `${vNow.toFixed(1)} m/s`, color: '#00F0FF' },
+      { label: 'NEEDED AT TOP', value: `${(VMIN * UNIT).toFixed(1)} m/s`, color: '#FFD60A' },
+      { label: 'WATER', value: empty ? 'SPILLED' : 'IN THE BUCKET', color: empty ? '#FF3B30' : '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

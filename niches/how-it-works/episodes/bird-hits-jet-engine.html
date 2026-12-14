@@ -1,0 +1,234 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "What Happens If…": a bird flies into a jet engine at takeoff.
+  Facts (simplified): a big turbofan's fan turns thousands of times a minute at takeoff. Engines are certified with
+  bird-ingestion tests (FAA 14 CFR 33.76): real (dead) birds are launched into a running engine at takeoff power.
+  For the single large bird test the engine must not catch fire, burst, or release hazardous fragments through the
+  case, and must remain able to be shut down; smaller/flocking birds must not cause a big loss of thrust. Fan blade
+  containment is tested separately (33.94). Most reported wildlife strikes cause little or no damage (FAA wildlife
+  strike database); pilots train for engine failure on takeoff. Stylised bird (no gore). Schematic, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens when a bird flies into a jet engine at takeoff?", caption: 'BIRD INTO A JET ENGINE?' },
+  { id: 'loop', text: "Watch the giant fan at the front.", caption: 'WATCH THE FAN' },
+  { id: 'fan', text: "It spins thousands of times a minute, so the bird hits the blades very hard.", caption: 'THOUSANDS OF RPM' },
+  { id: 'test', text: "Engines must pass tests where real birds are launched into them at takeoff power.", caption: 'BIRD-INGESTION TESTS' },
+  { id: 'rule', text: "The big-bird rule: no fire, no burst, and broken pieces must stay inside the case.", caption: 'NO FIRE · NO BURST · CONTAINED' },
+  { id: 'verdict', text: "Most strikes do little damage, and pilots train for engine failure. Comment BIRD.", caption: "COMMENT 'BIRD'" },
+];
+const RF = 1.25, NBL = 22, NFEATHER = 26, NFRAG = 8;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let fan = null, bentBlade = null, bird = null, wingL = null, wingR = null, feathers = [], frags = [], caseRing = null, caseMat = null, flash = null, flowDots = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: -2.4 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // nacelle (x-ray glass) along z, intake facing +z
+  const nac = new THREE.Mesh(new THREE.CylinderGeometry(RF + 0.15, RF + 0.05, 3.2, 64, 1, true).rotateX(Math.PI / 2), mats.glass(0xffffff, 0.14));
+  nac.material.side = THREE.DoubleSide;
+  nac.position.z = -1.2;
+  const ne = addXrayEdges(new THREE.CylinderGeometry(RF + 0.15, RF + 0.05, 3.2, 24, 1, true).rotateX(Math.PI / 2), 0xff9500, 0.45);
+  ne.position.copy(nac.position);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(RF + 0.13, 0.08, 14, 72), mats.steel);
+  lip.position.z = 0.4;
+  scene.add(nac, ne, lip);
+  // containment ring around the fan (glows on 'rule')
+  caseMat = mats.glow(0xff9500, 0.25);
+  caseRing = new THREE.Mesh(new THREE.CylinderGeometry(RF + 0.08, RF + 0.08, 0.5, 64, 1, true).rotateX(Math.PI / 2), caseMat);
+  caseRing.material.side = THREE.DoubleSide;
+  caseRing.position.z = -0.1;
+  scene.add(caseRing);
+  // core (smaller, behind the fan) with compressor rings
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 2.4, 40).rotateX(Math.PI / 2), mats.darkMetal);
+  core.position.z = -1.6;
+  scene.add(core);
+  for (let i = 0; i < 5; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.5 - i * 0.015, 0.02, 8, 40), mats.steel);
+    r.position.z = -0.6 - i * 0.35;
+    scene.add(r);
+  }
+  // fan: spinner + twisted blades
+  fan = new THREE.Group();
+  fan.position.z = -0.1;
+  const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.7, 36).rotateX(Math.PI / 2), mats.steel);
+  spinner.position.z = 0.3;
+  fan.add(spinner);
+  const bg = new THREE.BoxGeometry(0.16, RF - 0.36, 0.03);
+  bg.translate(0, (RF - 0.36) / 2 + 0.34, 0);
+  for (let i = 0; i < NBL; i++) {
+    const b = new THREE.Mesh(bg, mats.primary);
+    b.rotation.z = (i / NBL) * Math.PI * 2;
+    b.rotateY(0.5);
+    fan.add(b);
+    if (i === 3) bentBlade = b;
+  }
+  scene.add(fan);
+  // stylised bird: body + two wings (no gore — it breaks into white feathers)
+  bird = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), mats.glass(0xffffff, 0.9));
+  body.scale.set(1, 0.8, 1.6);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 10), mats.glass(0xffffff, 0.9));
+  head.position.set(0, 0.05, -0.27);
+  const wg = new THREE.BoxGeometry(0.5, 0.02, 0.2);
+  wg.translate(0.25, 0, 0);
+  wingL = new THREE.Mesh(wg, mats.glass(0xdddddd, 0.9));
+  wingR = new THREE.Mesh(wg, mats.glass(0xdddddd, 0.9));
+  wingL.rotation.y = Math.PI;
+  bird.add(body, head, wingL, wingR);
+  scene.add(bird);
+  const fg = new THREE.PlaneGeometry(0.15, 0.07);
+  const featherMat = mats.glow(0xffffff, 1.0);
+  featherMat.side = THREE.DoubleSide;
+  featherMat.depthTest = false;
+  for (let i = 0; i < NFEATHER; i++) {
+    const f = new THREE.Mesh(fg, featherMat);
+    f.renderOrder = 10;
+    f.visible = false;
+    scene.add(f);
+    feathers.push(f);
+  }
+  const frg = new THREE.TetrahedronGeometry(0.08, 0);
+  const fragMat = mats.glow(0xff9500, 1.8);
+  fragMat.depthTest = false;
+  for (let i = 0; i < NFRAG; i++) {
+    const f = new THREE.Mesh(frg, fragMat);
+    f.renderOrder = 10;
+    f.visible = false;
+    scene.add(f);
+    frags.push(f);
+  }
+  flash = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 14), mats.glow(0xffffff, 2.5));
+  flash.visible = false;
+  scene.add(flash);
+  // intake airflow dots (sucked in from the front)
+  const dg = new THREE.SphereGeometry(0.03, 8, 6);
+  const dm = mats.glow(0x38bdf8, 1.4);
+  for (let i = 0; i < 30; i++) {
+    const d = new THREE.Mesh(dg, dm);
+    scene.add(d);
+    flowDots.push(d);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('fan', 2).start + 1.6), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.2, getLine('test', 3).start + 0.5), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('rule', 4).start + 0.5), type: 'win', intensity: 0.7 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.3), type: 'win', intensity: 0.6 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lF = getLine('fan', 2), lT = getLine('test', 3), lR = getLine('rule', 4), lV = getLine('verdict', 5);
+  const tHit = lF.start + 1.6;
+  // fan spinning from frame 0 (shown slowed down), a small wobble after the hit
+  fan.rotation.z = -t * 7.5;
+  fan.rotation.x = t > tHit ? 0.02 * Math.sin(t * 30) * Math.exp(-(t - tHit) * 1.5) : 0;
+  bentBlade.scale.y = t > tHit ? 0.9 : 1;
+  // bird: flies in from the front (+z), flapping, reaches the fan face at tHit
+  const kb = clamp(t / tHit, 0, 1) ** 1.2; // flying in from frame 0
+  bird.visible = t < tHit;
+  bird.position.set(lerp(0.95, 0.55, kb), lerp(0.85, 0.45, kb), lerp(2.3, 0.12, kb));
+  bird.rotation.set(0.15, 0, 0);
+  bird.scale.setScalar(1.5);
+  const flap = Math.sin(t * 14) * 0.5;
+  wingL.rotation.z = flap;
+  wingR.rotation.z = -flap;
+  // impact: flash, feathers swirl around with the fan and blow back through the bypass; metal bits stop at the case
+  const kh = t - tHit;
+  flash.visible = kh > 0 && kh < 0.25;
+  flash.position.set(0.55, 0.45, 0.05);
+  flash.scale.setScalar(1 + kh * 6);
+  feathers.forEach((f, i) => {
+    f.visible = kh > 0 && kh < 2.6;
+    if (!f.visible) return;
+    const a0 = Math.atan2(0.45, 0.55) + (hash(i) - 0.5) * 0.8;
+    const a = a0 - kh * (2.5 + hash(i * 3) * 2);
+    const r = lerp(0.7, RF - 0.1, smooth(0, 0.5, kh)) * (0.85 + 0.15 * hash(i * 5));
+    f.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.05 - kh * (1.6 + hash(i * 7) * 1.4));
+    f.rotation.set(kh * 9 + i, kh * 7, i);
+  });
+  frags.forEach((f, i) => {
+    f.visible = kh > 0 && kh < 3.0;
+    if (!f.visible) return;
+    const a = Math.atan2(0.45, 0.55) - 0.4 + (i / NFRAG) * 0.8;
+    const r = Math.min(RF + 0.02, 0.8 + kh * 4); // flung outward, stopped by the containment ring
+    f.position.set(Math.cos(a) * r, Math.sin(a) * r, -0.1 + (hash(i) - 0.5) * 0.3);
+    f.rotation.set(kh * 6, kh * 4, 0);
+  });
+  // containment ring lights up on 'rule'
+  caseMat.emissiveIntensity = 0.25 + 1.8 * smooth(lR.start, lR.start + 0.8, t) * (1 - smooth(lV.start + 1, lV.end, t));
+  // airflow dots pulled into the intake
+  flowDots.forEach((d, i) => {
+    const u = (t * 0.6 + i / flowDots.length) % 1;
+    const a = i * 2.39996;
+    const r = lerp(1.6, 0.6 + 0.6 * hash(i), u);
+    d.position.set(Math.cos(a) * r, Math.sin(a) * r, lerp(3.6, -0.05, u));
+    d.visible = true;
+  });
+  const shake = microShake(t, tHit, 0.4, 0.14);
+  // camera: frame 0 close on the spinning fan face, follow the bird in, side cut-away for the rule, orbit
+  const wide = smooth(0.4, lL.end, t);
+  const side = smooth(lR.start - 0.3, lR.start + 1.2, t);
+  const target = new THREE.Vector3(0, 0, lerp(0.2, -0.3, side));
+  const dist = lerp(lerp(5.0, 6.6, wide), 7.2, side);
+  const ang = lerp(0.25, 0.45, wide) + side * 0.65 + smooth(lV.start, lV.end, t) * 0.25;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.6, 1.4, wide), Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'BIRD STRIKE · JET ENGINE', subtitle: 'FAN SLOWED DOWN · SCHEMATIC · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'FAN', value: 'THOUSANDS OF RPM', color: '#FF9500' },
+      { label: 'STRIKE', value: t < tHit ? 'INCOMING' : 'HIT', color: '#FFFFFF' },
+      { label: 'CASE', value: t > tHit ? 'PIECES CONTAINED' : '—', color: '#38BDF8' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

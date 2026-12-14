@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-14, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-15-vs-30-mortgage",
+    channel: "wealth",
+    episode: "wealth-15-vs-30-mortgage",
+    title: "15-Year vs 30-Year Mortgage on $300K",
+    description:
+      "The same $300,000 loan, two terms. Rates are assumptions for illustration (15-year loans usually price below 30-year ones; check Freddie Mac's weekly PMMS survey for current averages): 5.75% for 15 years and 6.5% for 30 years. 15-year: about $2,491 a month and about $148,400 in total interest. 30-year: about $1,896 a month — $595 less — but about $382,600 in total interest. The shorter loan keeps roughly $234,200 of interest in your pocket, in exchange for a higher monthly payment. Standard amortization math; excludes taxes, insurance and fees.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #mortgage #homebuying #interest #personalfinance",
+    tags: ["15 vs 30 year mortgage", "mortgage interest", "total interest paid", "home loan math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-14) — kuyruğun başında.
   {
     id: "wealth-why-prices-rise",
@@ -264,6 +275,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-14, tur 2) — kuyruğun başında.
+  {
+    id: "bio-ghost-pepper",
+    channel: "bio",
+    episode: "bio-ghost-pepper",
+    title: "What a Ghost Pepper Does to Your Tongue",
+    description:
+      "A ghost pepper (bhut jolokia) measured over 1,000,000 Scoville heat units when Guinness listed it as the world's hottest chili in 2007. Its heat comes from capsaicin, which binds TRPV1 — the same receptor nerve endings use to detect painful heat (Caterina et al., Nature 1997). The tongue's temperature doesn't actually rise; the nerves just report burning, so the body responds as if it were hot: sweating, a flushed face, watering eyes. Capsaicin is oily, so water mostly spreads it around, while milk's fat and casein help carry it away. Simplified model, not to scale. If you feel unwell after very spicy food, see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #ghostpepper #capsaicin #biology #science",
+    tags: ["ghost pepper", "why spicy food burns", "capsaicin trpv1", "why milk helps spicy", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-14) — kuyruğun başında.
   {
     id: "bio-paper-cut",
