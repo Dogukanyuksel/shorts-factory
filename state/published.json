@@ -1218,6 +1218,21 @@
       },
       "publishedAt": "2026-12-14T14:47:05.707Z",
       "instagramMediaId": "17983583972917899"
+    },
+    {
+      "id": "moon-jump-height-seed318",
+      "channel": "physics",
+      "title": "How High Could You Jump on the Moon?",
+      "videoId": "uMIhLOAuEAM",
+      "url": "https://youtube.com/shorts/uMIhLOAuEAM",
+      "poll": {
+        "optionAKey": "spiral-escape",
+        "optionBKey": "sorting-race",
+        "optionA": "Rainbow Spiral",
+        "optionB": "Sorting Race"
+      },
+      "publishedAt": "2026-12-15T11:25:23.390Z",
+      "instagramMediaId": "17935446321425313"
     }
   ],
   "removedVideoIds": [
