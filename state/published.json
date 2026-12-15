@@ -1233,6 +1233,21 @@
       },
       "publishedAt": "2026-12-15T11:25:23.390Z",
       "instagramMediaId": "17935446321425313"
+    },
+    {
+      "id": "explainer-bird-hits-jet-engine",
+      "channel": "explainer",
+      "title": "What Happens When a Bird Hits a Jet Engine?",
+      "videoId": "AJXaMX7IlO4",
+      "url": "https://youtube.com/shorts/AJXaMX7IlO4",
+      "poll": {
+        "optionAKey": "engine-4way-battle",
+        "optionBKey": "pop-up-toaster",
+        "optionA": "Engine 4way Battle",
+        "optionB": "Pop Up Toaster"
+      },
+      "publishedAt": "2026-12-15T11:51:09.823Z",
+      "instagramMediaId": "18028107185714633"
     }
   ],
   "removedVideoIds": [
