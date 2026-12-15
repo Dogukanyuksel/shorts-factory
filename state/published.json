@@ -1248,6 +1248,21 @@
       },
       "publishedAt": "2026-12-15T11:51:09.823Z",
       "instagramMediaId": "18028107185714633"
+    },
+    {
+      "id": "crash-equals-fall-seed315",
+      "channel": "physics",
+      "title": "A 60 mph Crash Is a 12-Story Fall",
+      "videoId": "xU3ZWuJvMq8",
+      "url": "https://youtube.com/shorts/xU3ZWuJvMq8",
+      "poll": {
+        "optionAKey": "spiral-escape",
+        "optionBKey": "sorting-race",
+        "optionA": "Rainbow Spiral",
+        "optionB": "Sorting Race"
+      },
+      "publishedAt": "2026-12-15T14:14:42.109Z",
+      "instagramMediaId": "17910967494670711"
     }
   ],
   "removedVideoIds": [
