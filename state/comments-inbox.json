@@ -179,6 +179,18 @@
       "likes": 0,
       "commentedAt": "2026-12-14T12:08:14Z",
       "seenAt": "2026-12-14T14:03:20.427Z"
+    },
+    {
+      "id": "yt:UgwlKoKFjQAGZ9l0nOJ4AaABAg",
+      "platform": "youtube",
+      "channel": "explainer",
+      "videoId": "AJXaMX7IlO4",
+      "jobId": "explainer-bird-hits-jet-engine",
+      "title": "What Happens When a Bird Hits a Jet Engine?",
+      "text": "Training birds for suicide missions",
+      "likes": 0,
+      "commentedAt": "2026-12-15T14:10:29Z",
+      "seenAt": "2026-12-16T05:11:02.877Z"
     }
   ]
 }
