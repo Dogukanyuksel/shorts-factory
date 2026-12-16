@@ -1337,6 +1337,21 @@
       },
       "publishedAt": "2026-12-16T19:11:54.549Z",
       "instagramMediaId": "18390950086232961"
+    },
+    {
+      "id": "explainer-pop-up-toaster",
+      "channel": "explainer",
+      "title": "How Your Toaster Knows When to Pop #shorts",
+      "videoId": "Mi5-L1eXk3U",
+      "url": "https://youtube.com/shorts/Mi5-L1eXk3U",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-16T21:09:45.323Z",
+      "instagramMediaId": "18003683558822871"
     }
   ],
   "removedVideoIds": [
