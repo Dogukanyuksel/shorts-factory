@@ -1278,6 +1278,21 @@
       },
       "publishedAt": "2026-12-16T07:11:17.578Z",
       "instagramMediaId": "18235873816328104"
+    },
+    {
+      "id": "explainer-abs-brakes",
+      "channel": "explainer",
+      "title": "What ABS Does When You Slam the Brakes",
+      "videoId": "lm44ISKkZD4",
+      "url": "https://youtube.com/shorts/lm44ISKkZD4",
+      "poll": {
+        "optionAKey": "engine-4way-battle",
+        "optionBKey": "pop-up-toaster",
+        "optionA": "Engine 4way Battle",
+        "optionB": "Pop Up Toaster"
+      },
+      "publishedAt": "2026-12-16T07:16:10.277Z",
+      "instagramMediaId": "18112899347262580"
     }
   ],
   "removedVideoIds": [
