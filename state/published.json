@@ -1352,6 +1352,21 @@
       },
       "publishedAt": "2026-12-16T21:09:45.323Z",
       "instagramMediaId": "18003683558822871"
+    },
+    {
+      "id": "doubling-ladder-seed6",
+      "channel": "physics",
+      "title": "How Many Paper Folds to Outgrow the Universe? #shorts",
+      "videoId": "lyVPOGqGBtQ",
+      "url": "https://youtube.com/shorts/lyVPOGqGBtQ",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-16T22:15:56.489Z",
+      "instagramMediaId": "18421689388081514"
     }
   ],
   "removedVideoIds": [
