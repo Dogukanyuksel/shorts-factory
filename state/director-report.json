@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-16T08:43:19.124Z",
-  "healthy": true,
+  "generatedAt": "2026-12-16T21:15:42.843Z",
+  "healthy": false,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 60,
-      "shortsCount": 50,
+      "totalPublished": 62,
+      "shortsCount": 52,
       "longformCount": 8,
-      "hoursSinceLastShort": 1.5,
-      "hoursSinceLastLongform": 227.7,
+      "hoursSinceLastShort": 2.1,
+      "hoursSinceLastLongform": 240.2,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 3,
-      "totalYtViews": 46381,
+      "totalYtViews": 47793,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,8 +22,8 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 446.2,
-          "ytViews": 2801,
+          "ageHours": 458.8,
+          "ytViews": 2802,
           "ytLikes": 7,
           "ytComments": 1,
           "igViews": 0,
@@ -31,9 +31,9 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 2801,
-          "viewsPerHour": 6.3,
-          "viralScore": 360.1
+          "totalViews": 2802,
+          "viewsPerHour": 6.1,
+          "viralScore": 359.9
         },
         {
           "id": "pi-collisions-seed113",
@@ -42,7 +42,7 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 468.6,
+          "ageHours": 481.1,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -52,8 +52,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1892,
-          "viewsPerHour": 4,
-          "viralScore": 280.5
+          "viewsPerHour": 3.9,
+          "viralScore": 280.4
         },
         {
           "id": "spin-illusion-seed1",
@@ -62,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 474.3,
+          "ageHours": 486.8,
           "ytViews": 1844,
           "ytLikes": 4,
           "ytComments": 5,
@@ -72,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1844,
-          "viewsPerHour": 3.9,
-          "viralScore": 253.1
+          "viewsPerHour": 3.8,
+          "viralScore": 253
         },
         {
           "id": "duel-balls-seed102",
@@ -82,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 501.6,
+          "ageHours": 514.1,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -92,32 +92,32 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1781,
-          "viewsPerHour": 3.6,
-          "viralScore": 249.1
+          "viewsPerHour": 3.5,
+          "viralScore": 249
         },
         {
-          "id": "ames-window-illusion-seed127",
+          "id": "spiral-escape-seed121",
           "channel": "physics",
-          "nicheOrEpisode": "ames-window-illusion",
-          "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
-          "url": "https://youtube.com/shorts/_V6uH-K_mVA",
-          "publishedAt": "2026-11-29T14:13:39.812Z",
-          "ageHours": 402.5,
-          "ytViews": 1473,
-          "ytLikes": 12,
-          "ytComments": 4,
+          "nicheOrEpisode": "spiral-escape",
+          "title": "Rainbow Spiral Acceleration: 28 Gates to the Core #shorts",
+          "url": "https://youtube.com/shorts/l5hEb3CU2mk",
+          "publishedAt": "2026-12-16T07:11:17.578Z",
+          "ageHours": 14.1,
+          "ytViews": 1001,
+          "ytLikes": 5,
+          "ytComments": 1,
           "igViews": 0,
           "igLikes": 0,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1473,
-          "viewsPerHour": 3.7,
-          "viralScore": 216.3
+          "totalViews": 1001,
+          "viewsPerHour": 71,
+          "viralScore": 238.1
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 227.7 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 240.2 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -125,16 +125,36 @@
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 51,
-      "shortsCount": 41,
+      "totalPublished": 53,
+      "shortsCount": 43,
       "longformCount": 8,
-      "hoursSinceLastShort": 1.5,
-      "hoursSinceLastLongform": 160.9,
+      "hoursSinceLastShort": 0.1,
+      "hoursSinceLastLongform": 173.4,
       "pendingDerivedShorts": 0,
-      "missingInstagramCount": 4,
-      "totalYtViews": 29896,
+      "missingInstagramCount": 5,
+      "totalYtViews": 30846,
       "totalIgViews": 0,
       "topPerformers": [
+        {
+          "id": "explainer-abs-brakes",
+          "channel": "explainer",
+          "nicheOrEpisode": "abs-brakes",
+          "title": "What ABS Does When You Slam the Brakes",
+          "url": "https://youtube.com/shorts/lm44ISKkZD4",
+          "publishedAt": "2026-12-16T07:16:10.277Z",
+          "ageHours": 14,
+          "ytViews": 1020,
+          "ytLikes": 7,
+          "ytComments": 1,
+          "igViews": 0,
+          "igLikes": 10,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 1020,
+          "viewsPerHour": 72.9,
+          "viralScore": 261.3
+        },
         {
           "id": "explainer-bird-hits-jet-engine",
           "channel": "explainer",
@@ -142,8 +162,8 @@
           "title": "What Happens When a Bird Hits a Jet Engine?",
           "url": "https://youtube.com/shorts/AJXaMX7IlO4",
           "publishedAt": "2026-12-15T11:51:09.823Z",
-          "ageHours": 20.9,
-          "ytViews": 1124,
+          "ageHours": 33.4,
+          "ytViews": 1130,
           "ytLikes": 22,
           "ytComments": 2,
           "igViews": 0,
@@ -151,9 +171,9 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1124,
-          "viewsPerHour": 53.8,
-          "viralScore": 258.1
+          "totalViews": 1130,
+          "viewsPerHour": 33.8,
+          "viralScore": 228.8
         },
         {
           "id": "explainer-sun-black-hole",
@@ -162,7 +182,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 453.1,
+          "ageHours": 465.6,
           "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
@@ -182,7 +202,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 449.8,
+          "ageHours": 462.3,
           "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
@@ -192,8 +212,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1513,
-          "viewsPerHour": 3.4,
-          "viralScore": 222.2
+          "viewsPerHour": 3.3,
+          "viralScore": 222
         },
         {
           "id": "explainer-earth-to-marble",
@@ -202,7 +222,7 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 480.1,
+          "ageHours": 492.7,
           "ytViews": 1344,
           "ytLikes": 23,
           "ytComments": 2,
@@ -212,60 +232,40 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1344,
-          "viewsPerHour": 2.8,
-          "viralScore": 208
-        },
-        {
-          "id": "explainer-car-differential-3d",
-          "channel": "explainer",
-          "nicheOrEpisode": "car-differential-3d",
-          "title": "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
-          "url": "https://youtube.com/shorts/qdabM4YFU20",
-          "publishedAt": "2026-11-29T20:50:06.879Z",
-          "ageHours": 395.9,
-          "ytViews": 1314,
-          "ytLikes": 21,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 0,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 1314,
-          "viewsPerHour": 3.3,
-          "viralScore": 198.1
+          "viewsPerHour": 2.7,
+          "viralScore": 207.8
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 160.9 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 173.4 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
-        "4 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
+        "5 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
       ]
     }
   },
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 38,
-      "remainingStock": 2,
-      "totalYtViews": 3874,
+      "totalPublished": 40,
+      "remainingStock": 0,
+      "totalYtViews": 3956,
       "totalIgViews": 0,
       "topTitle": "Renting vs Buying a $400,000 House: The Hidden Math #shorts",
       "topViews": 512
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 39,
-      "remainingStock": 2,
-      "totalYtViews": 21010,
+      "totalPublished": 41,
+      "remainingStock": 0,
+      "totalYtViews": 22090,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1273
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-16T08:43:19.124Z",
+    "updatedAt": "2026-12-16T21:15:42.843Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -273,8 +273,8 @@
         "duel-balls"
       ],
       "cooledNiches": [
-        "black-hole-eat",
-        "spiral-escape"
+        "monty-hall",
+        "black-hole-eat"
       ],
       "topWinningTitles": [
         "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
@@ -284,13 +284,16 @@
     },
     "explainer": {
       "topWinningTitles": [
+        "What ABS Does When You Slam the Brakes",
         "What Happens When a Bird Hits a Jet Engine?",
-        "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-        "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
+        "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts"
       ],
       "highSaveTopics": []
     }
   },
-  "criticalAlerts": [],
+  "criticalAlerts": [
+    "Wealth Mechanics: stok bitti — otomatik stok üretimi aksamış olabilir, son turu kontrol et.",
+    "Bio Mechanics: stok bitti — otomatik stok üretimi aksamış olabilir, son turu kontrol et."
+  ],
   "breakoutAlerts": []
 }
