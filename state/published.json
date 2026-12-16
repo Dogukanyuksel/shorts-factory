@@ -1263,6 +1263,21 @@
       },
       "publishedAt": "2026-12-15T14:14:42.109Z",
       "instagramMediaId": "17910967494670711"
+    },
+    {
+      "id": "spiral-escape-seed121",
+      "channel": "physics",
+      "title": "Rainbow Spiral Acceleration: 28 Gates to the Core #shorts",
+      "videoId": "l5hEb3CU2mk",
+      "url": "https://youtube.com/shorts/l5hEb3CU2mk",
+      "poll": {
+        "optionAKey": "sorting-race",
+        "optionBKey": "marble-drop",
+        "optionA": "Sorting Race",
+        "optionB": "Marble Drop"
+      },
+      "publishedAt": "2026-12-16T07:11:17.578Z",
+      "instagramMediaId": "18235873816328104"
     }
   ],
   "removedVideoIds": [
