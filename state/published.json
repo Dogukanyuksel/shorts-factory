@@ -1308,6 +1308,20 @@
       },
       "publishedAt": "2026-12-16T16:17:02.879Z",
       "instagramMediaId": "18132206159294180"
+    },
+    {
+      "id": "explainer-engine-4way-battle",
+      "channel": "explainer",
+      "title": "4-Way Engine Battle: 2-Stroke vs 4-Stroke vs Rotary vs EV #shorts",
+      "videoId": "Qg8I6dRbiLs",
+      "url": "https://youtube.com/shorts/Qg8I6dRbiLs",
+      "poll": {
+        "optionAKey": "pop-up-toaster",
+        "optionBKey": "noise-canceling",
+        "optionA": "Pop Up Toaster",
+        "optionB": "Noise Canceling"
+      },
+      "publishedAt": "2026-12-16T16:16:02.940Z"
     }
   ],
   "removedVideoIds": [
