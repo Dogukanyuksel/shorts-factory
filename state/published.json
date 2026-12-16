@@ -1322,6 +1322,21 @@
         "optionB": "Noise Canceling"
       },
       "publishedAt": "2026-12-16T16:16:02.940Z"
+    },
+    {
+      "id": "sorting-race-seed103",
+      "channel": "physics",
+      "title": "Sorting Algorithms Racing Side by Side #shorts",
+      "videoId": "4y48iwJnj6c",
+      "url": "https://youtube.com/shorts/4y48iwJnj6c",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-16T19:11:54.549Z",
+      "instagramMediaId": "18390950086232961"
     }
   ],
   "removedVideoIds": [
