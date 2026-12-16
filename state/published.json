@@ -1293,6 +1293,21 @@
       },
       "publishedAt": "2026-12-16T07:16:10.277Z",
       "instagramMediaId": "18112899347262580"
+    },
+    {
+      "id": "monty-hall-seed117",
+      "channel": "physics",
+      "title": "1,000 Games Prove Your Brain Is Wrong (Monty Hall) #shorts",
+      "videoId": "xIIhd2dAvEA",
+      "url": "https://youtube.com/shorts/xIIhd2dAvEA",
+      "poll": {
+        "optionAKey": "gravity-orbit",
+        "optionBKey": "maze-race",
+        "optionA": "3-Body Gravity",
+        "optionB": "A* Maze Race"
+      },
+      "publishedAt": "2026-12-16T16:17:02.879Z",
+      "instagramMediaId": "18132206159294180"
     }
   ],
   "removedVideoIds": [
