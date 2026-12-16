@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-14T14:34:22.450Z",
+  "updatedAt": "2026-12-16T08:43:19.124Z",
   "physics": {
     "boostedNiches": [
       "pi-collisions",
@@ -7,8 +7,8 @@
       "duel-balls"
     ],
     "cooledNiches": [
-      "pendulum-wave",
-      "black-hole-eat"
+      "black-hole-eat",
+      "spiral-escape"
     ],
     "topWinningTitles": [
       "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
@@ -18,9 +18,9 @@
   },
   "explainer": {
     "topWinningTitles": [
+      "What Happens When a Bird Hits a Jet Engine?",
       "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
-      "How Many Cranks to Spin the Last Gear Just Once? #shorts"
+      "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
     ],
     "highSaveTopics": []
   }
