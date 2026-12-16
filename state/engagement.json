@@ -31,10 +31,13 @@
     "yt:UgxEB0bqMFwzDTgX6Zd4AaABAg",
     "yt:UgwU0I3Wa5vOP-nJZnJ4AaABAg",
     "yt:UgzwFxp-apmzMIpYGh94AaABAg",
-    "yt:UgxGrVuVGBJ70av6G8B4AaABAg"
+    "yt:UgxGrVuVGBJ70av6G8B4AaABAg",
+    "yt:UgwlKoKFjQAGZ9l0nOJ4AaABAg"
   ],
   "day": "2026-12-15",
-  "ytReplies": {},
+  "ytReplies": {
+    "explainer": 1
+  },
   "igReplies": {},
   "noticeDay": "2026-12-05"
 }
