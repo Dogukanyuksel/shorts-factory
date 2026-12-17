@@ -1397,6 +1397,21 @@
       },
       "publishedAt": "2026-12-17T16:42:36.684Z",
       "instagramMediaId": "18134865103843340"
+    },
+    {
+      "id": "wine-glass-resonance-seed322",
+      "channel": "physics",
+      "title": "How a Single Note Can Shatter a Wine Glass",
+      "videoId": "Em_x0ZotiU8",
+      "url": "https://youtube.com/shorts/Em_x0ZotiU8",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-17T19:03:25.764Z",
+      "instagramMediaId": "18004581267059770"
     }
   ],
   "removedVideoIds": [
