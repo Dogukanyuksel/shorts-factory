@@ -24,11 +24,21 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] $30K student loan at 6.5% over 10 years vs paying $100 extra a month: years and interest saved. → wealth-student-loan-extra-100
 - [x] 5% vs 20% down on a $350K home — loan size, monthly payment and PMI (PMI ~0.5–1%/yr is an estimate; label it). → wealth-5-vs-20-down
 - [x] "0% for 12 months" deferred-interest promo — miss the payoff by $1 and back interest hits the whole balance (CFPB explainer). → wealth-deferred-interest-promo
-- [ ] Packing lunch saves $10 a workday — 250 days a year invested for 20 years at an assumed 7%.
+- [x] Packing lunch saves $10 a workday — 250 days a year invested for 20 years at an assumed 7%. → atlandı (wealth-coffee-30-years ile aynı şablon)
 - [ ] Waiting one year to start investing $500/month — 30 vs 29 years at an assumed 7%: the cost of one year.
-- [ ] A $35 overdraft fee on a $5 coffee — the equivalent APR if repaid in 3 days (CFPB: typical fee ~$35).
+- [x] A $35 overdraft fee on a $5 coffee — the equivalent APR if repaid in 3 days (CFPB: typical fee ~$35). → wealth-overdraft-coffee
 - [ ] $100 extra a month on a $250K, 6.5%, 30-year mortgage — years and interest saved.
 - [ ] A 2% raise during 4% inflation — your real pay after 5 years (purchasing power math).
+- [ ] Buy now, pay later — four $50 payments; what one missed payment's late fee does to the real cost (use a labeled example fee).
+- [ ] Balance transfer at 0% with a 3% fee — $5,000 moved from an assumed 24% card: fee vs interest saved over 12 months.
+- [ ] Missing the 10 best market days — S&P 500 total return with vs without them over 20 years (cite the source study).
+- [ ] The 4% withdrawal rule — how long $1M lasts at 4% vs 6% withdrawals with an assumed return (label assumptions).
+- [ ] Roth vs traditional — same $6,000 at an assumed 22% tax now vs 12% in retirement; who keeps more.
+- [ ] A $500 vs $2,000 car insurance deductible — premium saved per year vs the extra paid in one claim (labeled example premiums).
+- [ ] Extended warranty math — a $200 warranty on a $600 TV vs the chance it actually fails (cite failure-rate source).
+- [ ] 529 plan growth — $100/month from birth to 18 at an assumed 6%; how much is growth.
+- [ ] Credit card rewards vs carrying a balance — 2% cash back vs an assumed 22% APR on the same $1,000.
+- [ ] Dollar-cost averaging — $500/month buying through a dip; average price paid vs the average market price.
 
 ## Bio Mechanics (bio)
 - [x] Cracking your knuckles — gas bubbles in synovial fluid pop; no proven arthritis link (Unger's 60-year self-test). → bio-cracking-knuckles
@@ -44,7 +54,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A sunburn — UVB damages skin-cell DNA; damaged cells self-destruct (apoptosis), causing peeling. → bio-sunburn
 - [x] Ears popping on a plane — the Eustachian tube equalizes pressure; swallowing or yawning helps. → bio-ears-pop-plane
 - [ ] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA).
-- [ ] Goosebumps — tiny arrector pili muscles pull each hair upright (cold or strong emotion).
+- [x] Goosebumps — tiny arrector pili muscles pull each hair upright (cold or strong emotion). → bio-goosebumps
 - [ ] Ears ringing after a loud concert — stressed hair cells in the cochlea; repeated loud exposure can cause lasting hearing loss (NIDCD).
 - [ ] Why your recorded voice sounds strange — you normally hear yourself partly through bone conduction.
 - [ ] Hitting your "funny bone" — it's the ulnar nerve, lying close to the skin at the elbow.
@@ -66,7 +76,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] An ice skater pulls in her arms — conservation of angular momentum makes her spin faster. → skater-spin-arms-seed320
 - [x] Newton's cradle — why exactly one ball flies out (momentum + energy conservation). → newtons-cradle-one-ball-seed321
 - [ ] Skydiver terminal velocity — about 120 mph belly-down, about 200 mph head-down.
-- [ ] A wine glass vs its resonant frequency — amplitude builds until the glass shatters.
+- [x] A wine glass vs its resonant frequency — amplitude builds until the glass shatters. → wine-glass-resonance-seed322
 - [ ] A ball thrown up in a moving train — it lands back in your hand (same horizontal speed; no air).
 - [ ] Spinning a coin vs a ring down a ramp — the solid disc wins (rolling: I = ½mr² vs mr²).
 - [ ] A satellite at 400 km is still in ~90% of surface gravity — it's falling sideways fast enough to miss (ISS ~7.7 km/s).
@@ -93,7 +103,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How escalator steps flatten — two wheel tracks per step. → explainer-escalator-steps
 - [x] How a refrigerator moves heat — refrigerant evaporates inside (absorbs heat) and condenses outside (releases it). → explainer-refrigerator-heat
 - [ ] How a catalytic converter cleans exhaust — platinum-group metals turn CO, unburned fuel and NOx into CO2, water and N2.
-- [ ] How a zipper locks — the slider's Y-channel wedges the teeth into each other.
+- [x] How a zipper locks — the slider's Y-channel wedges the teeth into each other. → explainer-zipper-teeth-lock
 - [ ] How a hard drive reads data — the head flies a few nanometers above a platter spinning ~5,400–7,200 rpm.
 - [ ] What happens when a timing belt snaps — in an "interference" engine the open valves can hit the pistons.
 - [ ] How a smoke alarm senses smoke — photoelectric: smoke scatters a light beam onto a sensor.

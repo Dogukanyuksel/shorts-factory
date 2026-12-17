@@ -1,0 +1,196 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": a $5 coffee that overdraws your account.
+  A typical overdraft fee is about $35 (CFPB research found a median of $34–$35; many banks now charge less or nothing).
+  Treat the fee like the interest on a $5 loan repaid after 3 days (as the CFPB did in its 2014 overdraft study):
+  35 / 5 = 700% per 3 days → × 365/3 ≈ 85,167% equivalent APR. $5 + $35 = $40 = 8× the coffee.
+  Illustration only; fees, grace rules and buffers vary by bank. Computed below with the same formula.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What does a five dollar coffee really cost if it overdraws your account?", caption: '$5 COFFEE · $0 BALANCE' },
+  { id: 'loop', text: "Watch the coffee push your balance below zero.", caption: 'BALANCE GOES NEGATIVE' },
+  { id: 'fee', text: "Your bank covers it, and charges a typical thirty five dollar overdraft fee.", caption: '+$35 FEE (TYPICAL)' },
+  { id: 'total', text: "Now that coffee cost forty dollars, eight times the price.", caption: '$5 → $40 = 8×' },
+  { id: 'apr', text: "Paid back in three days, that fee works out to roughly eighty five thousand percent a year.", caption: '≈ 85,000% APR (EQUIVALENT)' },
+  { id: 'verdict', text: "Fees vary by bank, and many now charge less or nothing at all. Comment FEE.", caption: "COMMENT 'FEE'" },
+];
+const COFFEE = 5, FEE = 35, DAYS = 3;
+const APR = (FEE / COFFEE) * (365 / DAYS) * 100;
+const ZY = 0.55, UNIT = 0.04, XA = -0.5, XC = 0.45, FLOOR = -1.35;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let negCoffee = null, negFee = null, cups = [], dayTiles = [], dayOn = null, dayOff = null, cupMain = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) {
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+function cup(mat, s) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.26, 24), mat);
+  body.position.y = 0.13;
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.115, 0.035, 24), mats.darkMetal);
+  lid.position.y = 0.275;
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.103, 0.093, 0.08, 24), mats.gold);
+  sleeve.position.y = 0.13;
+  g.add(body, lid, sleeve);
+  g.scale.setScalar(s);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  // account column: x-ray glass tube spanning +$5 … −$40, with a bright $0 line
+  const colH = 46 * UNIT;
+  const colG = new THREE.BoxGeometry(0.42, colH, 0.42);
+  const col = new THREE.Mesh(colG, mats.glass(0xffffff, 0.05));
+  col.position.set(XA, ZY - 40 * UNIT + colH / 2 - 0.0 - 1 * UNIT, 0);
+  scene.add(col, addXrayEdges(colG, 0xffd60a, 0.3).translateX(XA).translateY(col.position.y));
+  const zero = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.012, 0.012), mats.glow(0xffffff, 1.4));
+  zero.position.set(0, ZY, 0.22);
+  scene.add(zero);
+  // negative balance blocks hang down from $0: coffee (orange) then fee (red)
+  const ng = new THREE.BoxGeometry(0.36, 1, 0.36);
+  ng.translate(0, -0.5, 0);
+  negCoffee = new THREE.Mesh(ng, mats.glow(0xff9f0a, 1.0));
+  negCoffee.position.set(XA, ZY, 0);
+  negFee = new THREE.Mesh(ng, mats.glow(0xff3b30, 1.2));
+  negFee.position.set(XA, ZY, 0);
+  scene.add(negCoffee, negFee);
+  // the coffee + 7 more cups (8× the price)
+  const cm = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.5 });
+  cupMain = cup(cm, 1.3);
+  cupMain.position.set(XC, ZY + 0.05, 0);
+  scene.add(cupMain);
+  for (let i = 0; i < 8; i++) {
+    const c = cup(cm, 0.55);
+    c.position.set(0.0 + i * 0.13, FLOOR + 0.02, 0.05);
+    c.visible = false;
+    scene.add(c);
+    cups.push(c);
+  }
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.04, 0.8), mats.darkMetal);
+  shelf.position.set(0.46, FLOOR, 0.05);
+  scene.add(shelf);
+  // 3 day tiles (repaid after 3 days)
+  dayOn = mats.glow(0xffd60a, 1.6);
+  dayOff = mats.darkMetal;
+  for (let d = 0; d < DAYS; d++) {
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.04), dayOff);
+    tl.position.set(0.2 + d * 0.27, ZY - 0.42, 0);
+    scene.add(tl);
+    dayTiles.push(tl);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('loop', 1).start + 0.8), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('fee', 2).start + 1.0), type: 'break', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('total', 3).start + 0.5), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.4, getLine('apr', 4).start + 2.0), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lF = getLine('fee', 2), lT = getLine('total', 3), lA = getLine('apr', 4), lV = getLine('verdict', 5);
+  // frame 0: the cup slides toward the account; on 'loop' the $5 drops the balance below zero
+  const kc = smooth(lL.start + 0.3, lL.start + 1.0, t);
+  const kf = smooth(lF.start + 0.8, lF.start + 1.3, t);
+  negCoffee.scale.y = Math.max(0.001, COFFEE * UNIT * kc);
+  negFee.position.y = ZY - COFFEE * UNIT * kc;
+  negFee.scale.y = Math.max(0.001, FEE * UNIT * kf);
+  cupMain.position.x = lerp(XC + 0.25, XC, smooth(0, 1.2, t));
+  cupMain.rotation.y = t * 0.4;
+  const k8 = smooth(lT.start + 0.2, lT.start + 1.4, t);
+  cups.forEach((c, i) => {
+    const on = k8 * 8 > i;
+    c.visible = on;
+    c.scale.setScalar(0.55 * clamp(k8 * 8 - i, 0, 1));
+  });
+  const days = Math.floor(clamp((t - lA.start - 0.3) / 0.6, 0, DAYS));
+  dayTiles.forEach((tl, d) => { tl.material = d < days ? dayOn : dayOff; tl.visible = t > lA.start; });
+  const shake = microShake(t, lF.start + 1.3, 0.3, 0.06);
+  // camera: frame 0 close on the cup, then wide on account + cups
+  const wide = smooth(0.3, lL.end, t);
+  const ty = lerp(ZY + 0.25, -0.15, wide);
+  const tx = lerp(XC, 0.0, wide);
+  const dist = lerp(2.0, 5.2, wide);
+  const ang = lerp(0.35, 0.12, wide) + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(tx + Math.sin(ang) * dist + shake, ty + 0.75, Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, ty, 0);
+  stage.renderTo(ctx, W, H);
+  const bal = -COFFEE * kc - FEE * kf;
+  label('$0', new THREE.Vector3(-1.05, ZY + 0.03, 0.22), '#FFFFFF', 22);
+  label('BALANCE ' + (bal < -0.5 ? '−' + money(-bal) : '$0'), new THREE.Vector3(XA, ZY + 0.2, 0.3), bal < -0.5 ? '#FF3B30' : '#FFFFFF', 22);
+  if (kc > 0.5) label('COFFEE −$5', new THREE.Vector3(XA + 0.5, ZY - 0.12, 0.3), '#FF9F0A', 18);
+  if (kf > 0.5) label('FEE −$35', new THREE.Vector3(XA + 0.46, ZY - (COFFEE + FEE / 2) * UNIT, 0.3), '#FF3B30', 20);
+  if (k8 > 0.5) label('$40 = 8 COFFEES', new THREE.Vector3(0.46, FLOOR + 0.36, 0.3), '#FFD60A', 20);
+  if (t > lA.start) label(`DAY ${Math.max(1, days)} OF ${DAYS} · REPAID`, new THREE.Vector3(0.47, ZY - 0.2, 0), '#FFD60A', 18);
+  const aprShown = APR * smooth(lA.start + 2.2, lA.start + 3.6, t);
+  if (t > lA.start + 2.2) label('≈ ' + Math.round(aprShown).toLocaleString('en-US') + '% APR', new THREE.Vector3(0.45, ZY - 0.82, 0.2), '#FF3B30', 28);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$5 COFFEE · OVERDRAFT', subtitle: 'TYPICAL $35 FEE (CFPB) · FEES VARY · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'COFFEE', value: '$5', color: '#FF9F0A' },
+      { label: 'FEE', value: kf > 0.5 ? '$35' : '—', color: '#FF3B30' },
+      { label: 'EQUIV. APR (3 DAYS)', value: t > lA.start + 3.6 ? '≈ 85,167%' : '—', color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
