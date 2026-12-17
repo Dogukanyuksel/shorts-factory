@@ -22,7 +22,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] 15-year vs 30-year mortgage on $300K (rates assumed, e.g. 5.75% vs 6.5%): monthly payment and total interest for both. → `wealth-15-vs-30-mortgage`
 - [x] A $1M jackpot: lump sum vs 30 yearly payments — present value at an assumed discount rate (label assumptions; before taxes). → wealth-jackpot-lump-vs-yearly
 - [x] $30K student loan at 6.5% over 10 years vs paying $100 extra a month: years and interest saved. → wealth-student-loan-extra-100
-- [ ] 5% vs 20% down on a $350K home — loan size, monthly payment and PMI (PMI ~0.5–1%/yr is an estimate; label it).
+- [x] 5% vs 20% down on a $350K home — loan size, monthly payment and PMI (PMI ~0.5–1%/yr is an estimate; label it). → wealth-5-vs-20-down
 - [ ] "0% for 12 months" deferred-interest promo — miss the payoff by $1 and back interest hits the whole balance (CFPB explainer).
 - [ ] Packing lunch saves $10 a workday — 250 days a year invested for 20 years at an assumed 7%.
 - [ ] Waiting one year to start investing $500/month — 30 vs 29 years at an assumed 7%: the cost of one year.
@@ -41,7 +41,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Eating a ghost pepper — capsaicin triggers TRPV1 heat receptors; there's no real burn. → `bio-ghost-pepper`
 - [x] Donating blood — about 1 pint (~470 mL); plasma is replaced in about 24 h, red cells in about 4–6 weeks (Red Cross). → bio-blood-donation-refill
 - [x] A bee sting — the venom sac keeps pumping, so scrape the stinger out. Allergy warning: anaphylaxis means call emergency services. → bio-bee-sting (Lancet 1996: hız yöntemden önemli; "scrape" tavsiyesi verilmedi)
-- [ ] A sunburn — UVB damages skin-cell DNA; damaged cells self-destruct (apoptosis), causing peeling.
+- [x] A sunburn — UVB damages skin-cell DNA; damaged cells self-destruct (apoptosis), causing peeling. → bio-sunburn
 - [ ] Ears popping on a plane — the Eustachian tube equalizes pressure; swallowing or yawning helps.
 - [ ] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA).
 - [ ] Goosebumps — tiny arrector pili muscles pull each hair upright (cold or strong emotion).
@@ -63,10 +63,20 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Swinging a bucket of water in a vertical loop — it doesn't spill when the top speed is ≥ √(g·r). → `bucket-loop-water-seed317`
 - [x] Jumping on the Moon — 1/6 gravity, so a 0.5 m jump becomes about 3 m. → moon-jump-height-seed318
 - [x] A heavy vs a light pendulum — same period; only length matters (T = 2π√(L/g)). → pendulum-mass-period-seed319
-- [ ] An ice skater pulls in her arms — conservation of angular momentum makes her spin faster.
+- [x] An ice skater pulls in her arms — conservation of angular momentum makes her spin faster. → skater-spin-arms-seed320
 - [ ] Newton's cradle — why exactly one ball flies out (momentum + energy conservation).
 - [ ] Skydiver terminal velocity — about 120 mph belly-down, about 200 mph head-down.
 - [ ] A wine glass vs its resonant frequency — amplitude builds until the glass shatters.
+- [ ] A ball thrown up in a moving train — it lands back in your hand (same horizontal speed; no air).
+- [ ] Spinning a coin vs a ring down a ramp — the solid disc wins (rolling: I = ½mr² vs mr²).
+- [ ] A satellite at 400 km is still in ~90% of surface gravity — it's falling sideways fast enough to miss (ISS ~7.7 km/s).
+- [ ] Why a ladder slips — friction at the floor vs the angle (static friction limit).
+- [ ] Doubling a spring's stretch doubles its force, but stores 4× the energy (½kx²).
+- [ ] A bowling ball and a beach ball dropped from 50 m — air drag makes the difference (label drag model).
+- [ ] Seesaw balance — a 20 kg child 2 m out balances a 40 kg adult 1 m out (torque = F·d).
+- [ ] Why a car crumple zone helps — same momentum change over 10× the time = 1/10 the force.
+- [ ] Throwing a ball at 45° goes farthest — but only without air (range ∝ sin 2θ).
+- [ ] Boat in a pool: drop the anchor overboard and the water level falls (Archimedes).
 
 ## Clear Mechanics (explainer)
 - [x] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms. → dup (`explainer-airbag` zaten katalogda)
@@ -80,7 +90,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a turbocharger works — exhaust spins a turbine that drives the intake compressor. → explainer-turbocharger
 - [x] Turning a key in a pin-tumbler lock — the pins align at the shear line. → dup (`explainer-pin-tumbler-lock`)
 - [x] A plane's vacuum toilet — a pressure difference pulls waste to the tank. → dup (`explainer-airplane-vacuum-toilet`)
-- [ ] How escalator steps flatten — two wheel tracks per step.
+- [x] How escalator steps flatten — two wheel tracks per step. → explainer-escalator-steps
 - [ ] How a refrigerator moves heat — refrigerant evaporates inside (absorbs heat) and condenses outside (releases it).
 - [ ] How a catalytic converter cleans exhaust — platinum-group metals turn CO, unburned fuel and NOx into CO2, water and N2.
 - [ ] How a zipper locks — the slider's Y-channel wedges the teeth into each other.

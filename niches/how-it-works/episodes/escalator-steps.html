@@ -1,0 +1,230 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": why escalator steps flatten at the top and bottom.
+  Facts (simplified): each step is a rigid wedge (tread + riser) with two pairs of wheels. The front (step-chain) wheels
+  run on one track and are pulled by the step chain from the drive sprocket; the trailing wheels run on a second track.
+  Together the two tracks keep every tread level on the visible run. On the incline each step's front axle sits higher
+  than the previous one, so the treads form stairs; on the landings the track is level, the steps line up as a flat
+  floor and slide under the comb plate, then flip over and return underneath. Speed and scale simplified; motor, chain
+  and handrail drive not shown. Schematic, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How do escalator stairs turn into a flat floor right before you step off?", caption: 'STAIRS → FLAT FLOOR?' },
+  { id: 'loop', text: "Watch one step ride from the bottom to the top.", caption: 'FOLLOW THE GOLD STEP' },
+  { id: 'wheels', text: "Each step rides on two pairs of wheels, on two separate tracks.", caption: 'TWO WHEELS · TWO TRACKS' },
+  { id: 'level', text: "The tracks keep every step's tread level, the whole way up.", caption: 'TREAD STAYS LEVEL' },
+  { id: 'stairs', text: "On the slope, each step sits higher than the one before, so they form stairs.", caption: 'SLOPE = STAIRS' },
+  { id: 'verdict', text: "At the top the track levels out, the steps line up flat, then flip under and return. Comment STEPS.", caption: "COMMENT 'STEPS'" },
+];
+const NSTEP = 26, DW = 0.9, TL = 0.36;
+const FW = new THREE.Vector2(0.14, -0.06), BW = new THREE.Vector2(-0.16, -0.27); // wheel offsets in step frame
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let path = null, steps = [], gold = null, spanLen = 1;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+// front-wheel track: lower landing → 30° incline → upper landing → turn down → return run → turn up (closed loop)
+const TOP_C = new THREE.Vector2(2.0, -0.45), BOT_C = new THREE.Vector2(-2.2, -1.95), RT = 0.35;
+function buildPath() {
+  const pts = [];
+  const push = (x, y) => pts.push(new THREE.Vector3(x, y, 0));
+  const tan30 = Math.tan(Math.PI / 6);
+  for (let x = -2.2; x < -1.4; x += 0.1) push(x, -1.6);
+  for (let x = -1.4; x < 1.2; x += 0.1) {
+    const k = smooth(-1.4, -0.9, x) * (1 - smooth(0.7, 1.2, x));
+    const y = -1.6 + (x + 1.4) * tan30;
+    push(x, lerp(x < 0 ? -1.6 : -0.1, y, k));
+  }
+  for (let x = 1.2; x < 2.0; x += 0.1) push(x, -0.1);
+  for (let a = Math.PI / 2; a > -Math.PI / 2; a -= Math.PI / 12) push(TOP_C.x + Math.cos(a) * RT, TOP_C.y + Math.sin(a) * RT);
+  for (let x = 2.0; x > -2.2; x -= 0.1) {
+    const y = x > 1.2 ? -0.8 : x < -1.4 ? -2.3 : -2.3 + (x + 1.4) * tan30;
+    push(x, y);
+  }
+  for (let a = -Math.PI / 2; a > -1.5 * Math.PI; a -= Math.PI / 12) push(BOT_C.x + Math.cos(a) * RT, BOT_C.y + Math.sin(a) * RT);
+  return new THREE.CatmullRomCurve3(pts, true, 'centripetal');
+}
+// step rotation: level on the top run, flipped on the return, turning around the end wheels
+function stepRot(p) {
+  if (p.x > TOP_C.x) {
+    const phi = Math.atan2(p.y - TOP_C.y, p.x - TOP_C.x);
+    return clamp(Math.PI / 2 - phi, 0, Math.PI);
+  }
+  if (p.x < BOT_C.x) {
+    let phi = Math.atan2(p.y - BOT_C.y, p.x - BOT_C.x);
+    if (phi < 0) phi += 2 * Math.PI; // π/2 (top) … 3π/2 (bottom)
+    return clamp(phi - Math.PI / 2, 0, Math.PI);
+  }
+  return p.y > lerp(-1.95, -0.45, (p.x + 2.2) / 4.2) ? 0 : Math.PI;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.01, floorY: -2.9 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  path = buildPath();
+  spanLen = path.getLength();
+  // tracks: front-wheel track (orange) and trailing-wheel track (blue) on the visible run, both side walls
+  const upper = [], lower = [];
+  for (let i = 0; i <= 200; i++) {
+    const p = path.getPointAt(i / 200);
+    if (stepRot(p) < 0.01 && p.x > -2.2 && p.x < 2.0) {
+      upper.push(new THREE.Vector3(p.x + FW.x, p.y + FW.y, 0));
+      lower.push(new THREE.Vector3(p.x + BW.x, p.y + BW.y, 0));
+    }
+  }
+  const tA = mats.glow(0xff9500, 1.4), tB = mats.glow(0x38bdf8, 1.4);
+  [-DW / 2 - 0.03, DW / 2 + 0.03].forEach((z) => {
+    const a = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(upper.map((v) => v.clone().setZ(z))), 160, 0.018, 6, false), tA);
+    const b = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lower.map((v) => v.clone().setZ(z))), 160, 0.018, 6, false), tB);
+    scene.add(a, b);
+  });
+  // truss (x-ray glass side panel at the back) + comb plates + floor landings
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.6, 0.04), mats.glass(0xffffff, 0.06));
+  truss.position.set(-0.1, -1.2, -DW / 2 - 0.25);
+  scene.add(truss, addXrayEdges(truss.geometry, 0xff9500, 0.25).translateX(-0.1).translateY(-1.2).translateZ(-DW / 2 - 0.25));
+  [[2.05, -0.1], [-2.6, -1.6]].forEach(([x, y]) => {
+    const land = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, DW + 0.2), mats.steel);
+    land.position.set(x + (x > 0 ? 0.45 : -0.05), y + 0.01, 0);
+    scene.add(land);
+    for (let i = 0; i < 14; i++) {
+      const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.03), mats.primary);
+      tooth.position.set(x + (x > 0 ? -0.04 : 0.36), y + 0.03, -DW / 2 + 0.04 + i * (DW - 0.08) / 13);
+      scene.add(tooth);
+    }
+  });
+  // steps: tread + riser + 2 wheel pairs
+  const treadG = new THREE.BoxGeometry(TL, 0.035, DW);
+  const riserG = new THREE.BoxGeometry(0.03, 0.22, DW);
+  const wheelG = new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16).rotateX(Math.PI / 2);
+  const ribG = new THREE.BoxGeometry(0.02, 0.006, DW - 0.04);
+  for (let i = 0; i < NSTEP; i++) {
+    const g = new THREE.Group();
+    const isGold = i === 3;
+    const tread = new THREE.Mesh(treadG, isGold ? mats.gold : mats.darkMetal);
+    tread.position.set(0, 0.0, 0);
+    const riser = new THREE.Mesh(riserG, isGold ? mats.gold : mats.steel);
+    riser.position.set(-TL / 2 + 0.015, -0.13, 0);
+    g.add(tread, riser);
+    for (let r = 0; r < 6; r++) {
+      const rib = new THREE.Mesh(ribG, mats.steel);
+      rib.position.set(-TL / 2 + 0.04 + r * 0.055, 0.02, 0);
+      g.add(rib);
+    }
+    [-1, 1].forEach((sd) => {
+      const fw = new THREE.Mesh(wheelG, mats.glow(0xff9500, 0.8));
+      fw.position.set(FW.x, FW.y, sd * (DW / 2 + 0.03));
+      const bw = new THREE.Mesh(wheelG, mats.glow(0x38bdf8, 0.8));
+      bw.position.set(BW.x, BW.y, sd * (DW / 2 + 0.03));
+      g.add(fw, bw);
+    });
+    scene.add(g);
+    steps.push(g);
+  }
+  gold = steps[3];
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('wheels', 2).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('stairs', 4).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 1.0), type: 'win', intensity: 0.7 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lW = getLine('wheels', 2), lLv = getLine('level', 3), lS = getLine('stairs', 4), lV = getLine('verdict', 5);
+  // the gold step starts on the lower landing and reaches the top comb plate during 'verdict'
+  const u0 = 0.015, uTop = 0.39;
+  const speed = (uTop - u0) / (lV.start + 1.5);
+  const gu = u0 + t * speed;
+  let goldPos = null;
+  steps.forEach((s, i) => {
+    const u = ((gu + (i - 3) / NSTEP) % 1 + 1) % 1;
+    const pt = path.getPointAt(u);
+    s.position.set(pt.x, pt.y, 0);
+    s.rotation.z = stepRot(pt);
+    s.visible = s.rotation.z < Math.PI * 0.97;
+    if (i === 3) goldPos = pt;
+  });
+  const shake = microShake(t, lV.start + 1.0, 0.2, 0.03);
+  // camera: frame 0 close at the bottom landing; side 3/4 to see both tracks; follow the gold step up; wide at the end
+  const wide = smooth(0.3, lL.end, t);
+  const side = smooth(lW.start, lW.start + 1.0, t) * (1 - smooth(lLv.end, lLv.end + 1.0, t));
+  const endW = smooth(lV.start + 2.0, lV.end, t);
+  const follow = new THREE.Vector3(goldPos.x, goldPos.y + 0.1, 0);
+  const target = new THREE.Vector3(lerp(lerp(-1.9, follow.x, wide), 0.35, endW * 0.8), lerp(lerp(-1.4, follow.y, wide), -0.75, endW * 0.8), 0);
+  const dist = lerp(3.0, 4.4, wide) - 0.6 * side + 3.2 * endW;
+  const ang = lerp(0.5, 0.18, wide) + 0.3 * side - 0.05 * endW;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.5 + 0.4 * endW, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lW.start + 0.3 && t < lS.start) {
+    label('FRONT WHEEL · TRACK 1', new THREE.Vector3(goldPos.x + 0.3, goldPos.y - 0.05, DW / 2 + 0.2), '#FF9500', 20);
+    label('BACK WHEEL · TRACK 2', new THREE.Vector3(goldPos.x - 0.25, goldPos.y - 0.45, DW / 2 + 0.2), '#38BDF8', 20);
+  }
+  const state = goldPos.x > 0.85 ? 'FLAT (TOP)' : goldPos.x < -1.2 ? 'FLAT (BOTTOM)' : 'STAIRS';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'ESCALATOR STEPS · SIDE CUTAWAY', subtitle: 'SCALED DOWN · CHAIN & MOTOR NOT SHOWN · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'GOLD STEP', value: state, color: '#FFD60A' },
+      { label: 'TREAD', value: 'LEVEL', color: '#FFFFFF' },
+      { label: 'TRACKS', value: '2 (FRONT + BACK)', color: '#38BDF8' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

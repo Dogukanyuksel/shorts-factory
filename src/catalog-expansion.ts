@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-17) — kuyruğun başında.
+  {
+    id: "wealth-5-vs-20-down",
+    channel: "wealth",
+    episode: "wealth-5-vs-20-down",
+    title: "5% vs 20% Down on a $350K Home",
+    description:
+      "The same $350,000 house, two down payments, at an assumed 6.5% 30-year fixed rate for both. 5% down ($17,500) means a $332,500 loan and about $2,102 a month in principal and interest. 20% down ($70,000) means a $280,000 loan and about $1,770 a month — about $332 less. With under 20% down, most conventional loans also add private mortgage insurance (PMI), estimated here at about 0.5–1% of the loan a year, or roughly $140–$280 a month; per the CFPB it can be cancelled once you reach 20% equity. The trade-off: 20% down needs $52,500 more cash up front. Taxes, insurance and closing costs not included; rates and PMI vary.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #mortgage #downpayment #homebuying #personalfinance",
+    tags: ["5 vs 20 percent down", "down payment", "pmi explained", "mortgage payment math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-15) — kuyruğun başında.
   {
     id: "wealth-student-loan-extra-100",
@@ -297,6 +308,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-17) — kuyruğun başında.
+  {
+    id: "bio-sunburn",
+    channel: "bio",
+    episode: "bio-sunburn",
+    title: "What a Sunburn Actually Does to Your Skin",
+    description:
+      "A sunburn starts with ultraviolet light. UVB is absorbed by the DNA inside cells in the top layer of skin and can damage it. Badly damaged cells switch on a self-destruct program (apoptosis), and the inflammation that follows widens small blood vessels in the layer below, so the skin turns red — usually appearing within hours and peaking around 12–24 hours (Merck Manual). Days later the damaged outer layer is shed, which is the peeling. Repeated sunburns raise the risk of skin cancer (CDC). A severe sunburn with blisters, fever or chills means see a doctor. Simplified model, not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #sunburn #skin #biology #science",
+    tags: ["what is a sunburn", "why sunburn peels", "uv skin damage", "skin biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-15) — kuyruğun başında.
   {
     id: "bio-bee-sting",
