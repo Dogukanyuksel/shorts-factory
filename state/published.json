@@ -1427,6 +1427,21 @@
       },
       "publishedAt": "2026-12-17T19:28:29.337Z",
       "instagramMediaId": "18392180008237386"
+    },
+    {
+      "id": "skater-spin-arms-seed320",
+      "channel": "physics",
+      "title": "Why Skaters Spin Faster With Their Arms In",
+      "videoId": "d_JFQgzVNZQ",
+      "url": "https://youtube.com/shorts/d_JFQgzVNZQ",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-17T22:55:04.441Z",
+      "instagramMediaId": "17905880019609545"
     }
   ],
   "removedVideoIds": [
