@@ -1442,6 +1442,21 @@
       },
       "publishedAt": "2026-12-17T22:55:04.441Z",
       "instagramMediaId": "17905880019609545"
+    },
+    {
+      "id": "explainer-refrigerator-heat",
+      "channel": "explainer",
+      "title": "How a Fridge Moves Heat Out of the Box",
+      "videoId": "CNKPbjrobt8",
+      "url": "https://youtube.com/shorts/CNKPbjrobt8",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-17T23:12:58.589Z",
+      "instagramMediaId": "17873723271661536"
     }
   ],
   "removedVideoIds": [
