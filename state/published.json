@@ -1412,6 +1412,21 @@
       },
       "publishedAt": "2026-12-17T19:03:25.764Z",
       "instagramMediaId": "18004581267059770"
+    },
+    {
+      "id": "explainer-escalator-steps",
+      "channel": "explainer",
+      "title": "How Escalator Stairs Turn Into a Flat Floor",
+      "videoId": "0kUtspY6xF8",
+      "url": "https://youtube.com/shorts/0kUtspY6xF8",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-17T19:28:29.337Z",
+      "instagramMediaId": "18392180008237386"
     }
   ],
   "removedVideoIds": [
