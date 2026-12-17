@@ -1382,6 +1382,21 @@
       },
       "publishedAt": "2026-12-17T14:14:48.003Z",
       "instagramMediaId": "18085458929549463"
+    },
+    {
+      "id": "explainer-turbocharger",
+      "channel": "explainer",
+      "title": "How a Turbo Gives a Small Engine Big Power",
+      "videoId": "aGZpTg3bdis",
+      "url": "https://youtube.com/shorts/aGZpTg3bdis",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-17T16:42:36.684Z",
+      "instagramMediaId": "18134865103843340"
     }
   ],
   "removedVideoIds": [
