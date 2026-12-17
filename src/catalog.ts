@@ -44,7 +44,8 @@ export type PhysicsNiche =
   | "moon-jump-height"
   | "pendulum-mass-period"
   | "skater-spin-arms"
-  | "newtons-cradle-one-ball";
+  | "newtons-cradle-one-ball"
+  | "wine-glass-resonance";
 
 export type PhysicsJob = {
   id: string;
@@ -173,6 +174,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "wine-glass-resonance-seed322",
+    channel: "physics",
+    niche: "wine-glass-resonance",
+    seed: 322,
+    seconds: 26,
+    hook: "CAN SOUND SHATTER GLASS?",
+    narration:
+      "Can a sound really shatter a wine glass, without anything touching it? Watch the rim as a steady tone plays. Tap a glass and it rings at its own natural pitch. Play a tone at a different pitch, and the rim barely moves. Match that pitch exactly, and every push lands in time, so the wobble grows and grows. When the rim flexes too far, the glass cracks. Comment RING.",
+    title: "How a Single Note Can Shatter a Wine Glass",
+    description:
+      "Tap a wine glass and it rings at its own natural pitch — the rim flexes into a slight oval and back, hundreds of times a second. A tone at a different pitch pushes the rim out of step, so it barely moves. A tone at exactly the natural pitch pushes it in time, so each push adds to the last and the wobble keeps growing (resonance) until the glass flexes too far and cracks. Real demonstrations need a very loud, steady tone tuned to that pitch. The wobble is slowed down and exaggerated here so you can see it; simplified model.\n\n#shorts #physics #resonance #sound #science",
+    tags: ["wine glass resonance", "sound shatter glass", "natural frequency", "resonance physics", "shorts"],
     categoryId: "28",
   },
   {
@@ -388,6 +404,15 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A fridge doesn't make cold — it moves heat out. A refrigerant runs around a closed loop. Inside the cabinet, low-pressure liquid boils in the evaporator coil, and boiling soaks up heat from the food. The compressor squeezes that vapor to high pressure, which makes it hotter than the room. In the condenser coil on the back, it gives that heat to the room and turns back into a liquid. A narrow expansion valve drops the pressure, the liquid chills again, and the loop repeats. Layout unfolded side by side; fans and thermostat not shown. Simplified educational model.\n\n#shorts #refrigerator #engineering #howitworks #heatpump",
     tags: ["how a refrigerator works", "refrigeration cycle", "compressor and condenser", "engineering explained", "shorts"],
+    categoryId: "27",
+  },  {
+    id: "explainer-zipper-teeth-lock",
+    channel: "explainer",
+    episode: "zipper-teeth-lock",
+    title: "How a Zipper Locks Its Teeth in One Pull",
+    description:
+      "Every zipper tooth has a small bump on top and a matching hollow underneath, and the two rows are offset by half a tooth. Inside the slider, a Y-shaped channel squeezes the two rows together at an angle, so each tooth's bump nests into the hollow of the tooth across from it and the rows lock into one chain. Pull the slider down and a wedge at its top pries the teeth apart again. Scaled up and schematic; the slider's front is shown as see-through. Simplified educational model.\n\n#shorts #zipper #engineering #howitworks #mechanism",
+    tags: ["how a zipper works", "zipper teeth", "zipper slider", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1752,6 +1777,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "wine-glass-resonance": {
+    hooks: ["CAN SOUND SHATTER GLASS?", "THE PITCH THAT BREAKS A GLASS", "WHY ONLY ONE NOTE WORKS"],
+    narrations: [
+      "A wine glass rim wobbles most at its own natural pitch, so a tone at exactly that pitch pushes it in time and the wobble keeps growing.",
+      "A tone at any other pitch pushes out of step, so the rim barely moves, no matter how long it plays.",
+    ],
+    titlePrefix: "Wine Glass Resonance",
+    topic: "resonance, natural frequency and driven oscillation",
+  },
   "newtons-cradle-one-ball": {
     hooks: ["WHY DOES ONLY ONE BALL FLY OUT?", "ONE IN, ONE OUT", "WHY NOT TWO BALLS AT HALF SPEED?"],
     narrations: [
@@ -1954,6 +1988,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "pendulum-mass-period": "Heavy vs Light Pendulum",
   "skater-spin-arms": "Skater Spin: Arms In vs Out",
   "newtons-cradle-one-ball": "Newton's Cradle: Why Only One Ball",
+  "wine-glass-resonance": "Sound vs Wine Glass: Resonance",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2001,6 +2036,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "pendulum-mass-period": "GUESS WHICH PENDULUM WINS",
   "skater-spin-arms": "GUESS HOW MUCH FASTER IT SPINS",
   "newtons-cradle-one-ball": "GUESS HOW MANY BALLS FLY OUT",
+  "wine-glass-resonance": "GUESS WHICH TONE BREAKS IT",
 };
 
 function formatEpisodeLabel(slug: string): string {

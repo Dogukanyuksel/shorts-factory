@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-17, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-overdraft-coffee",
+    channel: "wealth",
+    episode: "wealth-overdraft-coffee",
+    title: "The $5 Coffee That Costs $40: Overdraft Math",
+    description:
+      "Buy a $5 coffee with $0 in your account and the bank may cover it — then charge an overdraft fee. CFPB research found a typical fee of about $35, so the coffee now costs $40, eight times the price. Treat that fee like interest on a $5 loan paid back in 3 days (the way the CFPB framed it in its overdraft research): $35 ÷ $5 = 700% for 3 days, or roughly 85,000% as an annual rate. Fees, grace rules and buffers vary by bank, and many banks now charge less or nothing.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #overdraft #bankfees #personalfinance #money",
+    tags: ["overdraft fee", "overdraft apr", "bank fees explained", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-17, tur 2) — kuyruğun başında.
   {
     id: "wealth-deferred-interest-promo",
@@ -319,6 +330,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-17, tur 3) — kuyruğun başında.
+  {
+    id: "bio-goosebumps",
+    channel: "bio",
+    episode: "bio-goosebumps",
+    title: "Why Your Skin Gets Goosebumps",
+    description:
+      "Each body hair sits in a tilted follicle with a tiny muscle beside it, the arrector pili. Cold, or a strong emotion like a chill from music, activates your sympathetic \"fight or flight\" nerves. The muscle contracts, pulls the hair upright and puckers the skin around it into a small bump — a goosebump. In furry animals, raised fur traps an insulating layer of air or makes the animal look bigger; with our thin body hair, the reflex is mostly a leftover. Glands and blood vessels not shown; simplified cross-section, not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #goosebumps #skin #biology #science",
+    tags: ["what causes goosebumps", "arrector pili muscle", "why we get chills", "skin biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-17, tur 2) — kuyruğun başında.
   {
     id: "bio-ears-pop-plane",

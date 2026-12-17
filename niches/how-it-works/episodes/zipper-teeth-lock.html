@@ -1,0 +1,203 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a zipper locks its teeth.
+  Facts (simplified): each tooth (element) on the two tapes has a bump on its top face and a hollow on its underside;
+  the two rows are offset by half a tooth. The slider's Y-shaped channel squeezes the rows together at an angle, so each
+  tooth's bump nests into the hollow of the tooth across from it and the rows lock into a single chain. Pulling the
+  slider down, the wedge (diamond) at the top of the slider pries the teeth apart. Scaled up, schematic; the hollow is
+  shown as a dark recess and the bump as a small dome. Front plate of the slider shown as x-ray glass.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does a zipper lock dozens of tiny teeth together with one pull?", caption: 'ONE PULL · DOZENS OF TEETH' },
+  { id: 'loop', text: "Watch the slider climb the two rows of teeth.", caption: 'WATCH THE SLIDER' },
+  { id: 'teeth', text: "Each tooth has a bump on top and a hollow underneath.", caption: 'BUMP ON TOP · HOLLOW BELOW' },
+  { id: 'channel', text: "Inside the slider, a Y-shaped channel squeezes the two rows together at an angle.", caption: 'Y-CHANNEL SQUEEZES' },
+  { id: 'lock', text: "Each bump nests into the hollow of the tooth across, so the rows lock like one chain.", caption: 'BUMP INTO HOLLOW → LOCKED' },
+  { id: 'verdict', text: "Pull it down, and a wedge inside the slider pries them apart again. Comment ZIP.", caption: "COMMENT 'ZIP'" },
+];
+const P = 0.12, N = 22, Y0 = -1.32, HX = 0.07, HY = P / 2 - 0.004, HZ = 0.05, CX = 0.03;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let teeth = [], slider = null, wedge = null, hi = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function tooth(side, mat, tapeMat, hollowMat) {
+  const g = new THREE.Group();
+  const head = new THREE.Mesh(new THREE.BoxGeometry(HX * 2, HY, HZ * 2), mat);
+  const bump = new THREE.Mesh(new THREE.SphereGeometry(0.02, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat);
+  bump.position.set(-side * 0.03, HY / 2, 0); // on the tip that crosses the centre line
+  const hollow = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.021, 0.004, 12), hollowMat);
+  hollow.position.set(-side * 0.03, -HY / 2 - 0.001, 0);
+  const tape = new THREE.Mesh(new THREE.BoxGeometry(0.2, P * 0.98, 0.016), tapeMat);
+  tape.position.set(-side * (HX + 0.1 - 0.01), 0, 0);
+  g.add(head, bump, hollow, tape);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -1.9 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const tapeL = new THREE.MeshStandardMaterial({ color: 0x23324a, roughness: 0.95 });
+  const tapeR = new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.95 });
+  const hollowMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  hi = mats.glow(0xff9500, 1.2);
+  for (let k = 0; k < N; k++) {
+    const l = tooth(-1, mats.steel, tapeL, hollowMat);
+    const r = tooth(1, mats.steel, tapeR, hollowMat);
+    scene.add(l, r);
+    teeth.push({ g: l, side: -1, y: Y0 + k * P }, { g: r, side: 1, y: Y0 + k * P + P / 2 });
+  }
+  // highlight pair (one left + the right tooth above it) shown on 'teeth'
+  teeth[16].g.children[0].material = hi;
+  teeth[17].g.children[0].material = mats.glow(0x38bdf8, 1.2);
+  // slider: dark back plate, x-ray glass front plate with a Y channel, pull tab, gold wedge
+  slider = new THREE.Group();
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.015), mats.darkMetal);
+  back.position.z = -HZ - 0.02;
+  const front = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.015), mats.glass(0xffffff, 0.12));
+  front.position.z = HZ + 0.02;
+  front.renderOrder = 5;
+  const fe = addXrayEdges(front.geometry, 0xff9500, 0.7);
+  fe.position.z = HZ + 0.02;
+  const ym = mats.glow(0xff9500, 1.6);
+  ym.depthTest = false;
+  const arm = (x0, y0, x1, y1) => {
+    const a = new THREE.Vector3(x0, y0, HZ + 0.03), b = new THREE.Vector3(x1, y1, HZ + 0.03);
+    const d = new THREE.Vector3().subVectors(b, a);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, d.length(), 0.004), ym);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.rotation.z = Math.atan2(-d.x, d.y);
+    m.renderOrder = 12;
+    return m;
+  };
+  // channel walls: two upper inlets converge into one lower outlet (Y)
+  slider.add(back, front, fe,
+    arm(-0.2, 0.21, -0.09, -0.02), arm(0.2, 0.21, 0.09, -0.02), arm(-0.09, -0.02, -0.09, -0.21), arm(0.09, -0.02, 0.09, -0.21));
+  wedge = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, HZ * 2 + 0.02), mats.gold);
+  wedge.rotation.z = Math.PI / 4;
+  wedge.position.set(0, 0.13, 0);
+  slider.add(wedge);
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.02), mats.steel);
+  tab.position.set(0, -0.3, HZ + 0.06);
+  slider.add(tab);
+  scene.add(slider);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('teeth', 2).start + 0.3), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('lock', 4).start + 0.6), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 1.0), type: 'win', intensity: 0.6 },
+  ];
+};
+
+// how far a tooth at height y is pushed out from the centre line (0 = locked)
+function spread(y, ys) {
+  return 0.12 * smooth(ys - 0.14, ys + 0.2, y) + Math.max(0, y - ys - 0.2) * 0.28;
+}
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lT = getLine('teeth', 2), lC = getLine('channel', 3), lK = getLine('lock', 4), lV = getLine('verdict', 5);
+  // slider climbs from the bottom (zipper open) during loop..lock, then is pulled back down on the verdict
+  const up = smooth(0.2, lK.end - 0.3, t);
+  const down = smooth(lV.start + 0.3, lV.start + 3.0, t);
+  const ys = lerp(lerp(-1.15, 0.85, up), 0.05, down);
+  let locked = 0;
+  teeth.forEach((td) => {
+    const s = spread(td.y, ys);
+    const x = td.side * (CX + HX - 0.07 + s) - td.side * 0.0;
+    td.g.position.set(td.side * (CX - 0.0) + td.side * s, td.y, 0);
+    td.g.position.x = td.side === -1 ? -CX - s : CX + s;
+    td.g.rotation.z = td.side * -Math.min(0.22, s * 0.9);
+    if (s < 0.005) locked++;
+  });
+  slider.position.set(0, ys, 0);
+  const shake = microShake(t, lK.start + 0.6, 0.2, 0.01);
+  // camera: frame 0 close on the slider; pull back; close-up on the highlighted pair during 'teeth' and 'lock'
+  const wide = smooth(0.3, lL.end, t);
+  const close = smooth(lT.start, lT.start + 0.8, t) * (1 - smooth(lT.end - 0.3, lT.end + 0.5, t)) + smooth(lK.start, lK.start + 0.8, t) * (1 - smooth(lK.end - 0.3, lK.end + 0.5, t));
+  const pairY = teeth[16].y + P / 4;
+  const ty = lerp(lerp(ys, 0.0, wide), pairY, close * 0.9);
+  const target = new THREE.Vector3(0, ty, 0);
+  const dist = lerp(1.9, 4.3, wide) - 3.0 * close;
+  const ang = 0.35 + 0.1 * Math.sin(t * 0.3);
+  const elev = lerp(0.25, 0.6, close);
+  stage.camera.position.set(Math.sin(ang) * dist + shake, ty + elev * dist * 0.35, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const t16 = teeth[16], t17 = teeth[17];
+  if (close > 0.5 && t < lC.start) {
+    label('BUMP ON TOP', new THREE.Vector3(t16.g.position.x - 0.05, t16.y + 0.1, 0.1), '#FF9500', 20);
+    label('HOLLOW BELOW', new THREE.Vector3(t17.g.position.x + 0.05, t17.y - 0.1, 0.1), '#38BDF8', 20);
+  }
+  if (t > lC.start && t < lK.start) {
+    label('Y-CHANNEL', new THREE.Vector3(0.5, ys + 0.12, 0.1), '#FF9500', 22);
+  }
+  if (close > 0.5 && t > lK.start) label('BUMP IN HOLLOW → LOCKED', new THREE.Vector3(0, pairY - 0.16, 0.1), '#FFD60A', 20);
+  if (t > lV.start + 0.5) label('WEDGE PRIES APART', new THREE.Vector3(0.38, ys + 0.13, 0.1), '#FFD60A', 20);
+  const state = t > lV.start + 0.3 ? 'OPENING' : up < 0.02 ? 'OPEN' : up < 0.98 ? 'CLOSING' : 'LOCKED';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'ZIPPER · TOOTH LOCK', subtitle: 'SCALED UP · SCHEMATIC · SLIDER FRONT SHOWN AS X-RAY GLASS', progress: p,
+    metrics: [
+      { label: 'ZIPPER', value: state, color: '#FFD60A' },
+      { label: 'TEETH LOCKED', value: `${locked} / ${teeth.length}`, color: '#FF9500' },
+      { label: 'SLIDER', value: t > lV.start + 0.3 ? 'DOWN ↓' : 'UP ↑', color: '#38BDF8' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

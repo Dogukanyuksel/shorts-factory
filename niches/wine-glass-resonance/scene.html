@@ -1,0 +1,257 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": a steady tone vs a wine glass's natural ring (resonance).
+  Model (stated on screen): the rim's lowest mode is an oval wobble, r(θ) = R·(1 + a·cos2θ·cos ωt). Driven, damped
+  oscillator: off resonance the amplitude stays tiny; driven exactly at the natural frequency every push lands in phase,
+  so the amplitude builds as a(t) = a∞·(1 − e^(−t/τ)) until the strain is too large and the glass cracks.
+  Real wine glasses ring at a few hundred hertz up to about a kilohertz, and demonstrations need a very loud amplified
+  tone; here the wobble is slowed down (shown at ~2 Hz) and exaggerated so it can be seen. Beat times match the
+  measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 26, HOOK = 'CAN SOUND SHATTER GLASS?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let restRing = null, bowl = null, bowlPos = null, bowlBase = null, rimRing = null, rimBase = null, tapper = null, rings = [], ringMat = null, shards = [], speaker = null;
+
+const B = { hook: 0.25, watch: 4.69, natural: 7.29, off: 10.65, match: 14.17, crack: 20.2 };
+const FLOOR = 0, F_SHOW = 2.2, A_INF = 0.16, TAU = 2.6;
+const T_TAP = B.natural + 0.6, T_CRACK = B.crack + 1.3;
+const CAPS = [
+  [B.hook, 'CAN SOUND SHATTER GLASS?'],
+  [B.watch, 'WATCH THE RIM'],
+  [B.natural, 'EVERY GLASS HAS ITS OWN PITCH'],
+  [B.off, 'WRONG PITCH → TINY WOBBLE'],
+  [B.match, 'SAME PITCH → PUSHES ADD UP'],
+  [B.match + 3.2, 'THE WOBBLE KEEPS GROWING'],
+  [B.crack, 'TOO MUCH FLEX → CRACK'],
+  [B.crack + 2.6, "COMMENT 'RING'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function amp(t) {
+  if (t >= T_CRACK) return 0;
+  if (t < T_TAP) return 0.004;
+  if (t < B.off + 0.4) return 0.05 * Math.exp(-(t - T_TAP) / 1.1) + 0.004;
+  if (t < B.match + 0.3) return 0.013 * (1 + 0.3 * Math.sin(t * 1.7));
+  return 0.013 + (A_INF - 0.013) * (1 - Math.exp(-(t - B.match - 0.3) / TAU));
+}
+const toneOn = (t) => t > B.off + 0.2 && t < T_CRACK + 0.2;
+const matched = (t) => t > B.match + 0.3;
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.01, floorY: FLOOR });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const gmat = mats.glass(0xcfefff, 0.2);
+  gmat.side = THREE.DoubleSide;
+  // foot + stem (rigid)
+  const stemPts = [[0.0, 0.0], [0.3, 0.0], [0.3, 0.02], [0.08, 0.04], [0.035, 0.09], [0.03, 0.44], [0.045, 0.47]].map(([r, y]) => new THREE.Vector2(r, y));
+  const stem = new THREE.Mesh(new THREE.LatheGeometry(stemPts, 48), gmat);
+  scene.add(stem);
+  // bowl (deformable)
+  const bowlPts = [[0.045, 0.47], [0.16, 0.51], [0.26, 0.6], [0.31, 0.73], [0.31, 0.87], [0.29, 1.0]].map(([r, y]) => new THREE.Vector2(r, y));
+  const bg = new THREE.LatheGeometry(bowlPts, 96);
+  bowl = new THREE.Mesh(bg, gmat);
+  bowlPos = bg.attributes.position;
+  bowlBase = bowlPos.array.slice();
+  scene.add(bowl);
+  // glowing rim line (shows the oval wobble clearly)
+  const rg = new THREE.TorusGeometry(0.29, 0.006, 6, 128);
+  rg.rotateX(Math.PI / 2);
+  rg.translate(0, 1.0, 0);
+  rimRing = new THREE.Mesh(rg, mats.glow(0x00f0ff, 2.0));
+  rimBase = rg.attributes.position.array.slice();
+  scene.add(rimRing);
+  // faint rest circle so the oval wobble reads against it
+  const rest = restRing = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.003, 4, 96).rotateX(Math.PI / 2).translate(0, 1.0, 0), mats.glow(0xffffff, 0.5));
+  scene.add(rest);
+  // tapper: a small steel striker on a rod
+  tapper = new THREE.Group();
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 8).rotateZ(Math.PI / 2), mats.darkMetal);
+  rod.position.x = 0.27;
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), mats.steel);
+  tapper.add(rod, knob);
+  scene.add(tapper);
+  // speaker on the left
+  speaker = new THREE.Group();
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.34), mats.darkMetal);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.08, 32, 1, true).rotateZ(-Math.PI / 2), mats.steel);
+  cone.position.x = 0.19;
+  speaker.add(box, cone);
+  speaker.position.set(-1.05, 0.75, 0);
+  scene.add(speaker);
+  ringMat = mats.glow(0x00f0ff, 1.6);
+  ringMat.transparent = true;
+  for (let i = 0; i < 6; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.007, 6, 48).rotateY(Math.PI / 2), ringMat);
+    scene.add(r);
+    rings.push(r);
+  }
+  // shards (hidden until the crack)
+  for (let i = 0; i < 40; i++) {
+    const h = 0.55 + 0.45 * ((i * 0.618) % 1);
+    const th = i * 2.39996;
+    const s = new THREE.Mesh(new THREE.TetrahedronGeometry(0.03 + 0.03 * ((i * 0.37) % 1)), gmat);
+    s.visible = false;
+    scene.add(s);
+    const r0 = 0.3;
+    shards.push({ s, p0: new THREE.Vector3(r0 * Math.cos(th), h, r0 * Math.sin(th)), v: new THREE.Vector3(Math.cos(th) * (Math.cos(th) < 0 ? 0.4 : 1) * (0.6 + 0.8 * ((i * 0.13) % 1)), 0.4 + 0.8 * ((i * 0.71) % 1), Math.sin(th) * (0.6 + 0.8 * ((i * 0.29) % 1))), spin: 3 + (i % 5) });
+  }
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 26;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: T_TAP, type: 'bounce', pitchIndex: 9, intensity: 0.5 },
+    { t: B.off + 0.3, type: 'bounce', pitchIndex: 3, intensity: 0.3 },
+    { t: B.match + 0.3, type: 'bounce', pitchIndex: 6, intensity: 0.4 },
+    { t: T_CRACK, type: 'break', pitchIndex: 8, intensity: 0.9 },
+  ];
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function deform(arr, base, a, c, yMin) {
+  for (let i = 0; i < arr.length; i += 3) {
+    const x = base[i], y = base[i + 1], z = base[i + 2];
+    const h = clamp((y - yMin) / (1.0 - yMin), 0, 1);
+    const k = 1 + a * h * h * Math.cos(2 * Math.atan2(z, x)) * c;
+    arr[i] = x * k; arr[i + 1] = y; arr[i + 2] = z * k;
+  }
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const a = amp(t);
+  const c = Math.cos(2 * Math.PI * F_SHOW * t);
+  const broken = t >= T_CRACK;
+  deform(bowlPos.array, bowlBase, a, c, 0.47);
+  bowlPos.needsUpdate = true;
+  deform(rimRing.geometry.attributes.position.array, rimBase, a, c, 0.47);
+  rimRing.geometry.attributes.position.needsUpdate = true;
+  bowl.visible = !broken;
+  rimRing.visible = !broken;
+  restRing.visible = !broken;
+  rimRing.material.emissiveIntensity = 1.2 + 10 * a;
+  // tapper swings in to tap the rim, then leaves
+  const tin = smooth(B.natural, T_TAP, t) * (1 - smooth(T_TAP + 0.05, T_TAP + 0.8, t));
+  tapper.visible = t > B.natural - 0.2 && t < B.off;
+  tapper.position.set(lerp(0.75, 0.32, tin), 0.93, 0.0);
+  // sound rings from the speaker; spacing ∝ wavelength (shorter when off pitch)
+  const on = toneOn(t);
+  const lam = matched(t) ? 0.28 : 0.17;
+  ringMat.color.setHex(matched(t) ? 0x00f0ff : 0xff3b30);
+  ringMat.emissive.setHex(matched(t) ? 0x00f0ff : 0xff3b30);
+  rings.forEach((r, i) => {
+    const x = -0.85 + ((t * lam * 2.4 + i * lam) % (lam * rings.length));
+    r.visible = on && x < -0.38;
+    r.position.set(x, 0.75, 0);
+    const sc = 1 + (x + 0.85) * 1.2;
+    r.scale.set(1, sc, sc);
+  });
+  speaker.children[1].position.x = 0.19 + (on ? 0.012 * Math.sin(t * 40) : 0);
+  // shards
+  shards.forEach((sd) => {
+    sd.s.visible = broken;
+    if (!broken) return;
+    const dt = t - T_CRACK;
+    const pos = sd.p0.clone().addScaledVector(sd.v, dt);
+    pos.y -= 0.5 * 9.81 * 0.25 * dt * dt;
+    if (pos.y < FLOOR + 0.03) pos.y = FLOOR + 0.03;
+    if (pos.x < -0.75) pos.x = -0.75; // stop at the speaker's front face (no overlap)
+    sd.s.position.copy(pos);
+    sd.s.rotation.set(dt * sd.spin, dt * sd.spin * 0.7, 0);
+  });
+  // camera: frame 0 close on the rim, then medium (speaker + glass); push in while the wobble grows
+  const wide = smooth(0.2, B.watch, t);
+  const push = smooth(B.match + 1, T_CRACK - 0.3, t) * (1 - smooth(T_CRACK, T_CRACK + 0.8, t));
+  const target = new THREE.Vector3(lerp(0.0, -0.32, wide) + 0.3 * push, lerp(0.95, 0.62, wide) + 0.3 * push, 0);
+  const dist = lerp(1.35, 3.3, wide) - 0.9 * push;
+  const ang = 0.15 + 0.1 * Math.sin(t * 0.22);
+  const shake = microShake(t, T_CRACK, 0.35, 0.04);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + lerp(1.0, 1.25, wide) * (dist / 3.3) + 0.3, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > B.natural && t < B.off) label('TAP → NATURAL RING', new THREE.Vector3(0.1, 0.25, 0.3), '#00F0FF', 22);
+  if (on && !matched(t) && push < 0.3) label('TONE: WRONG PITCH', new THREE.Vector3(-0.85, 0.36, 0), '#FF6B60', 20);
+  if (on && matched(t) && push < 0.3) label('TONE: MATCHED', new THREE.Vector3(-0.85, 0.36, 0), '#00F0FF', 20);
+  if (broken) label('CRACK!', new THREE.Vector3(0.1, 1.15, 0), '#FFD60A', 34);
+  const flex = broken ? 'BROKE' : a < 0.02 ? 'TINY' : a < 0.06 ? 'SMALL' : 'GROWING';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WINE GLASS RESONANCE', subtitle: 'WOBBLE SLOWED & EXAGGERATED · REAL RING ≈ HUNDREDS OF HZ', progress: p,
+    metrics: [
+      { label: 'TONE', value: !on ? 'OFF' : matched(t) ? 'MATCHED' : 'WRONG PITCH', color: matched(t) && on ? '#00F0FF' : '#FF6B60' },
+      { label: 'RIM FLEX', value: flex, color: '#FFD60A' },
+      { label: 'PUSHES IN TIME', value: matched(t) && on ? 'YES' : '—', color: '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

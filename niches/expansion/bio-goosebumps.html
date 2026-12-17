@@ -1,0 +1,196 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": goosebumps.
+  Facts (simplified): each body hair sits in a follicle tilted in the skin, with a tiny smooth muscle (arrector pili)
+  running from the side of the follicle up to the upper dermis. Cold or strong emotion activates the sympathetic
+  ("fight or flight") nerves; the muscle contracts, pulls the follicle upright and puckers the skin around the hair into
+  a bump. In furry mammals raised fur traps an insulating layer of air (or makes the animal look bigger); with thin human
+  body hair the reflex is largely vestigial. No medical claims. Sweat glands and blood vessels not shown; cross-section
+  simplified, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does your skin break out in tiny bumps when you're cold, or moved by music?", caption: 'WHY GOOSEBUMPS?' },
+  { id: 'loop', text: "Watch one hair and the tiny muscle beside it.", caption: 'WATCH ONE HAIR' },
+  { id: 'signal', text: "Cold or a strong emotion fires your fight or flight nerves.", caption: 'NERVES: FIGHT OR FLIGHT' },
+  { id: 'pull', text: "That tiny muscle contracts and pulls the hair upright.", caption: 'MUSCLE PULLS HAIR UP' },
+  { id: 'bump', text: "The skin around it puckers up into a little bump.", caption: 'SKIN PUCKERS → BUMP' },
+  { id: 'verdict', text: "In furry animals, raised fur traps warm air. With our thin hair, it's mostly a leftover reflex. Comment CHILLS.", caption: "COMMENT 'CHILLS'" },
+];
+const XS = [-0.9, -0.45, 0, 0.45, 0.9], ZH = 0.12, DEPTH = 0.5, HAIR = 0.55, A_FLAT = 0.75, A_UP = 1.32;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let skin = null, skinPos = null, skinBase = null, hairs = [], pulses = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const UPY = new THREE.Vector3(0, 1, 0), tmpD = new THREE.Vector3();
+function placeBetween(m, a, b) {
+  tmpD.subVectors(b, a);
+  m.position.copy(a).addScaledVector(tmpD, 0.5);
+  m.quaternion.setFromUnitVectors(UPY, tmpD.clone().normalize());
+  m.scale.y = tmpD.length();
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.2 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // dermis block (glass) under the skin surface
+  const derG = new THREE.BoxGeometry(2.4, 0.95, 0.7);
+  const der = new THREE.Mesh(derG, mats.glass(0xc9675e, 0.16));
+  der.position.set(0, -0.5, -0.1);
+  scene.add(der, addXrayEdges(derG, 0xff2d55, 0.35).translateY(-0.5).translateZ(-0.1));
+  // skin surface (deformable)
+  const sg = new THREE.PlaneGeometry(2.4, 0.7, 120, 36);
+  sg.rotateX(-Math.PI / 2);
+  sg.translate(0, -0.02, -0.1);
+  skin = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xe8a98f, roughness: 0.6, transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  skinPos = sg.attributes.position;
+  skinBase = skinPos.array.slice();
+  scene.add(skin);
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.5 });
+  const unitCyl = (r) => new THREE.CylinderGeometry(r, r, 1, 10);
+  XS.forEach((x, i) => {
+    const hair = new THREE.Mesh(unitCyl(0.011), hairMat);
+    const root = new THREE.Mesh(unitCyl(0.03), mats.glass(0xffd1c1, 0.55));
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 14, 10), mats.glass(0xffd1c1, 0.8));
+    const mm = mats.glow(0xff2d55, 0.6);
+    mm.depthTest = false;
+    const muscle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 10), mm);
+    muscle.renderOrder = 9;
+    const nm = mats.glow(0xffd60a, 0.9);
+    const nerve = new THREE.Mesh(unitCyl(0.005), nm);
+    scene.add(hair, root, bulb, muscle, nerve);
+    const pulse = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), mats.glow(0xffd60a, 2.4));
+    scene.add(pulse);
+    hairs.push({ x, hair, root, bulb, muscle, mm, nerve, pulse });
+  });
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('signal', 2).start + 0.4), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('pull', 3).start + 0.8), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('bump', 4).start + 0.6), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lS = getLine('signal', 2), lP = getLine('pull', 3), lB = getLine('bump', 4), lV = getLine('verdict', 5);
+  const sig = smooth(lS.start + 0.2, lS.start + 0.8, t);
+  const k = smooth(lP.start + 0.2, lP.start + 1.6, t);           // muscle contraction
+  const kb = Math.max(k * 0.35, smooth(lB.start, lB.start + 1.0, t)); // bump height
+  const ang = lerp(A_FLAT, A_UP, k);
+  // skin bumps around each hair exit (slightly ahead of the tilt)
+  const arr = skinPos.array;
+  for (let i = 0; i < arr.length; i += 3) {
+    const x = skinBase[i], z = skinBase[i + 2];
+    let h = 0;
+    XS.forEach((hx) => { const dx = x - hx - 0.04, dz = z - ZH; h += Math.exp(-(dx * dx + dz * dz) / 0.006); });
+    arr[i + 1] = skinBase[i + 1] + 0.09 * kb * h;
+  }
+  skinPos.needsUpdate = true;
+  hairs.forEach((hd, i) => {
+    const exit = new THREE.Vector3(hd.x, 0.05 * kb - 0.02, ZH);
+    const dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
+    const tip = exit.clone().addScaledVector(dir, HAIR);
+    const base = exit.clone().addScaledVector(dir, -DEPTH);
+    placeBetween(hd.hair, base, tip);
+    placeBetween(hd.root, base, exit.clone().addScaledVector(dir, -0.04));
+    hd.bulb.position.copy(base);
+    // arrector pili: from the follicle (60% down) to an anchor under the skin on the side the hair leans toward
+    const attach = exit.clone().addScaledVector(dir, -DEPTH * 0.75);
+    const anchor = new THREE.Vector3(hd.x + 0.1, -0.08, ZH);
+    placeBetween(hd.muscle, attach, anchor);
+    const thick = 1 + 0.9 * k;
+    hd.muscle.scale.x = thick; hd.muscle.scale.z = thick;
+    hd.mm.emissiveIntensity = 0.5 + 1.8 * k;
+    // nerve from below to the middle of the muscle; pulse travels up on 'signal'
+    const mid = attach.clone().lerp(anchor, 0.5);
+    const low = new THREE.Vector3(hd.x + 0.12, -0.95, ZH);
+    placeBetween(hd.nerve, low, mid);
+    const ph = ((t - lS.start) * 1.4 + i * 0.13) % 1;
+    hd.pulse.visible = sig > 0.1 && t < lB.end;
+    hd.pulse.position.lerpVectors(low, mid, ph);
+  });
+  const shake = microShake(t, lP.start + 0.8, 0.2, 0.01);
+  // camera: frame 0 close on the middle hair, then the 5-hair cross-section; close again on 'bump'
+  const wide = smooth(0.3, lL.end, t);
+  const closeB = smooth(lB.start, lB.start + 0.8, t) * (1 - smooth(lV.start + 0.5, lV.start + 1.5, t));
+  const target = new THREE.Vector3(lerp(0.1, 0.0, wide), lerp(-0.1, -0.22, wide) + 0.15 * closeB, 0);
+  const dist = lerp(1.4, 3.6, wide) - 1.4 * closeB;
+  const a = lerp(0.3, 0.15, wide) + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(a) * dist + shake, target.y + 0.35 + 0.25 * closeB, Math.cos(a) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const h2 = hairs[2];
+  if (t > lL.start + 0.3 && t < lS.end) {
+    label('HAIR', new THREE.Vector3(0.0 + Math.cos(ang) * 0.35, Math.sin(ang) * 0.35 + 0.12, ZH), '#FFD1C1', 20);
+    label('TINY MUSCLE', new THREE.Vector3(0.22, -0.3, ZH + 0.2), '#FF2D55', 20);
+  }
+  if (sig > 0.5 && t < lP.end) label('NERVE SIGNAL', new THREE.Vector3(0.12, -1.07, ZH), '#FFD60A', 20);
+  if (k > 0.5 && t < lB.start) label('CONTRACTED → HAIR UP', new THREE.Vector3(0.25, -0.48, ZH + 0.2), '#FF2D55', 20);
+  if (t > lB.start + 0.5 && t < lV.start + 1) label('BUMP', new THREE.Vector3(0.04, 0.2, ZH), '#FFD60A', 24);
+  if (t > lV.start + 1) label('FUR TRAPS AIR · HUMANS: LEFTOVER REFLEX', new THREE.Vector3(0, -1.1, ZH), '#34C759', 18);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'GOOSEBUMPS · SKIN CROSS-SECTION', subtitle: 'GLANDS & BLOOD VESSELS NOT SHOWN · NOT TO SCALE · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'TRIGGER', value: sig > 0.5 ? 'COLD / EMOTION' : '—', color: '#FFD60A' },
+      { label: 'MUSCLE', value: k > 0.5 ? 'CONTRACTED' : 'RELAXED', color: '#FF2D55' },
+      { label: 'HAIR', value: k > 0.5 ? 'UPRIGHT' : 'LYING FLAT', color: '#FFD1C1' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
