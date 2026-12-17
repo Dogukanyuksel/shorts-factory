@@ -1,0 +1,238 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": a turbocharger.
+  Facts (simplified): hot exhaust leaving the engine flows through the turbine housing and spins the turbine wheel
+  (tens of thousands of rpm or more on road cars). A shaft connects it to the compressor wheel, which squeezes fresh
+  air into the intake at above-atmospheric pressure ("boost"). More air mass per stroke lets the engine burn more fuel,
+  so a smaller engine can make the power of a larger one. A wastegate valve lets some exhaust bypass the turbine to cap
+  boost. Intercooler, oil feed and bearings omitted (stated on screen). Wheels shown slowed down. Schematic, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does a turbo give your small engine big-engine power?", caption: 'SMALL ENGINE, BIG POWER?' },
+  { id: 'loop', text: "Watch the hot exhaust on the left and the fresh air on the right.", caption: 'WATCH BOTH WHEELS' },
+  { id: 'turbine', text: "The exhaust spins a turbine wheel tens of thousands of times a minute.", caption: 'EXHAUST SPINS THE TURBINE' },
+  { id: 'compress', text: "A shaft turns the compressor, which packs extra air into the cylinders.", caption: 'COMPRESSOR PACKS IN AIR' },
+  { id: 'power', text: "More air lets the engine burn more fuel, so each stroke makes more power.", caption: 'MORE AIR + FUEL = MORE POWER' },
+  { id: 'verdict', text: "A wastegate lets extra exhaust skip the turbine, so the boost can't get too high. Comment TURBO.", caption: "COMMENT 'TURBO'" },
+];
+const XT = -0.75, XC = 0.75, NEX = 40, NAIR = 40;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let turbine = null, comp = null, shaft = null, exDots = [], airDots = [], byDots = [], gate = null, cylMats = [], exCurve = null, airCurve = null, byCurve = null, hotMat = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function wheel(mat, n, r, twist) {
+  const g = new THREE.Group();
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.22, 24).rotateZ(Math.PI / 2), mat);
+  g.add(hub);
+  const bg = new THREE.BoxGeometry(0.2, r, 0.018);
+  bg.translate(0, r / 2 + 0.06, 0);
+  for (let i = 0; i < n; i++) {
+    const b = new THREE.Mesh(bg, mat);
+    b.rotation.x = (i / n) * Math.PI * 2;
+    b.rotateY(twist);
+    g.add(b);
+  }
+  return g;
+}
+function spiral(cx, r0, r1, turns, dir) {
+  const pts = [];
+  for (let i = 0; i <= 40; i++) {
+    const u = i / 40;
+    const a = dir * u * turns * Math.PI * 2 - Math.PI / 2;
+    const r = lerp(r0, r1, u);
+    pts.push(new THREE.Vector3(cx, Math.sin(a) * r, Math.cos(a) * r));
+  }
+  return pts;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: -2.6 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // housings (x-ray glass volutes) + centre bearing housing
+  hotMat = mats.glow(0xff3b30, 0.6);
+  [[XT, 0xff3b30], [XC, 0x38bdf8]].forEach(([x, c]) => {
+    const vol = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.17, 18, 64).rotateY(Math.PI / 2), mats.glass(c, 0.16));
+    vol.position.x = x;
+    const e = addXrayEdges(new THREE.TorusGeometry(0.52, 0.17, 8, 32).rotateY(Math.PI / 2), c, 0.45);
+    e.position.x = x;
+    scene.add(vol, e);
+  });
+  const chra = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 32).rotateZ(Math.PI / 2), mats.darkMetal);
+  scene.add(chra, addXrayEdges(new THREE.CylinderGeometry(0.2, 0.2, 0.7, 16).rotateZ(Math.PI / 2), 0xff9500, 0.5));
+  shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, XC - XT, 16).rotateZ(Math.PI / 2), mats.steel);
+  scene.add(shaft);
+  turbine = wheel(hotMat, 11, 0.32, 0.6);
+  turbine.position.x = XT;
+  comp = wheel(mats.steel, 12, 0.34, -0.55);
+  comp.position.x = XC;
+  scene.add(turbine, comp);
+  // engine block below with 4 cylinders
+  const block = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.8, 0.8), mats.darkMetal);
+  block.position.set(0, -1.85, 0);
+  scene.add(block, addXrayEdges(block.geometry, 0xff9500, 0.4).translateY(-1.85));
+  for (let i = 0; i < 4; i++) {
+    const m = mats.glow(0xff9500, 0.3);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 24), m);
+    c.position.set(-0.66 + i * 0.44, -1.43, 0);
+    scene.add(c);
+    cylMats.push(m);
+  }
+  // flow paths: exhaust (block → turbine volute → spiral in → axial exit left), air (axial in right → spiral out → block)
+  exCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.6, -1.4, 0.2), new THREE.Vector3(-0.75, -1.0, 0.35), new THREE.Vector3(XT, -0.6, 0.15),
+    ...spiral(XT, 0.52, 0.12, 1.1, 1), new THREE.Vector3(XT - 0.35, 0, 0), new THREE.Vector3(-1.9, 0.05, 0),
+  ]);
+  airCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(1.95, 0.05, 0), new THREE.Vector3(XC + 0.35, 0, 0),
+    ...spiral(XC, 0.12, 0.52, 1.1, -1), new THREE.Vector3(XC, -0.6, 0.15), new THREE.Vector3(0.75, -1.0, 0.35), new THREE.Vector3(0.6, -1.4, 0.2),
+  ]);
+  byCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.6, -1.4, 0.2), new THREE.Vector3(-0.75, -1.0, 0.35), new THREE.Vector3(XT - 0.25, -0.62, 0.3),
+    new THREE.Vector3(XT - 0.7, -0.4, 0.3), new THREE.Vector3(-1.9, -0.25, 0.1),
+  ]);
+  const pipeM = mats.glass(0xffffff, 0.12);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(exCurve.points.slice(0, 3)), 20, 0.1, 10, false), pipeM));
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(airCurve.points.slice(-3)), 20, 0.1, 10, false), pipeM));
+  // wastegate flap on the exhaust inlet
+  gate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.16), mats.primary);
+  gate.position.set(XT - 0.25, -0.62, 0.3);
+  scene.add(gate);
+  const dg = new THREE.SphereGeometry(0.03, 8, 6);
+  const em = mats.glow(0xff6a00, 1.8), am = mats.glow(0x38bdf8, 1.6);
+  for (let i = 0; i < NEX; i++) { const d = new THREE.Mesh(dg, em); scene.add(d); exDots.push(d); }
+  for (let i = 0; i < NAIR; i++) { const d = new THREE.Mesh(dg, am); scene.add(d); airDots.push(d); }
+  for (let i = 0; i < 12; i++) { const d = new THREE.Mesh(dg, em); d.visible = false; scene.add(d); byDots.push(d); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('turbine', 2).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('compress', 3).start + 0.3), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('power', 4).start + 0.4), type: 'win', intensity: 0.7 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 1.0), type: 'break', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lT = getLine('turbine', 2), lC = getLine('compress', 3), lP = getLine('power', 4), lV = getLine('verdict', 5);
+  // spool: already turning at frame 0, speeds up through 'turbine', stays at boost
+  const spool = lerp(0.35, 1, smooth(0, lT.end, t));
+  const open = smooth(lV.start + 0.6, lV.start + 1.4, t);
+  // wheel angle integrated analytically: ω(t) = 9·spool (shown slowed down)
+  const tA = lT.end;
+  const ang = t < tA ? 9 * (0.35 * t + 0.65 * (t * t) / (2 * tA)) : 9 * (0.35 * tA + 0.65 * tA / 2 + (t - tA));
+  turbine.rotation.x = ang;
+  comp.rotation.x = ang;
+  shaft.rotation.x = ang;
+  hotMat.emissiveIntensity = 0.5 + 1.2 * spool;
+  const speed = 0.12 + 0.12 * spool;
+  exDots.forEach((d, i) => {
+    const u = (t * speed + i / NEX) % 1;
+    const skip = hash(i * 9) < 0.3 * open;
+    d.visible = !skip;
+    d.position.copy(exCurve.getPoint(u));
+  });
+  byDots.forEach((d, i) => {
+    const u = (t * 0.25 + i / byDots.length) % 1;
+    d.visible = open > 0.3;
+    d.position.copy(byCurve.getPoint(u));
+  });
+  // more air per stroke once boost builds: denser air dots from 'compress'
+  const boost = smooth(lC.start, lC.start + 1.2, t);
+  airDots.forEach((d, i) => {
+    const u = (t * speed + i / NAIR) % 1;
+    d.visible = i % 2 === 0 || boost > 0.5;
+    d.position.copy(airCurve.getPoint(u));
+  });
+  // cylinders flash brighter with the extra air + fuel
+  cylMats.forEach((m, i) => {
+    const fire = Math.max(0, Math.sin(t * 7 + i * Math.PI / 2));
+    m.emissiveIntensity = 0.2 + fire * lerp(0.6, 2.6, smooth(lP.start, lP.start + 1.0, t));
+  });
+  gate.rotation.x = -1.1 * open;
+  const shake = microShake(t, lP.start + 0.4, 0.3, 0.05);
+  // camera: frame 0 close on the hot turbine, then the whole unit, down to the engine for 'power', in on the gate
+  const wide = smooth(0.3, lL.end, t);
+  const eng = smooth(lP.start - 0.2, lP.start + 0.8, t) * (1 - smooth(lV.start - 0.2, lV.start + 0.8, t));
+  const gt = smooth(lV.start, lV.start + 1.0, t);
+  const target = new THREE.Vector3(lerp(XT + 0.2, 0, wide) - 0.3 * gt, lerp(0, -0.75, wide) - 0.2 * eng + 0.1 * gt, 0);
+  const dist = lerp(3.2, 7.0, wide) + 0.8 * eng - 0.4 * gt;
+  const a = lerp(0.6, 0.5, wide) + smooth(lV.start + 1.5, lV.end, t) * 0.3;
+  stage.camera.position.set(target.x + Math.sin(a) * dist + shake, target.y + 1.1, target.z + Math.cos(a) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3 && t < lV.start + 0.6) {
+    label('TURBINE', new THREE.Vector3(XT - 0.15, -0.95, 0.6), '#FF6A00', 22);
+    label('COMPRESSOR', new THREE.Vector3(XC + 0.25, -0.95, 0.6), '#38BDF8', 22);
+  }
+  if (t > lV.start + 0.6) label('WASTEGATE', new THREE.Vector3(XT - 0.55, -0.5, 0.4), '#FF9500', 22);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'TURBOCHARGER · CUTAWAY', subtitle: 'WHEELS SLOWED DOWN · INTERCOOLER NOT SHOWN · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'TURBINE', value: t < lT.start ? 'SPOOLING' : 'TENS OF 1,000S RPM', color: '#FF9500' },
+      { label: 'BOOST', value: t < lC.start ? 'LOW' : open > 0.5 ? 'CAPPED' : 'ON', color: '#38BDF8' },
+      { label: 'WASTEGATE', value: open > 0.5 ? 'OPEN' : 'CLOSED', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

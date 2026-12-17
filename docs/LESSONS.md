@@ -112,3 +112,8 @@ processed: yt:UgwU0I3Wa5vOP-nJZnJ4AaABAg, yt:UgzwFxp-apmzMIpYGh94AaABAg, yt:UgxE
   HUD/altyazı "X NOT SHOWN" der.
 
 processed: yt:UgxGrVuVGBJ70av6G8B4AaABAg
+
+### 2026-12-17 · GÜRÜLTÜ
+- "Training birds for suicide missions" (Clear Mechanics, explainer-bird-hits-jet-engine) — şaka, içerik eleştirisi yok.
+
+processed: yt:UgwlKoKFjQAGZ9l0nOJ4AaABAg

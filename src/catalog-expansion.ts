@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-15) — kuyruğun başında.
+  {
+    id: "wealth-student-loan-extra-100",
+    channel: "wealth",
+    episode: "wealth-student-loan-extra-100",
+    title: "$100 Extra on a $30K Student Loan",
+    description:
+      "The same $30,000 student loan at an assumed 6.5% fixed rate, paid two ways. On the standard 10-year plan the payment is about $341 a month and total interest is about $10,877. Add $100 a month that goes straight to the principal, and the loan is paid off in about 7 years and 2 months, with about $7,530 of interest — roughly $3,350 saved and almost 3 years sooner. Standard amortization math; your rate, plan and how your servicer applies extra payments can differ.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #studentloans #debt #interest #personalfinance",
+    tags: ["student loan extra payment", "pay off student loans faster", "student loan interest", "extra 100 a month", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-14, tur 3) — kuyruğun başında.
   {
     id: "wealth-jackpot-lump-vs-yearly",
@@ -286,6 +297,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-15) — kuyruğun başında.
+  {
+    id: "bio-bee-sting",
+    channel: "bio",
+    episode: "bio-bee-sting",
+    title: "Why a Bee Sting Keeps Hurting After It Leaves",
+    description:
+      "A worker honeybee's stinger has backward-facing barbs. In skin they hook in, so the stinger tears away from the bee — and the venom sac and its muscles keep pumping venom on their own for a short time. Venom components such as melittin trigger pain and swelling. A 1996 study in The Lancet (Visscher, Vetter & Camazine) found that the longer the stinger stayed in, the more venom was delivered, and that how it was removed (scraping or pinching) made no difference — speed did. Trouble breathing or a swelling face or throat after a sting is an emergency: call 911. Stylised bee; simplified model, not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #beesting #biology #insects #science",
+    tags: ["bee sting", "why bee stings hurt", "bee stinger barbs", "honeybee venom", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-14, tur 3) — kuyruğun başında.
   {
     id: "bio-blood-donation-refill",

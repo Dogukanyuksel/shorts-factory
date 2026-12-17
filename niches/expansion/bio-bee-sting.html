@@ -1,0 +1,240 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": a honeybee sting.
+  Facts: a worker honeybee's stinger has backward-facing barbs; in skin they anchor it, so the stinger, venom sac and
+  attached muscles tear away from the bee and keep pumping venom on their own for a short time (autotomy). Venom
+  components such as melittin cause pain and swelling. Visscher, Vetter & Camazine (Lancet, 1996): the amount of venom
+  delivered rises with the time the stinger stays in, and the method of removal (scraping vs pinching) made no
+  difference — speed did. Signs like trouble breathing or a swelling face/throat after a sting are an emergency
+  (anaphylaxis) — call 911. No other treatment advice. Stylised bee, simplified model, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does a honeybee sting keep hurting after the bee is gone?", caption: 'THE BEE LEFT. THE PAIN DIDN’T.' },
+  { id: 'loop', text: "Watch the stinger left behind in your skin.", caption: 'WATCH THE STINGER' },
+  { id: 'barbs', text: "Its barbs hook into the skin, so the stinger tears away from the bee.", caption: 'BARBS HOOK IN' },
+  { id: 'pump', text: "The venom sac keeps pumping on its own for a short time.", caption: 'THE SAC KEEPS PUMPING' },
+  { id: 'study', text: "A 1996 study found how fast it comes out matters more than how.", caption: 'SPEED > METHOD (LANCET 1996)' },
+  { id: 'verdict', text: "Trouble breathing after a sting is an emergency, so call 911. Comment STING.", caption: "COMMENT 'STING'" },
+];
+const SKIN_Y = 0, SZ = 0.55;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let bee = null, wingL = null, wingR = null, stinger = null, sacMat = null, sac = null, venom = [], nerveMats = [], barbRing = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.01, floorY: -1.5 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // skin block: epidermis (top) + dermis, see-through so the stinger is visible
+  const epi = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 1.4), mats.glass(0xffb3a7, 0.55));
+  epi.position.y = SKIN_Y - 0.08;
+  const der = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.0, 1.4), mats.glass(0xc9675e, 0.35));
+  der.position.y = SKIN_Y - 0.66;
+  scene.add(epi, der, addXrayEdges(new THREE.BoxGeometry(2.6, 1.16, 1.4), 0xff2d55, 0.35).translateY(SKIN_Y - 0.58));
+  // pain nerve endings in the dermis (glow with the venom)
+  for (let i = 0; i < 6; i++) {
+    const x0 = -1.0 + i * 0.4;
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x0, -1.1, SZ - 0.2), new THREE.Vector3(x0 + 0.1, -0.7, SZ - 0.1 + 0.1 * hash(i)), new THREE.Vector3(x0 - 0.05, -0.25, SZ - 0.15),
+    ]);
+    const m = mats.glow(0xffd60a, 0.3);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.014, 6, false), m));
+    nerveMats.push(m);
+  }
+  // stinger: barbed lancet pointing down into the skin, with the venom sac on top
+  stinger = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.8, 16), mats.darkMetal);
+  shaft.rotation.x = Math.PI;
+  shaft.position.y = -0.4;
+  stinger.add(shaft);
+  const bg = new THREE.ConeGeometry(0.018, 0.07, 6);
+  for (let i = 0; i < 7; i++) {
+    const y = -0.15 - i * 0.085;
+    [-1, 1].forEach((sd) => {
+      const b = new THREE.Mesh(bg, mats.darkMetal);
+      b.position.set(sd * (0.03 - i * 0.003), y, 0);
+      b.rotation.z = sd * -2.6; // barbs point backward (up)
+      stinger.add(b);
+    });
+  }
+  sacMat = mats.glow(0xffd60a, 0.8);
+  sacMat.transparent = true;
+  sacMat.opacity = 0.85;
+  sac = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 18), sacMat);
+  sac.position.y = 0.14;
+  stinger.add(sac);
+  stinger.position.set(0, SKIN_Y, SZ);
+  scene.add(stinger);
+  barbRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 8, 32), mats.glow(0xff2d55, 2.2));
+  barbRing.material.depthTest = false;
+  barbRing.renderOrder = 10;
+  barbRing.visible = false;
+  scene.add(barbRing);
+  // venom spreading from the tip (yellow cloud)
+  const vg = new THREE.SphereGeometry(0.05, 10, 8);
+  const vm = mats.glow(0xffd60a, 1.6);
+  vm.depthTest = false;
+  for (let i = 0; i < 26; i++) {
+    const d = new THREE.Mesh(vg, vm);
+    d.renderOrder = 9;
+    d.visible = false;
+    scene.add(d);
+    venom.push({ m: d, dir: new THREE.Vector3(hash(i) - 0.5, (hash(i * 3) - 0.6) * 0.6, (hash(i * 7) - 0.5) * 0.5).normalize(), k: hash(i * 11) });
+  }
+  // stylised bee
+  bee = new THREE.Group();
+  const yel = new THREE.MeshStandardMaterial({ color: 0xffc400, roughness: 0.5 });
+  const blk = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.6 });
+  const abd = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 18), yel);
+  abd.scale.set(1.5, 1, 1);
+  bee.add(abd);
+  [-0.12, 0.05, 0.2].forEach((x) => {
+    const st = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.035, 8, 30), blk);
+    st.rotation.y = Math.PI / 2;
+    st.position.x = x;
+    st.scale.set(1, 1, 1);
+    bee.add(st);
+  });
+  const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14), blk);
+  thorax.position.x = -0.42;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 16, 12), blk);
+  head.position.x = -0.62;
+  bee.add(thorax, head);
+  const wg = new THREE.PlaneGeometry(0.34, 0.16);
+  wg.translate(0, 0.08, 0);
+  wingL = new THREE.Mesh(wg, mats.glass(0xffffff, 0.4));
+  wingR = new THREE.Mesh(wg, mats.glass(0xffffff, 0.4));
+  wingL.material.side = wingR.material.side = THREE.DoubleSide;
+  wingL.position.set(-0.4, 0.14, 0.05);
+  wingR.position.set(-0.4, 0.14, -0.05);
+  bee.add(wingL, wingR);
+  scene.add(bee);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: 0.6, type: 'break', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('barbs', 2).start + 0.4), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('study', 4).start + 1.2), type: 'win', intensity: 0.7 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.3), type: 'bounce', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lB = getLine('barbs', 2), lP = getLine('pump', 3), lS = getLine('study', 4), lV = getLine('verdict', 5);
+  // the bee pulls away from frame 0; the stinger tears off and stays in the skin
+  const tear = 0.6;
+  const fly = Math.max(0, t - tear);
+  const pull = smooth(0, tear, t);
+  bee.position.set(0.4 + 0.08 * pull + fly * 0.9, SKIN_Y + 0.42 + 0.06 * pull + fly * 0.55 + 0.05 * Math.sin(t * 9), SZ);
+  bee.rotation.z = -0.5 + 0.35 * smooth(tear, tear + 1, t);
+  bee.visible = bee.position.x < 4;
+  const flap = Math.sin(t * 60) * 0.7;
+  wingL.rotation.x = flap;
+  wingR.rotation.x = -flap;
+  // stinger: tugged upward a little before tearing; pulled out on 'study'
+  const out = smooth(lS.start + 0.6, lS.start + 1.4, t);
+  stinger.position.y = SKIN_Y + 0.05 * pull * (t < tear ? 1 : 0) + out * 0.7;
+  stinger.position.x = out * 0.55;
+  stinger.rotation.z = -0.12 + 0.12 * out;
+  // venom: pumped while the stinger is in (sac pulses), the cloud stops growing once it's out
+  const pumping = t > tear && out < 0.5;
+  const tIn = Math.min(t, lS.start + 1.0);
+  const amount = clamp((tIn - tear) / (lS.start + 1.0 - tear), 0, 1);
+  const pulse = pumping ? 0.5 + 0.5 * Math.sin(t * 8) : 0;
+  sac.scale.setScalar(lerp(1, 0.6, amount) * (1 + 0.12 * pulse));
+  sacMat.emissiveIntensity = 0.6 + 1.6 * pulse;
+  const tip = new THREE.Vector3(0, SKIN_Y - 0.78, SZ);
+  venom.forEach((v, i) => {
+    const rel = clamp(amount * 1.15 - v.k * 0.6, 0, 1);
+    v.m.visible = rel > 0.01;
+    v.m.position.copy(tip).addScaledVector(v.dir, 0.06 + rel * 0.55);
+    v.m.position.y = clamp(v.m.position.y, SKIN_Y - 1.05, SKIN_Y - 0.25);
+    v.m.scale.setScalar(0.6 + rel * 0.9);
+  });
+  const fade = 1 - 0.6 * smooth(lV.start, lV.end, t);
+  nerveMats.forEach((m, i) => { m.emissiveIntensity = 0.3 + 2.0 * amount * fade * (0.7 + 0.3 * Math.sin(t * 5 + i)); });
+  barbRing.visible = t > lB.start && t < lP.start;
+  barbRing.position.set(0, SKIN_Y - 0.45, SZ + 0.05);
+  barbRing.scale.setScalar(1 + 0.1 * Math.sin(t * 6));
+  const shake = microShake(t, tear, 0.3, 0.08);
+  // camera: frame 0 close on the bee pulling away, then the skin cutaway; in on the barbs; back out for the removal
+  const wide = smooth(0.3, lL.end, t);
+  const barbs = smooth(lB.start, lB.start + 0.8, t) * (1 - smooth(lP.start, lP.start + 0.8, t));
+  const target = new THREE.Vector3(lerp(0.35, 0, wide), lerp(SKIN_Y + 0.25, SKIN_Y - 0.25, wide) - 0.2 * barbs + 0.05 * out, SZ * 0.6);
+  const dist = lerp(2.6, 4.6, wide) - 1.3 * barbs + 0.4 * out;
+  const ang = lerp(0.35, 0.2, wide) + smooth(lV.start, lV.end, t) * 0.3;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.9, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3 && t < lS.start + 0.6) label('VENOM SAC', new THREE.Vector3(-0.45, SKIN_Y + 0.25, SZ), '#FFD60A', 22);
+  if (barbs > 0.5) label('BARBS', new THREE.Vector3(0.32, SKIN_Y - 0.45, SZ), '#FF2D55', 22);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'HONEYBEE STING · CUTAWAY', subtitle: 'SIMPLIFIED MODEL · NOT TO SCALE · EDUCATIONAL BIOLOGY', progress: p,
+    metrics: [
+      { label: 'STINGER', value: out > 0.5 ? 'OUT' : t > tear ? 'STUCK IN SKIN' : 'IN', color: '#FFFFFF' },
+      { label: 'VENOM SAC', value: pumping ? 'PUMPING' : out > 0.5 ? 'STOPPED' : '—', color: '#FFD60A' },
+      { label: 'PAIN NERVES', value: amount > 0.1 ? 'FIRING' : 'QUIET', color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

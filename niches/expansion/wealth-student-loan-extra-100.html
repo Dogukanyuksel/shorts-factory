@@ -1,0 +1,234 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": a $30,000 student loan at an ASSUMED 6.5% fixed APR over 10 years,
+  paid normally vs with $100 extra every month (extra applied to principal; monthly compounding; no fees).
+  Standard: M = $340.64/mo, 120 payments, total interest ≈ $10,877.
+  +$100 ($440.64/mo): paid off in 86 months (≈ 7 years 2 months), total interest ≈ $7,530 → saves ≈ $3,347, ≈ 34 months sooner.
+  Computed below with the same amortization loop.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What if you paid just one hundred dollars extra on your thirty thousand dollar student loan?", caption: 'JUST $100 EXTRA?' },
+  { id: 'loop', text: "Watch the same loan paid off two ways.", caption: 'SAME $30K LOAN · 6.5%' },
+  { id: 'normal', text: "The normal payment is about three hundred forty dollars a month for ten years.", caption: '≈ $341/MO · 10 YEARS' },
+  { id: 'extra', text: "Every extra dollar goes straight to the balance, so less interest piles up.", caption: 'EXTRA HITS THE BALANCE' },
+  { id: 'gone', text: "With one hundred extra, the loan is gone in about seven years and two months.", caption: 'DONE IN ≈ 7 YRS 2 MO' },
+  { id: 'verdict', text: "That saves about thirty-three hundred dollars of interest, at an assumed rate. Comment PAYOFF.", caption: "COMMENT 'PAYOFF'" },
+];
+const P = 30000, RATE = 0.065, N = 120, FLOOR = -1.8, XL = -0.85, XR = 0.85, BRICK = 1000, BH = 0.14, HMAX = 2.0;
+function schedule(extra) {
+  const i = RATE / 12;
+  const M = (P * i) / (1 - Math.pow(1 + i, -N));
+  const bal = [P], cum = [0];
+  let b = P, c = 0, n = 0;
+  for (let k = 1; k <= N; k++) {
+    if (b > 0.005) {
+      const it = b * i;
+      c += it;
+      b = Math.max(0, b + it - (M + extra));
+      n = k;
+    }
+    bal.push(b); cum.push(c);
+  }
+  return { M, bal, cum, n };
+}
+const SA = schedule(0), SB = schedule(100);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let balL = null, balR = null, bricksL = [], bricksR = [], capL = null, capR = null, ringL = null, ringR = null, saveBar = null, coins = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) {
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+function gradCap() {
+  const g = new THREE.Group();
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.035, 0.5), mats.darkMetal);
+  board.rotation.y = Math.PI / 4;
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.12, 24), mats.darkMetal);
+  crown.position.y = -0.07;
+  const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6), mats.gold);
+  tassel.position.set(0.22, -0.08, 0);
+  g.add(board, crown, tassel);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  [XL, XR].forEach((x) => {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 0.8), mats.darkMetal);
+    pad.position.set(x, FLOOR - 0.04, 0);
+    scene.add(pad, addXrayEdges(pad.geometry, 0xffd60a, 0.3).translateX(x).translateY(FLOOR - 0.04));
+  });
+  // balance columns (gold), top = remaining balance; ghost outline = original $30K
+  const bg = new THREE.BoxGeometry(0.42, 1, 0.42);
+  bg.translate(0, 0.5, 0);
+  balL = new THREE.Mesh(bg, mats.gold);
+  balR = new THREE.Mesh(bg, mats.gold);
+  balL.position.set(XL + 0.2, FLOOR, 0);
+  balR.position.set(XR - 0.2, FLOOR, 0);
+  scene.add(balL, balR);
+  [XL + 0.2, XR - 0.2].forEach((x) => {
+    const gh = addXrayEdges(new THREE.BoxGeometry(0.42, HMAX, 0.42), 0xffd60a, 0.35);
+    gh.position.set(x, FLOOR + HMAX / 2, 0);
+    scene.add(gh);
+  });
+  capL = gradCap();
+  capR = gradCap();
+  scene.add(capL, capR);
+  // interest bricks (red), one per $1,000, stacked beside each column
+  const brg = new THREE.BoxGeometry(0.3, BH * 0.86, 0.3);
+  for (let i = 0; i < 12; i++) {
+    const a = new THREE.Mesh(brg, mats.crimson), b = new THREE.Mesh(brg, mats.crimson);
+    a.position.set(XL - 0.3, FLOOR + BH * (i + 0.5), 0);
+    b.position.set(XR + 0.3, FLOOR + BH * (i + 0.5), 0);
+    a.visible = b.visible = false;
+    scene.add(a, b);
+    bricksL.push(a); bricksR.push(b);
+  }
+  const rg = new THREE.TorusGeometry(0.42, 0.025, 8, 40);
+  ringL = new THREE.Mesh(rg, mats.glow(0x30d158, 2.2));
+  ringR = new THREE.Mesh(rg, mats.glow(0x30d158, 2.2));
+  [ringL, ringR].forEach((r) => { r.rotation.x = -Math.PI / 2; r.visible = false; scene.add(r); });
+  const sg = new THREE.BoxGeometry(0.3, 1, 0.3);
+  sg.translate(0, 0.5, 0);
+  saveBar = new THREE.Mesh(sg, mats.emerald);
+  saveBar.position.set(0, FLOOR, 0.55);
+  saveBar.visible = false;
+  scene.add(saveBar);
+  // coins: payments flying off the top of both balances from frame 0
+  const cg = new THREE.CylinderGeometry(0.07, 0.07, 0.02, 20);
+  for (let i = 0; i < 12; i++) {
+    const c = new THREE.Mesh(cg, mats.gold);
+    scene.add(c);
+    coins.push(c);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('normal', 2).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('extra', 3).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('gone', 4).end - 0.4), type: 'win', intensity: 0.7 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.6), type: 'win', intensity: 0.8 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lN = getLine('normal', 2), lG = getLine('gone', 4), lV = getLine('verdict', 5);
+  // months: a slow first year during hook/loop (coins fly from frame 0), then years 1→10 through 'normal'…'gone'
+  const m = t < lN.start ? 12 * (t / lN.start) : lerp(12, N, clamp((t - lN.start) / (lG.end - 0.3 - lN.start), 0, 1));
+  const k = Math.min(N, Math.floor(m));
+  const bA = SA.bal[k], bB = SB.bal[k], iA = SA.cum[k], iB = SB.cum[k];
+  balL.scale.y = Math.max(0.001, (bA / P) * HMAX);
+  balR.scale.y = Math.max(0.001, (bB / P) * HMAX);
+  balL.visible = bA > 1;
+  balR.visible = bB > 1;
+  capL.position.set(XL + 0.2, FLOOR + (bA / P) * HMAX + 0.12, 0);
+  capR.position.set(XR - 0.2, FLOOR + (bB / P) * HMAX + 0.12, 0);
+  capL.rotation.y = capR.rotation.y = t * 0.6;
+  const fill = (arr, v) => arr.forEach((b, i) => {
+    const f = clamp(v / BRICK - i, 0, 1);
+    b.visible = f > 0.02;
+    b.scale.y = Math.max(0.02, f);
+    b.position.y = FLOOR + BH * i + (BH * 0.86 * b.scale.y) / 2;
+  });
+  fill(bricksL, iA);
+  fill(bricksR, iB);
+  ringL.visible = k >= SA.n;
+  ringR.visible = k >= SB.n;
+  ringL.position.set(XL + 0.2, FLOOR + 0.03, 0);
+  ringR.position.set(XR - 0.2, FLOOR + 0.03, 0);
+  ringL.scale.setScalar(1 + 0.08 * Math.sin(t * 6));
+  ringR.scale.setScalar(1 + 0.08 * Math.sin(t * 6 + 1));
+  const ks = smooth(lV.start + 0.3, lV.start + 1.8, t);
+  saveBar.visible = ks > 0.01;
+  saveBar.scale.y = Math.max(0.001, ((SA.cum[N] - SB.cum[N]) / BRICK) * BH * ks);
+  coins.forEach((c, i) => {
+    const side = i % 2 === 0 ? 0 : 1;
+    const bb = side === 0 ? bA : bB;
+    const u = (t * 1.4 + i * 0.29) % 1;
+    c.visible = bb > 1;
+    const x0 = side === 0 ? XL + 0.2 : XR - 0.2;
+    c.position.set(x0 + (side === 0 ? -1 : 1) * u * 0.25, FLOOR + (bb / P) * HMAX + 0.25 + u * 0.5, 0.2);
+    c.rotation.set(u * 8, 0, u * 4);
+  });
+  const shake = microShake(t, lG.end - 0.4, 0.3, 0.08);
+  // camera: frame 0 close on the right balance, wide for both, orbit on the verdict
+  const wide = smooth(0.3, lL.end, t);
+  const ty = lerp(FLOOR + 1.6, FLOOR + 1.2, wide);
+  const dist = lerp(4.6, 6.4, wide);
+  const ang = lerp(0.3, 0.12, wide) + smooth(lV.start, lV.end, t) * 0.3;
+  const tx = lerp(0.5, 0, wide);
+  stage.camera.position.set(tx + Math.sin(ang) * dist + shake, ty + 0.9, Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, ty, 0);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3) {
+    label('STANDARD', new THREE.Vector3(XL, FLOOR - 0.35, 0.4), '#FFFFFF', 24);
+    label('+$100 / MO', new THREE.Vector3(XR, FLOOR - 0.35, 0.4), '#30D158', 24);
+  }
+  if (ks > 0.5) label('≈ ' + money(Math.round((SA.cum[N] - SB.cum[N]) / 10) * 10) + ' SAVED', new THREE.Vector3(0, FLOOR + ((SA.cum[N] - SB.cum[N]) / BRICK) * BH + 0.3, 0.55), '#30D158', 28);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$30K STUDENT LOAN · +$100/MO', subtitle: 'ASSUMED 6.5% FIXED · 10-YEAR PLAN · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'YEAR', value: (m / 12).toFixed(1), color: '#FFFFFF' },
+      { label: 'INTEREST (STANDARD)', value: money(iA), color: '#FF3B30' },
+      { label: 'INTEREST (+$100)', value: money(iB), color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -41,7 +41,8 @@ export type PhysicsNiche =
   | "crash-equals-fall"
   | "braking-distance-squared"
   | "bucket-loop-water"
-  | "moon-jump-height";
+  | "moon-jump-height"
+  | "pendulum-mass-period";
 
 export type PhysicsJob = {
   id: string;
@@ -170,6 +171,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "pendulum-mass-period-seed319",
+    channel: "physics",
+    niche: "pendulum-mass-period",
+    seed: 319,
+    seconds: 30,
+    hook: "HEAVY OR LIGHT: WHICH IS FASTER?",
+    narration:
+      "Which swings faster, a heavy steel ball or a light plastic one on the same string? Watch both released together from the same angle. They stay in step, swing after swing. Gravity pulls harder on the heavy ball, but it is also harder to speed up, so the two effects cancel. Only the length matters: a one meter pendulum takes about two seconds to swing there and back. Make the string a quarter as long, and it swings twice as fast. Comment SWING.",
+    title: "Heavy vs Light Pendulum: Which Swings Faster?",
+    description:
+      "A steel ball and a plastic ball of the same size — the steel one about 8× heavier — on the same 1 m string, released together. They stay in step. Gravity pulls about 8× harder on the steel ball, but it also takes about 8× more force to speed it up, so both get the same acceleration. For small swings the period is T = 2π√(L/g): about 2.0 s for 1 m, and about 1.0 s for 0.25 m — a quarter of the length swings twice as fast. Small-swing model, no air drag (at this angle the exact period is under 1% longer). Real-time 3D simulation.\n\n#shorts #physics #pendulum #gravity #science",
+    tags: ["pendulum period", "heavy vs light pendulum", "does mass affect pendulum", "simple pendulum formula", "shorts"],
     categoryId: "28",
   },
   {
@@ -313,6 +329,15 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Slam the brakes on a wet road and a wheel can lock. A locked, skidding tire has very little side grip, so turning the steering wheel does almost nothing. Anti-lock brakes (ABS) watch each wheel with a speed sensor reading a toothed ring on the hub. When a wheel suddenly slows much faster than the car — about to lock — valves in the ABS unit release, hold and reapply that wheel's brake pressure, many times a second. The wheel keeps rolling near its best grip, so you can still steer. NHTSA notes ABS is mainly about steering control; on loose gravel or fresh snow it can even take longer to stop. Viewer request. Pulses shown slowed down; simplified educational model.\n\n#shorts #cars #brakes #abs #howitworks",
     tags: ["how abs works", "anti lock brakes", "abs brakes explained", "car safety", "shorts"],
+    categoryId: "27",
+  },  {
+    id: "explainer-turbocharger",
+    channel: "explainer",
+    episode: "turbocharger",
+    title: "How a Turbo Gives a Small Engine Big Power",
+    description:
+      "A turbocharger reuses the engine's own exhaust. Hot exhaust gas flows through the turbine housing and spins the turbine wheel — tens of thousands of times a minute. A shaft connects it to the compressor wheel on the intake side, which squeezes extra air into the cylinders (boost). More air in each cylinder lets the engine burn more fuel, so each stroke makes more power, and a smaller engine can do the work of a bigger one. A wastegate valve lets some exhaust bypass the turbine so boost can't climb too high. Intercooler, oil feed and bearings not shown; wheels shown slowed down. Simplified educational model.\n\n#shorts #cars #turbo #engineering #howitworks",
+    tags: ["how a turbo works", "turbocharger explained", "what is boost", "wastegate", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1677,6 +1702,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "pendulum-mass-period": {
+    hooks: ["HEAVY OR LIGHT: WHICH IS FASTER?", "MASS DOESN'T MATTER HERE", "ONLY THE STRING LENGTH COUNTS"],
+    narrations: [
+      "A heavy and a light pendulum on the same string swing in step, because gravity's extra pull on the heavy one is exactly matched by its extra inertia.",
+      "For small swings the period is two pi times the square root of length over g: about two seconds for a one meter string.",
+    ],
+    titlePrefix: "Heavy vs Light Pendulum",
+    topic: "why a pendulum's period depends on length but not mass",
+  },
   "moon-jump-height": {
     hooks: ["JUMP ON THE MOON?", "SAME LEGS, 6× HIGHER", "4 SECONDS IN THE AIR"],
     narrations: [
@@ -1849,6 +1883,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "braking-distance-squared": "Double Speed, Quadruple Braking Distance",
   "bucket-loop-water": "Bucket of Water in a Vertical Loop",
   "moon-jump-height": "Jumping on the Moon vs Earth",
+  "pendulum-mass-period": "Heavy vs Light Pendulum",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1893,6 +1928,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "braking-distance-squared": "GUESS HOW FAR 60 MPH NEEDS TO STOP",
   "bucket-loop-water": "GUESS THE SPEED THAT KEEPS YOU DRY",
   "moon-jump-height": "GUESS YOUR MOON JUMP HEIGHT",
+  "pendulum-mass-period": "GUESS WHICH PENDULUM WINS",
 };
 
 function formatEpisodeLabel(slug: string): string {
