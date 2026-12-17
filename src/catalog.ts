@@ -43,7 +43,8 @@ export type PhysicsNiche =
   | "bucket-loop-water"
   | "moon-jump-height"
   | "pendulum-mass-period"
-  | "skater-spin-arms";
+  | "skater-spin-arms"
+  | "newtons-cradle-one-ball";
 
 export type PhysicsJob = {
   id: string;
@@ -172,6 +173,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "newtons-cradle-one-ball-seed321",
+    channel: "physics",
+    niche: "newtons-cradle-one-ball",
+    seed: 321,
+    seconds: 27,
+    hook: "WHY DOES ONLY ONE BALL FLY OUT?",
+    narration:
+      "Why does exactly one ball fly out when you drop one ball on a Newton's cradle? Watch the ball on the far end. The hit travels through the touching balls as a quick pulse. On the way out, both momentum and energy have to balance. Two balls at half speed would carry the same momentum, but only half the energy. So one ball leaves at the same speed, until friction and sound drain it. Comment CLACK.",
+    title: "Why Only One Ball Flies Out of a Newton's Cradle",
+    description:
+      "Drop one ball on a Newton's cradle and exactly one ball flies off the far end. The hit passes through the touching balls as a fast pulse, and whatever leaves has to keep both momentum (m × v) and kinetic energy (½ m v²) the same. One ball at the same speed does both. Two balls at half speed would carry the same momentum (2m × v/2 = m × v) but only half the energy (2 × ½ m (v/2)² = ¼ m v²), so ideal elastic balls rule it out. Real cradles slowly lose swing to friction, air and the sound of each clack. Idealized model with perfectly elastic balls; the pulse is slowed down so you can see it.\n\n#shorts #physics #momentum #newtonscradle #science",
+    tags: ["newton's cradle physics", "conservation of momentum", "elastic collision", "kinetic energy", "shorts"],
     categoryId: "28",
   },
   {
@@ -363,6 +379,15 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Every escalator step is a rigid wedge — a tread and a riser — riding on two pairs of wheels. The front wheels run on one track and are pulled along by the step chain; the back wheels run on a second track. Together the two tracks keep every tread level the whole way. On the slope, each step's front wheels sit higher than the one before, so the treads form stairs. At the top and bottom the track levels out, the steps line up into a flat floor and slide under the comb plate, then flip over and ride back underneath. Scaled down; chain, motor and handrail drive not shown. Simplified educational model.\n\n#shorts #escalator #engineering #howitworks #mechanism",
     tags: ["how escalators work", "escalator steps flatten", "escalator mechanism", "engineering explained", "shorts"],
+    categoryId: "27",
+  },  {
+    id: "explainer-refrigerator-heat",
+    channel: "explainer",
+    episode: "refrigerator-heat",
+    title: "How a Fridge Moves Heat Out of the Box",
+    description:
+      "A fridge doesn't make cold — it moves heat out. A refrigerant runs around a closed loop. Inside the cabinet, low-pressure liquid boils in the evaporator coil, and boiling soaks up heat from the food. The compressor squeezes that vapor to high pressure, which makes it hotter than the room. In the condenser coil on the back, it gives that heat to the room and turns back into a liquid. A narrow expansion valve drops the pressure, the liquid chills again, and the loop repeats. Layout unfolded side by side; fans and thermostat not shown. Simplified educational model.\n\n#shorts #refrigerator #engineering #howitworks #heatpump",
+    tags: ["how a refrigerator works", "refrigeration cycle", "compressor and condenser", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1727,6 +1752,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "newtons-cradle-one-ball": {
+    hooks: ["WHY DOES ONLY ONE BALL FLY OUT?", "ONE IN, ONE OUT", "WHY NOT TWO BALLS AT HALF SPEED?"],
+    narrations: [
+      "Drop one ball on a Newton's cradle and one ball leaves the far end, because only that outcome keeps both momentum and energy the same.",
+      "Two balls at half speed would carry the same momentum but only half the kinetic energy, so ideal elastic balls cannot do that.",
+    ],
+    titlePrefix: "Newton's Cradle",
+    topic: "conservation of momentum and kinetic energy in elastic collisions",
+  },
   "skater-spin-arms": {
     hooks: ["ARMS IN = FASTER SPIN?", "SAME MOMENTUM, FASTER TURN", "WHY SKATERS PULL THEIR ARMS IN"],
     narrations: [
@@ -1919,6 +1953,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "moon-jump-height": "Jumping on the Moon vs Earth",
   "pendulum-mass-period": "Heavy vs Light Pendulum",
   "skater-spin-arms": "Skater Spin: Arms In vs Out",
+  "newtons-cradle-one-ball": "Newton's Cradle: Why Only One Ball",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1965,6 +2000,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "moon-jump-height": "GUESS YOUR MOON JUMP HEIGHT",
   "pendulum-mass-period": "GUESS WHICH PENDULUM WINS",
   "skater-spin-arms": "GUESS HOW MUCH FASTER IT SPINS",
+  "newtons-cradle-one-ball": "GUESS HOW MANY BALLS FLY OUT",
 };
 
 function formatEpisodeLabel(slug: string): string {

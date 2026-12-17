@@ -1,0 +1,194 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": a "0% for 12 months, if paid in full" DEFERRED-INTEREST promo, $1 short.
+  CFPB: with deferred interest, if the promo balance is not paid in full by the end of the period, interest is charged
+  back to the purchase date on the whole original amount — unlike a true 0% intro APR, where nothing is charged back.
+  Example: $2,000 purchase, 12 payments of $166.58 → $1.04 left at the deadline. ASSUMED 29.99% APR (store cards are
+  often near 30%). Simplified monthly calc of the back interest: Σ balance_k × APR/12, k = 0..11 ≈ $325.03.
+  (Issuers compute it on daily balances, so the real figure differs slightly.) Computed below with the same formula.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What happens to your zero percent deal if you're one dollar short at the end?", caption: '$1 SHORT ON 0%?' },
+  { id: 'loop', text: "Watch a two thousand dollar purchase on a deferred interest promo.", caption: '0% IF PAID IN FULL' },
+  { id: 'pay', text: "You pay about one sixty seven a month, and the balance melts toward zero.", caption: '≈ $167/MO × 12' },
+  { id: 'hidden', text: "But interest was quietly adding up in the background the whole year.", caption: 'INTEREST ADDS UP · HIDDEN' },
+  { id: 'hit', text: "Miss the payoff by a dollar, and about three hundred twenty five dollars lands at once, at an assumed thirty percent rate.", caption: '$1 LEFT → ≈ $325 HITS' },
+  { id: 'verdict', text: "A true zero percent card would not charge it back. The catch hides in the words, if paid in full. Comment PROMO.", caption: "COMMENT 'PROMO'" },
+];
+const PRICE = 2000, APR = 0.2999, PAY = 166.58, FLOOR = -1.7, XB = -0.45, XI = 0.55;
+const BAL_H = 2.0 / PRICE, COIN = 25, COIN_H = COIN * BAL_H; // same $ scale as the balance column
+const BAL = [], ACC = [];
+{ let b = PRICE, s = 0; for (let k = 0; k <= 12; k++) { BAL.push(b); ACC.push(s); s += b * APR / 12; b -= PAY; } }
+const BACK = ACC[12], LEFT = BAL[12];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let balBar = null, coins = [], tiles = [], tileOn = null, tileOff = null, trueCard = null, cardMat = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) {
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.0), mats.darkMetal);
+  pad.position.set(0, FLOOR - 0.04, 0);
+  scene.add(pad, addXrayEdges(pad.geometry, 0xffd60a, 0.3).translateY(FLOOR - 0.04));
+  // balance column (gold) with an x-ray outline of the original $2,000
+  const bg = new THREE.BoxGeometry(0.5, 1, 0.5);
+  bg.translate(0, 0.5, 0);
+  balBar = new THREE.Mesh(bg, mats.gold);
+  balBar.position.set(XB, FLOOR, 0);
+  const ghostG = new THREE.BoxGeometry(0.5, PRICE * BAL_H, 0.5);
+  const ghost = new THREE.Mesh(ghostG, mats.glass(0xffd60a, 0.07));
+  ghost.position.set(XB, FLOOR + PRICE * BAL_H / 2, 0);
+  scene.add(balBar, ghost, addXrayEdges(ghostG, 0xffd60a, 0.35).translateX(XB).translateY(FLOOR + PRICE * BAL_H / 2));
+  // hidden interest coins (each = $25), stacked on the right
+  const n = Math.ceil(BACK / COIN);
+  const cg = new THREE.CylinderGeometry(0.17, 0.17, COIN_H * 0.85, 28);
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff3b30, emissiveIntensity: 0.6, roughness: 0.35, metalness: 0.4, transparent: true, opacity: 0.25 });
+    const c = new THREE.Mesh(cg, m);
+    scene.add(c);
+    coins.push(c);
+  }
+  // 12 month tiles along the front edge
+  tileOn = mats.glow(0x30d158, 1.4);
+  tileOff = mats.darkMetal;
+  for (let k = 0; k < 12; k++) {
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.04, 0.15), tileOff);
+    tl.position.set(-1.05 + k * 0.19, FLOOR + 0.02, 0.62);
+    scene.add(tl);
+    tiles.push(tl);
+  }
+  // "true 0%" card shown on the verdict
+  cardMat = mats.glass(0x30d158, 0.35);
+  trueCard = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.36, 0.02), cardMat);
+  trueCard.add(addXrayEdges(trueCard.geometry, 0x30d158, 0.9));
+  trueCard.visible = false;
+  scene.add(trueCard);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('pay', 2).start + 0.3), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('hidden', 3).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('hit', 4).start + 1.2), type: 'break', intensity: 0.8 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.5), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lP = getLine('pay', 2), lH = getLine('hidden', 3), lX = getLine('hit', 4), lV = getLine('verdict', 5);
+  // months tick from 'pay' start to the end of 'hidden'; balance steps down with each payment
+  const mf = 12 * smooth(lP.start + 0.3, lH.end - 0.2, t);
+  const m = Math.floor(mf), fr = mf - m;
+  const bal = m >= 12 ? LEFT : lerp(BAL[m], BAL[m + 1], smooth(0.6, 1, fr));
+  const acc = m >= 12 ? BACK : lerp(ACC[m], ACC[m + 1], fr);
+  tiles.forEach((tl, k) => { tl.material = k < m ? tileOn : tileOff; });
+  // frame 0: the $2,000 column rises
+  const rise = smooth(0, 1.2, t);
+  const kHit = smooth(lX.start + 0.8, lX.start + 1.6, t);
+  balBar.scale.y = Math.max(0.004, bal * BAL_H * rise);
+  // coins: hidden (faint) while accruing; revealed on 'hidden'; on 'hit' they fly onto the balance column
+  const reveal = smooth(lH.start, lH.start + 0.8, t);
+  const nOn = acc / COIN;
+  const topBal = FLOOR + bal * BAL_H * rise;
+  coins.forEach((c, i) => {
+    const vis = i < nOn;
+    c.visible = vis || kHit > 0;
+    const part = clamp(nOn - i, 0, 1);
+    c.material.opacity = lerp(0.18, 1.0, reveal) * (kHit > 0 ? 1 : part);
+    c.material.emissiveIntensity = lerp(0.3, 1.2, reveal);
+    const from = new THREE.Vector3(XI, FLOOR + COIN_H * (i + 0.5), 0);
+    const to = new THREE.Vector3(XB, topBal + COIN_H * (i + 0.5) + 0.01, 0);
+    const k = clamp(kHit * 1.6 - (i / coins.length) * 0.6, 0, 1);
+    c.position.lerpVectors(from, to, k);
+    c.position.y += Math.sin(k * Math.PI) * 0.5;
+  });
+  trueCard.visible = t > lV.start + 0.3;
+  trueCard.position.set(XI, FLOOR + 0.95, 0.1);
+  trueCard.rotation.y = -0.15 + 0.08 * Math.sin(t);
+  const shake = microShake(t, lX.start + 1.6, 0.3, 0.06);
+  // camera: frame 0 low on the rising column, then wide; push in a touch on the hit
+  const wide = smooth(0.3, lL.end, t);
+  const push = smooth(lX.start + 0.5, lX.start + 1.5, t) * (1 - smooth(lV.start, lV.start + 1, t));
+  const ty = lerp(FLOOR + 0.9, FLOOR + 1.05, wide);
+  const dist = lerp(4.6, 5.6, wide) - 0.5 * push;
+  const ang = lerp(-0.35, 0.1, wide) + smooth(lV.start, lV.end, t) * 0.2;
+  const tx = lerp(XB, 0.05, wide);
+  stage.camera.position.set(tx + Math.sin(ang) * dist + shake, ty + 0.9, Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, ty, 0);
+  stage.renderTo(ctx, W, H);
+  const owed = bal + (kHit > 0.9 ? BACK : 0);
+  label('BALANCE ' + (kHit > 0.9 ? money(owed) : '$' + (bal < 10 ? bal.toFixed(2) : Math.round(bal).toLocaleString('en-US'))), new THREE.Vector3(XB, FLOOR - 0.3, 0.55), kHit > 0.9 ? '#FF3B30' : '#FFD60A', 22);
+  if (t > lL.start + 0.3) label(`MONTH ${Math.min(12, m)} / 12`, new THREE.Vector3(0.6, FLOOR - 0.2, 0.95), '#30D158', 20);
+  if (reveal > 0.5 && kHit < 0.3) label('BACK INTEREST ' + money(acc), new THREE.Vector3(XI, FLOOR + COIN_H * Math.max(nOn, 1) + 0.18, 0), '#FF3B30', 20);
+  if (reveal > 0.5 && kHit < 0.3) label('(SAME $ SCALE)', new THREE.Vector3(XI, FLOOR + COIN_H * Math.max(nOn, 1) + 0.36, 0), '#FF8A80', 16);
+  if (kHit > 0.9) label('+' + money(BACK) + ' AT ONCE (EST.)', new THREE.Vector3(XB, topBal + COIN_H * coins.length + 0.2, 0), '#FF3B30', 22);
+  if (trueCard.visible) label('TRUE 0% APR: $0 BACK', new THREE.Vector3(XI, FLOOR + 1.3, 0.1), '#30D158', 20);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '0% PROMO · $1 SHORT', subtitle: 'ASSUMED 29.99% APR · SIMPLIFIED MONTHLY CALC · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'PURCHASE', value: '$2,000', color: '#FFFFFF' },
+      { label: 'PAID / MO', value: '$166.58', color: '#30D158' },
+      { label: 'BACK INTEREST', value: kHit > 0.9 ? '≈ ' + money(BACK) : reveal > 0.5 ? 'BUILDING' : 'HIDDEN', color: '#FF3B30' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

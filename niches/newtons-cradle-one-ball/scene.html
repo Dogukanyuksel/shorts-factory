@@ -1,0 +1,247 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "Why exactly one ball?": a five-ball Newton's cradle, one ball dropped.
+  Ideal model (stated on screen): identical, perfectly elastic steel balls; the collision is a pulse that passes
+  through the touching balls. Leaving with one ball at speed v satisfies BOTH conservation laws:
+    momentum: m·v = m·v          energy: ½mv² = ½mv²
+  Two balls at v/2 would carry the same momentum (2m·v/2 = m·v) but only half the energy (2·½m(v/2)² = ¼mv²),
+  so energy conservation rules it out. Real cradles slowly lose amplitude to friction, air and sound (the clack);
+  shown here as a gentle ~3% amplitude loss per hit. The pulse travel (microseconds) is slowed so you can see it.
+  L = 0.5 m → period 2π√(L/g) ≈ 1.42 s; the swing uses that period. Beat times match measured narration (+0.25 s).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 27, HOOK = 'WHY DOES ONLY ONE BALL FLY OUT?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let balls = [], ghosts = [], glows = [];
+
+const B = { hook: 0.25, watch: 5.43, pulse: 7.41, balance: 10.75, half: 14.45, verdict: 19.75 };
+const G = 9.81, L = 0.5, R = 0.05, PY = 0.95, FLOOR = -0.15, ZS = 0.16;
+const OM = Math.sqrt(G / L), T = 2 * Math.PI / OM;
+const A0 = 0.55, DECAY = 0.97, T0 = 0.6;
+const XS = [-0.2, -0.1, 0, 0.1, 0.2];
+const CAPS = [
+  [B.hook, 'WHY DOES ONLY ONE BALL FLY OUT?'],
+  [B.watch, 'WATCH THE FAR END'],
+  [B.pulse, 'THE HIT TRAVELS AS A PULSE'],
+  [B.balance, 'MOMENTUM ✓ · ENERGY ✓'],
+  [B.half, 'TWO BALLS AT ½ SPEED?'],
+  [B.half + 2.6, 'SAME MOMENTUM · ½ THE ENERGY ✗'],
+  [B.verdict, 'ONE BALL · SAME SPEED'],
+  [B.verdict + 3.4, "COMMENT 'CLACK'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+// state of the swing: returns { side: -1 left / +1 right / 0 held, th, n, hitT }
+function swing(t) {
+  if (t < T0) return { side: -1, th: -A0, n: -1 };
+  const s0 = t - T0;
+  if (s0 < T / 4) return { side: -1, th: -A0 * Math.cos(OM * s0), n: -1 };
+  const s = s0 - T / 4;
+  const n = Math.floor(s / (T / 2));
+  const tau = s - n * (T / 2);
+  const A = A0 * Math.pow(DECAY, n + 1);
+  const side = n % 2 === 0 ? 1 : -1;
+  return { side, th: side * A * Math.sin(OM * tau), n, tau };
+}
+const hitTime = (n) => T0 + T / 4 + n * (T / 2);
+
+function seg(a, b, r, mat) {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 6), mat);
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+  return m;
+}
+
+function makeBall(x, mat, strMat) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, PY, 0);
+  const bobY = -L;
+  pivot.add(seg(new THREE.Vector3(0, 0, ZS), new THREE.Vector3(0, bobY + R * 0.6, 0), 0.003, strMat));
+  pivot.add(seg(new THREE.Vector3(0, 0, -ZS), new THREE.Vector3(0, bobY + R * 0.6, 0), 0.003, strMat));
+  const bob = new THREE.Mesh(new THREE.SphereGeometry(R * 0.995, 40, 28), mat);
+  bob.position.y = bobY;
+  pivot.add(bob);
+  stage.scene.add(pivot);
+  return { pivot, bob, x };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 38, fogDensity: 0.01, floorY: FLOOR });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  // frame: two top rails (front/back) + four posts + base
+  [ZS, -ZS].forEach((z) => {
+    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 12).rotateZ(Math.PI / 2), mats.darkMetal);
+    rail.position.set(0, PY, z);
+    scene.add(rail);
+    [-0.4, 0.4].forEach((x) => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, PY - FLOOR - 0.04, 12), mats.darkMetal);
+      post.position.set(x, (PY + FLOOR + 0.04) / 2, z);
+      scene.add(post);
+    });
+  });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.04, 0.5), mats.darkMetal);
+  base.position.set(0, FLOOR + 0.02, 0);
+  scene.add(base);
+  XS.forEach((x) => balls.push(makeBall(x, mats.steel, mats.steel)));
+  // pulse glow shells (one per ball)
+  XS.forEach(() => {
+    const gm = mats.glass(0x00f0ff, 0.38);
+    gm.depthTest = false;
+    const g = new THREE.Mesh(new THREE.SphereGeometry(R * 1.1, 24, 16), gm);
+    g.renderOrder = 12;
+    scene.add(g);
+    glows.push(g);
+  });
+  // ghost "two balls at half speed" (wrong outcome)
+  const gmat = mats.glass(0xff3b30, 0.45);
+  [XS[3], XS[4]].forEach((x) => {
+    const g = makeBall(x, gmat, mats.glow(0xff3b30, 0.8));
+    g.pivot.position.z = 0.0;
+    ghosts.push(g);
+  });
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 27;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [];
+  for (let n = 0; hitTime(n) < DUR; n++) cachedEvents.push({ t: hitTime(n), type: 'bounce', pitchIndex: 5, intensity: 0.6 * Math.pow(DECAY, n) });
+  cachedEvents.push({ t: B.balance + 0.4, type: 'win', pitchIndex: 7, intensity: 0.7 }, { t: B.verdict + 0.4, type: 'win', pitchIndex: 8, intensity: 0.8 });
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const bobPos = (x, th) => new THREE.Vector3(x + L * Math.sin(th), PY - L * Math.cos(th), 0);
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const sw = swing(t);
+  const ghostOn = t > B.half && t < B.verdict;
+  balls.forEach((b, i) => {
+    let th = 0;
+    if (i === 0 && sw.side === -1) th = Math.min(0, sw.th);
+    if (i === 4 && sw.side === 1) th = Math.max(0, sw.th);
+    b.pivot.rotation.z = th;
+  });
+  // pulse: after each hit, a glow runs across the 3 middle balls to the far ball (slowed: 0.08 s per ball)
+  let lastHit = -1;
+  for (let n = 0; hitTime(n) <= t; n++) lastHit = n;
+  glows.forEach((g, i) => { g.visible = false; });
+  if (lastHit >= 0 && t > B.pulse - 0.3 && t < B.balance + 1) {
+    const dt = t - hitTime(lastHit);
+    const fromLeft = lastHit % 2 === 0;
+    for (let k = 0; k < 5; k++) {
+      const idx = fromLeft ? k : 4 - k;
+      const on = dt > k * 0.08 && dt < k * 0.08 + 0.14;
+      const g = glows[idx];
+      g.visible = on;
+      const pos = bobPos(XS[idx], balls[idx].pivot.rotation.z);
+      g.position.copy(pos);
+    }
+  }
+  // ghost "what if": while the far ball is out, show two balls at half the swing (half speed) instead
+  const ghostOut = ghostOn && sw.side === 1 && sw.th > 0.002;
+  ghosts.forEach((g) => {
+    g.pivot.visible = ghostOut;
+    g.pivot.rotation.z = ghostOut ? 0.5 * sw.th : 0;
+  });
+  if (ghostOut) { balls[4].pivot.visible = false; balls[3].pivot.visible = false; }
+  else { balls[4].pivot.visible = true; balls[3].pivot.visible = true; }
+  // camera: low front three-quarter, push in on the far ball at 'watch'
+  const near = smooth(B.watch - 0.5, B.watch + 0.6, t) * (1 - smooth(B.pulse + 0.2, B.pulse + 1.2, t));
+  const target = new THREE.Vector3(lerp(0.0, 0.12, near), lerp(0.48, 0.5, near), 0);
+  const dist = lerp(2.35, 1.85, near);
+  const ang = 0.35 + 0.1 * Math.sin(t * 0.25);
+  const shake = microShake(t, hitTime(0), 0.15, 0.01);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.18, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  // labels
+  if (t > B.pulse && t < B.balance) label('PULSE (SLOWED)', new THREE.Vector3(0, PY - L - 0.13, 0), '#00F0FF', 22);
+  if (t > B.balance && t < B.half) {
+    label('IN: 1 BALL · v', new THREE.Vector3(-0.25, PY - L - 0.14, 0), '#FFFFFF', 22);
+    label('OUT: 1 BALL · v', new THREE.Vector3(0.25, PY - L - 0.21, 0), '#00F0FF', 22);
+  }
+  if (ghostOn) {
+    label('WHAT IF: 2 BALLS · ½ v', new THREE.Vector3(0.22, PY - L - 0.14, 0), '#FF6B60', 22);
+    if (t > B.half + 2.6) label('ENERGY ½ ✗', new THREE.Vector3(0.22, PY - L - 0.21, 0), '#FF6B60', 22);
+  }
+  const hits = Math.max(0, lastHit + 1);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: "NEWTON'S CRADLE", subtitle: 'IDEAL ELASTIC BALLS · PULSE SLOWED FOR VIEWING', progress: p,
+    metrics: [
+      { label: 'MOMENTUM IN = OUT', value: t > B.balance ? 'YES' : '—', color: '#00F0FF' },
+      { label: 'ENERGY IN = OUT', value: ghostOn && t > B.half + 2.6 ? 'NO (2 BALLS)' : t > B.balance ? 'YES' : '—', color: ghostOn && t > B.half + 2.6 ? '#FF3B30' : '#FFD60A' },
+      { label: 'CLACKS', value: `${hits}`, color: '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>
