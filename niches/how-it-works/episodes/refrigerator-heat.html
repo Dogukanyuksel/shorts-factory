@@ -1,0 +1,252 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a refrigerator moves heat out instead of "making cold".
+  Facts (simplified vapor-compression cycle): inside the cabinet, low-pressure liquid refrigerant boils in the
+  evaporator coil; boiling absorbs heat (latent heat), so the coil is colder than the food and heat flows into it.
+  The compressor squeezes the vapor to high pressure, which raises its temperature above room temperature. In the
+  condenser coil (usually on the back or underneath) the hot vapor gives its heat to the room and condenses back to
+  liquid. A narrow expansion valve / capillary tube drops the pressure, the liquid partly flashes and gets cold, and the
+  loop repeats. Layout unfolded side by side for viewing; fans, thermostat and insulation detail not shown.
+  Colors: blue = cold, orange = hot (qualitative, no temperatures invented).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does a fridge make things cold, when all it really does is move heat out?", caption: 'COLD = HEAT MOVED OUT' },
+  { id: 'loop', text: "Follow the refrigerant around this closed loop.", caption: 'FOLLOW THE REFRIGERANT' },
+  { id: 'evap', text: "Inside, low pressure liquid boils in the coils, and boiling soaks up heat from your food.", caption: 'BOILING SOAKS UP HEAT' },
+  { id: 'compress', text: "The compressor squeezes that vapor, so it gets hotter than the room.", caption: 'SQUEEZED → HOTTER THAN ROOM' },
+  { id: 'condense', text: "In the coils on the back, it dumps that heat and turns back into a liquid.", caption: 'HEAT DUMPED OUTSIDE' },
+  { id: 'verdict', text: "A narrow valve drops the pressure, it chills again, and the loop repeats. Comment COLD.", caption: "COMMENT 'COLD'" },
+];
+const NP = 70;
+const CAB = { x0: -0.95, x1: 0.1, y0: -1.15, y1: 1.05, z: 0.36 };
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let path = null, U = {}, parts = [], heatIn = [], heatOut = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+// closed loop as straight segments: evaporator (inside, top) → compressor (bottom right) → condenser (outside, right)
+// → expansion valve (top) → back to the evaporator
+const V = (x, y) => new THREE.Vector3(x, y, -0.1);
+const SECTIONS = {
+  evap: [V(-0.75, 0.82), V(-0.12, 0.82), V(-0.12, 0.7), V(-0.75, 0.7), V(-0.75, 0.58), V(-0.12, 0.58)],
+  suction: [V(-0.12, 0.58), V(0.28, 0.58), V(0.28, -0.98), V(0.4, -0.98)],
+  discharge: [V(0.62, -0.98), V(0.62, -0.62)],
+  cond: [V(0.62, -0.62), V(0.92, -0.62), V(0.92, -0.42), V(0.48, -0.42), V(0.48, -0.22), V(0.92, -0.22), V(0.92, -0.02), V(0.48, -0.02),
+    V(0.48, 0.18), V(0.92, 0.18), V(0.92, 0.38), V(0.48, 0.38), V(0.48, 0.58), V(0.92, 0.58), V(0.92, 0.95)],
+  liquid: [V(0.92, 0.95), V(0.42, 0.95)],
+  valve: [V(0.42, 0.95), V(0.2, 0.95)],
+  back: [V(0.2, 0.95), V(-0.75, 0.95), V(-0.75, 0.82)],
+};
+const ORDER = ['evap', 'suction', 'compressor', 'discharge', 'cond', 'liquid', 'valve', 'back'];
+
+function arrow(mat, r, len) {
+  const g = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8), mat);
+  sh.position.y = len / 2;
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(r * 2.6, r * 6, 12), mat);
+  hd.position.y = len + r * 3;
+  g.add(sh, hd);
+  g.traverse((o) => { o.renderOrder = 12; });
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.01, floorY: -1.2 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // path: compressor is a straight run through the dome
+  const all = [];
+  const cp = new THREE.CurvePath();
+  let acc = 0;
+  const lens = {};
+  ORDER.forEach((k) => {
+    const pts = k === 'compressor' ? [V(0.4, -0.98), V(0.62, -0.98)] : SECTIONS[k];
+    const st = acc;
+    for (let i = 0; i < pts.length - 1; i++) { const c = new THREE.LineCurve3(pts[i], pts[i + 1]); cp.add(c); acc += pts[i].distanceTo(pts[i + 1]); }
+    lens[k] = [st, acc];
+  });
+  path = cp;
+  Object.keys(lens).forEach((k) => { U[k] = [lens[k][0] / acc, lens[k][1] / acc]; });
+  // pipes (tinted per section)
+  const tint = { evap: [0x38bdf8, 0.9], suction: [0x38bdf8, 0.5], discharge: [0xff9500, 1.0], cond: [0xff9500, 0.7], liquid: [0xffb340, 0.4], valve: [0xffd60a, 1.2], back: [0x38bdf8, 0.9] };
+  Object.keys(SECTIONS).forEach((k) => {
+    const pts = SECTIONS[k];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const tg = new THREE.TubeGeometry(new THREE.LineCurve3(pts[i], pts[i + 1]), 2, k === 'valve' ? 0.014 : 0.022, 8, false);
+      const m = mats.glow(tint[k][0], tint[k][1]);
+      scene.add(new THREE.Mesh(tg, m));
+      const j = new THREE.Mesh(new THREE.SphereGeometry(k === 'valve' ? 0.014 : 0.022, 10, 8), m);
+      j.position.copy(pts[i + 1]);
+      scene.add(j);
+    }
+  });
+  // expansion valve body
+  const vb = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.09, 16).rotateZ(Math.PI / 2), mats.gold);
+  vb.position.set(0.31, 0.95, -0.1);
+  scene.add(vb);
+  // compressor dome
+  const comp = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.08, 8, 20), mats.darkMetal);
+  comp.position.set(0.51, -0.98, -0.1);
+  scene.add(comp);
+  const cbase = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.03, 0.3), mats.steel);
+  cbase.position.set(0.51, -1.16, -0.1);
+  scene.add(cbase);
+  // cabinet: x-ray glass box + shelf + food
+  const cg = new THREE.BoxGeometry(CAB.x1 - CAB.x0, CAB.y1 - CAB.y0, CAB.z * 2);
+  const cab = new THREE.Mesh(cg, mats.glass(0xffffff, 0.06));
+  cab.position.set((CAB.x0 + CAB.x1) / 2, (CAB.y0 + CAB.y1) / 2, 0);
+  cab.renderOrder = 2;
+  const ed = addXrayEdges(cg, 0xff9500, 0.5);
+  ed.position.copy(cab.position);
+  scene.add(cab, ed);
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(CAB.x1 - CAB.x0 - 0.06, 0.015, CAB.z * 2 - 0.06), mats.glass(0x38bdf8, 0.25));
+  shelf.position.set((CAB.x0 + CAB.x1) / 2, -0.35, 0);
+  scene.add(shelf);
+  const carton = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.16), mats.steel);
+  carton.position.set(-0.62, -0.17, 0.08);
+  const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 20), mats.glass(0x34c759, 0.7));
+  bottle.position.set(-0.35, -0.14, 0.05);
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.2), mats.copper);
+  box.position.set(-0.45, -1.08, 0.05);
+  scene.add(carton, bottle, box);
+  // refrigerant particles (per-particle material so color can follow hot/cold)
+  for (let i = 0; i < NP; i++) {
+    const m = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.4, roughness: 0.4 });
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), m);
+    s.renderOrder = 10;
+    scene.add(s);
+    parts.push(s);
+  }
+  // heat arrows: food → evaporator (inside), condenser → room (outside)
+  const hi = mats.glow(0xff6a3d, 1.8); hi.depthTest = false;
+  for (let i = 0; i < 4; i++) { const a = arrow(hi, 0.012, 0.18); scene.add(a); heatIn.push(a); }
+  const ho = mats.glow(0xff9500, 2.0); ho.depthTest = false;
+  for (let i = 0; i < 5; i++) { const a = arrow(ho, 0.012, 0.16); a.rotation.z = -Math.PI / 2; scene.add(a); heatOut.push(a); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('evap', 2).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('compress', 3).start + 0.4), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 1.0), type: 'win', intensity: 0.7 },
+  ];
+};
+
+const COLD = new THREE.Color(0x38bdf8), HOT = new THREE.Color(0xff9500), WARM = new THREE.Color(0xffd60a), tmpC = new THREE.Color();
+function partColor(u) {
+  const inR = (k) => u >= U[k][0] && u < U[k][1];
+  const f = (k) => (u - U[k][0]) / (U[k][1] - U[k][0]);
+  if (inR('compressor')) return tmpC.copy(COLD).lerp(HOT, f('compressor'));
+  if (inR('discharge')) return tmpC.copy(HOT);
+  if (inR('cond')) return tmpC.copy(HOT).lerp(WARM, f('cond'));
+  if (inR('liquid')) return tmpC.copy(WARM);
+  if (inR('valve')) return tmpC.copy(WARM).lerp(COLD, f('valve'));
+  return tmpC.copy(COLD);
+}
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lE = getLine('evap', 2), lC = getLine('compress', 3), lD = getLine('condense', 4), lV = getLine('verdict', 5);
+  const flow = t * 0.045;
+  parts.forEach((s, i) => {
+    const u = ((i / NP + flow) % 1 + 1) % 1;
+    s.position.copy(path.getPointAt(u));
+    s.position.z += 0.0;
+    const c = partColor(u);
+    s.material.color.copy(c);
+    s.material.emissive.copy(c);
+    s.visible = !(u >= U.compressor[0] + 0.004 && u < U.compressor[1] - 0.004);
+  });
+  // heat arrows
+  const inOn = t > lE.start && t < lC.start + 0.6;
+  heatIn.forEach((a, i) => {
+    const ph = ((t * 0.5 + i / heatIn.length) % 1);
+    a.visible = inOn;
+    a.position.set(-0.68 + i * 0.16, lerp(0.0, 0.38, ph), 0.12);
+    a.scale.setScalar(0.8 + 0.4 * Math.sin(ph * Math.PI));
+  });
+  const outOn = t > lD.start && t < lV.end;
+  heatOut.forEach((a, i) => {
+    const ph = ((t * 0.5 + i / heatOut.length) % 1);
+    a.visible = outOn;
+    a.position.set(lerp(0.98, 1.2, ph), -0.52 + i * 0.25, 0.0);
+  });
+  // camera: frame 0 close on the cold coil; pull back to the whole loop; nudge toward each part as it is named
+  const wide = smooth(0.3, lL.end, t);
+  const focusC = smooth(lC.start, lC.start + 0.8, t) * (1 - smooth(lC.end - 0.4, lC.end + 0.4, t));
+  const focusD = smooth(lD.start, lD.start + 0.8, t) * (1 - smooth(lD.end - 0.4, lD.end + 0.4, t));
+  const target = new THREE.Vector3(lerp(-0.4, 0.05, wide) + 0.2 * focusC + 0.3 * focusD, lerp(0.6, -0.02, wide) - 0.05 * focusC + 0.05 * focusD, 0);
+  const dist = lerp(2.2, 5.4, wide) - 0.4 * focusC - 0.6 * focusD;
+  const ang = 0.22 + 0.06 * Math.sin(t * 0.3);
+  const shake = microShake(t, lC.start + 0.4, 0.2, 0.02);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.35, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3 && t < lE.end) label('EVAPORATOR · INSIDE', new THREE.Vector3(-0.43, 0.44, 0.3), '#38BDF8', 20);
+  if (t > lE.start + 0.5 && t < lC.start) label('HEAT FROM FOOD', new THREE.Vector3(-0.45, -0.3, 0.3), '#FF6A3D', 20);
+  if (t > lC.start && t < lD.start) label('COMPRESSOR', new THREE.Vector3(0.51, -0.78, 0.1), '#FF9500', 22);
+  if (t > lD.start && t < lV.start) label('CONDENSER · BACK', new THREE.Vector3(0.7, 0.72, 0.1), '#FF9500', 20);
+  if (t > lV.start) label('EXPANSION VALVE', new THREE.Vector3(0.05, 0.86, 0.3), '#FFD60A', 20);
+  const stage4 = t < lE.start ? '—' : t < lC.start ? 'BOILING (COLD)' : t < lD.start ? 'SQUEEZED (HOT)' : t < lV.start ? 'CONDENSING' : 'PRESSURE DROP';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'FRIDGE · HEAT PUMP LOOP', subtitle: 'LAYOUT UNFOLDED · FANS & THERMOSTAT NOT SHOWN · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'STEP', value: stage4, color: '#FFD60A' },
+      { label: 'INSIDE COIL', value: 'LOW P · COLD', color: '#38BDF8' },
+      { label: 'BACK COIL', value: 'HIGH P · HOT', color: '#FF9500' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

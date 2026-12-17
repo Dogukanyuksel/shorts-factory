@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-17, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-deferred-interest-promo",
+    channel: "wealth",
+    episode: "wealth-deferred-interest-promo",
+    title: "$1 Short on a 0% Promo: The $325 Surprise",
+    description:
+      "\"0% for 12 months if paid in full\" is often a deferred-interest deal. Per the CFPB, if the promo balance isn't paid in full by the deadline, interest is charged back to the purchase date on the whole original amount — a true 0% intro APR doesn't do that. Example: a $2,000 purchase, 12 payments of $166.58, leaving $1.04 at the deadline. At an assumed 29.99% APR, a simplified monthly calculation puts the back interest at about $325, landing all at once. Issuers calculate on daily balances, so real figures differ; rates vary by card.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #creditcard #deferredinterest #personalfinance #money",
+    tags: ["deferred interest", "0 percent promo", "paid in full", "credit card interest math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-17) — kuyruğun başında.
   {
     id: "wealth-5-vs-20-down",
@@ -308,6 +319,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-17, tur 2) — kuyruğun başında.
+  {
+    id: "bio-ears-pop-plane",
+    channel: "bio",
+    episode: "bio-ears-pop-plane",
+    title: "Why Your Ears Pop on a Plane",
+    description:
+      "Behind your eardrum is a small air pocket, the middle ear, linked to the back of your throat by the Eustachian tube, which is normally closed. Airliner cabins are pressurized to the equivalent of at most 8,000 feet (FAA rule), where air pressure is about 75% of sea level. On the climb, cabin pressure drops, the air behind the eardrum pushes it outward, and it vents through the tube fairly easily — pop. On the way down, the higher outside pressure pushes the eardrum in and tends to keep the tube squeezed shut. Swallowing and yawning use small muscles that pull the tube open, air flows in and the pressure evens out (Mayo Clinic; Cleveland Clinic). Ear pain that lasts or hearing loss means see a doctor. Ossicles and inner ear not shown; simplified, not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #ears #airplane #biology #science",
+    tags: ["why ears pop on a plane", "eustachian tube", "airplane ear pressure", "ear biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-17) — kuyruğun başında.
   {
     id: "bio-sunburn",

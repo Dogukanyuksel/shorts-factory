@@ -1,0 +1,224 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why your ears pop on a plane (and why descent is harder).
+  Facts (simplified): the middle ear is an air pocket behind the eardrum, linked to the back of the nose/throat by the
+  Eustachian tube, which is normally closed. Airliner cabins are pressurized to the equivalent of at most 8,000 ft
+  (FAA rule), where air pressure is about 75% of sea level. Climbing: cabin pressure falls, the higher-pressure air in
+  the middle ear pushes the eardrum outward and vents through the tube fairly easily → pop. Descending: cabin pressure
+  rises, the eardrum is pushed inward and the higher outside pressure tends to keep the tube squeezed shut; swallowing
+  and yawning use small muscles that pull the tube open, air flows in, pressure equalizes → pop (Mayo Clinic,
+  "Airplane ear"; Cleveland Clinic). Ear pain that lasts or hearing loss → see a doctor. No treatment advice.
+  Ossicles and inner ear not shown. Air dots are a qualitative density cue, not a particle count. Not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why do your ears pop on a plane, and why is it worse on the way down?", caption: 'WHY DO EARS POP?' },
+  { id: 'loop', text: "Watch your eardrum and the tiny air pocket behind it.", caption: 'WATCH THE EARDRUM' },
+  { id: 'climb', text: "As the plane climbs, cabin pressure drops, so the trapped air pushes your eardrum outward.", caption: 'CLIMB: EARDRUM BULGES OUT' },
+  { id: 'tube', text: "A narrow tube to the back of your throat opens, lets air out, and the pressure evens out. Pop.", caption: 'TUBE OPENS → POP' },
+  { id: 'descent', text: "Coming down, higher outside pressure pushes the eardrum in and squeezes that tube shut.", caption: 'DESCENT: TUBE SQUEEZED SHUT' },
+  { id: 'verdict', text: "Swallowing and yawning pull the tube open, air flows in, and it pops. Pain that lasts means see a doctor. Comment POP.", caption: "COMMENT 'POP'" },
+];
+const ED = new THREE.Vector3(0, 0.35, 0);            // eardrum centre
+const ME = new THREE.Vector3(0.42, 0.35, 0);         // middle-ear pocket centre
+const T0 = new THREE.Vector3(0.55, 0.05, 0), T1 = new THREE.Vector3(0.85, -1.0, 0); // Eustachian tube
+const NC = 46, NM = 34;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let drum = null, drumMat = null, tube = null, tubeMat = null, canalDots = [], meDots = [], flowDots = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.01, floorY: -1.6 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // head tissue block (glass) for context
+  const head = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.2, 0.9), mats.glass(0xc9675e, 0.12));
+  head.position.set(0.25, -0.25, -0.1);
+  scene.add(head, addXrayEdges(head.geometry, 0xff2d55, 0.25).translateX(0.25).translateY(-0.25).translateZ(-0.1));
+  // ear canal: open glass tube from outside to the eardrum
+  const canalG = new THREE.CylinderGeometry(0.17, 0.2, 0.95, 28, 1, true).rotateZ(Math.PI / 2);
+  const canal = new THREE.Mesh(canalG, mats.glass(0xf2b8a0, 0.22));
+  canal.material.side = THREE.DoubleSide;
+  canal.position.set(-0.5, ED.y, 0);
+  scene.add(canal);
+  // middle-ear pocket
+  const meG = new THREE.SphereGeometry(0.3, 32, 24);
+  meG.scale(1.25, 1, 1);
+  const me = new THREE.Mesh(meG, mats.glass(0x34c759, 0.12));
+  me.position.copy(ME);
+  scene.add(me, addXrayEdges(new THREE.SphereGeometry(0.3, 10, 6).scale(1.25, 1, 1), 0x34c759, 0.3).translateX(ME.x).translateY(ME.y));
+  // eardrum: thin disc that bulges (scaled hemisphere)
+  drumMat = new THREE.MeshStandardMaterial({ color: 0xffd1c1, emissive: 0xff2d55, emissiveIntensity: 0.15, roughness: 0.4, side: THREE.DoubleSide });
+  const dg = new THREE.SphereGeometry(0.19, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(Math.PI / 2);
+  drum = new THREE.Mesh(dg, drumMat);
+  drum.position.copy(ED);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.012, 8, 40).rotateY(Math.PI / 2), mats.darkMetal);
+  rim.position.copy(ED);
+  scene.add(drum, rim);
+  // Eustachian tube
+  const d = new THREE.Vector3().subVectors(T1, T0);
+  tubeMat = mats.glow(0x34c759, 0.7);
+  tubeMat.transparent = true; tubeMat.opacity = 0.75;
+  tube = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, d.length(), 20, 1, true), tubeMat);
+  tube.material.side = THREE.DoubleSide;
+  tube.position.copy(T0).addScaledVector(d, 0.5);
+  tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+  scene.add(tube);
+  // throat (nasopharynx) space
+  const th = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.32, 0.5), mats.glass(0xff2d55, 0.15));
+  th.position.set(0.9, -1.15, 0);
+  scene.add(th, addXrayEdges(th.geometry, 0xff2d55, 0.4).translateX(0.9).translateY(-1.15));
+  // air dots
+  const dotG = new THREE.SphereGeometry(0.018, 8, 6);
+  const am = mats.glow(0x9ad8ff, 1.3);
+  for (let i = 0; i < NC; i++) { const s = new THREE.Mesh(dotG, am); scene.add(s); canalDots.push(s); }
+  const bm = mats.glow(0x7cff9e, 1.3);
+  for (let i = 0; i < NM; i++) { const s = new THREE.Mesh(dotG, bm); scene.add(s); meDots.push(s); }
+  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(dotG, bm); s.renderOrder = 10; scene.add(s); flowDots.push(s); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('climb', 2).start + 0.3), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('tube', 3).start + 1.6), type: 'break', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('descent', 4).start + 0.5), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 1.8), type: 'win', intensity: 0.7 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function pressures(t) {
+  const lC = getLine('climb', 2), lT = getLine('tube', 3), lD = getLine('descent', 4), lV = getLine('verdict', 5);
+  const climb = smooth(lC.start + 0.2, lC.end, t);
+  const down = smooth(lD.start + 0.2, lD.end, t);
+  const cabin = 1 - 0.25 * climb + 0.25 * down;
+  const vent1 = smooth(lT.start + 0.8, lT.start + 1.6, t);   // tube opens on the climb → air out
+  const vent2 = smooth(lV.start + 1.0, lV.start + 1.8, t);   // swallow opens it on descent → air in
+  const mid = 1 - 0.25 * vent1 + 0.25 * vent2;
+  const open1 = smooth(lT.start + 0.5, lT.start + 0.9, t) * (1 - smooth(lT.start + 1.8, lT.start + 2.4, t));
+  const open2 = smooth(lV.start + 0.7, lV.start + 1.1, t) * (1 - smooth(lV.start + 2.2, lV.start + 2.8, t));
+  const squeezed = smooth(lD.start + 0.5, lD.start + 1.5, t) * (1 - open2) * (1 - vent2);
+  return { cabin, mid, open1, open2, squeezed };
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lC = getLine('climb', 2), lT = getLine('tube', 3), lD = getLine('descent', 4), lV = getLine('verdict', 5);
+  const P = pressures(t);
+  const diff = P.mid - P.cabin; // + → eardrum pushed out (toward the canal)
+  const bulge = clamp(diff / 0.25, -1, 1);
+  drum.scale.set(Math.max(0.04, Math.abs(bulge) * 0.9), 1, 1);
+  drum.rotation.y = bulge >= 0 ? 0 : Math.PI;
+  drumMat.emissiveIntensity = 0.15 + 0.9 * Math.abs(bulge);
+  // tube: open (wide, green) / squeezed (thin, red)
+  const open = Math.max(P.open1, P.open2);
+  const rs = lerp(1, 0.35, P.squeezed) * (1 + 0.6 * open);
+  tube.scale.set(rs, 1, rs);
+  tubeMat.color.setHex(P.squeezed > 0.5 ? 0xff2d55 : 0x34c759);
+  tubeMat.emissive.setHex(P.squeezed > 0.5 ? 0xff2d55 : 0x34c759);
+  // air dots: visible fraction follows pressure (denser = higher pressure)
+  canalDots.forEach((s, i) => {
+    const on = i < Math.round(NC * (P.cabin - 0.5) * 2);
+    s.visible = on;
+    const x = -0.95 + hash(i) * 0.88, a = hash(i + 50) * Math.PI * 2, r = 0.13 * Math.sqrt(hash(i + 90));
+    s.position.set(x + 0.02 * Math.sin(t * 3 + i), ED.y + r * Math.cos(a), r * Math.sin(a));
+  });
+  meDots.forEach((s, i) => {
+    const on = i < Math.round(NM * (P.mid - 0.5) * 2);
+    s.visible = on;
+    const a = hash(i + 7) * Math.PI * 2, b = hash(i + 19) * Math.PI, r = 0.24 * Math.cbrt(hash(i + 33));
+    s.position.set(ME.x + 0.05 + 1.1 * r * Math.sin(b) * Math.cos(a) + 0.015 * Math.sin(t * 3 + i), ME.y + r * Math.cos(b), r * Math.sin(b) * Math.sin(a));
+  });
+  flowDots.forEach((s, i) => {
+    const ph = (t * 1.6 + i / flowDots.length) % 1;
+    const outward = P.open1 > 0.05;
+    s.visible = open > 0.3;
+    s.position.lerpVectors(T0, T1, outward ? ph : 1 - ph);
+  });
+  const shake = microShake(t, lT.start + 1.6, 0.25, 0.03) + microShake(t, lV.start + 1.8, 0.25, 0.03);
+  // camera: frame 0 close on the eardrum, then wide on canal + pocket + tube
+  const wide = smooth(0.3, lL.end, t);
+  const target = new THREE.Vector3(lerp(0.05, 0.12, wide), lerp(0.35, 0.08, wide), 0);
+  const dist = lerp(1.9, 4.6, wide);
+  const ang = lerp(0.55, 0.3, wide) + 0.06 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.35, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > 0.6) label('EARDRUM', new THREE.Vector3(ED.x, ED.y + 0.32, 0.2), '#FFD1C1', 20);
+  if (t > lL.start + 0.3) {
+    label('CABIN AIR', new THREE.Vector3(-0.6, ED.y - 0.36, 0.2), '#9AD8FF', 20);
+    label('MIDDLE EAR AIR', new THREE.Vector3(ME.x + 0.25, ME.y - 0.4, 0.2), '#7CFF9E', 20);
+  }
+  if (t > lL.start + 0.3) label('BACK OF THROAT', new THREE.Vector3(0.9, -1.45, 0.3), '#FF8FA3', 18);
+  if (t > lT.start) label(P.squeezed > 0.5 ? 'TUBE SQUEEZED SHUT' : 'EUSTACHIAN TUBE', new THREE.Vector3(0.18, -0.55, 0.3), P.squeezed > 0.5 ? '#FF2D55' : '#34C759', 20);
+  if (P.open1 > 0.4 || P.open2 > 0.4) label('POP!', new THREE.Vector3(ED.x - 0.5, ED.y - 0.12, 0.3), '#FFD60A', 30);
+  if (bulge > 0.3) label('← PUSHED OUT', new THREE.Vector3(-0.3, ED.y + 0.08, 0.3), '#FF2D55', 18);
+  if (bulge < -0.3) label('PUSHED IN →', new THREE.Vector3(-0.32, ED.y + 0.08, 0.3), '#FF2D55', 18);
+  const phase = t < lC.start ? 'GROUND' : t < lD.start ? 'CLIMB' : 'DESCENT';
+  const q = (v) => (v > 0.95 ? 'NORMAL' : v < 0.8 ? 'LOWER' : 'CHANGING');
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'EAR POP · PLANE CLIMB & DESCENT', subtitle: 'OSSICLES & INNER EAR NOT SHOWN · NOT TO SCALE · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'FLIGHT', value: phase, color: '#FFFFFF' },
+      { label: 'CABIN PRESSURE', value: q(P.cabin), color: '#9AD8FF' },
+      { label: 'EAR PRESSURE', value: Math.abs(diff) < 0.03 ? 'EQUAL' : diff > 0 ? 'HIGHER' : 'LOWER', color: Math.abs(diff) < 0.03 ? '#34C759' : '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

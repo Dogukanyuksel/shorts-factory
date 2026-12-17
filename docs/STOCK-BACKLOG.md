@@ -23,7 +23,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A $1M jackpot: lump sum vs 30 yearly payments — present value at an assumed discount rate (label assumptions; before taxes). → wealth-jackpot-lump-vs-yearly
 - [x] $30K student loan at 6.5% over 10 years vs paying $100 extra a month: years and interest saved. → wealth-student-loan-extra-100
 - [x] 5% vs 20% down on a $350K home — loan size, monthly payment and PMI (PMI ~0.5–1%/yr is an estimate; label it). → wealth-5-vs-20-down
-- [ ] "0% for 12 months" deferred-interest promo — miss the payoff by $1 and back interest hits the whole balance (CFPB explainer).
+- [x] "0% for 12 months" deferred-interest promo — miss the payoff by $1 and back interest hits the whole balance (CFPB explainer). → wealth-deferred-interest-promo
 - [ ] Packing lunch saves $10 a workday — 250 days a year invested for 20 years at an assumed 7%.
 - [ ] Waiting one year to start investing $500/month — 30 vs 29 years at an assumed 7%: the cost of one year.
 - [ ] A $35 overdraft fee on a $5 coffee — the equivalent APR if repaid in 3 days (CFPB: typical fee ~$35).
@@ -42,7 +42,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Donating blood — about 1 pint (~470 mL); plasma is replaced in about 24 h, red cells in about 4–6 weeks (Red Cross). → bio-blood-donation-refill
 - [x] A bee sting — the venom sac keeps pumping, so scrape the stinger out. Allergy warning: anaphylaxis means call emergency services. → bio-bee-sting (Lancet 1996: hız yöntemden önemli; "scrape" tavsiyesi verilmedi)
 - [x] A sunburn — UVB damages skin-cell DNA; damaged cells self-destruct (apoptosis), causing peeling. → bio-sunburn
-- [ ] Ears popping on a plane — the Eustachian tube equalizes pressure; swallowing or yawning helps.
+- [x] Ears popping on a plane — the Eustachian tube equalizes pressure; swallowing or yawning helps. → bio-ears-pop-plane
 - [ ] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA).
 - [ ] Goosebumps — tiny arrector pili muscles pull each hair upright (cold or strong emotion).
 - [ ] Ears ringing after a loud concert — stressed hair cells in the cochlea; repeated loud exposure can cause lasting hearing loss (NIDCD).
@@ -64,7 +64,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Jumping on the Moon — 1/6 gravity, so a 0.5 m jump becomes about 3 m. → moon-jump-height-seed318
 - [x] A heavy vs a light pendulum — same period; only length matters (T = 2π√(L/g)). → pendulum-mass-period-seed319
 - [x] An ice skater pulls in her arms — conservation of angular momentum makes her spin faster. → skater-spin-arms-seed320
-- [ ] Newton's cradle — why exactly one ball flies out (momentum + energy conservation).
+- [x] Newton's cradle — why exactly one ball flies out (momentum + energy conservation). → newtons-cradle-one-ball-seed321
 - [ ] Skydiver terminal velocity — about 120 mph belly-down, about 200 mph head-down.
 - [ ] A wine glass vs its resonant frequency — amplitude builds until the glass shatters.
 - [ ] A ball thrown up in a moving train — it lands back in your hand (same horizontal speed; no air).
@@ -91,7 +91,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Turning a key in a pin-tumbler lock — the pins align at the shear line. → dup (`explainer-pin-tumbler-lock`)
 - [x] A plane's vacuum toilet — a pressure difference pulls waste to the tank. → dup (`explainer-airplane-vacuum-toilet`)
 - [x] How escalator steps flatten — two wheel tracks per step. → explainer-escalator-steps
-- [ ] How a refrigerator moves heat — refrigerant evaporates inside (absorbs heat) and condenses outside (releases it).
+- [x] How a refrigerator moves heat — refrigerant evaporates inside (absorbs heat) and condenses outside (releases it). → explainer-refrigerator-heat
 - [ ] How a catalytic converter cleans exhaust — platinum-group metals turn CO, unburned fuel and NOx into CO2, water and N2.
 - [ ] How a zipper locks — the slider's Y-channel wedges the teeth into each other.
 - [ ] How a hard drive reads data — the head flies a few nanometers above a platter spinning ~5,400–7,200 rpm.
