@@ -21,7 +21,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] A new $40K car vs a 3-year-old one — depreciation roughly 20% in year 1 (estimate; label it). → ertelendi (kaynaklı amortisman rakamı gerekli)
 - [x] 15-year vs 30-year mortgage on $300K (rates assumed, e.g. 5.75% vs 6.5%): monthly payment and total interest for both. → `wealth-15-vs-30-mortgage`
 - [x] A $1M jackpot: lump sum vs 30 yearly payments — present value at an assumed discount rate (label assumptions; before taxes). → wealth-jackpot-lump-vs-yearly
-- [ ] $30K student loan at 6.5% over 10 years vs paying $100 extra a month: years and interest saved.
+- [x] $30K student loan at 6.5% over 10 years vs paying $100 extra a month: years and interest saved. → wealth-student-loan-extra-100
 - [ ] 5% vs 20% down on a $350K home — loan size, monthly payment and PMI (PMI ~0.5–1%/yr is an estimate; label it).
 - [ ] "0% for 12 months" deferred-interest promo — miss the payoff by $1 and back interest hits the whole balance (CFPB explainer).
 - [ ] Packing lunch saves $10 a workday — 250 days a year invested for 20 years at an assumed 7%.
@@ -40,7 +40,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why paper cuts hurt so much — dense nociceptors in the fingertips; a shallow cut stays open. → `bio-paper-cut`
 - [x] Eating a ghost pepper — capsaicin triggers TRPV1 heat receptors; there's no real burn. → `bio-ghost-pepper`
 - [x] Donating blood — about 1 pint (~470 mL); plasma is replaced in about 24 h, red cells in about 4–6 weeks (Red Cross). → bio-blood-donation-refill
-- [ ] A bee sting — the venom sac keeps pumping, so scrape the stinger out. Allergy warning: anaphylaxis means call emergency services.
+- [x] A bee sting — the venom sac keeps pumping, so scrape the stinger out. Allergy warning: anaphylaxis means call emergency services. → bio-bee-sting (Lancet 1996: hız yöntemden önemli; "scrape" tavsiyesi verilmedi)
 - [ ] A sunburn — UVB damages skin-cell DNA; damaged cells self-destruct (apoptosis), causing peeling.
 - [ ] Ears popping on a plane — the Eustachian tube equalizes pressure; swallowing or yawning helps.
 - [ ] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA).
@@ -62,7 +62,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Domino chain where each is 1.5× bigger — the 29th is as tall as the Empire State Building (Whitehead 1983). → dup (`domino-chain-seed110`)
 - [x] Swinging a bucket of water in a vertical loop — it doesn't spill when the top speed is ≥ √(g·r). → `bucket-loop-water-seed317`
 - [x] Jumping on the Moon — 1/6 gravity, so a 0.5 m jump becomes about 3 m. → moon-jump-height-seed318
-- [ ] A heavy vs a light pendulum — same period; only length matters (T = 2π√(L/g)).
+- [x] A heavy vs a light pendulum — same period; only length matters (T = 2π√(L/g)). → pendulum-mass-period-seed319
 - [ ] An ice skater pulls in her arms — conservation of angular momentum makes her spin faster.
 - [ ] Newton's cradle — why exactly one ball flies out (momentum + energy conservation).
 - [ ] Skydiver terminal velocity — about 120 mph belly-down, about 200 mph head-down.
@@ -77,7 +77,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a submarine dives — ballast tanks flood and the boat goes from positive to negative buoyancy. → dup (`explainer-submarine`)
 - [x] A bird hits a jet engine — fan blades are certified with bird-ingestion tests. → `explainer-bird-hits-jet-engine`
 - [x] ABS braking — the valves pulse the brakes up to about 15 times a second, so you keep steering. → explainer-abs-brakes (izleyici isteği D9; sayı kaynaksız olduğu için "many times a second")
-- [ ] How a turbocharger works — exhaust spins a turbine that drives the intake compressor.
+- [x] How a turbocharger works — exhaust spins a turbine that drives the intake compressor. → explainer-turbocharger
 - [x] Turning a key in a pin-tumbler lock — the pins align at the shear line. → dup (`explainer-pin-tumbler-lock`)
 - [x] A plane's vacuum toilet — a pressure difference pulls waste to the tank. → dup (`explainer-airplane-vacuum-toilet`)
 - [ ] How escalator steps flatten — two wheel tracks per step.

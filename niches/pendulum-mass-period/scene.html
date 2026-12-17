@@ -1,0 +1,234 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": a heavy steel ball vs a light plastic ball on the same 1 m string.
+  Small-swing model (stated on screen): θ(t) = θ0·cos(√(g/L)·t), θ0 = 0.3 rad; no air drag. The period does not depend
+  on mass: gravity's pull (m·g) and the inertia to overcome (m) scale together, so a = g·sinθ for both.
+  T = 2π√(L/g): L = 1 m → 2.006 s; L = 0.25 m → 1.003 s (twice as fast). At θ0 = 0.3 rad the exact period is only
+  ≈ 0.6% longer than the small-swing value. Steel (~7.8 g/cm³) vs plastic (~1 g/cm³), same size → ≈ 8× the mass.
+  Scene: 1 unit = 1 m, real time. Beat times match the measured Kokoro narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, HOOK = 'HEAVY OR LIGHT: WHICH IS FASTER?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let pends = [], gArrows = [], lenLine = null, shortGroup = null;
+
+const B = { hook: 0.25, watch: 5.48, step: 8.49, cancel: 10.88, length: 17.2, verdict: 23.13 };
+const G = 9.81, TH0 = 0.3, PY = 1.25, FLOOR = -0.15;
+const L1 = 1.0, L2 = 0.25;
+const X = [-0.3, 0.22, 0.62];
+const T_SHORT = B.verdict + 0.3;
+const CAPS = [
+  [B.hook, 'HEAVY OR LIGHT: WHICH IS FASTER?'],
+  [B.watch, 'SAME STRING · SAME ANGLE'],
+  [B.step, 'STILL IN STEP'],
+  [B.cancel, '8× THE PULL · 8× THE MASS'],
+  [B.cancel + 3.2, 'THE TWO CANCEL OUT'],
+  [B.length, 'T = 2π√(L/g) ≈ 2.0 S FOR 1 M'],
+  [B.verdict, '¼ THE LENGTH → 2× AS FAST'],
+  [B.verdict + 3.6, "COMMENT 'SWING'"],
+];
+
+window.getEvents = () => cachedEvents;
+const theta = (t, L) => TH0 * Math.cos(Math.sqrt(G / L) * t);
+
+function arrow(mat, r) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), mat);
+  shaft.position.y = -0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 7, 14), mat);
+  head.rotation.z = Math.PI;
+  head.position.y = -1 - r * 3.5;
+  g.add(shaft, head);
+  g.traverse((o) => { o.renderOrder = 11; });
+  return g;
+}
+
+function makePend(x, L, bobMat, r) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, PY, 0);
+  const sg = new THREE.CylinderGeometry(0.005, 0.005, L - r, 6);
+  sg.translate(0, -(L - r) / 2, 0);
+  const string = new THREE.Mesh(sg, mats.steel);
+  const bob = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), bobMat);
+  bob.position.y = -L;
+  pivot.add(string, bob);
+  const trail = [];
+  const tm = mats.glow(0x00f0ff, 1.0);
+  for (let i = 0; i < 8; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), tm);
+    stage.scene.add(s);
+    trail.push(s);
+  }
+  stage.scene.add(pivot);
+  return { pivot, bob, L, x, trail };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.01, floorY: FLOOR });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  // frame: two posts + crossbar
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 16).rotateZ(Math.PI / 2), mats.darkMetal);
+  bar.position.set(0.12, PY, 0);
+  scene.add(bar);
+  [-0.63, 0.87].forEach((x) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, PY - FLOOR, 16), mats.darkMetal);
+    post.position.set(x, (PY + FLOOR) / 2, 0);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.04, 0.5), mats.darkMetal);
+    foot.position.set(x, FLOOR + 0.02, 0);
+    scene.add(post, foot);
+  });
+  const plastic = new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.45, metalness: 0.0 });
+  pends.push(makePend(X[0], L1, mats.steel, 0.09));
+  pends.push(makePend(X[1], L1, plastic, 0.09));
+  pends.push(makePend(X[2], L2, mats.glow(0x00f0ff, 0.6), 0.05));
+  shortGroup = pends[2];
+  // gravity arrows (heavy: 8×, light: 1×), drawn on the 'cancel' beat
+  const gm = mats.glow(0xff3b30, 2.0);
+  gm.depthTest = false;
+  gArrows = [arrow(gm, 0.012), arrow(gm, 0.012)];
+  gArrows.forEach((a) => scene.add(a));
+  // length marker for the 1 m pendulum
+  const lm = mats.glow(0xffd60a, 1.8);
+  lm.depthTest = false;
+  lenLine = new THREE.Mesh(new THREE.BoxGeometry(0.012, L1, 0.012), lm);
+  lenLine.renderOrder = 11;
+  lenLine.position.set(X[0] - 0.2, PY - L1 / 2, 0.1);
+  scene.add(lenLine);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 30;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  const T1 = 2 * Math.PI * Math.sqrt(L1 / G);
+  cachedEvents = [];
+  for (let k = 1; k * T1 < DUR; k++) cachedEvents.push({ t: k * T1, type: 'bounce', pitchIndex: 3 + (k % 4), intensity: 0.35 });
+  cachedEvents.push({ t: B.cancel + 3.2, type: 'win', pitchIndex: 7, intensity: 0.7 }, { t: B.verdict + 0.4, type: 'win', pitchIndex: 8, intensity: 0.8 });
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const showShort = t >= T_SHORT;
+  pends.forEach((pd, i) => {
+    const ts = i === 2 ? t - T_SHORT : t;
+    const vis = i !== 2 || showShort;
+    pd.pivot.visible = vis;
+    pd.pivot.rotation.z = vis ? theta(Math.max(0, ts), pd.L) : 0;
+    pd.trail.forEach((s, k) => {
+      const tt = ts - (k + 1) * 0.045;
+      s.visible = vis && tt > 0;
+      const a = theta(Math.max(0, tt), pd.L);
+      s.position.set(pd.x + pd.L * Math.sin(a), PY - pd.L * Math.cos(a), 0);
+      s.scale.setScalar(1 - k / pd.trail.length);
+    });
+  });
+  // gravity arrows on the bobs during 'cancel'
+  const showG = t > B.cancel && t < B.length;
+  [0, 1].forEach((i) => {
+    const pd = pends[i];
+    const a = theta(t, pd.L);
+    const a0 = gArrows[i];
+    a0.visible = showG;
+    a0.position.set(pd.x + pd.L * Math.sin(a), PY - pd.L * Math.cos(a) - 0.08, 0.1);
+    a0.scale.set(1, i === 0 ? 0.32 : 0.04, 1);
+  });
+  lenLine.visible = t > B.length;
+  // camera: frame 0 close on the two balls, then the full frame, widen for the short one at the end
+  const wide = smooth(0.2, B.watch, t);
+  const endW = smooth(B.verdict, B.verdict + 1.2, t);
+  const target = new THREE.Vector3(lerp(-0.05, 0.0, wide) + 0.12 * endW, lerp(0.3, 0.72, wide), 0);
+  const dist = lerp(2.0, 3.5, wide) + 0.35 * endW;
+  const ang = 0.12 * Math.sin(t * 0.2) + smooth(B.verdict + 3, DUR, t) * 0.25;
+  const shake = microShake(t, B.cancel + 3.2, 0.2, 0.02);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.2, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  // labels
+  const lb = (i, txt, c) => {
+    const pd = pends[i];
+    const a = theta(i === 2 ? Math.max(0, t - T_SHORT) : t, pd.L);
+    label(txt, new THREE.Vector3(pd.x + pd.L * Math.sin(a), PY - pd.L * Math.cos(a) - 0.22, 0), c, 22);
+  };
+  if (t > 0.6 && t < B.cancel) { lb(0, 'STEEL', '#D9DCE1'); lb(1, 'PLASTIC', '#FF6B60'); }
+  if (showG) { lb(0, '≈8× MASS', '#D9DCE1'); lb(1, '1×', '#FF6B60'); }
+  if (t > B.length) label('L = 1 M', new THREE.Vector3(X[0] - 0.2, PY + 0.1, 0.1), '#FFD60A', 22);
+  if (showShort) label('0.25 M', new THREE.Vector3(X[2], PY + 0.1, 0.1), '#00F0FF', 22);
+  const T1 = 2 * Math.PI * Math.sqrt(L1 / G);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'HEAVY VS LIGHT PENDULUM', subtitle: 'SMALL-SWING MODEL · NO AIR DRAG · REAL TIME', progress: p,
+    metrics: [
+      { label: 'PERIOD (1 M)', value: `${T1.toFixed(1)} s`, color: '#00F0FF' },
+      { label: 'SWINGS', value: `${Math.floor(t / T1)}`, color: '#FFFFFF' },
+      { label: showShort ? 'PERIOD (0.25 M)' : 'IN STEP', value: showShort ? `${(T1 / 2).toFixed(1)} s` : 'YES', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>
