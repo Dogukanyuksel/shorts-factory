@@ -1,0 +1,206 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": 5% vs 20% down on a $350,000 home.
+  ASSUMED 6.5% fixed, 30 years, same rate for both (in reality rates can differ). Principal & interest only, plus PMI.
+  5% down: $17,500 down, loan $332,500 → P&I ≈ $2,101.63/mo. 20% down: $70,000 down, loan $280,000 → P&I ≈ $1,769.79/mo.
+  Difference ≈ $332/mo; total interest ≈ $424,085 vs $357,125 if held 30 years.
+  PMI ESTIMATE ≈ 0.5–1% of the loan per year → ≈ $139–$277/mo on $332,500 (CFPB: PMI is usually required on conventional
+  loans with under 20% down; it can be cancelled once you reach 20% equity and ends automatically at 22%). Taxes,
+  insurance and closing costs not included. Computed below with the same formula.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What does putting just five percent down on a three hundred fifty thousand dollar home cost you?", caption: '5% OR 20% DOWN?' },
+  { id: 'loop', text: "Watch the same house bought with two different down payments.", caption: 'SAME $350K HOUSE' },
+  { id: 'five', text: "Five percent down means a bigger loan, about twenty-one hundred a month.", caption: '5% DOWN ≈ $2,102/MO' },
+  { id: 'twenty', text: "Twenty percent down cuts it to about seventeen seventy, at an assumed six and a half percent.", caption: '20% DOWN ≈ $1,770/MO' },
+  { id: 'pmi', text: "Under twenty percent, most loans add mortgage insurance, an estimated one forty to two eighty a month.", caption: '+ PMI ≈ $140–$280 (EST.)' },
+  { id: 'verdict', text: "But twenty percent means saving fifty-two thousand five hundred more up front. Comment DOWN.", caption: "COMMENT 'DOWN'" },
+];
+const PRICE = 350000, RATE = 0.065, NM = 360, FLOOR = -1.9, XL = -0.8, XR = 0.8;
+const pmt = (L) => { const i = RATE / 12; return (L * i) / (1 - Math.pow(1 + i, -NM)); };
+const L5 = PRICE * 0.95, L20 = PRICE * 0.8;
+const M5 = pmt(L5), M20 = pmt(L20);
+const PMI_LO = (L5 * 0.005) / 12, PMI_HI = (L5 * 0.01) / 12;
+const DOWN_H = 1.4 / 70000, PAY_H = 1.9 / 2400;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let downL = null, downR = null, payL = null, payR = null, pmiCap = null, pmiMat = null, coins = [], gapRing = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) {
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+function house() {
+  const g = new THREE.Group();
+  const walls = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.44, 0.52), mats.gold);
+  walls.position.y = 0.22;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.34, 4), mats.darkMetal);
+  roof.rotation.y = Math.PI / 4;
+  roof.position.y = 0.61;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.01), mats.darkMetal);
+  door.position.set(0, 0.1, 0.265);
+  g.add(walls, roof, door, addXrayEdges(walls.geometry, 0xffd60a, 0.6).translateY(0.22));
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  [XL, XR].forEach((x) => {
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 0.8), mats.darkMetal);
+    pad.position.set(x, FLOOR - 0.04, 0);
+    const h = house();
+    h.position.set(x - 0.4, FLOOR, 0);
+    h.scale.setScalar(0.85);
+    scene.add(pad, h, addXrayEdges(pad.geometry, 0xffd60a, 0.3).translateX(x).translateY(FLOOR - 0.04));
+  });
+  // down payment stacks (green cash) beside each house
+  const dg = new THREE.BoxGeometry(0.34, 1, 0.22);
+  dg.translate(0, 0.5, 0);
+  downL = new THREE.Mesh(dg, mats.emerald);
+  downR = new THREE.Mesh(dg, mats.emerald);
+  downL.position.set(XL + 0.03, FLOOR, 0);
+  downR.position.set(XR + 0.03, FLOOR, 0);
+  scene.add(downL, downR);
+  // monthly payment bars in front (gold = principal & interest), PMI cap (red) on the 5% side
+  const pg = new THREE.BoxGeometry(0.3, 1, 0.3);
+  pg.translate(0, 0.5, 0);
+  payL = new THREE.Mesh(pg, mats.gold);
+  payR = new THREE.Mesh(pg, mats.gold);
+  payL.position.set(XL + 0.4, FLOOR, 0);
+  payR.position.set(XR + 0.4, FLOOR, 0);
+  scene.add(payL, payR);
+  pmiMat = mats.glow(0xff3b30, 1.2);
+  pmiCap = new THREE.Mesh(pg, pmiMat);
+  pmiCap.position.set(XL + 0.4, FLOOR, 0);
+  pmiCap.visible = false;
+  scene.add(pmiCap);
+  gapRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.02, 8, 40), mats.glow(0x30d158, 2.2));
+  gapRing.rotation.x = -Math.PI / 2;
+  gapRing.visible = false;
+  scene.add(gapRing);
+  const cg = new THREE.CylinderGeometry(0.07, 0.07, 0.02, 20);
+  for (let i = 0; i < 10; i++) {
+    const c = new THREE.Mesh(cg, mats.emerald);
+    scene.add(c);
+    coins.push(c);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('five', 2).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('twenty', 3).start + 0.3), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('pmi', 4).start + 0.4), type: 'break', intensity: 0.6 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.5), type: 'win', intensity: 0.7 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lF = getLine('five', 2), lT = getLine('twenty', 3), lP = getLine('pmi', 4), lV = getLine('verdict', 5);
+  // down payments stack up from frame 0 (cash dropping in)
+  const kd = smooth(0, lL.end - 0.3, t);
+  downL.scale.y = Math.max(0.001, 17500 * DOWN_H * kd);
+  downR.scale.y = Math.max(0.001, 70000 * DOWN_H * kd);
+  coins.forEach((c, i) => {
+    const right = i % 2 === 1;
+    const u = (t * 1.5 + i * 0.23) % 1;
+    c.visible = kd < 0.98;
+    const top = FLOOR + (right ? 70000 : 17500) * DOWN_H * kd;
+    c.position.set((right ? XR : XL) + 0.03, top + 0.9 * (1 - u), 0);
+    c.rotation.set(u * 6, 0, u * 3);
+  });
+  const k5 = smooth(lF.start + 0.2, lF.start + 1.4, t);
+  const k20 = smooth(lT.start + 0.2, lT.start + 1.4, t);
+  payL.scale.y = Math.max(0.001, M5 * PAY_H * k5);
+  payR.scale.y = Math.max(0.001, M20 * PAY_H * k20);
+  const kp = smooth(lP.start + 0.3, lP.start + 1.2, t);
+  pmiCap.visible = kp > 0.01;
+  pmiCap.position.y = FLOOR + M5 * PAY_H;
+  pmiCap.scale.y = Math.max(0.001, ((PMI_LO + PMI_HI) / 2) * PAY_H * kp);
+  pmiMat.emissiveIntensity = 1.0 + 0.8 * Math.sin(t * 6);
+  gapRing.visible = t > lV.start + 0.4;
+  gapRing.position.set(XR + 0.03, FLOOR + 70000 * DOWN_H + 0.05, 0);
+  gapRing.scale.setScalar(1 + 0.08 * Math.sin(t * 6));
+  const shake = microShake(t, lP.start + 0.4, 0.3, 0.06);
+  // camera: frame 0 low on the cash dropping in, then wide; orbit on the verdict
+  const wide = smooth(0.3, lL.end, t);
+  const ty = lerp(FLOOR + 0.6, FLOOR + 1.15, wide);
+  const dist = lerp(3.6, 6.8, wide);
+  const ang = lerp(-0.3, 0.12, wide) + smooth(lV.start, lV.end, t) * 0.3;
+  const tx = lerp(XL + 0.3, 0, wide);
+  stage.camera.position.set(tx + Math.sin(ang) * dist + shake, ty + 1.0, Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, ty, 0);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3) {
+    label('5% DOWN', new THREE.Vector3(XL, FLOOR - 0.32, 0.5), '#FFFFFF', 24);
+    label('20% DOWN', new THREE.Vector3(XR, FLOOR - 0.32, 0.5), '#30D158', 24);
+  }
+  if (k5 > 0.5) label(money(M5) + '/MO', new THREE.Vector3(XL + 0.4, FLOOR + M5 * PAY_H * k5 + (kp > 0.5 ? 0.42 : 0.2), 0.5), '#FFD60A', 20);
+  if (k20 > 0.5) label(money(M20) + '/MO', new THREE.Vector3(XR + 0.4, FLOOR + M20 * PAY_H * k20 + 0.2, 0.5), '#FFD60A', 20);
+  if (kp > 0.5) label('+ PMI (EST.)', new THREE.Vector3(XL + 0.4, FLOOR + M5 * PAY_H + 0.22, 0.5), '#FF3B30', 18);
+  if (t > lV.start + 0.4) label('20% = +$52,500 UP FRONT', new THREE.Vector3(0, FLOOR + 2.55, 0), '#30D158', 26);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$350K HOME · 5% VS 20% DOWN', subtitle: 'ASSUMED 6.5% · 30-YR FIXED · PMI ESTIMATED · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'DOWN (5% / 20%)', value: '$17.5K / $70K', color: '#30D158' },
+      { label: 'LOAN (5% / 20%)', value: '$332.5K / $280K', color: '#FFFFFF' },
+      { label: 'P&I GAP', value: t > lT.start + 1 ? '≈ ' + money(M5 - M20) + '/MO' : '—', color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

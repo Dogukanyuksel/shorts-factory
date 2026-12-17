@@ -1,0 +1,205 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": what a sunburn is inside the skin.
+  Facts (simplified): UVB light is absorbed by DNA in epidermal cells and can create damage such as thymine dimers.
+  Badly damaged keratinocytes undergo programmed cell death (apoptotic "sunburn cells"). Inflammation widens dermal
+  blood vessels, so the skin turns red; redness typically appears within hours and peaks around 12–24 h (Merck Manual,
+  "Sunburn"). Days later the damaged outer layer is shed (peeling). Repeated sunburns raise the risk of skin cancer
+  (CDC). Severe sunburn with blisters, fever or chills → see a doctor. No treatment advice. Simplified, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "What is actually happening in your skin when you get a sunburn?", caption: 'WHAT IS A SUNBURN?' },
+  { id: 'loop', text: "Watch the UV rays hit the cells in the top layer.", caption: 'WATCH THE TOP LAYER' },
+  { id: 'dna', text: "UVB light can damage the DNA inside your skin cells.", caption: 'UVB DAMAGES DNA' },
+  { id: 'red', text: "Badly damaged cells self-destruct, and nearby blood vessels widen, so the skin turns red.", caption: 'CELLS DIE · VESSELS WIDEN' },
+  { id: 'peel', text: "Redness usually peaks within about a day, and the dead layer peels off days later.", caption: 'RED ≈ 1 DAY · PEEL DAYS LATER' },
+  { id: 'verdict', text: "Repeated sunburns raise skin cancer risk, and blisters or fever mean see a doctor. Comment SUN.", caption: "COMMENT 'SUN'" },
+];
+const COLS = 9, ROWS = 2, CW = 0.26;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let cells = [], rays = [], vessels = [], vesselMats = [], skinTopMat = null, peelSheet = null, sun = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.01, floorY: -1.8 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // dermis block (glass) + epidermis cell rows on top
+  const der = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 1.2), mats.glass(0xc9675e, 0.3));
+  der.position.y = -0.9;
+  scene.add(der, addXrayEdges(der.geometry, 0xff2d55, 0.35).translateY(-0.9));
+  const cellG = new THREE.BoxGeometry(CW * 0.9, 0.2, 0.9);
+  const nucG = new THREE.SphereGeometry(0.045, 14, 10);
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const cm = new THREE.MeshStandardMaterial({ color: 0xf2b8a0, roughness: 0.55, emissive: 0x000000 });
+      const cell = new THREE.Mesh(cellG, cm);
+      const x = -1.04 + c * CW;
+      const y = -0.33 + r * 0.22;
+      cell.position.set(x, y, 0);
+      const nm = mats.glow(0x9b59ff, 0.4);
+      const nuc = new THREE.Mesh(nucG, nm);
+      nuc.position.set(x, y, 0.46);
+      scene.add(cell, nuc);
+      const k = r * COLS + c;
+      cells.push({ cell, cm, nuc, nm, dies: r === 1 && hash(k) < 0.5, k });
+    }
+  }
+  // thin outer layer that peels later
+  skinTopMat = mats.glass(0xf2b8a0, 0.55);
+  peelSheet = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.03, 1.0), skinTopMat);
+  peelSheet.position.set(0, -0.0, 0);
+  scene.add(peelSheet);
+  // dermal capillaries
+  for (let i = 0; i < 4; i++) {
+    const vm = mats.glow(0xff2d55, 0.5);
+    const v = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.4, 16).rotateZ(Math.PI / 2), vm);
+    v.position.set(0, -0.7 - i * 0.17, 0.42 - (i % 2) * 0.3);
+    scene.add(v);
+    vessels.push(v);
+    vesselMats.push(vm);
+  }
+  // sun + UV rays (violet streaks)
+  sun = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 16), mats.glow(0xffd60a, 2.4));
+  sun.position.set(-0.8, 0.62, 0.3);
+  scene.add(sun);
+  const rg = new THREE.CylinderGeometry(0.012, 0.012, 0.35, 6);
+  const rm = mats.glow(0xb26bff, 2.4);
+  for (let i = 0; i < 18; i++) {
+    const r = new THREE.Mesh(rg, rm);
+    scene.add(r);
+    rays.push(r);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('dna', 2).start + 0.4), type: 'break', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('red', 3).start + 0.4), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('peel', 4).start + 1.5), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.3), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lD = getLine('dna', 2), lR = getLine('red', 3), lP = getLine('peel', 4), lV = getLine('verdict', 5);
+  // UV rays rain down from frame 0 until the 'peel' beat
+  const sunOn = 1 - smooth(lP.start, lP.start + 1.0, t);
+  sun.visible = sunOn > 0.05;
+  rays.forEach((r, i) => {
+    const u = (t * 0.9 + i / rays.length) % 1;
+    const tx = -1.0 + hash(i) * 2.0, tz = (hash(i * 5) - 0.5) * 0.8;
+    const from = sun.position;
+    r.visible = sunOn > 0.05;
+    r.position.set(lerp(from.x, tx, u), lerp(from.y, 0.05, u), lerp(from.z, tz, u));
+    r.lookAt(tx, 0.05, tz);
+    r.rotateX(Math.PI / 2);
+  });
+  const dmg = smooth(lD.start + 0.3, lD.end - 0.5, t);
+  const die = smooth(lR.start + 0.3, lR.start + 2.2, t);
+  const peel = smooth(lP.start + 1.2, lP.end - 0.3, t);
+  cells.forEach((c) => {
+    const flash = dmg > 0 && dmg < 1 ? 0.5 + 0.5 * Math.sin(t * 10 + c.k) : 0;
+    c.nm.emissiveIntensity = 0.4 + (c.dies ? 2.0 * dmg : 0.8 * dmg) * (0.6 + 0.4 * flash);
+    if (c.dies) {
+      // apoptosis: the cell shrinks and goes grey, then is shed with the peeling layer
+      const s = lerp(1, 0.45, die);
+      c.cell.scale.set(s, s, 1);
+      c.nuc.scale.setScalar(lerp(1, 0.5, die));
+      c.cm.color.setRGB(lerp(0.95, 0.45, die), lerp(0.72, 0.42, die), lerp(0.63, 0.42, die));
+      c.cell.position.y = -0.11 + peel * 0.9;
+      c.nuc.position.y = c.cell.position.y;
+      c.cell.visible = c.nuc.visible = peel < 0.98;
+    }
+  });
+  const redness = smooth(lR.start + 1.0, lR.end, t) * (1 - 0.5 * smooth(lV.start, lV.end, t));
+  cells.forEach((c) => { if (!c.dies) c.cm.emissive.setRGB(0.35 * redness, 0.02 * redness, 0.04 * redness); });
+  vessels.forEach((v, i) => { v.scale.set(1, 1 + 0.9 * redness, 1 + 0.9 * redness); });
+  vesselMats.forEach((m) => { m.emissiveIntensity = 0.5 + 1.8 * redness; });
+  skinTopMat.emissive && skinTopMat.emissive.setRGB(0.9 * redness, 0.1 * redness, 0.12 * redness);
+  peelSheet.position.y = 0.0 + peel * 0.9;
+  peelSheet.rotation.z = peel * 0.25;
+  peelSheet.visible = peel < 0.98;
+  const shake = microShake(t, lD.start + 0.4, 0.25, 0.04);
+  // camera: frame 0 close on the cells under the rays, wide for the vessels, rise for the peel
+  const wide = smooth(0.3, lL.end, t);
+  const up = smooth(lP.start + 1.0, lP.start + 2.0, t) * (1 - smooth(lV.start + 0.5, lV.start + 1.5, t));
+  const target = new THREE.Vector3(lerp(-0.4, 0, wide), lerp(0.1, -0.1, wide) + 0.3 * up, 0);
+  const dist = lerp(2.4, 4.4, wide) + 0.6 * up;
+  const ang = lerp(0.3, 0.15, wide) + smooth(lV.start, lV.end, t) * 0.3;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.6, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3 && t < lP.start) label('SKIN CELLS', new THREE.Vector3(0.55, 0.3, 0.5), '#F2B8A0', 22);
+  if (t > lR.start + 1.0 && t < lV.end) label('BLOOD VESSELS', new THREE.Vector3(0.6, -1.45, 0.5), '#FF2D55', 22);
+  if (peel > 0.3 && t < lV.start + 0.5) label('DEAD LAYER PEELS', new THREE.Vector3(0, 0.75, 0.5), '#FFFFFF', 24);
+  const when = t < lD.start ? 'IN THE SUN' : t < lR.start ? 'MINUTES' : t < lP.start ? 'HOURS' : peel < 0.3 ? '≈ 12–24 H' : 'DAYS LATER';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'SUNBURN · SKIN CUTAWAY', subtitle: 'SIMPLIFIED MODEL · NOT TO SCALE · EDUCATIONAL BIOLOGY', progress: p,
+    metrics: [
+      { label: 'TIME', value: when, color: '#FFFFFF' },
+      { label: 'DNA', value: dmg > 0.3 ? 'DAMAGED' : 'OK', color: '#B26BFF' },
+      { label: 'SKIN', value: peel > 0.3 ? 'PEELING' : redness > 0.3 ? 'RED' : 'NORMAL', color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

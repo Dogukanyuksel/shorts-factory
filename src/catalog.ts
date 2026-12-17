@@ -42,7 +42,8 @@ export type PhysicsNiche =
   | "braking-distance-squared"
   | "bucket-loop-water"
   | "moon-jump-height"
-  | "pendulum-mass-period";
+  | "pendulum-mass-period"
+  | "skater-spin-arms";
 
 export type PhysicsJob = {
   id: string;
@@ -171,6 +172,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "skater-spin-arms-seed320",
+    channel: "physics",
+    niche: "skater-spin-arms",
+    seed: 320,
+    seconds: 29,
+    hook: "ARMS IN = FASTER SPIN?",
+    narration:
+      "Why does a spinning skater speed up just by pulling in their arms? Watch the arms, then watch how fast the spin gets. Out wide, the arms carry mass far from the spin axis. Pulled in, that mass sits close to the axis, so it resists turning much less. With nothing slowing the spin, angular momentum stays the same, so the turning speeds up. In this simple model, it spins about two and a half times faster. Comment SPIN.",
+    title: "Why Skaters Spin Faster With Their Arms In",
+    description:
+      "A spinning skater speeds up just by pulling their arms in. Out wide, the arms carry mass far from the spin axis, so the moment of inertia (I) is large; pulled in to the chest, that mass sits close to the axis and I drops. With friction ignored, angular momentum L = I × ω stays the same, so the spin rate ω has to rise. In this simple model I drops to about 40%, so the spin goes from 1.0 to about 2.5 turns a second — and slows again when the arms go back out. The extra spin energy comes from the skater's muscles pulling the arms in. Simple model, real-time 3D simulation.\n\n#shorts #physics #angularmomentum #iceskating #science",
+    tags: ["skater spin physics", "angular momentum", "moment of inertia", "conservation of angular momentum", "shorts"],
     categoryId: "28",
   },
   {
@@ -338,6 +354,15 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A turbocharger reuses the engine's own exhaust. Hot exhaust gas flows through the turbine housing and spins the turbine wheel — tens of thousands of times a minute. A shaft connects it to the compressor wheel on the intake side, which squeezes extra air into the cylinders (boost). More air in each cylinder lets the engine burn more fuel, so each stroke makes more power, and a smaller engine can do the work of a bigger one. A wastegate valve lets some exhaust bypass the turbine so boost can't climb too high. Intercooler, oil feed and bearings not shown; wheels shown slowed down. Simplified educational model.\n\n#shorts #cars #turbo #engineering #howitworks",
     tags: ["how a turbo works", "turbocharger explained", "what is boost", "wastegate", "shorts"],
+    categoryId: "27",
+  },  {
+    id: "explainer-escalator-steps",
+    channel: "explainer",
+    episode: "escalator-steps",
+    title: "How Escalator Stairs Turn Into a Flat Floor",
+    description:
+      "Every escalator step is a rigid wedge — a tread and a riser — riding on two pairs of wheels. The front wheels run on one track and are pulled along by the step chain; the back wheels run on a second track. Together the two tracks keep every tread level the whole way. On the slope, each step's front wheels sit higher than the one before, so the treads form stairs. At the top and bottom the track levels out, the steps line up into a flat floor and slide under the comb plate, then flip over and ride back underneath. Scaled down; chain, motor and handrail drive not shown. Simplified educational model.\n\n#shorts #escalator #engineering #howitworks #mechanism",
+    tags: ["how escalators work", "escalator steps flatten", "escalator mechanism", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1702,6 +1727,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "skater-spin-arms": {
+    hooks: ["ARMS IN = FASTER SPIN?", "SAME MOMENTUM, FASTER TURN", "WHY SKATERS PULL THEIR ARMS IN"],
+    narrations: [
+      "Pulling the arms in moves mass closer to the spin axis, lowering the moment of inertia, so the spin rate rises to keep angular momentum the same.",
+      "Push the arms back out and the spin slows down again, because the same angular momentum is now spread over a larger moment of inertia.",
+    ],
+    titlePrefix: "Skater Spin",
+    topic: "conservation of angular momentum and moment of inertia",
+  },
   "pendulum-mass-period": {
     hooks: ["HEAVY OR LIGHT: WHICH IS FASTER?", "MASS DOESN'T MATTER HERE", "ONLY THE STRING LENGTH COUNTS"],
     narrations: [
@@ -1884,6 +1918,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "bucket-loop-water": "Bucket of Water in a Vertical Loop",
   "moon-jump-height": "Jumping on the Moon vs Earth",
   "pendulum-mass-period": "Heavy vs Light Pendulum",
+  "skater-spin-arms": "Skater Spin: Arms In vs Out",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -1929,6 +1964,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "bucket-loop-water": "GUESS THE SPEED THAT KEEPS YOU DRY",
   "moon-jump-height": "GUESS YOUR MOON JUMP HEIGHT",
   "pendulum-mass-period": "GUESS WHICH PENDULUM WINS",
+  "skater-spin-arms": "GUESS HOW MUCH FASTER IT SPINS",
 };
 
 function formatEpisodeLabel(slug: string): string {

@@ -1,0 +1,216 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": a spinning skater pulls in their arms.
+  Simple model (stated on screen): no ice friction or air drag, so angular momentum L = I·ω is conserved.
+  I = I_body + 2·m·r², I_body = 0.6, m = 0.934 per arm-mass point (model units), hand radius r: 0.75 m out → 0.18 m in.
+  I_out ≈ 1.651, I_in ≈ 0.6605 → ω_in / ω_out = I_out / I_in ≈ 2.5. Start at 1.0 rev/s → ≈ 2.5 rev/s (model values;
+  real skaters in a tight spin can turn several times a second). The kinetic energy rises — the skater's muscles do work
+  pulling the arms in. Beat times match the measured Kokoro narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 29, HOOK = 'ARMS IN = FASTER SPIN?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let skater = null, arms = [], handTrail = [], radRing = null;
+
+const B = { hook: 0.25, watch: 4.25, wide: 7.52, close: 11.18, conserve: 16.29, verdict: 22.09 };
+const FLOOR = -1.0, SHOULDER = 1.42, UA = 0.34, FA = 0.36;
+const IB = 0.6, M = 0.934, W0 = 2 * Math.PI * 1.0;
+const R_OUT = 0.75, R_IN = 0.18;
+const I_OUT = IB + 2 * M * R_OUT * R_OUT;
+// arm pose 0 = out, 1 = in; pulled in on 'close', briefly out again during 'conserve', in for the verdict
+function poseAt(t) {
+  const a = smooth(B.close + 0.3, B.close + 1.5, t);
+  const b = smooth(B.conserve + 1.2, B.conserve + 2.2, t) * (1 - smooth(B.conserve + 3.4, B.conserve + 4.4, t));
+  return clamp(a - b, 0, 1);
+}
+const handR = (k) => lerp(R_OUT, R_IN, k);
+const inertia = (k) => IB + 2 * M * handR(k) * handR(k);
+const omega = (t) => (W0 * I_OUT) / inertia(poseAt(t));
+function angleAt(t) {
+  let a = 0;
+  const dt = 1 / 240;
+  for (let s = 0; s < t; s += dt) a += omega(s) * Math.min(dt, t - s);
+  return a;
+}
+const CAPS = [
+  [B.hook, 'ARMS IN = FASTER SPIN?'],
+  [B.watch, 'WATCH THE ARMS'],
+  [B.wide, 'ARMS OUT: MASS FAR FROM THE AXIS'],
+  [B.close, 'ARMS IN: MASS CLOSE → SPINS UP'],
+  [B.conserve, 'L = I × ω STAYS THE SAME'],
+  [B.conserve + 2.0, 'ARMS OUT AGAIN → SLOWS DOWN'],
+  [B.verdict, '≈ 2.5× FASTER (SIMPLE MODEL)'],
+  [B.verdict + 3.4, "COMMENT 'SPIN'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.06 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const ice = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.06, 64), mats.glass(0xbfefff, 0.35));
+  ice.position.y = FLOOR - 0.03;
+  scene.add(ice);
+  // spin axis
+  const axis = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.6, 8), mats.glow(0x00f0ff, 1.2));
+  axis.position.y = FLOOR + 1.3;
+  scene.add(axis);
+  skater = new THREE.Group();
+  skater.position.y = FLOOR;
+  scene.add(skater);
+  const suit = mats.primary;
+  const legG = new THREE.CapsuleGeometry(0.065, 0.62, 4, 12);
+  const l1 = new THREE.Mesh(legG, suit), l2 = new THREE.Mesh(legG, suit);
+  l1.position.set(-0.07, 0.42, 0); l2.position.set(0.07, 0.42, 0);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.3), mats.steel);
+  blade.position.set(0, 0.03, 0.03);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.16, 0.42, 6, 16), suit);
+  torso.position.y = 1.12;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), mats.steel);
+  head.position.y = 1.62;
+  // a stripe on the back so the rotation is readable
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.4, 0.02), mats.glow(0xff3b30, 1.6));
+  stripe.position.set(0, 1.15, -0.165);
+  skater.add(l1, l2, blade, torso, head, stripe);
+  // arms: shoulder → upper arm → elbow → forearm → hand (mass point)
+  [-1, 1].forEach((sd) => {
+    const sh = new THREE.Group();
+    sh.position.set(sd * 0.19, SHOULDER, 0);
+    const ug = new THREE.CapsuleGeometry(0.045, UA, 4, 10);
+    ug.rotateZ(Math.PI / 2);
+    ug.translate(sd * UA / 2, 0, 0);
+    const upper = new THREE.Mesh(ug, suit);
+    const el = new THREE.Group();
+    el.position.x = sd * UA;
+    const fg = new THREE.CapsuleGeometry(0.04, FA, 4, 10);
+    fg.rotateZ(Math.PI / 2);
+    fg.translate(sd * FA / 2, 0, 0);
+    const fore = new THREE.Mesh(fg, suit);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), mats.glow(0xffd60a, 1.2));
+    hand.position.x = sd * FA;
+    el.add(fore, hand);
+    sh.add(upper, el);
+    skater.add(sh);
+    arms.push({ sh, el, hand, sd });
+  });
+  const tg = new THREE.SphereGeometry(0.025, 8, 6);
+  const tm = mats.glow(0xffd60a, 1.4);
+  for (let i = 0; i < 24; i++) {
+    const s = new THREE.Mesh(tg, tm);
+    scene.add(s);
+    handTrail.push(s);
+  }
+  radRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 6, 80), mats.glow(0xffd60a, 1.0));
+  radRing.rotation.x = -Math.PI / 2;
+  radRing.position.y = FLOOR + 0.01;
+  scene.add(radRing);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 29;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.close + 1.0, type: 'win', pitchIndex: 6, intensity: 0.7 },
+    { t: B.conserve + 1.8, type: 'bounce', pitchIndex: 3, intensity: 0.5 },
+    { t: B.conserve + 4.0, type: 'win', pitchIndex: 7, intensity: 0.6 },
+    { t: B.verdict + 0.3, type: 'win', pitchIndex: 8, intensity: 0.8 },
+  ];
+  if (!built) buildScene();
+};
+
+// set the arm joints so the hand sits at horizontal radius r from the axis (r_out: straight out; r_in: folded to the chest)
+function setArms(k) {
+  arms.forEach((a) => {
+    const up = lerp(0, -1.15, k);   // upper arm swings down/forward
+    const fo = lerp(0, 2.2, k);     // elbow bends the forearm across the chest
+    a.sh.rotation.set(0, a.sd * lerp(0, 1.1, k), a.sd * up);
+    a.el.rotation.y = a.sd * fo;
+  });
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const k = poseAt(t);
+  setArms(k);
+  const ang = angleAt(t);
+  skater.rotation.y = ang;
+  // trail of the right hand (model radius, at hand height)
+  handTrail.forEach((s, i) => {
+    const tt = t - (i + 1) * 0.02;
+    const r = handR(poseAt(tt));
+    const a = angleAt(Math.max(0, tt));
+    s.position.set(Math.cos(-a) * r, FLOOR + SHOULDER - 0.12 * poseAt(tt), Math.sin(-a) * r);
+    s.scale.setScalar(1 - i / handTrail.length);
+  });
+  radRing.scale.setScalar(handR(k));
+  const revs = omega(t) / (2 * Math.PI);
+  const shake = microShake(t, B.close + 1.0, 0.2, 0.03);
+  const wide = smooth(0.2, B.watch, t);
+  const target = new THREE.Vector3(0, lerp(FLOOR + SHOULDER - 0.1, FLOOR + 0.95, wide), 0);
+  const dist = lerp(2.6, 4.4, wide);
+  const ang2 = 0.15 + smooth(B.verdict, DUR, t) * 0.3;
+  stage.camera.position.set(Math.sin(ang2) * dist + shake, target.y + lerp(0.4, 1.1, wide), Math.cos(ang2) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'SKATER SPIN · ARMS IN VS OUT', subtitle: 'SIMPLE MODEL · NO ICE FRICTION · REAL TIME', progress: p,
+    metrics: [
+      { label: 'ARMS', value: k > 0.5 ? 'IN' : 'OUT', color: '#FFD60A' },
+      { label: 'SPIN', value: `${revs.toFixed(1)} rev/s`, color: '#00F0FF' },
+      { label: 'ANGULAR MOMENTUM', value: 'SAME', color: '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>
