@@ -1367,6 +1367,21 @@
       },
       "publishedAt": "2026-12-16T22:15:56.489Z",
       "instagramMediaId": "18421689388081514"
+    },
+    {
+      "id": "newtons-cradle-one-ball-seed321",
+      "channel": "physics",
+      "title": "Why Only One Ball Flies Out of a Newton's Cradle",
+      "videoId": "XKCkyWYyYTk",
+      "url": "https://youtube.com/shorts/XKCkyWYyYTk",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-17T14:14:48.003Z",
+      "instagramMediaId": "18085458929549463"
     }
   ],
   "removedVideoIds": [
