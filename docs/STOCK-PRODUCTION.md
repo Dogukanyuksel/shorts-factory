@@ -10,7 +10,7 @@
 3. Stok: `npx tsx tools/stock/stock.mts`
    - Bu çalışmada **her kanal için 1 sahne** üret (toplam 4).
    - Bir kanalın `threeD` değeri ≥ 9 ise o kanalı atla.
-   - Bir kanalın `threeD` değeri 0 ise ve vakit varsa o kanala **2** sahne üret. Öncelik sırası: wealth/bio (2D yedekleri yok), sonra physics/explainer.
+   - Bir kanalın `threeD` değeri **3'ün altındaysa** (0, 1 veya 2) o kanala **2** sahne üret (sahip kararı 2026-12-18: kanallar 8 saatte ~2 video yayınlıyor, tur başına 1 sahne stoku yerinde saydırıyor). Vakit yetmezse öncelik sırası: wealth/bio (2D yedekleri yok), sonra physics/explainer.
 4. **İzleyici geri bildirimi (yeni sahneden ÖNCE):** `npx tsx tools/stock/comments.mts`
    - `docs/LESSONS.md` başındaki sınıflamayı uygula (HATA / EKSİK / İSTEK / GÜRÜLTÜ).
    - HATA ve EKSİK yorumlarının sahnesini bu çalışmada düzelt (yeniden yayın yok; sahne bir dahaki render'da doğru çıkar).
