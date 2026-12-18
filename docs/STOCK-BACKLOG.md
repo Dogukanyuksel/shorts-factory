@@ -34,7 +34,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Missing the 10 best market days — S&P 500 total return with vs without them over 20 years (cite the source study). → atlandı (yayınlanmış "How Missing Just 10 Market Days…" ile aynı konu)
 - [ ] The 4% withdrawal rule — how long $1M lasts at 4% vs 6% withdrawals with an assumed return (label assumptions).
 - [ ] Roth vs traditional — same $6,000 at an assumed 22% tax now vs 12% in retirement; who keeps more.
-- [ ] A $500 vs $2,000 car insurance deductible — premium saved per year vs the extra paid in one claim (labeled example premiums).
+- [x] A $500 vs $2,000 car insurance deductible — premium saved per year vs the extra paid in one claim (labeled example premiums). → wealth-deductible-500-vs-2000
 - [ ] Extended warranty math — a $200 warranty on a $600 TV vs the chance it actually fails (cite failure-rate source).
 - [ ] 529 plan growth — $100/month from birth to 18 at an assumed 6%; how much is growth.
 - [x] Credit card rewards vs carrying a balance — 2% cash back vs an assumed 22% APR on the same $1,000. → wealth-rewards-vs-interest
@@ -56,7 +56,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA).
 - [x] Goosebumps — tiny arrector pili muscles pull each hair upright (cold or strong emotion). → bio-goosebumps
 - [ ] Ears ringing after a loud concert — stressed hair cells in the cochlea; repeated loud exposure can cause lasting hearing loss (NIDCD).
-- [ ] Why your recorded voice sounds strange — you normally hear yourself partly through bone conduction.
+- [x] Why your recorded voice sounds strange — you normally hear yourself partly through bone conduction. → bio-recorded-voice
 - [x] Hitting your "funny bone" — it's the ulnar nerve, lying close to the skin at the elbow. → bio-funny-bone
 - [x] Cutting an onion — it releases syn-propanethial-S-oxide, which irritates the eyes and triggers tears. → bio-onion-tears
 - [ ] Sore muscles 1–2 days after a workout — delayed-onset muscle soreness usually peaks around 24–72 h.
@@ -83,7 +83,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why a ladder slips — friction at the floor vs the angle (static friction limit).
 - [x] Doubling a spring's stretch doubles its force, but stores 4× the energy (½kx²). → spring-stretch-energy-seed325
 - [ ] A bowling ball and a beach ball dropped from 50 m — air drag makes the difference (label drag model).
-- [ ] Seesaw balance — a 20 kg child 2 m out balances a 40 kg adult 1 m out (torque = F·d).
+- [x] Seesaw balance — a 20 kg child 2 m out balances a 40 kg adult 1 m out (torque = F·d). → seesaw-torque-seed326
 - [ ] Why a car crumple zone helps — same momentum change over 10× the time = 1/10 the force.
 - [ ] Throwing a ball at 45° goes farthest — but only without air (range ∝ sin 2θ).
 - [ ] Boat in a pool: drop the anchor overboard and the water level falls (Archimedes).
@@ -107,7 +107,17 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a hard drive reads data — the head flies a few nanometers above a platter spinning ~5,400–7,200 rpm. → explainer-hard-drive-head
 - [ ] What happens when a timing belt snaps — in an "interference" engine the open valves can hit the pistons.
 - [x] How a smoke alarm senses smoke — photoelectric: smoke scatters a light beam onto a sensor. → explainer-smoke-alarm-photo
-- [ ] How a toilet flush works — a siphon in the bowl's trapway pulls the water out.
+- [x] How a toilet flush works — a siphon in the bowl's trapway pulls the water out. → explainer-toilet-siphon-flush
 - [ ] How a bike derailleur shifts — a cable pulls a spring-loaded cage sideways onto the next sprocket.
 - [x] How a dishwasher's spray arm spins — the water jets push it around (reaction force), no motor on the arm. → explainer-dishwasher-spray-arm
 - [ ] How electric power steering helps you turn — a torque sensor reads your effort and a motor adds force.
+- [ ] How a car's thermostat works — a wax pellet melts near ~90 °C, expands and opens the coolant valve.
+- [ ] How a bicycle freewheel clicks — spring-loaded pawls slip over a ratchet when you stop pedaling.
+- [ ] How a ballpoint pen writes — a tiny ball rolls in a socket and picks up ink like a roller.
+- [ ] How a gas stove knob lights the flame — a piezo crystal makes a spark when snapped.
+- [ ] How a car jack lifts a car — a long screw/scissor trades distance for force (mechanical advantage).
+- [ ] How a thermos keeps coffee hot — a vacuum gap stops conduction and convection; a silver coating cuts radiation.
+- [ ] How a camera autofocus finds focus — phase detection compares two views from opposite sides of the lens.
+- [ ] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape.
+- [ ] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC.
+- [ ] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle.

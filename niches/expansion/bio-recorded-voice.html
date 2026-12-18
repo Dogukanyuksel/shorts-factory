@@ -1,0 +1,238 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why your recorded voice sounds strange.
+  Facts (simplified): while you speak, your voice reaches your inner ear (cochlea) by two paths: air conduction (out
+  of the mouth, around the head, into the ear canal) and bone conduction (vibrations travelling through the skull
+  straight to the cochlea). Bone conduction carries relatively more of the lower frequencies, so the voice you hear
+  in your head sounds deeper and fuller. A microphone picks up only the air-conducted sound — the voice other people
+  hear — so the recording sounds higher and thinner to you (e.g. Scientific American; Reinfeldt et al. 2010).
+  Spectrum bars are illustrative, not measurements. Head shown as a simplified cutaway; middle ear and nerves not
+  shown; not to scale. No medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does your own voice sound so weird on a recording?", caption: 'WHY DOES MY VOICE SOUND WEIRD?' },
+  { id: 'loop', text: "Follow the sound from your voice box to your inner ear.", caption: 'FOLLOW THE SOUND' },
+  { id: 'air', text: "Part of it travels through the air, around your head and into your ear.", caption: 'PATH 1: THROUGH THE AIR' },
+  { id: 'bone', text: "Part of it shakes through your skull bones, straight to your inner ear.", caption: 'PATH 2: THROUGH YOUR BONES' },
+  { id: 'deep', text: "The bone path adds deeper tones, so you hear a fuller voice than everyone else does.", caption: 'BONES ADD DEEPER TONES' },
+  { id: 'verdict', text: "A recording only catches the air path, the voice everyone else hears. Comment VOICE.", caption: "COMMENT 'VOICE'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const HEAD = V(0, 0.42, 0), LARYNX = V(-0.18, -0.36, 0.05), MOUTH = V(-0.5, 0.08, 0.05), COCH = V(0.08, 0.38, 0.24);
+const NB = 8, BY = -0.95, GX = [-0.5, 0.5];
+// illustrative spectra (low → high): air path alone vs air + bone (more lows)
+const AIR = [0.45, 0.55, 0.62, 0.66, 0.62, 0.55, 0.46, 0.36];
+const BONE = [0.5, 0.42, 0.3, 0.2, 0.12, 0.07, 0.04, 0.02];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let airCurve = null, boneCurve = null, airDots = [], boneDots = [], rings = [], cochMat = null, larMat = null, bars = [[], []], mic = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function frac(x) { return ((x % 1) + 1) % 1; }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.3 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // head (glass cutaway) and neck, face toward −x
+  const hg = new THREE.SphereGeometry(0.6, 48, 32);
+  const head = new THREE.Mesh(hg, mats.glass(0xe8b096, 0.18));
+  head.scale.set(0.95, 1.12, 0.85);
+  head.position.copy(HEAD);
+  head.material.depthWrite = false;
+  const skull = addXrayEdges(new THREE.SphereGeometry(0.6, 18, 12), 0x34c759, 0.22);
+  skull.scale.copy(head.scale);
+  skull.position.copy(HEAD);
+  const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.4), mats.glass(0xe8b096, 0.18));
+  jaw.position.set(-0.3, 0.0, 0);
+  jaw.material.depthWrite = false;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.6, 32), mats.glass(0xe8b096, 0.18));
+  neck.position.set(-0.02, -0.3, 0);
+  neck.material.depthWrite = false;
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 16).rotateZ(Math.PI / 2), mats.glass(0xe8b096, 0.35));
+  nose.position.set(-0.6, 0.32, 0);
+  scene.add(head, skull, jaw, neck, nose);
+  // voice box and inner ear (cochlea spiral)
+  larMat = mats.glow(0xff2d55, 0.6);
+  const lar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.12, 20), larMat);
+  lar.position.copy(LARYNX);
+  scene.add(lar);
+  const sp = [];
+  for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 5, r = 0.07 * (1 - i / 110); sp.push(V(COCH.x + r * Math.cos(a), COCH.y + r * Math.sin(a), COCH.z + 0.002 * i)); }
+  cochMat = mats.glow(0xff9f0a, 0.5);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp), 120, 0.012, 8, false), cochMat));
+  // ear canal opening on the side of the head
+  const ear = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 10, 24), mats.glass(0xe8b096, 0.5));
+  ear.position.set(COCH.x + 0.02, COCH.y - 0.02, 0.44);
+  scene.add(ear);
+  // the two paths
+  airCurve = new THREE.CatmullRomCurve3([V(MOUTH.x - 0.05, MOUTH.y, 0.05), V(-0.82, 0.18, 0.4), V(-0.6, 0.42, 0.75), V(-0.15, 0.46, 0.7), V(COCH.x + 0.02, COCH.y, 0.48), V(COCH.x, COCH.y, COCH.z)]);
+  boneCurve = new THREE.CatmullRomCurve3([LARYNX.clone(), V(-0.12, -0.05, 0.12), V(-0.05, 0.2, 0.18), V(COCH.x, COCH.y, COCH.z)]);
+  const am = mats.glow(0x38bdf8, 1.8), bm = mats.glow(0xff9f0a, 1.8), dg = new THREE.SphereGeometry(0.022, 10, 8);
+  for (let i = 0; i < 20; i++) { const s = new THREE.Mesh(dg, am); scene.add(s); airDots.push({ s, ph: i / 20 }); }
+  for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(dg, bm); scene.add(s); boneDots.push({ s, ph: i / 14 }); }
+  // sound rings leaving the mouth
+  const rm = mats.glow(0x38bdf8, 1.2);
+  rm.transparent = true;
+  for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.008, 6, 40).rotateY(Math.PI / 2), rm.clone()); r.position.set(MOUTH.x - 0.05, MOUTH.y, 0.05); scene.add(r); rings.push(r); }
+  // spectrum bars: left = what you hear, right = the recording
+  const bg = new THREE.BoxGeometry(0.07, 1, 0.07);
+  bg.translate(0, 0.5, 0);
+  GX.forEach((gx, gi) => {
+    for (let i = 0; i < NB; i++) {
+      const lowBoost = mats.glow(gi === 0 && i < 4 ? 0xff9f0a : 0x38bdf8, 0.9);
+      const b = new THREE.Mesh(bg, lowBoost);
+      b.position.set(gx - 0.31 + i * 0.09, BY, 0.3);
+      scene.add(b);
+      bars[gi].push(b);
+    }
+  });
+  // microphone for the recording
+  mic = new THREE.Group();
+  const mh = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), mats.steel);
+  const ms = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.3, 16), mats.darkMetal);
+  ms.position.y = -0.18;
+  mic.add(mh, ms);
+  mic.rotation.z = -0.5;
+  mic.position.set(-0.98, 0.05, 0.1);
+  scene.add(mic);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('air', 2).start + 0.4), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('bone', 3).start + 0.4), type: 'bounce', intensity: 0.45 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 0.6), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const tP = new THREE.Vector3();
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lA = getLine('air', 2), lB = getLine('bone', 3), lD = getLine('deep', 4), lV = getLine('verdict', 5);
+  // speaking: the voice box pulses the whole time; rings leave the mouth
+  larMat.emissiveIntensity = 0.8 + 0.8 * Math.abs(Math.sin(t * 9));
+  rings.forEach((r, i) => {
+    const k = frac(t * 0.8 + i / 3);
+    r.scale.setScalar(0.4 + 2.2 * k);
+    r.position.x = MOUTH.x - 0.05 - 0.25 * k;
+    r.material.opacity = 1 - k;
+  });
+  // each path lights up on its own line, then both stay on; in 'verdict' only air reaches the microphone
+  const airOn = t > lA.start + 0.2 && t < lV.start;
+  const boneOn = t > lB.start + 0.2 && t < lV.start;
+  airDots.forEach((d) => {
+    const u = frac(t * 0.35 + d.ph);
+    airCurve.getPointAt(u, tP);
+    d.s.position.copy(tP);
+    d.s.visible = airOn;
+  });
+  boneDots.forEach((d) => {
+    const u = frac(t * 0.6 + d.ph);
+    boneCurve.getPointAt(u, tP);
+    d.s.position.set(tP.x + 0.012 * Math.sin(t * 30 + d.ph * 20), tP.y, tP.z);
+    d.s.visible = boneOn;
+  });
+  cochMat.emissiveIntensity = 0.5 + (airOn ? 0.8 : 0) + (boneOn ? 1.0 : 0);
+  // spectrum: left bars = air + bone (only once the bone path is shown), right bars = air only (the recording)
+  const boneK = smooth(lD.start + 0.2, lD.start + 1.2, t);
+  const showBars = t > lD.start;
+  bars[0].forEach((b, i) => {
+    const wob = 1 + 0.06 * Math.sin(t * 7 + i);
+    b.scale.y = (AIR[i] + BONE[i] * boneK) * 0.42 * wob;
+    b.visible = showBars;
+  });
+  bars[1].forEach((b, i) => {
+    const wob = 1 + 0.06 * Math.sin(t * 7 + i + 1);
+    b.scale.y = AIR[i] * 0.42 * wob;
+    b.visible = showBars;
+  });
+  const micK = smooth(lV.start, lV.start + 0.8, t);
+  mic.visible = micK > 0.02;
+  mic.scale.setScalar(micK);
+  const shake = microShake(t, lB.start + 0.4, 0.2, 0.01);
+  // camera: frame 0 close on the mouth and voice box; whole head on 'loop'; lower and wider for the bars on 'deep'
+  const wide = smooth(0.3, lL.start + 1.0, t);
+  const low = smooth(lD.start - 0.2, lD.start + 0.8, t);
+  const target = V(lerp(-0.3, -0.12, wide), lerp(0.1, 0.3, wide) - 0.45 * low, 0);
+  const dist = lerp(2.4, 3.4, wide) + 1.1 * low;
+  const ang = 0.2 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.2, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3 && t < lA.start + 0.5) {
+    label('VOICE BOX', V(LARYNX.x - 0.38, LARYNX.y, 0.1), '#FF2D55', 19);
+    label('INNER EAR', V(COCH.x + 0.42, COCH.y + 0.1, 0.3), '#FF9F0A', 19);
+  }
+  if (airOn && t < lD.start) label('AIR PATH', V(-0.75, 0.55, 0.6), '#38BDF8', 22);
+  if (boneOn && t < lD.start) label('BONE PATH', V(0.28, 0.0, 0.3), '#FF9F0A', 22);
+  if (showBars) {
+    label('WHAT YOU HEAR', V(GX[0], BY - 0.12, 0.35), '#FF9F0A', 17);
+    label('RECORDING', V(GX[1], BY - 0.12, 0.35), '#38BDF8', 17);
+    label('LOW → HIGH · ILLUSTRATIVE', V(0, BY - 0.27, 0.35), '#FFFFFF', 14);
+  }
+  if (micK > 0.5) label('MIC HEARS AIR ONLY', V(-0.98, 0.32, 0.1), '#38BDF8', 19);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'YOUR VOICE · TWO PATHS', subtitle: 'AIR + BONE CONDUCTION · MIDDLE EAR + NERVES NOT SHOWN · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'AIR PATH', value: airOn || micK > 0.5 ? 'ON' : '—', color: '#38BDF8' },
+      { label: 'BONE PATH', value: boneOn ? 'ON' : micK > 0.5 ? 'NOT RECORDED' : '—', color: '#FF9F0A' },
+      { label: 'YOU HEAR', value: boneOn ? 'DEEPER' : '—', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

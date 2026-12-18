@@ -48,7 +48,8 @@ export type PhysicsNiche =
   | "wine-glass-resonance"
   | "disc-vs-ring-ramp"
   | "train-ball-toss"
-  | "spring-stretch-energy";
+  | "spring-stretch-energy"
+  | "seesaw-torque";
 
 export type PhysicsJob = {
   id: string;
@@ -177,6 +178,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "seesaw-torque-seed326",
+    channel: "physics",
+    niche: "seesaw-torque",
+    seed: 326,
+    seconds: 27,
+    hook: "CAN THE CHILD WIN?",
+    narration:
+      "A light child and a heavy adult sit on a seesaw. Can the child win? Watch where each one sits. The adult weighs twice as much, and sits one meter from the middle. Now the child slides out to two meters, twice as far. What turns a seesaw is weight times distance, so now both sides match. Twenty kilograms at two meters balances forty kilograms at one. Comment SEESAW.",
+    title: "How a 20 kg Kid Balances a 40 kg Adult on a Seesaw",
+    description:
+      "A 20 kg child can balance a 40 kg adult on a seesaw. What turns the plank is not weight alone but weight times distance from the pivot (torque). With both 1 m from the middle, the adult side wins: 40 × 1 beats 20 × 1. Slide the child out to 2 m and 20 × 2 = 40 × 1, so the plank sits level. Model: ideal seesaw — rigid plank, pivot at the centre, the plank's own weight ignored (it is centred), no friction.\n\n#shorts #physics #torque #levers #science",
+    tags: ["seesaw physics", "torque explained", "lever balance", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -490,6 +506,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "In most dishwashers the spray arm has no motor of its own. The pump pushes water up through the hub into the hollow arm, and some of its holes are angled to the side. Each jet pushes water one way, so the water pushes the arm the opposite way (Newton's third law — like a balloon letting out its air). The holes on the two ends point in opposite directions, so both pushes turn the arm the same way around: it spins and sweeps the spray across the dishes, just like a rotating lawn sprinkler. Pump, heater and upper spray arm not shown; jets simplified, not to scale. Simplified educational model.\n\n#shorts #dishwasher #engineering #howitworks #physics",
     tags: ["how a dishwasher works", "dishwasher spray arm", "newton's third law", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-toilet-siphon-flush",
+    channel: "explainer",
+    episode: "toilet-siphon-flush",
+    title: "How a Toilet Flush Actually Pulls the Water Down",
+    description:
+      "Behind the bowl, cast into the toilet itself, is an S-shaped pipe called the trapway. At rest the bowl water sits level with the top of its bend — that standing water is the seal that keeps sewer smells out. Press the handle and the tank (1.6 gallons or less in the US) dumps into the bowl in a few seconds. The water spills over the bend and fills the whole pipe, and a completely full pipe acts as a siphon, pulling the bowl empty until air gets in and breaks it with that familiar gurgle. Then fresh water refills the tank and tops the bowl back up to the bend. Fill valve, handle linkage and refill tube not shown; cutaway and simplified. Simplified educational model.\n\n#shorts #toilet #plumbing #engineering #howitworks",
+    tags: ["how a toilet flush works", "toilet siphon", "toilet trapway", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1854,6 +1880,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "seesaw-torque": {
+    hooks: ["CAN THE CHILD WIN?", "LIGHTER BUT STILL BALANCED", "WHY DISTANCE BEATS WEIGHT"],
+    narrations: [
+      "A seesaw turns by weight times distance from the pivot, so a child half the weight balances an adult by sitting twice as far out.",
+      "Twenty kilograms at two meters makes the same turning effect as forty kilograms at one meter, so an ideal seesaw sits level.",
+    ],
+    titlePrefix: "Seesaw Torque",
+    topic: "torque, levers and rotational balance",
+  },
   "spring-stretch-energy": {
     hooks: ["TWICE THE STRETCH = ?", "DOES A SPRING STORE 2X ENERGY?", "WHY SPRINGS SNAP BACK SO HARD"],
     narrations: [
@@ -2096,6 +2131,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "disc-vs-ring-ramp": "Disc vs Ring Rolling Race",
   "train-ball-toss": "Ball Toss on a Moving Train",
   "spring-stretch-energy": "Spring Stretch vs Energy",
+  "seesaw-torque": "Seesaw Torque Balance",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2147,6 +2183,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "disc-vs-ring-ramp": "GUESS WHICH ONE ROLLS FASTER",
   "train-ball-toss": "GUESS WHERE THE BALL LANDS",
   "spring-stretch-energy": "GUESS THE STORED ENERGY",
+  "seesaw-torque": "GUESS WHO TIPS THE SEESAW",
 };
 
 function formatEpisodeLabel(slug: string): string {
