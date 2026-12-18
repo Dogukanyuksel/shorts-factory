@@ -1457,6 +1457,21 @@
       },
       "publishedAt": "2026-12-17T23:12:58.589Z",
       "instagramMediaId": "17873723271661536"
+    },
+    {
+      "id": "spring-stretch-energy-seed325",
+      "channel": "physics",
+      "title": "Stretch a Spring 2x Farther, Store 4x the Energy",
+      "videoId": "koTP_QAQnII",
+      "url": "https://youtube.com/shorts/koTP_QAQnII",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-18T14:14:15.640Z",
+      "instagramMediaId": "18003517020023107"
     }
   ],
   "removedVideoIds": [
