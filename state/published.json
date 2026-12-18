@@ -1532,6 +1532,21 @@
       },
       "publishedAt": "2026-12-18T22:55:40.008Z",
       "instagramMediaId": "18124300523046515"
+    },
+    {
+      "id": "explainer-hard-drive-head",
+      "channel": "explainer",
+      "title": "How a Hard Drive Reads Data From a Spinning Disc",
+      "videoId": "S06ZhZ_mz5s",
+      "url": "https://youtube.com/shorts/S06ZhZ_mz5s",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-18T23:18:42.444Z",
+      "instagramMediaId": "17912955660656455"
     }
   ],
   "removedVideoIds": [
