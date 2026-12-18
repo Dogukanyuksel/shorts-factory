@@ -1,0 +1,231 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a siphon toilet flushes.
+  Facts (simplified): the bowl's outlet is an S-shaped trapway cast into the toilet body. At rest, bowl water sits at
+  the height of the trapway's top bend (the weir); that standing water is the seal that blocks sewer gas. Pressing the
+  handle lifts the flapper and the tank (US limit 1.6 gal / about 6 L per flush since 1994; many newer toilets use
+  1.28 gal) empties into the bowl within a few seconds. Water spills over the bend and fills the whole trapway; a
+  completely full trapway acts as a siphon and pulls the bowl's contents down the drain until air gets in (the gurgle),
+  which breaks the siphon. Then the fill valve refills the tank and a refill tube tops the bowl back up to the bend.
+  Fill valve, handle linkage and refill tube not shown; cutaway, simplified, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does a toilet pull all that water away in just a few seconds?", caption: 'HOW DOES A FLUSH WORK?' },
+  { id: 'loop', text: "Look at the hidden S-shaped pipe behind the bowl.", caption: 'THE HIDDEN S-PIPE' },
+  { id: 'dump', text: "Pressing the handle dumps the whole tank into the bowl, fast.", caption: 'THE TANK DUMPS IN FAST' },
+  { id: 'fill', text: "The water spills over the bend and fills the entire pipe.", caption: 'THE PIPE FILLS COMPLETELY' },
+  { id: 'siphon', text: "A full pipe starts a siphon. It sucks the bowl empty, until air breaks it with a gurgle.", caption: 'SIPHON SUCKS IT DOWN' },
+  { id: 'verdict', text: "Then fresh water refills the bend, sealing out sewer smells. Comment FLUSH.", caption: "COMMENT 'FLUSH'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const BOWL_Y = 0.0, L_REST = 0.4, L_HIGH = 0.5, L_LOW = 0.06, NTR = 70, NFL = 16;
+const TANK = V(0.62, 0.95), TW = 0.62, TH = 0.42;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let trap = null, uCrest = 0, trapDots = [], flowDots = [], bowlWater = null, tankWater = null, flapper = null, jets = [], inPipe = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+function frac(x) { return ((x % 1) + 1) % 1; }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -0.52 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // cutaway ceramic body and the wall behind the toilet
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.12, 0.6), mats.glass(0xffffff, 0.06));
+  body.position.set(0.25, 0.06, 0);
+  scene.add(body, addXrayEdges(body.geometry, 0xffffff, 0.18).translateX(0.25).translateY(0.06));
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.06, 2.2, 1.0), mats.darkMetal);
+  wall.position.set(1.08, 0.55, 0);
+  scene.add(wall);
+  // bowl (open glass cup) and its water (scaled to the current level)
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.16, 0.62, 48, 1, true), mats.glass(0xffffff, 0.22));
+  bowl.material.side = THREE.DoubleSide;
+  bowl.position.set(0, BOWL_Y + 0.31, 0);
+  scene.add(bowl, addXrayEdges(new THREE.CylinderGeometry(0.42, 0.16, 0.62, 24, 1, true), 0xff9500, 0.25).translateY(BOWL_Y + 0.31));
+  const wg = new THREE.CylinderGeometry(0.33, 0.16, 1, 40);
+  wg.translate(0, 0.5, 0);
+  bowlWater = new THREE.Mesh(wg, mats.glass(0x38bdf8, 0.55));
+  bowlWater.position.set(0, BOWL_Y, 0);
+  scene.add(bowlWater);
+  // the S-shaped trapway: up from the bowl bottom, over the bend (weir), down to the drain
+  trap = new THREE.CatmullRomCurve3([V(0.1, 0.03), V(0.3, 0.04), V(0.46, 0.2), V(0.56, 0.4), V(0.66, 0.44), V(0.76, 0.36), V(0.8, 0.12), V(0.8, -0.2), V(0.8, -0.52)]);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(trap, 120, 0.07, 16, false), mats.glass(0xffffff, 0.2));
+  tube.material.side = THREE.DoubleSide;
+  scene.add(tube);
+  scene.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.TubeGeometry(trap, 40, 0.07, 8, false), 30), new THREE.LineBasicMaterial({ color: 0xff9500, transparent: true, opacity: 0.35 })));
+  let best = -9, tmp = V(0, 0);
+  for (let i = 0; i <= 400; i++) { trap.getPointAt(i / 400, tmp); if (tmp.y > best) { best = tmp.y; uCrest = i / 400; } }
+  // water inside the trapway as overlapping blobs along the curve
+  const dm = mats.glass(0x38bdf8, 0.75);
+  const dg = new THREE.SphereGeometry(0.058, 12, 10);
+  for (let i = 0; i < NTR; i++) {
+    const u = i / (NTR - 1);
+    const s = new THREE.Mesh(dg, dm);
+    trap.getPointAt(u, s.position);
+    scene.add(s);
+    trapDots.push({ s, u });
+  }
+  const fm = mats.glow(0x7dd3fc, 1.6);
+  for (let i = 0; i < NFL; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), fm); scene.add(s); flowDots.push({ s, ph: i / NFL }); }
+  // tank, its water, the flapper and the passage down to the bowl rim
+  const tank = new THREE.Mesh(new THREE.BoxGeometry(TW, TH, 0.36), mats.glass(0xffffff, 0.12));
+  tank.position.copy(TANK);
+  scene.add(tank, addXrayEdges(tank.geometry, 0xff9500, 0.4).translateX(TANK.x).translateY(TANK.y));
+  const twg = new THREE.BoxGeometry(TW - 0.04, 1, 0.32);
+  twg.translate(0, 0.5, 0);
+  tankWater = new THREE.Mesh(twg, mats.glass(0x38bdf8, 0.5));
+  tankWater.position.set(TANK.x, TANK.y - TH / 2 + 0.02, 0);
+  scene.add(tankWater);
+  flapper = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.025, 24), mats.darkMetal);
+  scene.add(flapper);
+  inPipe = new THREE.CatmullRomCurve3([V(TANK.x - 0.18, TANK.y - TH / 2), V(TANK.x - 0.2, 0.68), V(0.38, 0.62)]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(inPipe, 30, 0.045, 10, false), mats.glass(0xffffff, 0.2)));
+  // water entering through the rim and falling into the bowl
+  const jm = mats.glass(0x7dd3fc, 0.8);
+  for (let i = 0; i < 30; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), jm); scene.add(s); jets.push({ s, ph: hash(i + 3), a: hash(i + 9) * Math.PI * 2 }); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('dump', 2).start + 0.3), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('siphon', 4).start + 0.3), type: 'break', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('siphon', 4).start + 3.0), type: 'bounce', intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const tP = new THREE.Vector3();
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lD = getLine('dump', 2), lF = getLine('fill', 3), lS = getLine('siphon', 4), lV = getLine('verdict', 5);
+  const tBreak = lS.start + 3.0;
+  // tank empties from the press through the fill beat; refills slowly at the end
+  const tankK = 1 - 0.9 * smooth(lD.start + 0.4, lF.end - 1.0, t) + 0.5 * smooth(lV.start + 0.5, lV.end, t);
+  tankWater.scale.y = Math.max(0.01, tankK * (TH - 0.06));
+  const open = smooth(lD.start + 0.2, lD.start + 0.6, t) * (1 - smooth(lS.start + 1.0, lS.start + 1.6, t));
+  flapper.position.set(TANK.x - 0.18, TANK.y - TH / 2 + 0.02 + 0.08 * open, 0);
+  flapper.rotation.z = 0.7 * open;
+  // bowl level: rest → rises → siphon drains → refilled to the bend
+  const L = L_REST + (L_HIGH - L_REST) * smooth(lD.start + 0.5, lD.end, t)
+    - (L_HIGH - L_LOW) * smooth(lS.start + 0.2, tBreak, t)
+    + (L_REST - L_LOW) * smooth(lV.start + 0.4, lV.end - 1.0, t);
+  bowlWater.scale.y = Math.max(0.01, L);
+  // trapway water: bowl-side arm matches the bowl level; the downhill arm fills on 'fill', drains after the break
+  const siphoning = t > lS.start && t < tBreak;
+  const front = lerp(uCrest, 1, smooth(lF.start + 0.2, lF.start + 2.0, t));
+  const back = lerp(uCrest, 1.02, smooth(tBreak, tBreak + 0.8, t));
+  trapDots.forEach((d) => {
+    const y = d.s.position.y;
+    let vis;
+    if (d.u <= uCrest) vis = siphoning || (t > lF.start + 0.5 && t < lS.start) ? true : y <= BOWL_Y + L + 0.01;
+    else vis = d.u <= front && d.u >= back && t < tBreak + 0.9;
+    d.s.visible = vis;
+  });
+  // flow streaks: along the pipe while it runs full
+  flowDots.forEach((f) => {
+    const u = frac(t * 0.9 + f.ph);
+    trap.getPointAt(u, tP);
+    f.s.position.set(tP.x, tP.y, 0.075);
+    f.s.visible = (t > lF.start + 0.6 && t < tBreak) && u <= front;
+  });
+  // rim water while the tank empties
+  const rimOn = open > 0.3 && tankK > 0.12;
+  jets.forEach((j) => {
+    const u = frac(t * 1.4 + j.ph);
+    if (u < 0.35) {
+      inPipe.getPointAt(u / 0.35, tP);
+      j.s.position.copy(tP);
+    } else {
+      const k = (u - 0.35) / 0.65;
+      const r = 0.4 * (1 - 0.45 * k);
+      j.s.position.set(r * Math.cos(j.a), BOWL_Y + 0.6 - 0.55 * k * k, r * Math.sin(j.a) * 0.8);
+    }
+    j.s.visible = rimOn;
+  });
+  const shake = microShake(t, lS.start + 0.3, 0.25, 0.012);
+  // camera: frame 0 close on the bowl and the bend; whole toilet from 'loop'; close on the bend for 'fill'
+  const wide = smooth(0.3, lL.start + 1.0, t) * (1 - 0.45 * smooth(lF.start, lF.start + 0.8, t) * (1 - smooth(lS.start, lS.start + 0.8, t)));
+  const target = new THREE.Vector3().lerpVectors(V(0.38, 0.28), V(0.3, 0.4), wide);
+  const dist = lerp(2.0, 4.4, wide);
+  const ang = 0.12 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.3, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3 && t < lD.start) {
+    label('S-SHAPED TRAPWAY', V(0.75, 0.62), '#FF9500', 20);
+    label('STANDING WATER = SEAL', V(0.05, -0.2, 0.3), '#38BDF8', 18);
+  }
+  if (t > lD.start + 0.3 && t < lF.start) label('TANK EMPTIES', V(TANK.x, TANK.y + TH / 2 + 0.12), '#38BDF8', 20);
+  if (t > lF.start + 0.3 && t < lS.start) label('OVER THE BEND', V(0.66, 0.62), '#FF9500', 22);
+  if (siphoning) label('SIPHON: PIPE RUNS FULL', V(0.62, -0.28, 0.2), '#FF9500', 20);
+  if (t > tBreak && t < lV.start) label('AIR IN → GURGLE', V(0.2, 0.3, 0.3), '#FFFFFF', 22);
+  if (t > lV.start + 0.4) label('WATER SEAL RESTORED', V(0.2, -0.2, 0.3), '#38BDF8', 20);
+  const st = t < lD.start ? 'AT REST' : t < lF.start ? 'TANK DUMPING' : t < lS.start ? 'PIPE FILLING' : t < tBreak ? 'SIPHON ON' : t < lV.start ? 'SIPHON BROKEN' : 'REFILLING';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'TOILET FLUSH · SIPHON', subtitle: 'CUTAWAY · FILL VALVE + REFILL TUBE NOT SHOWN · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'TANK', value: tankK > 0.95 ? 'FULL' : tankK < 0.15 ? 'EMPTY' : 'DRAINING', color: '#38BDF8' },
+      { label: 'STAGE', value: st, color: '#FF9500' },
+      { label: 'SEAL', value: L > L_REST - 0.03 ? 'SEALED' : 'LOW', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

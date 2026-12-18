@@ -1,0 +1,227 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": can a 20 kg child balance a 40 kg adult on a seesaw?
+  Ideal seesaw (stated on screen): rigid plank, pivot at the centre, plank weight ignored (it is centred), no friction.
+  Turning effect (torque) = weight × distance from the pivot. Child 20 kg at 1 m: 20 × 1 = 20 vs adult 40 kg at 1 m:
+  40 × 1 = 40 → adult side goes down. Child slides out to 2 m: 20 × 2 = 40 = 40 × 1 → balanced, plank level.
+  Beat times match the measured narration (+0.25 s lead-in). World scale 0.45 units per metre.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 27, HOOK = 'CAN THE CHILD WIN?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let plank = null, child = null, adult = null, wArrC = null, wArrA = null;
+
+const B = { hook: 0.25, watch: 4.75, twice: 6.51, far: 10.62, match: 14.36, verdict: 19.14 };
+const M = 0.45, HALF = 2.4 * M, PIVY = 0.5 * M, FLOOR = 0.0, MAXT = Math.asin(PIVY / HALF) * 0.97;
+const MC = 20, MA = 40, DA = 1;
+const CAPS = [
+  [B.hook, 'CAN THE CHILD WIN?'],
+  [B.watch, 'WATCH WHERE THEY SIT'],
+  [B.twice, '2× THE WEIGHT AT 1 M'],
+  [B.far, 'CHILD SLIDES OUT TO 2 M'],
+  [B.match, 'WEIGHT × DISTANCE MATCHES'],
+  [B.verdict, '20 × 2 = 40 × 1'],
+  [B.verdict + 3.6, "COMMENT 'SEESAW'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function person(h, color) {
+  const g = new THREE.Group();
+  const mat = mats.glow(color, 0.5);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(h * 0.2, h * 0.45, 6, 16), mat);
+  body.position.y = h * 0.2 + h * 0.225 + 0.02;
+  const headM = new THREE.Mesh(new THREE.SphereGeometry(h * 0.15, 20, 14), mat);
+  headM.position.y = h * 0.95;
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(h * 0.5, 0.02, 0.2), mats.darkMetal);
+  seat.position.y = 0.01;
+  g.add(body, headM, seat);
+  return g;
+}
+function makeArrow(color) {
+  const g = new THREE.Group();
+  const m = mats.glow(color, 1.8);
+  m.depthTest = false;
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1, 0.025), m);
+  shaft.position.y = -0.5;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.09, 12).rotateX(Math.PI), m);
+  tip.position.y = -1.04;
+  g.add(shaft, tip);
+  g.traverse((o) => { o.renderOrder = 12; });
+  stage.scene.add(g);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.01, floorY: FLOOR });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.04, 1.0), mats.darkMetal);
+  ground.position.set(0, FLOOR - 0.02, 0);
+  scene.add(ground);
+  const pivot = new THREE.Mesh(new THREE.ConeGeometry(0.12, PIVY - 0.02, 4).rotateY(Math.PI / 4), mats.steel);
+  pivot.position.set(0, (PIVY - 0.02) / 2, 0);
+  scene.add(pivot);
+  plank = new THREE.Group();
+  plank.position.set(0, PIVY, 0);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2, 0.035, 0.22), mats.steel);
+  board.position.y = 0.0175;
+  plank.add(board);
+  plank.add(addXrayEdges(board.geometry, 0x00f0ff, 0.5).translateY(0.0175));
+  // metre ticks from the pivot: 1 m and 2 m on both sides
+  [-2, -1, 1, 2].forEach((d) => {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.22), mats.glow(0xffffff, 1.0));
+    tk.position.set(d * M, 0.037, 0);
+    plank.add(tk);
+  });
+  child = person(0.34, 0x00f0ff);
+  adult = person(0.5, 0xff9f0a);
+  plank.add(child, adult);
+  scene.add(plank);
+  wArrC = makeArrow(0x00f0ff);
+  wArrA = makeArrow(0xff9f0a);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 27;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: 1.0, type: 'bounce', pitchIndex: 3, intensity: 0.5 },
+    { t: B.far + 2.4, type: 'bounce', pitchIndex: 6, intensity: 0.5 },
+    { t: B.match + 0.6, type: 'win', pitchIndex: 8, intensity: 0.7 },
+  ];
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function stretchAt(t) {
+  // in stretch units (1 = E1): 0 → 1 during the hook, → 2 on 'linear', → 3 on 'nine'
+  return smooth(0.3, 1.6, t) + smooth(B.linear + 0.3, B.linear + 1.4, t) + smooth(B.nine + 0.3, B.nine + 1.4, t);
+}
+
+function dChildAt(t) {
+  return 1 + smooth(B.far + 0.4, B.far + 2.6, t);
+}
+function tiltAt(t) {
+  // quasi-static: the plank follows the torque imbalance (positive = child side down), stopped by the ground;
+  // a small damped wobble when it settles level
+  const tau = MC * dChildAt(t) - MA * DA;
+  const drop = smooth(0.2, 1.0, t);
+  const base = MAXT * Math.tanh(tau / 6) * drop;
+  const ts = B.far + 2.6;
+  const wob = t > ts ? 0.03 * Math.exp(-(t - ts) * 1.6) * Math.sin((t - ts) * 7) : 0;
+  return base + wob;
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const dC = dChildAt(t);
+  const th = tiltAt(t);
+  plank.rotation.z = th;
+  child.position.set(-dC * M, 0.035, 0);
+  adult.position.set(DA * M, 0.035, 0);
+  // weight arrows from each person's seat point, pointing straight down (world frame), length ∝ weight
+  const cS = new THREE.Vector3(), aS = new THREE.Vector3();
+  cS.set(-dC * M * Math.cos(th), PIVY - dC * M * Math.sin(th), 0.16);
+  aS.set(DA * M * Math.cos(th), PIVY + DA * M * Math.sin(th), 0.16);
+  wArrC.position.copy(cS); wArrC.scale.set(1, 0.16, 1);
+  wArrA.position.copy(aS); wArrA.scale.set(1, 0.32, 1);
+  wArrC.visible = wArrA.visible = t > B.twice + 0.3;
+  const shake = microShake(t, 1.0, 0.2, 0.012);
+  // camera: frame 0 close on the child's end as the plank drops; wide on the whole seesaw
+  const wide = smooth(0.3, B.watch, t);
+  const target = new THREE.Vector3(lerp(-0.5, -0.15, wide), lerp(0.25, 0.32, wide), 0);
+  const dd = lerp(2.0, 4.1, wide);
+  const ang = 0.22 + 0.06 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dd + shake, target.y + 0.55, Math.cos(ang) * dd);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const tauC = MC * dC, tauA = MA * DA;
+  if (t < B.match + 0.3) {
+    label('20 KG', new THREE.Vector3(cS.x, cS.y + 0.5, 0), '#00F0FF', 22);
+    label('40 KG', new THREE.Vector3(aS.x, aS.y + 0.68, 0), '#FF9F0A', 22);
+  }
+  if (t > B.watch) {
+    label(`${dC.toFixed(1)} M`, new THREE.Vector3(-dC * M / 2, PIVY - 0.16, 0.2), '#FFFFFF', 18);
+    label('1 M', new THREE.Vector3(DA * M / 2, PIVY - 0.16, 0.2), '#FFFFFF', 18);
+  }
+  if (t > B.match + 0.3) {
+    label(`20 × ${dC.toFixed(0)} = ${tauC.toFixed(0)}`, new THREE.Vector3(-0.6, 0.95, 0), '#00F0FF', 24);
+    label(`40 × 1 = ${tauA}`, new THREE.Vector3(0.6, 0.95, 0), '#FF9F0A', 24);
+  }
+  const state = Math.abs(th) < 0.02 ? 'LEVEL' : th > 0 ? 'CHILD SIDE DOWN' : 'ADULT SIDE DOWN';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'SEESAW: WEIGHT × DISTANCE', subtitle: 'IDEAL SEESAW · PIVOT AT CENTRE · PLANK WEIGHT IGNORED', progress: p,
+    metrics: [
+      { label: 'CHILD SIDE', value: `20 × ${dC.toFixed(1)}`, color: '#00F0FF' },
+      { label: 'ADULT SIDE', value: '40 × 1', color: '#FF9F0A' },
+      { label: 'PLANK', value: state, color: '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

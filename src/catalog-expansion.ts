@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-18, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-deductible-500-vs-2000",
+    channel: "wealth",
+    episode: "wealth-deductible-500-vs-2000",
+    title: "$500 vs $2,000 Deductible: When Does It Pay?",
+    description:
+      "Same car, two example premiums (not real quotes): $1,800 a year with a $500 deductible, $1,500 a year with a $2,000 deductible. The high deductible saves $300 a year — $1,500 over five years. But one claim costs $1,500 more out of pocket ($2,000 instead of $500). So with exactly one claim in five years, both cost $9,500 — a tie. With no claims the $2,000 plan comes out $1,500 ahead; with two claims the $500 plan does. A high deductible also means having that cash available when something happens. Ignores premium changes after a claim; real premiums and deductible options vary widely.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #carinsurance #deductible #personalfinance #money",
+    tags: ["insurance deductible", "500 vs 2000 deductible", "car insurance math", "high deductible", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-18, tur 2) — kuyruğun başında.
   {
     id: "wealth-rewards-vs-interest",
@@ -362,6 +373,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-18, tur 3) — kuyruğun başında.
+  {
+    id: "bio-recorded-voice",
+    channel: "bio",
+    episode: "bio-recorded-voice",
+    title: "Why Your Voice Sounds Weird on a Recording",
+    description:
+      "When you speak, your voice reaches your inner ear by two paths. One goes through the air — out of your mouth, around your head and into your ear canal. The other shakes through the bones of your skull straight to the inner ear. The bone path carries relatively more of the deeper tones, so the voice in your head sounds fuller and lower. A microphone only catches the air path — the voice everyone else hears — so a recording sounds higher and thinner to you. Spectrum bars are illustrative, not measurements; middle ear and nerves not shown; simplified. Sudden changes in your hearing mean see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #voice #hearing #biology #science",
+    tags: ["why does my voice sound different recorded", "bone conduction", "recorded voice", "hearing biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-18, tur 2) — kuyruğun başında.
   {
     id: "bio-wrinkly-fingers",
