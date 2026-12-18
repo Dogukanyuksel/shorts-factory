@@ -1,0 +1,251 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why cutting an onion makes you cry.
+  Facts (simplified): onion cells keep sulfur compounds and an enzyme (alliinase) in separate compartments. Cutting
+  breaks the cells, they mix, and a second enzyme (lachrymatory-factor synthase) turns the products into a volatile
+  irritant, syn-propanethial-S-oxide. The gas drifts up and stimulates sensory nerve endings on the surface of the eye;
+  the brain answers with reflex tearing from the tear (lacrimal) glands, which washes the irritant away
+  (Imai et al., Nature 2002; Library of Congress "Everyday Mysteries"). Gas molecules enlarged; eyelids, face and
+  brain not shown; not to scale. No medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does cutting an onion make you cry, even when you're not sad?", caption: 'WHY ONIONS MAKE YOU CRY' },
+  { id: 'loop', text: "Watch what escapes from the cut.", caption: 'WATCH THE CUT' },
+  { id: 'cells', text: "The knife breaks open the onion's cells, and two chemicals inside them mix.", caption: 'BROKEN CELLS MIX 2 CHEMICALS' },
+  { id: 'gas', text: "Together they make an irritating gas that drifts up into your eyes.", caption: 'AN IRRITANT GAS DRIFTS UP' },
+  { id: 'nerve', text: "Nerves on the surface of your eye sense it and send an alarm to your brain.", caption: 'EYE NERVES SOUND THE ALARM' },
+  { id: 'verdict', text: "Your tear glands answer with a flood of tears to wash the gas away. Comment ONION.", caption: "COMMENT 'ONION'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const ON = V(-0.35, -1.18, 0), ONR = 0.45, CUT = V(-0.35, -1.18, ONR * 0.0);
+const EYE = V(0.38, 0.32, 0), ER = 0.3, GLAND = V(0.62, 0.61, 0.12);
+const NG = 60, NM = 10, NT = 12;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let knife = null, gas = [], mixA = [], mixB = [], nerveMat = null, pulses = [], glandMat = null, tears = [], corneaMat = null;
+let gasCurve = null, nerveCurve = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+function frac(x) { return ((x % 1) + 1) % 1; }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.65 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // cutting board
+  const board = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 1.0), new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.8 }));
+  board.position.set(-0.3, -1.63, 0);
+  scene.add(board);
+  // half onion: cut face toward the camera, layered rings on the face, dome behind
+  const skinM = new THREE.MeshStandardMaterial({ color: 0xc9a26b, roughness: 0.6, metalness: 0.0 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(ONR, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), skinM);
+  dome.rotation.x = -Math.PI / 2;
+  dome.position.copy(ON);
+  scene.add(dome);
+  for (let k = 0; k < 7; k++) {
+    const r0 = ONR * (1 - k / 7), r1 = r0 - ONR / 7 + 0.008;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(Math.max(0.001, r1), r0, 64), new THREE.MeshStandardMaterial({ color: k % 2 ? 0xf3ecd6 : 0xe6dcc0, roughness: 0.5, emissive: 0x332b18, emissiveIntensity: 0.2 }));
+    ring.position.set(ON.x, ON.y, 0.001 + k * 0.0005);
+    scene.add(ring);
+  }
+  // knife: blade + handle, chopping just in front of the onion's cut face
+  knife = new THREE.Group();
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.012), new THREE.MeshStandardMaterial({ color: 0xd0d4da, metalness: 0.6, roughness: 0.28 }));
+  blade.position.set(0, 0, 0);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.07, 0.04), new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.6 }));
+  handle.position.set(0.46, 0.04, 0);
+  knife.add(blade, handle);
+  knife.rotation.y = 0.75;
+  scene.add(knife);
+  // the eye: white globe, iris, pupil, clear cornea cap
+  const sclera = new THREE.Mesh(new THREE.SphereGeometry(ER, 48, 32), new THREE.MeshStandardMaterial({ color: 0xf2eeee, roughness: 0.35 }));
+  sclera.position.copy(EYE);
+  const iris = new THREE.Mesh(new THREE.CircleGeometry(0.12, 40), new THREE.MeshStandardMaterial({ color: 0x2f7d6b, roughness: 0.4 }));
+  iris.position.set(EYE.x, EYE.y, EYE.z + ER + 0.002);
+  const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.05, 32), new THREE.MeshBasicMaterial({ color: 0x050505 }));
+  pupil.position.set(EYE.x, EYE.y, EYE.z + ER + 0.004);
+  corneaMat = mats.glass(0x9ad0ff, 0.15);
+  const cornea = new THREE.Mesh(new THREE.SphereGeometry(0.16, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2.6), corneaMat);
+  cornea.rotation.x = Math.PI / 2;
+  cornea.position.set(EYE.x, EYE.y, EYE.z + ER - 0.06);
+  scene.add(sclera, iris, pupil, cornea);
+  glandMat = mats.glow(0x34c759, 0.3);
+  const gland = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), glandMat);
+  gland.scale.set(1.5, 0.8, 0.8);
+  gland.position.copy(GLAND);
+  scene.add(gland);
+  // nerve from the eye surface to the brain (not shown), drawn as a tube
+  nerveCurve = new THREE.CatmullRomCurve3([V(EYE.x - 0.05, EYE.y + 0.12, ER - 0.02), V(EYE.x - 0.25, EYE.y + 0.3, 0.05), V(EYE.x - 0.55, EYE.y + 0.45, -0.1), V(EYE.x - 0.95, EYE.y + 0.5, -0.2)]);
+  nerveMat = mats.glow(0xffd60a, 0.4);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 60, 0.012, 8, false), nerveMat));
+  for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), mats.glow(0xffffff, 2.5)); scene.add(p); pulses.push(p); }
+  // gas path from the cut face up to the eye
+  gasCurve = new THREE.CatmullRomCurve3([V(ON.x, ON.y + 0.1, 0.12), V(ON.x + 0.1, ON.y + 0.9, 0.2), V(EYE.x - 0.25, EYE.y - 0.55, 0.3), V(EYE.x, EYE.y, ER + 0.05)]);
+  const gg = new THREE.SphereGeometry(0.022, 10, 8);
+  const gm = mats.glow(0xb7f06b, 1.6);
+  for (let i = 0; i < NG; i++) { const s = new THREE.Mesh(gg, gm); scene.add(s); gas.push({ s, ph: hash(i + 1), ox: hash(i + 5) - 0.5, oz: hash(i + 9) - 0.5 }); }
+  // the two chemicals that mix at the broken cells (blue = enzyme, amber = sulfur compound)
+  const am = mats.glow(0x38bdf8, 1.4), bm = mats.glow(0xff9f0a, 1.4);
+  for (let i = 0; i < NM; i++) {
+    const a = new THREE.Mesh(gg, am), b = new THREE.Mesh(gg, bm);
+    scene.add(a, b);
+    mixA.push(a); mixB.push(b);
+  }
+  // tears
+  const tm = mats.glass(0x9ad0ff, 0.75);
+  for (let i = 0; i < NT; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10), tm); scene.add(s); tears.push({ s, ph: i / NT }); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('cells', 2).start + 0.5), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('nerve', 4).start + 0.6), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 0.8), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const tP = new THREE.Vector3();
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lC = getLine('cells', 2), lG = getLine('gas', 3), lN = getLine('nerve', 4), lV = getLine('verdict', 5);
+  // knife chops in front of the cut face (it stops after 'gas')
+  const chopping = t < lN.start + 0.5;
+  const ch = chopping ? Math.pow(Math.abs(Math.sin(t * 3.2)), 0.6) : 1;
+  knife.position.set(ON.x + 0.2, ON.y - 0.1 + 0.4 * ch, 0.2);
+  // mixing at the cut: pairs converge and become gas (shown big during 'cells')
+  const mixOn = t > lC.start + 0.2 && t < lG.start + 1.0;
+  mixA.forEach((a, i) => {
+    const k = frac(t * 0.45 + i / NM);
+    const cx = ON.x - 0.25 + 0.5 * hash(i + 21), cy = ON.y + 0.05 + 0.25 * hash(i + 31);
+    a.position.set(cx - 0.12 * (1 - k), cy + 0.02, 0.08);
+    mixB[i].position.set(cx + 0.12 * (1 - k), cy - 0.02, 0.08);
+    a.visible = mixB[i].visible = mixOn && k < 0.92;
+  });
+  // gas rises along the path to the eye, a little spread out
+  const gasK = smooth(lC.start + 1.0, lG.start + 0.8, t);
+  gas.forEach((g, i) => {
+    const u = frac(t * 0.18 + g.ph);
+    gasCurve.getPointAt(u, tP);
+    const spread = 0.18 * Math.sin(u * Math.PI);
+    g.s.position.set(tP.x + g.ox * spread, tP.y, tP.z + g.oz * spread);
+    g.s.visible = i < NG * gasK;
+  });
+  // nerve alarm and reflex tears
+  const alarm = smooth(lN.start + 0.3, lN.start + 0.9, t);
+  nerveMat.emissiveIntensity = 0.4 + 2.2 * alarm;
+  pulses.forEach((pl, i) => {
+    const u = frac(t * 0.8 + i / 4);
+    nerveCurve.getPointAt(u, tP);
+    pl.position.copy(tP);
+    pl.visible = alarm > 0.5;
+  });
+  const tearK = smooth(lV.start + 0.2, lV.start + 1.0, t);
+  glandMat.emissiveIntensity = 0.3 + 2.2 * tearK;
+  corneaMat.opacity = 0.15 + 0.3 * tearK;
+  tears.forEach((tr, i) => {
+    const u = frac(t * 0.35 + tr.ph);
+    // slide over the front of the eye from the gland, then drip down
+    let x, y, z;
+    if (u < 0.6) {
+      const a = lerp(0.95, -1.35, u / 0.6);
+      const r = ER + 0.03;
+      x = EYE.x + r * Math.cos(a) * 0.8; y = EYE.y + r * Math.sin(a); z = EYE.z + 0.17 + 0.05 * Math.sin(i);
+    } else {
+      const d = (u - 0.6) / 0.4;
+      x = EYE.x + (ER + 0.03) * Math.cos(-1.35) * 0.8; y = EYE.y - ER - 0.02 - 0.9 * d * d; z = EYE.z + 0.2;
+    }
+    tr.s.position.set(x, y, z);
+    tr.s.visible = tearK > 0.05 && i < NT * tearK;
+  });
+  const shake = microShake(t, lN.start + 0.6, 0.2, 0.012);
+  // camera: frame 0 close on the chopping knife and cut face; wide on 'loop'; close on the cut for 'cells';
+  // wide for the gas; toward the eye for 'nerve' and the tears
+  const wide = smooth(0.3, lL.start + 1.0, t) * (1 - smooth(lC.start, lC.start + 0.8, t)) + smooth(lG.start, lG.start + 0.9, t);
+  const eyeK = smooth(lN.start, lN.start + 0.9, t);
+  const near = V(ON.x, ON.y + 0.1, 0);
+  const mid = V(0.0, -0.5, 0);
+  const target = new THREE.Vector3().lerpVectors(near, mid, clamp(wide, 0, 1)).lerp(V(EYE.x - 0.12, EYE.y + 0.05, 0), eyeK);
+  const dist = lerp(2.5, 5.0, clamp(wide, 0, 1)) - 2.0 * eyeK;
+  const ang = 0.12 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.25, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (mixOn) {
+    label('ENZYME', V(ON.x - 0.22, ON.y - 0.22, 0.1), '#38BDF8', 18);
+    label('SULFUR COMPOUND', V(ON.x + 0.1, ON.y - 0.32, 0.1), '#FF9F0A', 18);
+  }
+  if (t > lG.start + 0.4 && t < lN.start + 0.5) label('IRRITANT GAS', V(EYE.x - 0.55, EYE.y - 0.5, 0.3), '#B7F06B', 22);
+  if (alarm > 0.5 && t < lV.start + 0.4) label('NERVE SIGNAL → BRAIN', V(EYE.x - 0.55, EYE.y + 0.25, 0), '#FFD60A', 20);
+  if (tearK > 0.5) {
+    label('TEAR GLAND', V(GLAND.x + 0.05, GLAND.y + 0.16, GLAND.z), '#34C759', 20);
+    label('TEARS WASH IT AWAY', V(EYE.x, EYE.y - ER - 0.35, 0.2), '#9AD0FF', 22);
+  }
+  const st = t < lC.start ? 'CUTTING' : t < lG.start ? 'CELLS BROKEN' : 'GAS RELEASED';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'ONION · WHY YOU CRY', subtitle: 'SYN-PROPANETHIAL-S-OXIDE · ENLARGED · FACE + BRAIN NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'ONION', value: st, color: '#FFFFFF' },
+      { label: 'EYE NERVES', value: alarm > 0.5 ? 'ALARM' : 'QUIET', color: '#FFD60A' },
+      { label: 'TEARS', value: tearK > 0.5 ? 'FLOWING' : 'NORMAL', color: '#9AD0FF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

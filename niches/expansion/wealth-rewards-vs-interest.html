@@ -1,0 +1,193 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": 2% cash back vs carrying the balance.
+  ASSUMED example: $1,000 spent on a card with 2% cash back ($20) and a 22% APR. Paid in full by the due date →
+  no interest (grace period), the $20 is kept. Carried with no payments, simplified to monthly compounding
+  (real cards usually compound daily; minimum payments not shown): interest = 1000 × ((1 + 0.22/12)^m − 1)
+  → month 1 ≈ $18.33, month 2 ≈ $37.00 (passes the $20 reward), month 12 ≈ $243.6. Computed below.
+  Coins: each coin = $2.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your card pays you two percent back. What happens if you carry the balance?", caption: '2% BACK · CARRY A BALANCE?' },
+  { id: 'loop', text: "Spend one thousand dollars, and you earn twenty dollars back.", caption: '$1,000 SPENT → $20 BACK' },
+  { id: 'grace', text: "Pay the full bill on time, and there is no interest. The twenty is all yours.", caption: 'PAID IN FULL: KEEP THE $20' },
+  { id: 'carry', text: "Carry it at an assumed twenty two percent, and one month costs about eighteen dollars.", caption: '1 MONTH ≈ $18 INTEREST' },
+  { id: 'flip', text: "By month two, the interest is bigger than the reward. After a year, about two hundred forty four.", caption: 'MONTH 2: INTEREST > REWARD' },
+  { id: 'verdict', text: "Rewards only pay off when you pay in full. Comment REWARDS.", caption: "COMMENT 'REWARDS'" },
+];
+const SPEND = 1000, BACK = 20, APR = 0.22, COIN = 2, CH = 0.022, NI = 124;
+const FLOOR = -1.6, PIV = new THREE.Vector3(0, FLOOR + 0.85, 0), ARM = 0.8, HANG = -0.1;
+function interest(m) { return SPEND * (Math.pow(1 + APR / 12, m) - 1); }
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let beam = null, panL = null, panR = null, coinsL = [], coinsR = [], cardM = null, stamp = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) {
+  return '$' + (v < 100 ? v.toFixed(2) : Math.round(v).toLocaleString('en-US'));
+}
+function pan(color) {
+  const g = new THREE.Group();
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.28, 0.04, 40), mats.steel);
+  g.add(dish);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.012, 8, 48).rotateX(Math.PI / 2), mats.glow(color, 0.8));
+  rim.position.y = 0.02;
+  g.add(rim);
+  // short post: the pan sits on top of the beam end and stays level
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, -HANG, 12), mats.steel);
+  s.position.y = HANG / 2;
+  g.add(s);
+  stage.scene.add(g);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.6), mats.darkMetal);
+  pad.position.set(0, FLOOR - 0.04, 0.1);
+  scene.add(pad);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, PIV.y - FLOOR, 20), mats.darkMetal);
+  post.position.set(0, (PIV.y + FLOOR) / 2, -0.05);
+  scene.add(post);
+  beam = new THREE.Mesh(new THREE.BoxGeometry(ARM * 2 + 0.1, 0.05, 0.06), mats.gold);
+  beam.position.copy(PIV);
+  scene.add(beam);
+  panL = pan(0x30d158);
+  panR = pan(0xff3b30);
+  const cg = new THREE.CylinderGeometry(0.075, 0.075, CH * 0.9, 28);
+  for (let i = 0; i < BACK / COIN; i++) { const c = new THREE.Mesh(cg, mats.emerald); scene.add(c); coinsL.push(c); }
+  const rm = new THREE.MeshStandardMaterial({ color: 0xff3b30, metalness: 0.7, roughness: 0.3, emissive: 0x5a0d08, emissiveIntensity: 0.6 });
+  for (let i = 0; i < NI; i++) { const c = new THREE.Mesh(cg, rm); scene.add(c); coinsR.push(c); }
+  // the card on the floor in front
+  cardM = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.44, 0.03), mats.glass(0xffd60a, 0.5));
+  cardM.add(addXrayEdges(cardM.geometry, 0xffd60a, 0.9));
+  const chip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.035), mats.gold);
+  chip.position.set(-0.2, 0.05, 0);
+  cardM.add(chip);
+  cardM.position.set(0, FLOOR + 0.25, 0.62);
+  cardM.rotation.x = -0.45;
+  scene.add(cardM);
+  stamp = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.01), mats.glow(0x30d158, 1.4));
+  stamp.position.set(0, FLOOR + 0.27, 0.66);
+  stamp.rotation.set(-0.45, 0, 0.12);
+  scene.add(stamp);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('loop', 1).start + 0.8), type: 'win', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('carry', 3).start + 0.8), type: 'bounce', intensity: 0.45 },
+    { t: Math.max(0.3, getLine('flip', 4).start + 1.0), type: 'break', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const pL = new THREE.Vector3(), pR = new THREE.Vector3();
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lG = getLine('grace', 2), lC = getLine('carry', 3), lF = getLine('flip', 4), lV = getLine('verdict', 5);
+  // reward coins drop in on 'loop'; months of carried interest run on 'carry' (0→1) and 'flip' (1→12)
+  const rew = BACK * smooth(lL.start + 0.3, lL.start + 1.6, t);
+  const m = smooth(lC.start + 0.4, lC.start + 2.2, t) + 11 * smooth(lF.start + 0.3, lF.end - 0.5, t);
+  const I = interest(m);
+  // balance beam: tips toward the heavier side (reward vs interest), limited swing
+  const phi = 0.3 * Math.tanh((I - rew) / 25) + 0.02 * Math.sin(t * 2.2) * Math.exp(-Math.abs(I - rew) / 30);
+  beam.rotation.z = -phi;
+  pL.set(PIV.x - ARM * Math.cos(phi), PIV.y + ARM * Math.sin(phi) - HANG, 0);
+  pR.set(PIV.x + ARM * Math.cos(phi), PIV.y - ARM * Math.sin(phi) - HANG, 0);
+  panL.position.copy(pL);
+  panR.position.copy(pR);
+  const nL = Math.round(rew / COIN), nR = Math.round(I / COIN);
+  coinsL.forEach((c, i) => {
+    c.visible = i < nL;
+    c.position.set(pL.x, pL.y + 0.03 + i * CH, pL.z);
+  });
+  coinsR.forEach((c, i) => {
+    c.visible = i < nR;
+    const st = i % 9, k = Math.floor(i / 9);
+    c.position.set(pR.x + 0.155 * ((st % 3) - 1), pR.y + 0.03 + k * CH, pR.z + 0.155 * (Math.floor(st / 3) - 1));
+  });
+  const stampK = smooth(lG.start + 0.6, lG.start + 1.0, t) * (1 - smooth(lC.start - 0.2, lC.start + 0.2, t));
+  stamp.visible = stampK > 0.02;
+  stamp.scale.setScalar(0.4 + 0.6 * stampK);
+  const shake = microShake(t, lF.start + 1.0, 0.25, 0.03);
+  // camera: frame 0 close on the card and the empty left pan; wide on the whole balance
+  const wide = 0.45 + 0.55 * smooth(0.3, lL.start + 1.2, t);
+  const target = new THREE.Vector3(lerp(-0.25, 0, wide), lerp(FLOOR + 0.65, FLOOR + 0.75, wide), lerp(0.15, 0, wide));
+  const dist = lerp(3.4, 4.6, wide);
+  const ang = lerp(-0.2, 0.05, wide) + 0.04 * Math.sin(t * 0.3);
+  const el = lerp(0.36, 0.22, wide);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist * Math.cos(el) + shake, target.y + dist * Math.sin(el), target.z + Math.cos(ang) * dist * Math.cos(el));
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  label('$1,000 SPENT', new THREE.Vector3(0, FLOOR + 0.05, 0.95), '#FFD60A', 20);
+  if (rew > 0.5) label('REWARD ' + money(rew), new THREE.Vector3(pL.x, pL.y + 0.4, 0), '#30D158', 20);
+  if (t > lC.start + 0.3) label('INTEREST ' + money(I), new THREE.Vector3(pR.x, pR.y + 0.22 + Math.ceil(nR / 9) * CH, 0), '#FF3B30', 20);
+  if (stamp.visible) label('PAID IN FULL · $0 INTEREST', new THREE.Vector3(0, FLOOR + 0.6, 0.7), '#30D158', 20);
+  if (m > 0.05) label(`MONTH ${Math.min(12, Math.ceil(m - 0.001))}`, new THREE.Vector3(0, PIV.y + 0.5, 0), '#FFFFFF', 22);
+  if (t > lF.start + 1.0) label('INTEREST > REWARD', new THREE.Vector3(0, PIV.y + 0.72, 0), '#FF3B30', 24);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '2% CASH BACK VS 22% APR', subtitle: 'ASSUMED RATES · NO PAYMENTS · MONTHLY COMPOUNDING (SIMPLIFIED)', progress: p,
+    metrics: [
+      { label: 'REWARD', value: money(rew), color: '#30D158' },
+      { label: 'INTEREST', value: money(I), color: '#FF3B30' },
+      { label: 'NET', value: (rew - I >= 0 ? '+' : '−') + money(Math.abs(rew - I)), color: rew - I >= 0 ? '#30D158' : '#FF3B30' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

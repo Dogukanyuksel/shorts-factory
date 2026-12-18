@@ -1,0 +1,185 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": a 2% raise every year while prices rise 4% a year.
+  ASSUMED example: $60,000 salary, +2% raise each year, 4% inflation each year, 5 years.
+  Pay on paper: 60,000 × 1.02^5 = $66,245. Price level: 1.04^5 = 1.2167 (+21.7%).
+  Real pay in today's dollars: 66,245 / 1.2167 = $54,448 → (1.02/1.04)^5 = 0.9075, about 9% less buying power.
+  Baskets: what one year's pay buys, scaled so $60,000 = 10 baskets at today's prices → about 9.1 after 5 years.
+  Computed below.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your boss gives you a two percent raise. So why do you feel poorer?", caption: '2% RAISE · FEEL POORER?' },
+  { id: 'loop', text: "Take a sixty thousand dollar salary, with prices rising four percent a year.", caption: '$60,000 · PRICES +4% A YEAR' },
+  { id: 'paper', text: "After five two percent raises, your pay reads about sixty six thousand two hundred.", caption: 'ON PAPER: ≈ $66,245' },
+  { id: 'prices', text: "But prices climbed faster, up about twenty two percent in those five years.", caption: 'PRICES: UP ≈ 22%' },
+  { id: 'real', text: "So your pay buys what fifty four thousand four hundred used to. About nine percent less.", caption: 'REAL PAY ≈ $54,448 (−9%)' },
+  { id: 'verdict', text: "To just keep up, a raise has to at least match inflation. Comment RAISE.", caption: "COMMENT 'RAISE'" },
+];
+const PAY0 = 60000, RAISE = 0.02, INF = 0.04, YEARS = 5, NB = 10;
+const FLOOR = -1.6, XP = -0.5, XR = 0.5, HU = 1.7 / 70000;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let colP = null, colR = null, lossCap = null, baskets = [], tag = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) {
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.8), mats.darkMetal);
+  pad.position.set(0, FLOOR - 0.04, 0.2);
+  scene.add(pad);
+  const g = new THREE.BoxGeometry(0.5, 1, 0.5);
+  g.translate(0, 0.5, 0);
+  colP = new THREE.Mesh(g, mats.gold);
+  colP.position.set(XP, FLOOR, -0.2);
+  colR = new THREE.Mesh(g, mats.emerald);
+  colR.position.set(XR, FLOOR, -0.2);
+  lossCap = new THREE.Mesh(g, mats.glass(0xff3b30, 0.3));
+  lossCap.position.set(XR, FLOOR, -0.2);
+  scene.add(colP, colR, lossCap);
+  // x-ray outline of today's $60,000 on both columns
+  const og = new THREE.BoxGeometry(0.5, PAY0 * HU, 0.5);
+  [XP, XR].forEach((x) => scene.add(addXrayEdges(og, 0xffd60a, 0.55).translateX(x).translateY(FLOOR + PAY0 * HU / 2).translateZ(-0.2)));
+  // ten grocery baskets in a row at the front: what one year's pay buys
+  const bg = new THREE.BoxGeometry(0.15, 0.11, 0.12);
+  for (let i = 0; i < NB; i++) {
+    const b = new THREE.Mesh(bg, mats.glass(0x30d158, 0.85));
+    b.add(addXrayEdges(bg, 0x30d158, 0.9));
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 6, 16, Math.PI), mats.steel);
+    handle.position.y = 0.055;
+    b.add(handle);
+    b.position.set(-0.9 + i * 0.2, FLOOR + 0.055, 0.75);
+    scene.add(b);
+    baskets.push(b);
+  }
+  // price tag that grows on 'prices'
+  tag = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 0.02), mats.glow(0xff3b30, 1.0));
+  tag.position.set(0, FLOOR + 1.35, 0.4);
+  scene.add(tag);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('paper', 2).start + 0.6), type: 'win', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('prices', 3).start + 0.6), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('real', 4).start + 0.8), type: 'break', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lP = getLine('paper', 2), lC = getLine('prices', 3), lR = getLine('real', 4), lV = getLine('verdict', 5);
+  // years of raises run on 'paper'; inflation is applied on 'prices'; real pay settles on 'real'
+  const yP = YEARS * smooth(lP.start + 0.2, lP.end - 0.4, t);
+  const yI = YEARS * smooth(lC.start + 0.2, lC.end - 0.4, t);
+  const pay = PAY0 * Math.pow(1 + RAISE, yP);
+  const priceLvl = Math.pow(1 + INF, yI);
+  const real = PAY0 * Math.pow((1 + RAISE) / (1 + INF), yI);
+  colP.scale.y = pay * HU;
+  // emerald = buying power in today's dollars; red glass = what inflation took relative to the paper pay
+  colR.scale.y = real * HU;
+  lossCap.position.y = FLOOR + real * HU;
+  lossCap.scale.y = Math.max(0.002, (pay - real) * HU);
+  lossCap.visible = t > lC.end - 0.4;
+  // baskets: pay ÷ basket price, with $60,000 = 10 baskets at today's prices
+  const nb = (real / PAY0) * NB;
+  baskets.forEach((b, i) => {
+    const f = clamp(nb - i, 0, 1);
+    b.scale.set(1, Math.max(0.02, f), 1);
+    b.position.y = FLOOR + 0.055 * f;
+    b.visible = f > 0.01;
+  });
+  const tagK = smooth(lC.start + 0.2, lC.start + 0.9, t) * (1 - smooth(lR.end - 0.5, lR.end, t));
+  tag.visible = tagK > 0.01;
+  tag.scale.setScalar(0.6 + 0.4 * tagK * (priceLvl / 1.2167));
+  tag.rotation.y = 0.3 * Math.sin(t * 1.2);
+  const shake = microShake(t, lR.start + 0.8, 0.25, 0.03);
+  // camera: frame 0 close on the baskets; wide on the columns; push in on the baskets during 'real'
+  const wide = smooth(0.3, lL.end, t);
+  const push = 0;
+  const target = new THREE.Vector3(0, lerp(FLOOR + 0.25, FLOOR + 0.95, wide) - 0.35 * push, lerp(0.7, 0.1, wide) + 0.3 * push);
+  const dist = lerp(2.3, 5.4, wide) - 1.2 * push;
+  const ang = lerp(0.3, 0.06, wide) + 0.04 * Math.sin(t * 0.3);
+  const el = lerp(0.55, 0.3, wide);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist * Math.cos(el) + shake, target.y + dist * Math.sin(el), target.z + Math.cos(ang) * dist * Math.cos(el));
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  label(`WHAT YOUR PAY BUYS: ${nb.toFixed(1)} BASKETS`, new THREE.Vector3(0, FLOOR - 0.05, 1.05), '#30D158', 19);
+  if (wide > 0.5) {
+    label('PAY ON PAPER', new THREE.Vector3(XP, FLOOR + 0.12, 0.2), '#FFD60A', 17);
+    label("IN TODAY'S DOLLARS", new THREE.Vector3(XR, FLOOR + 0.12, 0.2), '#30D158', 17);
+    label(money(pay), new THREE.Vector3(XP, FLOOR + pay * HU + 0.14, -0.2), '#FFD60A', 24);
+    label(t > lC.start ? money(real) : '?', new THREE.Vector3(XR, FLOOR + real * HU - 0.12, 0.1), '#FFFFFF', 22);
+  }
+  if (tag.visible) label(`PRICES +${Math.round((priceLvl - 1) * 100)}%`, new THREE.Vector3(0, FLOOR + 1.35, 0.45), '#FFFFFF', 22);
+  if (t > lR.start + 0.8) label('−9% BUYING POWER', new THREE.Vector3(XR, FLOOR + pay * HU + 0.14, -0.2), '#FF3B30', 22);
+  const year = Math.max(Math.floor(yP + 0.001), Math.floor(yI + 0.001));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '2% RAISE VS 4% INFLATION', subtitle: 'ASSUMED $60,000 SALARY · 5 YEARS · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'YEAR', value: String(Math.min(5, year)), color: '#FFFFFF' },
+      { label: 'PAY ON PAPER', value: money(pay), color: '#FFD60A' },
+      { label: 'REAL PAY', value: t > lC.start ? money(real) : '?', color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -28,16 +28,16 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Waiting one year to start investing $500/month — 30 vs 29 years at an assumed 7%: the cost of one year.
 - [x] A $35 overdraft fee on a $5 coffee — the equivalent APR if repaid in 3 days (CFPB: typical fee ~$35). → wealth-overdraft-coffee
 - [ ] $100 extra a month on a $250K, 6.5%, 30-year mortgage — years and interest saved.
-- [ ] A 2% raise during 4% inflation — your real pay after 5 years (purchasing power math).
+- [x] A 2% raise during 4% inflation — your real pay after 5 years (purchasing power math). → wealth-raise-vs-inflation
 - [ ] Buy now, pay later — four $50 payments; what one missed payment's late fee does to the real cost (use a labeled example fee).
 - [x] Balance transfer at 0% with a 3% fee — $5,000 moved from an assumed 24% card: fee vs interest saved over 12 months. → wealth-balance-transfer
-- [ ] Missing the 10 best market days — S&P 500 total return with vs without them over 20 years (cite the source study).
+- [x] Missing the 10 best market days — S&P 500 total return with vs without them over 20 years (cite the source study). → atlandı (yayınlanmış "How Missing Just 10 Market Days…" ile aynı konu)
 - [ ] The 4% withdrawal rule — how long $1M lasts at 4% vs 6% withdrawals with an assumed return (label assumptions).
 - [ ] Roth vs traditional — same $6,000 at an assumed 22% tax now vs 12% in retirement; who keeps more.
 - [ ] A $500 vs $2,000 car insurance deductible — premium saved per year vs the extra paid in one claim (labeled example premiums).
 - [ ] Extended warranty math — a $200 warranty on a $600 TV vs the chance it actually fails (cite failure-rate source).
 - [ ] 529 plan growth — $100/month from birth to 18 at an assumed 6%; how much is growth.
-- [ ] Credit card rewards vs carrying a balance — 2% cash back vs an assumed 22% APR on the same $1,000.
+- [x] Credit card rewards vs carrying a balance — 2% cash back vs an assumed 22% APR on the same $1,000. → wealth-rewards-vs-interest
 - [ ] Dollar-cost averaging — $500/month buying through a dip; average price paid vs the average market price.
 
 ## Bio Mechanics (bio)
@@ -58,9 +58,9 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Ears ringing after a loud concert — stressed hair cells in the cochlea; repeated loud exposure can cause lasting hearing loss (NIDCD).
 - [ ] Why your recorded voice sounds strange — you normally hear yourself partly through bone conduction.
 - [x] Hitting your "funny bone" — it's the ulnar nerve, lying close to the skin at the elbow. → bio-funny-bone
-- [ ] Cutting an onion — it releases syn-propanethial-S-oxide, which irritates the eyes and triggers tears.
+- [x] Cutting an onion — it releases syn-propanethial-S-oxide, which irritates the eyes and triggers tears. → bio-onion-tears
 - [ ] Sore muscles 1–2 days after a workout — delayed-onset muscle soreness usually peaks around 24–72 h.
-- [ ] Wrinkly fingers in the bath — it's nerve-controlled (blood vessels narrow), not just skin soaking up water.
+- [x] Wrinkly fingers in the bath — it's nerve-controlled (blood vessels narrow), not just skin soaking up water. → bio-wrinkly-fingers
 - [ ] A sneeze when you step into bright sunlight — the photic sneeze reflex (affects a sizable minority; label the estimate).
 - [ ] Stomach growling — muscle waves push gas and fluid along the gut (it happens when full, too).
 - [ ] Why you yawn — leading hypothesis: brain cooling (label it as a hypothesis).
@@ -77,11 +77,11 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Newton's cradle — why exactly one ball flies out (momentum + energy conservation). → newtons-cradle-one-ball-seed321
 - [ ] Skydiver terminal velocity — about 120 mph belly-down, about 200 mph head-down.
 - [x] A wine glass vs its resonant frequency — amplitude builds until the glass shatters. → wine-glass-resonance-seed322
-- [ ] A ball thrown up in a moving train — it lands back in your hand (same horizontal speed; no air).
+- [x] A ball thrown up in a moving train — it lands back in your hand (same horizontal speed; no air). → train-ball-toss-seed324
 - [x] Spinning a coin vs a ring down a ramp — the solid disc wins (rolling: I = ½mr² vs mr²). → disc-vs-ring-ramp-seed323
 - [ ] A satellite at 400 km is still in ~90% of surface gravity — it's falling sideways fast enough to miss (ISS ~7.7 km/s).
 - [ ] Why a ladder slips — friction at the floor vs the angle (static friction limit).
-- [ ] Doubling a spring's stretch doubles its force, but stores 4× the energy (½kx²).
+- [x] Doubling a spring's stretch doubles its force, but stores 4× the energy (½kx²). → spring-stretch-energy-seed325
 - [ ] A bowling ball and a beach ball dropped from 50 m — air drag makes the difference (label drag model).
 - [ ] Seesaw balance — a 20 kg child 2 m out balances a 40 kg adult 1 m out (torque = F·d).
 - [ ] Why a car crumple zone helps — same momentum change over 10× the time = 1/10 the force.
@@ -104,10 +104,10 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a refrigerator moves heat — refrigerant evaporates inside (absorbs heat) and condenses outside (releases it). → explainer-refrigerator-heat
 - [ ] How a catalytic converter cleans exhaust — platinum-group metals turn CO, unburned fuel and NOx into CO2, water and N2.
 - [x] How a zipper locks — the slider's Y-channel wedges the teeth into each other. → explainer-zipper-teeth-lock
-- [ ] How a hard drive reads data — the head flies a few nanometers above a platter spinning ~5,400–7,200 rpm.
+- [x] How a hard drive reads data — the head flies a few nanometers above a platter spinning ~5,400–7,200 rpm. → explainer-hard-drive-head
 - [ ] What happens when a timing belt snaps — in an "interference" engine the open valves can hit the pistons.
 - [x] How a smoke alarm senses smoke — photoelectric: smoke scatters a light beam onto a sensor. → explainer-smoke-alarm-photo
 - [ ] How a toilet flush works — a siphon in the bowl's trapway pulls the water out.
 - [ ] How a bike derailleur shifts — a cable pulls a spring-loaded cage sideways onto the next sprocket.
-- [ ] How a dishwasher's spray arm spins — the water jets push it around (reaction force), no motor on the arm.
+- [x] How a dishwasher's spray arm spins — the water jets push it around (reaction force), no motor on the arm. → explainer-dishwasher-spray-arm
 - [ ] How electric power steering helps you turn — a torque sensor reads your effort and a motor adds force.

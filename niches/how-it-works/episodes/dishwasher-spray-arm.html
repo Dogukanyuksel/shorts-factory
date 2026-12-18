@@ -1,0 +1,258 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": why a dishwasher spray arm spins.
+  Facts (simplified): in most dishwashers the spray arm has no motor of its own. The circulation pump pushes water up
+  through the hub into the hollow arm. Some of the holes are angled sideways; each jet pushes water one way and, by
+  Newton's third law, the water pushes the arm the opposite way (reaction force). The holes on the two ends point in
+  opposite directions, so both pushes turn the arm the same way around and it spins, sweeping the spray across the racks
+  (the same principle as a rotating lawn sprinkler). Pump, heater and upper arm are not shown; jets simplified, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does a dishwasher's spray arm spin with no motor inside it?", caption: 'NO MOTOR IN THE ARM?' },
+  { id: 'loop', text: "A pump pushes water up into the hollow arm.", caption: 'PUMP PUSHES WATER IN' },
+  { id: 'jets', text: "The water squirts out of holes that are angled to the side.", caption: 'HOLES ANGLED SIDEWAYS' },
+  { id: 'push', text: "Each jet pushes back on the arm, like a balloon letting out its air.", caption: 'JETS PUSH THE ARM BACK' },
+  { id: 'spin', text: "Both ends get pushed the same way around, so the arm spins and sweeps every dish.", caption: 'BOTH PUSHES → IT SPINS' },
+  { id: 'verdict', text: "It's the same push that turns a lawn sprinkler. Comment SPIN.", caption: "COMMENT 'SPIN'" },
+];
+const AY = 0.0, HALF = 0.85, NOZ = [0.78, 0.5, -0.5, -0.78], PER = 16, LIFE = 0.75, SPEED = 2.8, G = 3.0, RACK_Y = 0.62;
+const OMEGA = Math.PI * 2 / 3.2;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let arm = null, drops = [], jetArrows = [], pushArrows = [], upFlow = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+// arm angle: speeds up over the first second, then turns steadily (shown slowed)
+function theta(t) {
+  const s = Math.max(0, t - 0.1);
+  return OMEGA * (s < 1 ? (s * s) / 2 : s - 0.5);
+}
+function nozzleWorld(sx, th, out) {
+  return out.set(sx * Math.cos(th), AY + 0.06, -sx * Math.sin(th));
+}
+function jetDir(sx, th, out) {
+  // sideways part points against the arm's motion; the two ends point opposite ways
+  const sg = Math.sign(sx);
+  return out.set(sg * Math.sin(th) * 0.55, 0.84, sg * Math.cos(th) * 0.55).normalize();
+}
+function makeArrow(color) {
+  const g = new THREE.Group();
+  const m = mats.glow(color, 1.8);
+  m.depthTest = false;
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 10), m);
+  shaft.position.y = 0.5;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 14), m);
+  tip.position.y = 1.0;
+  shaft.renderOrder = tip.renderOrder = 12;
+  g.add(shaft, tip);
+  stage.scene.add(g);
+  return g;
+}
+const UPY = new THREE.Vector3(0, 1, 0), tA = new THREE.Vector3(), tB = new THREE.Vector3(), tQ = new THREE.Vector3();
+function pointArrow(g, from, dir, len) {
+  g.position.copy(from);
+  g.quaternion.setFromUnitVectors(UPY, tQ.copy(dir).normalize());
+  g.scale.set(1, len, 1);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -0.35 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // tub floor and back wall (cut away at the front)
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.06, 2.2), mats.steel);
+  floor.position.set(0, -0.32, 0);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.9, 0.05), mats.darkMetal);
+  back.position.set(0, 0.62, -1.1);
+  scene.add(floor, back);
+  // hub pipe from the (not shown) pump
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.3, 24), mats.glass(0xffffff, 0.25));
+  pipe.position.set(0, -0.16, 0);
+  scene.add(pipe);
+  // hollow arm with nozzle bumps
+  arm = new THREE.Group();
+  const barG = new THREE.BoxGeometry(HALF * 2, 0.07, 0.14);
+  const bar = new THREE.Mesh(barG, mats.glass(0xd9dce1, 0.55));
+  arm.add(bar);
+  const edges = addXrayEdges(barG, 0xff9500, 0.55);
+  arm.add(edges);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 24), mats.darkMetal);
+  arm.add(hub);
+  NOZ.forEach((sx) => {
+    const n = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.05, 12), mats.primary);
+    n.position.set(sx, 0.055, 0);
+    n.rotation.x = Math.sign(sx) * 0.55;
+    arm.add(n);
+  });
+  arm.position.y = AY;
+  scene.add(arm);
+  // lower rack wires and plates (water stops at the rack level in this simplified view)
+  const wm = mats.steel;
+  for (let i = -5; i <= 5; i++) {
+    const w1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.0, 6).rotateZ(Math.PI / 2), wm);
+    w1.position.set(0, RACK_Y, i * 0.18);
+    const w2 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.0, 6).rotateX(Math.PI / 2), wm);
+    w2.position.set(i * 0.18, RACK_Y, 0);
+    scene.add(w1, w2);
+  }
+  const plateM = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.25, metalness: 0.05 });
+  for (let i = 0; i < 7; i++) {
+    const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.025, 40).rotateZ(Math.PI / 2), plateM);
+    pl.position.set(-0.75 + i * 0.25, RACK_Y + 0.29, -0.45);
+    scene.add(pl);
+  }
+  // water drops
+  const dm = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.7, roughness: 0.2, transparent: true, opacity: 0.9 });
+  const dg = new THREE.SphereGeometry(0.016, 8, 6);
+  NOZ.forEach((sx, ni) => {
+    for (let k = 0; k < PER; k++) {
+      const s = new THREE.Mesh(dg, dm);
+      scene.add(s);
+      drops.push({ s, sx, ph: (k + 0.37 * ni) / PER });
+    }
+  });
+  // water rising inside the hub pipe
+  for (let k = 0; k < 8; k++) {
+    const s = new THREE.Mesh(dg, dm);
+    scene.add(s);
+    upFlow.push({ s, ph: k / 8, x: 0.025 * Math.cos(k * 2.3), z: 0.025 * Math.sin(k * 2.3) });
+  }
+  for (let i = 0; i < 2; i++) { jetArrows.push(makeArrow(0x38bdf8)); pushArrows.push(makeArrow(0xff9500)); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('jets', 2).start + 0.4), type: 'bounce', intensity: 0.35 },
+    { t: Math.max(0.2, getLine('push', 3).start + 0.5), type: 'bounce', intensity: 0.45 },
+    { t: Math.max(0.3, getLine('spin', 4).start + 0.5), type: 'bounce', intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lJ = getLine('jets', 2), lP = getLine('push', 3), lS = getLine('spin', 4), lV = getLine('verdict', 5);
+  const th = theta(t);
+  arm.rotation.y = th;
+  // drops: each leaves its nozzle at birth time tb with the arm angle of that moment, then flies on its own
+  drops.forEach((d) => {
+    const age = (((t / LIFE + d.ph) % 1) + 1) % 1 * LIFE;
+    const tb = t - age;
+    if (tb < 0.05) { d.s.visible = false; return; }
+    const thb = theta(tb);
+    nozzleWorld(d.sx, thb, tA);
+    jetDir(d.sx, thb, tB);
+    const y = tA.y + tB.y * SPEED * age - 0.5 * G * age * age;
+    d.s.position.set(tA.x + tB.x * SPEED * age, y, tA.z + tB.z * SPEED * age);
+    d.s.visible = y < RACK_Y - 0.02;
+  });
+  upFlow.forEach((u) => {
+    const k = (((t * 1.6 + u.ph) % 1) + 1) % 1;
+    u.s.position.set(u.x, -0.3 + 0.3 * k, u.z);
+    u.s.visible = t > lL.start && t < lJ.start + 1.0;
+  });
+  // arrows on the two outer nozzles: jet (blue, sideways part) and the push back on the arm (orange)
+  const showP = t > lP.start + 0.3 && t < lV.start;
+  [0.78, -0.78].forEach((sx, i) => {
+    nozzleWorld(sx, th, tA);
+    jetDir(sx, th, tB);
+    tB.y = 0;
+    jetArrows[i].visible = pushArrows[i].visible = showP;
+    pointArrow(jetArrows[i], tA, tB, 0.42);
+    pointArrow(pushArrows[i], tA, tB.negate(), 0.42);
+  });
+  const shake = microShake(t, lP.start + 0.5, 0.2, 0.01);
+  // camera: frame 0 three-quarter close on the spinning arm; wider with the rack on 'loop'/'jets';
+  // high, near top-down on 'push' and 'spin' so both pushes read as one turning direction; wide on 'verdict'
+  const wide = smooth(0.3, lL.start + 1.2, t);
+  const top = smooth(lP.start - 0.2, lP.start + 0.9, t) * (1 - smooth(lV.start, lV.start + 1.0, t));
+  const target = new THREE.Vector3(0, lerp(0.05, 0.25, wide) - 0.2 * top, 0);
+  const dist = lerp(2.4, 3.9, wide) + 0.2 * top;
+  const elev = lerp(0.45, 1.25, top);
+  const ang = 0.35 + 0.08 * Math.sin(t * 0.25);
+  stage.camera.position.set(Math.sin(ang) * dist * Math.cos(elev) + shake, target.y + dist * Math.sin(elev), Math.cos(ang) * dist * Math.cos(elev));
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3 && t < lJ.start + 0.5) label('WATER IN FROM THE PUMP', new THREE.Vector3(0, -0.45, 0.3), '#38BDF8', 20);
+  if (t > lJ.start + 0.3 && t < lP.start + 0.3) label('ANGLED HOLES', new THREE.Vector3(0.78 * Math.cos(th), 0.3, -0.78 * Math.sin(th)), '#FF9500', 20);
+  if (showP) {
+    nozzleWorld(0.78, th, tA);
+    jetDir(0.78, th, tB); tB.y = 0; tB.normalize();
+    label('JET', tA.clone().addScaledVector(tB, 0.62), '#38BDF8', 20);
+    nozzleWorld(0.78, th, tA);
+    jetDir(0.78, th, tB); tB.y = 0; tB.normalize();
+    label('PUSH', tA.clone().addScaledVector(tB, -0.62), '#FF9500', 22);
+    nozzleWorld(-0.78, th, tA);
+    jetDir(-0.78, th, tB); tB.y = 0; tB.normalize();
+    label('PUSH', tA.clone().addScaledVector(tB, -0.62), '#FF9500', 22);
+  }
+  if (t > lS.start + 0.4 && t < lV.start) label('SAME WAY AROUND → SPIN', new THREE.Vector3(0, 0.1, 1.05), '#FFFFFF', 20);
+  if (t > lV.start + 0.4) label('SAME IDEA: LAWN SPRINKLER', new THREE.Vector3(0, -0.3, 0.9), '#FF9500', 20);
+  const st = t < 1.1 ? 'SPEEDING UP' : 'SPINNING';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'DISHWASHER · SPRAY ARM', subtitle: 'PUMP, HEATER + UPPER ARM NOT SHOWN · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'WATER', value: 'PUMPED IN', color: '#38BDF8' },
+      { label: 'JETS', value: t > lJ.start ? 'ANGLED' : 'ON', color: '#FFFFFF' },
+      { label: 'ARM', value: st, color: '#FF9500' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

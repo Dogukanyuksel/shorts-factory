@@ -1,0 +1,258 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a hard drive reads data.
+  Facts (simplified): a desktop hard drive spins its platters at a fixed speed, commonly 5,400 or 7,200 rpm. The spinning
+  surface drags a thin layer of air with it; the read/write head sits on a slider shaped like a tiny wing that rides on
+  that air bearing, a few nanometers above the surface, never touching it in normal use. A voice-coil actuator swings the
+  arm so the head lands over the right concentric track. Data is stored as tiny regions magnetized one way or the other;
+  the head senses those directions (real drives detect the changes between regions and use heavy encoding) and the
+  electronics turn them into 1s and 0s. Writing uses the same head to flip regions. Motor, voice coil and electronics
+  are not shown; one platter shown, gap enlarged, motion slowed, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does a hard drive find one file on a spinning disc?", caption: 'HOW DOES IT FIND DATA?' },
+  { id: 'loop', text: "Inside, a mirror-smooth platter spins about seven thousand two hundred times a minute.", caption: '7,200 SPINS A MINUTE' },
+  { id: 'fly', text: "The spinning drags air along, and the head rides on that thin cushion of air.", caption: 'THE HEAD RIDES ON AIR' },
+  { id: 'seek', text: "The arm swings the head over the right ring of data, called a track.", caption: 'ARM SWINGS TO THE TRACK' },
+  { id: 'read', text: "Each tiny patch is magnetized one way or the other, and the head reads them as ones and zeros.", caption: 'MAGNET DIRECTION → 1 OR 0' },
+  { id: 'verdict', text: "Writing is the same trick in reverse: the head flips the patches. Comment DISK.", caption: "COMMENT 'DISK'" },
+];
+const R = 1.1, TOP = 0.021, NB = 64, RT = 0.72, R_PARK = 1.22, R_START = 0.9;
+const PIV = new THREE.Vector3(1.4, 0, 0.95), L = 1.35, ARM_Y = 0.075;
+const BITS = [], BITS2 = [];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let platter = null, actuator = null, tiles = [], tileMats = [], targetRing = null, streaks = [];
+const ON = new THREE.Color(0xff9500), OFF = new THREE.Color(0x38bdf8);
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+for (let i = 0; i < NB; i++) { BITS.push(hash(i + 5) > 0.5 ? 1 : 0); BITS2.push(hash(i + 77) > 0.5 ? 1 : 0); }
+// actuator angle φ (rotation.y) that puts the head at radius r from the spindle
+function phiFor(r) {
+  let best = 0, err = 1e9;
+  for (let f = 2.2; f < 4.6; f += 0.0005) {
+    const x = PIV.x + L * Math.cos(f), z = PIV.z - L * Math.sin(f);
+    const e = Math.abs(Math.hypot(x, z) - r);
+    if (e < err) { err = e; best = f; }
+  }
+  return best;
+}
+let PHI_PARK = 0, PHI_START = 0, PHI_T = 0;
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -0.6 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // base plate
+  const base = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 3.0), mats.darkMetal);
+  base.position.set(0.3, -0.16, 0.2);
+  scene.add(base);
+  // platter (spins), hub, track rings, magnetic patches on the target track
+  platter = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.04, 96), mats.steel);
+  platter.add(disc);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 32), mats.darkMetal);
+  hub.position.y = 0.05;
+  platter.add(hub);
+  for (let r = 0.36; r < 1.07; r += 0.06) {
+    if (Math.abs(r - RT) < 0.03) continue;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.003, r + 0.003, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5a5a5a }));
+    ring.position.y = TOP + 0.001;
+    platter.add(ring);
+  }
+  targetRing = new THREE.Mesh(new THREE.RingGeometry(RT - 0.035, RT + 0.035, 128).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff9500, transparent: true, opacity: 0.0 }));
+  targetRing.position.y = TOP + 0.0015;
+  platter.add(targetRing);
+  const tg = new THREE.BoxGeometry(0.052, 0.006, 0.04);
+  for (let i = 0; i < NB; i++) {
+    const a = (i / NB) * Math.PI * 2;
+    const m = new THREE.MeshStandardMaterial({ color: BITS[i] ? ON : OFF, emissive: BITS[i] ? ON : OFF, emissiveIntensity: 0.35, roughness: 0.5 });
+    const tl = new THREE.Mesh(tg, m);
+    tl.position.set(RT * Math.cos(a), TOP + 0.003, -RT * Math.sin(a));
+    tl.rotation.y = a;
+    platter.add(tl);
+    tiles.push(tl); tileMats.push(m);
+  }
+  scene.add(platter);
+  // actuator: pivot post, arm, slider with head at the tip (just above the surface, gap enlarged)
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.2, 28), mats.darkMetal);
+  post.position.set(PIV.x, 0.0, PIV.z);
+  scene.add(post);
+  actuator = new THREE.Group();
+  actuator.position.copy(PIV);
+  const armG = new THREE.BoxGeometry(L, 0.025, 0.1);
+  const arm = new THREE.Mesh(armG, mats.steel);
+  arm.position.set(L / 2, ARM_Y, 0);
+  actuator.add(arm);
+  const edges = addXrayEdges(armG, 0xff9500, 0.35);
+  edges.position.copy(arm.position);
+  actuator.add(edges);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.34), mats.copper);
+  tail.position.set(-0.24, ARM_Y, 0);
+  actuator.add(tail);
+  const slider = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.06), mats.darkMetal);
+  slider.position.set(L - 0.02, TOP + 0.022 + 0.015, 0);
+  actuator.add(slider);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.012, 0.03), mats.glow(0xff9500, 2.0));
+  head.position.set(L + 0.012, TOP + 0.018, 0);
+  actuator.add(head);
+  scene.add(actuator);
+  // air streaks: thin dashes dragged around by the spinning surface, near the head
+  const sm = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.7 });
+  for (let i = 0; i < 26; i++) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.003, 0.006), sm);
+    scene.add(s);
+    streaks.push({ s, r: RT - 0.12 + 0.24 * hash(i + 41), a0: hash(i + 53) * Math.PI * 2, y: TOP + 0.006 + 0.016 * hash(i + 61) });
+  }
+  PHI_PARK = phiFor(R_PARK); PHI_START = phiFor(R_START); PHI_T = phiFor(RT);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('seek', 3).start + 1.1), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('read', 4).start + 0.4), type: 'bounce', intensity: 0.35 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 1.0), type: 'bounce', intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const TAU = Math.PI * 2;
+function wrap(a) { return ((a % TAU) + TAU) % TAU; }
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lF = getLine('fly', 2), lS = getLine('seek', 3), lR = getLine('read', 4), lV = getLine('verdict', 5);
+  // platter spin (shown slowed): fixed on-screen rate, one turn every ~2.6 s
+  const W_VIS = TAU / 2.6;
+  const psi = W_VIS * t;
+  platter.rotation.y = psi;
+  // arm: from a resting radius to the target track on 'seek'
+  const sk = smooth(lS.start + 0.3, lS.start + 1.3, t);
+  const phi = lerp(PHI_START, PHI_T, sk) + 0.004 * Math.sin(t * 9) * (1 - sk);
+  actuator.rotation.y = phi;
+  const hx = PIV.x + (L + 0.012) * Math.cos(phi), hz = PIV.z - (L + 0.012) * Math.sin(phi);
+  const headPos = new THREE.Vector3(hx, TOP + 0.018, hz);
+  const onTrack = sk > 0.98;
+  targetRing.material.opacity = 0.35 * smooth(lS.start + 0.6, lS.start + 1.4, t);
+  // which patch is under the head (derived from the platter angle)
+  const ah = Math.atan2(-hz, hx);
+  const iu = Math.floor(wrap(ah - psi) / (TAU / NB)) % NB;
+  // writing on 'verdict': patches that pass under the head after t0 take the new pattern
+  const t0 = lV.start + 1.0;
+  const writing = t > t0;
+  const swept = writing ? Math.min(NB, Math.floor((W_VIS * (t - t0)) / (TAU / NB))) : 0;
+  const i0 = Math.floor(wrap(ah - W_VIS * t0) / (TAU / NB)) % NB;
+  const bitAt = (i) => {
+    if (!writing) return BITS[i];
+    const back = ((i0 - i) % NB + NB) % NB;
+    return back < swept ? BITS2[i] : BITS[i];
+  };
+  for (let i = 0; i < NB; i++) {
+    const b = bitAt(i);
+    const c = b ? ON : OFF;
+    tileMats[i].color.copy(c); tileMats[i].emissive.copy(c);
+    tileMats[i].emissiveIntensity = onTrack && i === iu ? 2.4 : 0.35;
+  }
+  let read = '';
+  for (let k = 7; k >= 0; k--) read += String(bitAt((iu + k) % NB));
+  // air streaks swirl with the surface during 'fly'
+  const airOn = t > lF.start - 0.2 && t < lR.start;
+  streaks.forEach((st, i) => {
+    const a = st.a0 + W_VIS * 1.15 * t;
+    st.s.position.set(st.r * Math.cos(a), st.y, -st.r * Math.sin(a));
+    st.s.rotation.y = a + Math.PI / 2;
+    st.s.visible = airOn;
+  });
+  const shake = microShake(t, lS.start + 1.1, 0.2, 0.01);
+  // camera: frame 0 close on the head over the spinning platter; wide on 'loop'; low and close on 'fly';
+  // high three-quarter view on 'seek'; medium near the head on 'read'; wide on 'verdict'
+  const wide = smooth(0.3, lL.start + 1.6, t) * (1 - smooth(lF.start, lF.start + 1.0, t)) + smooth(lS.start - 0.2, lS.start + 0.8, t) * (1 - smooth(lR.start, lR.start + 1.0, t)) + smooth(lV.start, lV.start + 1.2, t);
+  const low = smooth(lF.start, lF.start + 1.0, t) * (1 - smooth(lS.start - 0.2, lS.start + 0.8, t));
+  const near = new THREE.Vector3(hx * 0.85, 0.0, hz * 0.85 - 0.1);
+  const mid = new THREE.Vector3(0.25, 0.0, 0.15);
+  const target = new THREE.Vector3().lerpVectors(near, mid, clamp(wide, 0, 1));
+  const dist = lerp(2.2, 4.6, clamp(wide, 0, 1)) - 0.55 * low;
+  const elev = lerp(0.85, 0.18, low);
+  const ang = 0.55 + 0.06 * Math.sin(t * 0.25);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist * Math.cos(elev) + shake, target.y + dist * Math.sin(elev), target.z + Math.cos(ang) * dist * Math.cos(elev));
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.4 && t < lF.start) label('PLATTER', new THREE.Vector3(-0.55, 0.1, 0.7), '#FFFFFF', 20);
+  if (t > lL.start + 0.4 && t < lF.start) label('ARM + HEAD', new THREE.Vector3(PIV.x - 0.3, 0.3, PIV.z + 0.1), '#FF9500', 20);
+  if (low > 0.6) {
+    label('AIR CUSHION', new THREE.Vector3(hx, TOP + 0.09, hz), '#38BDF8', 20);
+    label('A FEW NANOMETERS · GAP ENLARGED', new THREE.Vector3(hx, TOP - 0.06, hz), '#FFFFFF', 15);
+  }
+  if (t > lS.start + 1.2 && t < lR.start + 0.5) label('TRACK', new THREE.Vector3(-RT * 0.7, 0.05, RT * 0.72), '#FF9500', 22);
+  if (t > lR.start + 0.4 && t < lV.start) {
+    label('1', new THREE.Vector3(hx - 0.02, TOP + 0.2, hz), '#FF9500', 26);
+    label('ORANGE = 1 · BLUE = 0', new THREE.Vector3(hx, TOP - 0.16, hz), '#FFFFFF', 16);
+  }
+  if (writing) label('WRITING: FLIPS THE PATCHES', new THREE.Vector3(hx - 0.3, TOP + 0.3, hz + 0.2), '#FF9500', 20);
+  const headState = t < lS.start + 0.3 ? 'FLYING' : sk < 0.98 ? 'SEEKING' : writing ? 'WRITING' : 'READING';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HARD DRIVE · READ HEAD', subtitle: 'MOTOR + ELECTRONICS NOT SHOWN · SLOWED · NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'SPIN', value: '7,200 RPM', color: '#FFFFFF' },
+      { label: 'HEAD', value: headState, color: '#FF9500' },
+      { label: 'BITS', value: onTrack && t > lR.start ? read : '—', color: '#38BDF8' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
