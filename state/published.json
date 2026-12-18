@@ -1502,6 +1502,21 @@
       },
       "publishedAt": "2026-12-18T18:52:32.493Z",
       "instagramMediaId": "17965535886263169"
+    },
+    {
+      "id": "explainer-smoke-alarm-photo",
+      "channel": "explainer",
+      "title": "How a Smoke Alarm Actually Sees Smoke",
+      "videoId": "PaOqERzta18",
+      "url": "https://youtube.com/shorts/PaOqERzta18",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-18T19:21:57.607Z",
+      "instagramMediaId": "18002039394045500"
     }
   ],
   "removedVideoIds": [
