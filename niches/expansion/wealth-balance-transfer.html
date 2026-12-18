@@ -1,0 +1,175 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": moving $5,000 of card debt to a 0% balance-transfer card.
+  ASSUMED: old card 24% APR; transfer card 0% for 12 months with a 3% transfer fee ($150, added to the balance).
+  Same payment on both: $5,150 / 12 = $429.17/mo. Transfer card: paid off in 12 months, total cost = $150 fee.
+  Old card (monthly interest = balance × 24%/12, then the payment): after 12 months $735 interest paid and $585 still
+  owed; paid off in month 14 with ≈ $750 total interest → transfer saves ≈ $600. If the promo balance is not paid off
+  in time, the remaining balance usually moves to the card's regular (often high) APR. Terms vary by card. Computed below.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Is moving five thousand dollars of card debt to a zero percent card really worth the fee?", caption: '$5,000 DEBT · 0% TRANSFER?' },
+  { id: 'loop', text: "Watch the same monthly payment go into two different cards.", caption: 'SAME $429 A MONTH' },
+  { id: 'fee', text: "The transfer costs a three percent fee up front, one hundred fifty dollars.", caption: '3% FEE = $150' },
+  { id: 'stay', text: "On the old card, at an assumed twenty four percent, interest eats about seven hundred fifty.", caption: 'STAY AT 24%: ≈ $750 INTEREST' },
+  { id: 'save', text: "The zero percent card is paid off in twelve months, saving about six hundred dollars.", caption: '0% CARD SAVES ≈ $600' },
+  { id: 'verdict', text: "Miss the deadline, and the leftover usually jumps to a high rate. Comment TRANSFER.", caption: "COMMENT 'TRANSFER'" },
+];
+const DEBT = 5000, FEE = 150, APR = 0.24, PAY = (DEBT + FEE) / 12, FLOOR = -1.6, XO = -0.5, XN = 0.5, HU = 2.0 / (DEBT + FEE);
+const OLD = [DEBT], OLDI = [0];
+{ let b = DEBT, I = 0; for (let k = 0; k < 16; k++) { const i = b * APR / 12; I += i; b = Math.max(0, b + i - PAY); OLD.push(b); OLDI.push(I); if (b === 0) { for (let j = k + 1; j < 16; j++) { OLD.push(0); OLDI.push(I); } break; } } }
+const OLD_TOTAL_I = OLDI[OLDI.length - 1];
+const SAVE = OLD_TOTAL_I - FEE;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let colO = null, colN = null, feeCap = null, intCap = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) {
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+function card(color, x) {
+  const c = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.4, 0.03), mats.glass(color, 0.5));
+  c.add(addXrayEdges(c.geometry, color, 0.9));
+  const chip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.035), mats.gold);
+  chip.position.set(-0.18, 0.04, 0);
+  c.add(chip);
+  c.position.set(x, FLOOR + 0.25, 0.55);
+  c.rotation.x = -0.5;
+  stage.scene.add(c);
+  return c;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 1.4), mats.darkMetal);
+  pad.position.set(0, FLOOR - 0.04, 0.15);
+  scene.add(pad, addXrayEdges(pad.geometry, 0xffd60a, 0.3).translateY(FLOOR - 0.04).translateZ(0.15));
+  const g = new THREE.BoxGeometry(0.46, 1, 0.46);
+  g.translate(0, 0.5, 0);
+  colO = new THREE.Mesh(g, mats.gold);
+  colO.position.set(XO, FLOOR, 0);
+  colN = new THREE.Mesh(g, mats.gold);
+  colN.position.set(XN, FLOOR, 0);
+  feeCap = new THREE.Mesh(g, mats.glow(0xff9f0a, 1.2));
+  feeCap.position.set(XN, FLOOR, 0);
+  intCap = new THREE.Mesh(g, mats.glow(0xff3b30, 1.2));
+  intCap.position.set(XO, FLOOR, 0);
+  scene.add(colO, colN, feeCap, intCap);
+  // x-ray outline of the starting $5,000
+  const og = new THREE.BoxGeometry(0.46, DEBT * HU, 0.46);
+  [XO, XN].forEach((x) => scene.add(addXrayEdges(og, 0xffd60a, 0.25).translateX(x).translateY(FLOOR + DEBT * HU / 2)));
+  card(0xff3b30, XO);
+  card(0x30d158, XN);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('fee', 2).start + 0.6), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('stay', 3).start + 0.6), type: 'break', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('save', 4).start + 1.2), type: 'win', intensity: 0.7 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lF = getLine('fee', 2), lS = getLine('stay', 3), lV = getLine('verdict', 5), lSv = getLine('save', 4);
+  // fee lands on the 0% card first; months run from 'stay' start to the end of 'save'
+  const kf = smooth(lF.start + 0.4, lF.start + 1.0, t);
+  const mf = 14 * smooth(lS.start + 0.2, lSv.end - 0.4, t);
+  const m = Math.min(15, Math.floor(mf)), fr = mf - Math.floor(mf);
+  const oldB = lerp(OLD[m], OLD[Math.min(OLD.length - 1, m + 1)], smooth(0.5, 1, fr));
+  const oldI = lerp(OLDI[m], OLDI[Math.min(OLDI.length - 1, m + 1)], fr);
+  const newB = Math.max(0, DEBT + FEE * kf - PAY * Math.min(12, mf));
+  colO.scale.y = Math.max(0.002, oldB * HU);
+  // the 0% card: gold = the moved $5,000 (paid down first), orange cap = the $150 fee
+  const paid = PAY * Math.min(12, mf);
+  const goldN = Math.max(0, DEBT - paid), feeN = Math.max(0, FEE * kf - Math.max(0, paid - DEBT));
+  colN.scale.y = Math.max(0.002, goldN * HU);
+  feeCap.position.y = FLOOR + goldN * HU;
+  feeCap.scale.y = Math.max(0.002, feeN * HU);
+  feeCap.visible = feeN > 1;
+  // interest paid on the old card, stacked next to its balance as a red cap that grows
+  intCap.position.set(XO, FLOOR + oldB * HU, 0);
+  intCap.scale.y = Math.max(0.002, Math.min(oldI, 900) * HU);
+  intCap.visible = oldI > 1;
+  const shake = microShake(t, lS.start + 0.6, 0.25, 0.04);
+  const wide = smooth(0.3, lL.end, t);
+  const ty = lerp(FLOOR + 1.3, FLOOR + 1.3, wide);
+  const dist = lerp(3.8, 6.3, wide);
+  const ang = lerp(-0.3, 0.1, wide) + smooth(lV.start, lV.end, t) * 0.2;
+  const tx = lerp(XN, 0, wide);
+  stage.camera.position.set(tx + Math.sin(ang) * dist + shake, ty + 0.9, 0.2 + Math.cos(ang) * dist);
+  stage.camera.lookAt(tx, ty, 0);
+  stage.renderTo(ctx, W, H);
+  label('OLD CARD · 24%', new THREE.Vector3(XO, FLOOR - 0.25, 0.8), '#FF3B30', 20);
+  label('0% CARD · 12 MO', new THREE.Vector3(XN, FLOOR - 0.25, 0.8), '#30D158', 20);
+  if (kf > 0.5 && newB > 1) label('+ $150 FEE', new THREE.Vector3(XN, FLOOR + (goldN + feeN) * HU + 0.16, 0), '#FF9F0A', 20);
+  if (oldI > 20) label('INTEREST ' + money(oldI), new THREE.Vector3(XO, FLOOR + (oldB + Math.min(oldI, 900)) * HU + 0.16, 0), '#FF3B30', 20);
+  if (mf > 0.1) label(`MONTH ${Math.min(14, Math.ceil(mf))}`, new THREE.Vector3(0, FLOOR - 0.55, 0.8), '#FFFFFF', 22);
+  if (newB < 1 && mf > 11.9) label('PAID OFF', new THREE.Vector3(XN, FLOOR + 0.3, 0.3), '#30D158', 24);
+  if (t > lSv.start + 1.2) label('SAVES ≈ ' + money(SAVE), new THREE.Vector3(0, FLOOR + 1.55, 0.3), '#30D158', 26);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$5,000 · BALANCE TRANSFER', subtitle: 'ASSUMED 24% APR VS 0% FOR 12 MO + 3% FEE · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'PAYMENT (BOTH)', value: money(PAY) + '/MO', color: '#FFFFFF' },
+      { label: 'OLD CARD INTEREST', value: money(oldI), color: '#FF3B30' },
+      { label: '0% CARD COST', value: kf > 0.5 ? '$150 FEE' : '—', color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

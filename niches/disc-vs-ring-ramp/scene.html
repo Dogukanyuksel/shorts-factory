@@ -1,0 +1,233 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": a solid disc vs a ring (hoop) rolling down the same ramp.
+  Rolling without slipping, no air drag (stated on screen): a = g·sinθ / (1 + I/(m r²)).
+  Solid disc I = ½mr² → a = ⅔·g·sinθ; thin ring I = mr² → a = ½·g·sinθ. Neither mass nor radius appears, only shape.
+  Energy split at any moment: disc ⅔ forward (translational) / ⅓ spin; ring ½ / ½.
+  Ramp 30°, 2.4 m: disc 1.21 s, ring 1.40 s (ring takes ≈ 15% longer, √(4/3)). Races are shown slowed 2.5×.
+  Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 27, HOOK = 'DISC OR RING: WHICH WINS?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let disc = null, ring = null, big = null, small = null;
+
+const B = { hook: 0.25, watch: 4.71, wins: 7.44, rim: 9.47, disc: 14.9, verdict: 19.79 };
+const G = 9.81, TH = Math.PI / 6, L = 2.4, SLOW = 0.4, FLOOR = -0.05;
+const TOP = new THREE.Vector3(0, FLOOR + L * Math.sin(TH) + 0.04, -1.04);
+const DIR = new THREE.Vector3(0, -Math.sin(TH), Math.cos(TH)), NRM = new THREE.Vector3(0, Math.cos(TH), Math.sin(TH));
+const A_DISC = (2 / 3) * G * Math.sin(TH), A_RING = 0.5 * G * Math.sin(TH);
+const R1 = { t0: 4.45, lanes: [0.2, -0.2] }, R2 = { t0: 10.2 }, R3 = { t0: B.verdict + 0.3 };
+const T_DISC = Math.sqrt(2 * L / A_DISC), T_RING = Math.sqrt(2 * L / A_RING);
+const CAPS = [
+  [B.hook, 'DISC OR RING: WHICH WINS?'],
+  [B.watch, 'SAME MASS · SAME SIZE'],
+  [B.wins, 'THE DISC WINS'],
+  [B.rim, 'RING: ALL MASS AT THE RIM'],
+  [B.rim + 2.6, 'MORE ENERGY → SPINNING'],
+  [B.disc, 'DISC: MORE ENERGY → FORWARD'],
+  [B.verdict, 'SIZE & MASS DON\'T MATTER'],
+  [B.verdict + 3.4, "COMMENT 'ROLL'"],
+];
+
+window.getEvents = () => cachedEvents;
+const dist = (t, t0, a) => { const te = Math.max(0, t - t0) * SLOW; return Math.min(L, 0.5 * a * te * te); };
+
+function roller(mesh, r) {
+  const g = new THREE.Group();
+  g.add(mesh);
+  stage.scene.add(g);
+  return { g, mesh, r };
+}
+function place(o, s, x) {
+  o.g.position.copy(TOP).addScaledVector(DIR, s).addScaledVector(NRM, o.r);
+  o.g.position.x = x;
+  o.mesh.rotation.x = s / o.r;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.01, floorY: FLOOR });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  // ramp: thin slab whose top surface passes through TOP along DIR
+  const rg = new THREE.BoxGeometry(0.9, 0.06, L + 0.1);
+  const ramp = new THREE.Mesh(rg, mats.darkMetal);
+  ramp.rotation.x = TH;
+  ramp.position.copy(TOP).addScaledVector(DIR, L / 2).addScaledVector(NRM, -0.03);
+  scene.add(ramp, addXrayEdges(rg, 0x00f0ff, 0.4).rotateX(TH));
+  const edges = scene.children[scene.children.length - 1];
+  edges.position.copy(ramp.position);
+  // support under the high end
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.7, TOP.y - FLOOR, 0.08), mats.darkMetal);
+  post.position.set(0, (TOP.y + FLOOR) / 2 - 0.03, TOP.z + 0.04);
+  scene.add(post);
+  // finish line
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.012, 0.02), mats.glow(0xffd60a, 2.0));
+  fin.rotation.x = TH;
+  fin.position.copy(TOP).addScaledVector(DIR, L - 0.02).addScaledVector(NRM, 0.004);
+  scene.add(fin);
+  // racers (same outer radius 0.15): solid disc vs thin ring
+  const dg = new THREE.CylinderGeometry(0.15, 0.15, 0.06, 40).rotateZ(Math.PI / 2);
+  disc = roller(new THREE.Mesh(dg, mats.glow(0x00f0ff, 0.5)), 0.15);
+  disc.mesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.025, 0.26), mats.darkMetal));
+  const tg = new THREE.TorusGeometry(0.135, 0.015, 12, 48).rotateY(Math.PI / 2);
+  ring = roller(new THREE.Mesh(tg, mats.glow(0xff3b30, 0.6)), 0.15);
+  const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.25), mats.glow(0xff3b30, 0.3));
+  ring.mesh.add(spoke);
+  // race 3: big heavy steel disc vs small light disc
+  big = roller(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.09, 40).rotateZ(Math.PI / 2), mats.steel), 0.22);
+  big.mesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.03, 0.4), mats.darkMetal));
+  const pl = new THREE.MeshStandardMaterial({ color: 0xffd60a, roughness: 0.5 });
+  small = roller(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 32).rotateZ(Math.PI / 2), pl), 0.09);
+  small.mesh.add(new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.018, 0.15), mats.darkMetal));
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 27;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [];
+  [R1.t0, R2.t0].forEach((t0) => {
+    cachedEvents.push({ t: t0 + T_DISC / SLOW, type: 'bounce', pitchIndex: 7, intensity: 0.6 });
+    cachedEvents.push({ t: t0 + T_RING / SLOW, type: 'bounce', pitchIndex: 4, intensity: 0.5 });
+  });
+  cachedEvents.push({ t: R3.t0 + T_DISC / SLOW, type: 'win', pitchIndex: 8, intensity: 0.8 });
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function race(t) {
+  if (t < R2.t0 - 0.4) return { t0: R1.t0, n: 1 };
+  if (t < R3.t0 - 0.4) return { t0: R2.t0, n: 2 };
+  return { t0: R3.t0, n: 3 };
+}
+
+function bar(x, y, w, h, f, cA, cB, tA, tB) {
+  const S = W / 720;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(x - 4 * S, y - 4 * S, w + 8 * S, h + 8 * S);
+  ctx.fillStyle = cA; ctx.fillRect(x, y, w * f, h);
+  ctx.fillStyle = cB; ctx.fillRect(x + w * f, y, w * (1 - f), h);
+  ctx.font = `900 ${Math.round(17 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.fillStyle = '#0B0F19';
+  ctx.textAlign = 'center';
+  ctx.fillText(tA, x + w * f / 2, y + h * 0.68);
+  ctx.fillText(tB, x + w * f + w * (1 - f) / 2, y + h * 0.68);
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const rc = race(t);
+  const third = rc.n === 3;
+  disc.g.visible = ring.g.visible = !third;
+  big.g.visible = small.g.visible = third;
+  if (!third) {
+    place(disc, dist(t, rc.t0, A_DISC), 0.2);
+    place(ring, dist(t, rc.t0, A_RING), -0.2);
+  } else {
+    place(big, dist(t, rc.t0, A_DISC), 0.2);
+    place(small, dist(t, rc.t0, A_DISC), -0.2);
+  }
+  // camera: frame 0 close on the racers at the top, then the whole ramp
+  const wide = smooth(0.2, B.watch - 0.3, t);
+  const target = new THREE.Vector3(0, lerp(TOP.y - 0.1, 0.68, wide), lerp(TOP.z + 0.3, 0.12, wide));
+  const dd = lerp(1.7, 4.7, wide);
+  const ang = 0.55 + 0.06 * Math.sin(t * 0.25);
+  const shake = microShake(t, rc.t0 + T_DISC / SLOW, 0.2, 0.015);
+  stage.camera.position.set(target.x + Math.sin(ang) * dd + shake, target.y + lerp(0.6, 1.5, wide), target.z + Math.cos(ang) * dd);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const te = t - rc.t0;
+  const pre = te < T_DISC / SLOW;
+  const above = (o, txt, c) => label(txt, o.g.position.clone().add(new THREE.Vector3(0, o.r + 0.14, 0)), c, 20);
+  if (!third && t > 0.6 && pre) { above(disc, 'SOLID DISC', '#00F0FF'); above(ring, 'RING', '#FF6B60'); }
+  if (third && pre) { above(big, 'BIG · HEAVY', '#D9DCE1'); above(small, 'SMALL · LIGHT', '#FFD60A'); }
+  const fin = TOP.clone().addScaledVector(DIR, L).add(new THREE.Vector3(0.0, 0.55, 0));
+  if (!third && te > T_DISC / SLOW && te < T_DISC / SLOW + 3) label('DISC WINS', fin, '#00F0FF', 30);
+  if (third && te > T_DISC / SLOW) label('TIE', fin, '#FFD60A', 34);
+  // energy split panel during the explanation
+  if (t > B.rim && t < B.verdict) {
+    const S = W / 720, x = W * 0.05, w = W * 0.44, h = 30 * S;
+    const y1 = H * 0.3, y2 = H * 0.3 + 62 * S;
+    const ringOn = t > B.rim + 0.4, discOn = t > B.disc;
+    ctx.save();
+    ctx.font = `900 ${Math.round(18 * S)}px -apple-system, "Segoe UI", sans-serif`;
+    ctx.textAlign = 'left';
+    if (ringOn) { ctx.fillStyle = '#FF6B60'; ctx.fillText('RING ENERGY', x, y1 - 8 * S); bar(x, y1, w, h, 0.5, '#FFD60A', '#FF6B60', 'FWD ½', 'SPIN ½'); }
+    if (discOn) { ctx.fillStyle = '#00F0FF'; ctx.textAlign = 'left'; ctx.fillText('DISC ENERGY', x, y2 - 8 * S); bar(x, y2, w, h, 2 / 3, '#FFD60A', '#00F0FF', 'FWD ⅔', 'SPIN ⅓'); }
+    ctx.restore();
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'DISC VS RING · ROLLING RACE', subtitle: 'ROLLING WITHOUT SLIPPING · NO AIR DRAG · SLOWED 2.5×', progress: p,
+    metrics: [
+      { label: 'RAMP', value: '30° · 2.4 M', color: '#FFFFFF' },
+      { label: 'DISC TIME', value: `${T_DISC.toFixed(2)} s`, color: '#00F0FF' },
+      { label: third ? 'SMALL DISC TIME' : 'RING TIME', value: third ? `${T_DISC.toFixed(2)} s` : `${T_RING.toFixed(2)} s`, color: third ? '#FFD60A' : '#FF6B60' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

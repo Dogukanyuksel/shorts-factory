@@ -1,0 +1,199 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": hitting your "funny bone".
+  Facts (simplified): the funny bone is not a bone — it is the ulnar nerve, which runs behind the inner bump of the
+  elbow (medial epicondyle of the humerus) in a groove where only skin and a little fat cover it. A knock presses the
+  nerve against the bone, it fires a burst of signals, and the brain feels them where that nerve normally carries
+  sensation: the little finger and part of the ring finger (Cleveland Clinic; Johns Hopkins Medicine). The zing fades
+  quickly; numbness or tingling that keeps coming back → see a doctor. No treatment advice.
+  Muscles, vessels and other nerves not shown. Not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does hitting your funny bone send a weird zap down to your pinky?", caption: 'WHY THE PINKY ZAP?' },
+  { id: 'loop', text: "Watch the nerve that runs behind your elbow.", caption: 'WATCH BEHIND THE ELBOW' },
+  { id: 'nerve', text: "It's not a bone at all. It's the ulnar nerve, lying just under the skin.", caption: "IT'S A NERVE: THE ULNAR" },
+  { id: 'hit', text: "With almost no padding, a bump presses the nerve against the bone.", caption: 'NO PADDING → NERVE SQUEEZED' },
+  { id: 'zap', text: "It fires a burst of signals, and your brain feels them in your pinky and ring finger.", caption: 'ZAP → PINKY & RING FINGER' },
+  { id: 'verdict', text: "The zing fades fast, but numbness that keeps coming back means see a doctor. Comment ZAP.", caption: "COMMENT 'ZAP'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const SH = V(-0.55, 1.25), EL = V(0, 0), WR = V(0.5, 0.95);
+const FDIR = new THREE.Vector3().subVectors(WR, EL).normalize();
+const SIDE = new THREE.Vector3(-FDIR.y, FDIR.x, 0); // across the hand
+const TABLE_Y = -0.205;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let nerveCurve = null, nerveMat = null, squeeze = null, pulses = [], fingers = [], table = null, fingerHot = null, fingerCold = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const UPY = new THREE.Vector3(0, 1, 0), tmpD = new THREE.Vector3();
+function seg(a, b, r, mat, cap) {
+  tmpD.subVectors(b, a);
+  const g = cap ? new THREE.CapsuleGeometry(r, tmpD.length(), 8, 20) : new THREE.CylinderGeometry(r, r, tmpD.length(), 20);
+  const m = new THREE.Mesh(g, mat);
+  m.position.copy(a).addScaledVector(tmpD, 0.5);
+  m.quaternion.setFromUnitVectors(UPY, tmpD.clone().normalize());
+  stage.scene.add(m);
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -0.9 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const bone = new THREE.MeshStandardMaterial({ color: 0xece3d0, roughness: 0.55 });
+  // bones: humerus with the inner elbow bump, ulna + radius
+  seg(SH, V(0, 0.04), 0.06, bone, true);
+  const epi = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), bone);
+  epi.position.set(-0.05, 0.02, 0.07);
+  scene.add(epi);
+  seg(V(0.02, -0.02, 0.02), V(0.5, 0.92, 0.02), 0.042, bone, true);
+  seg(V(0.08, 0.06, -0.06), V(0.55, 0.96, -0.06), 0.036, bone, true);
+  // skin (glass) around upper arm, forearm and elbow
+  const skin = mats.glass(0xf2b8a0, 0.16);
+  seg(SH, EL, 0.19, skin, true);
+  seg(EL, WR, 0.16, skin, true);
+  // hand: palm + 5 fingers along the forearm direction (thumb side = +SIDE, pinky side = −SIDE)
+  const palmC = WR.clone().addScaledVector(FDIR, 0.16);
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.08), mats.glass(0xf2b8a0, 0.5));
+  palm.position.copy(palmC);
+  palm.rotation.z = Math.atan2(FDIR.y, FDIR.x) - Math.PI / 2;
+  scene.add(palm);
+  fingerCold = mats.glass(0xf2b8a0, 0.55);
+  fingerHot = mats.glow(0xffd60a, 1.8);
+  for (let i = 0; i < 5; i++) {
+    const off = (i - 2) * 0.065; // i = 0 thumb side … 4 pinky side
+    const base = palmC.clone().addScaledVector(FDIR, 0.13).addScaledVector(SIDE, -off);
+    const len = [0.14, 0.2, 0.22, 0.2, 0.16][i];
+    const tip = base.clone().addScaledVector(FDIR, len).addScaledVector(SIDE, i === 0 ? 0.06 : 0);
+    fingers.push(seg(base, tip, 0.026, fingerCold, true));
+  }
+  // ulnar nerve: upper arm → behind the elbow bump → forearm (pinky side) → ring/little fingers
+  const pinkySide = (u) => EL.clone().addScaledVector(FDIR, u).addScaledVector(SIDE, -0.07).setZ(0.12);
+  nerveCurve = new THREE.CatmullRomCurve3([V(-0.62, 1.15, 0.13), V(-0.32, 0.6, 0.14), V(-0.12, 0.12, 0.15), V(-0.05, -0.08, 0.16), V(0.06, -0.06, 0.15), pinkySide(0.35), pinkySide(0.8), pinkySide(1.08), palmC.clone().addScaledVector(SIDE, -0.1).setZ(0.08)]);
+  nerveMat = mats.glow(0xffd60a, 0.9);
+  nerveMat.depthTest = false;
+  const nerve = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 160, 0.016, 8, false), nerveMat);
+  nerve.renderOrder = 9;
+  scene.add(nerve);
+  const sq = mats.glow(0xff2d55, 2.2);
+  sq.depthTest = false;
+  squeeze = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), sq);
+  squeeze.position.set(-0.04, -0.07, 0.16);
+  squeeze.renderOrder = 10;
+  scene.add(squeeze);
+  const pm = mats.glow(0xffffff, 3.0);
+  pm.depthTest = false;
+  for (let i = 0; i < 6; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), pm); s.renderOrder = 11; scene.add(s); pulses.push(s); }
+  // table edge that knocks the elbow
+  table = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.3, 0.7), mats.darkMetal);
+  scene.add(table);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('nerve', 2).start + 0.3), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('hit', 3).start + 1.0), type: 'break', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('zap', 4).start + 0.6), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lN = getLine('nerve', 2), lH = getLine('hit', 3), lZ = getLine('zap', 4), lV = getLine('verdict', 5);
+  const T_HIT = lH.start + 1.0;
+  // table edge rises, touches the skin under the elbow at T_HIT (never passes it), then drops away
+  const up = smooth(lH.start + 0.2, T_HIT, t) * (1 - smooth(T_HIT + 0.6, T_HIT + 1.4, t));
+  table.position.set(0.0, lerp(TABLE_Y - 0.55, TABLE_Y, up) - 0.15, 0);
+  table.visible = t > lH.start && t < T_HIT + 1.4;
+  const hit = t > T_HIT - 0.05 && t < T_HIT + 0.7;
+  squeeze.visible = hit;
+  squeeze.scale.setScalar(1 + 0.3 * Math.sin(t * 30));
+  const firing = smooth(T_HIT, T_HIT + 0.3, t) * (1 - smooth(lZ.end, lV.start + 2.5, t));
+  nerveMat.emissiveIntensity = t > lN.start ? 0.8 + 1.6 * firing + 0.6 * (t < lH.start ? 0.5 + 0.5 * Math.sin(t * 4) : 0) : 0.5;
+  pulses.forEach((s, i) => {
+    const u = 0.4 + 0.6 * (((((t - T_HIT) * 0.9 + i / pulses.length) % 1) + 1) % 1);
+    s.visible = firing > 0.2;
+    s.position.copy(nerveCurve.getPointAt(Math.min(0.999, u)));
+  });
+  const hot = firing > 0.4;
+  fingers.forEach((f, i) => { f.material = hot && i >= 3 ? fingerHot : fingerCold; });
+  const shake = microShake(t, T_HIT, 0.3, 0.03);
+  // camera: frame 0 close on the elbow; then the whole arm; close on the elbow for the hit
+  const wide = smooth(0.3, lL.end, t);
+  const closeH = smooth(lH.start, lH.start + 0.6, t) * (1 - smooth(lZ.start, lZ.start + 0.8, t));
+  const target = new THREE.Vector3(lerp(0.0, 0.05, wide) - 0.05 * closeH, lerp(0.6, 0.62, wide) - 0.1 * closeH, 0);
+  const dist = lerp(3.7, 4.4, wide) - 0.7 * closeH;
+  const ang = 0.3 + 0.06 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.3, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lN.start + 0.3 && t < lH.start) {
+    label('ULNAR NERVE', new THREE.Vector3(-0.5, 0.6, 0.15), '#FFD60A', 20);
+    label('ELBOW BUMP (BONE)', new THREE.Vector3(0.12, -0.38, 0.1), '#ECE3D0', 18);
+  }
+  if (hit) label('SQUEEZED', new THREE.Vector3(-0.35, -0.12, 0.2), '#FF2D55', 22);
+  if (hot) label('PINKY + RING FINGER', new THREE.Vector3(0.12, 1.2, 0), '#FFD60A', 18);
+  const state = hit ? 'SQUEEZED' : firing > 0.4 ? 'FIRING' : 'RESTING';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: '"FUNNY BONE" · ULNAR NERVE', subtitle: 'MUSCLES, VESSELS & OTHER NERVES NOT SHOWN · NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'NERVE', value: 'ULNAR', color: '#FFD60A' },
+      { label: 'STATE', value: state, color: state === 'RESTING' ? '#FFFFFF' : '#FF2D55' },
+      { label: 'FELT IN', value: hot ? 'PINKY + RING' : '—', color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
