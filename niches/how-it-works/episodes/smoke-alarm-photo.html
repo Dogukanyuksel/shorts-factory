@@ -1,0 +1,222 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a photoelectric smoke alarm senses smoke.
+  Facts (simplified): under the cover is a dark optical chamber surrounded by a labyrinth of vanes that lets smoke in
+  but keeps room light out. An LED shines a beam across the chamber; the photodiode sits off to the side, out of the
+  beam, so in clean air it sees almost nothing. Smoke particles scatter some of the light sideways onto the sensor; when
+  the signal passes a set threshold the circuit sounds the horn. The other common type (ionization) uses a tiny
+  radioactive source and an electric current instead — not shown. Schematic, enlarged, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does a smoke alarm notice smoke, even before you see a flame?", caption: 'HOW DOES IT SEE SMOKE?' },
+  { id: 'loop', text: "Look inside the dark chamber under the cover.", caption: 'INSIDE: A DARK CHAMBER' },
+  { id: 'beam', text: "A little LED shines a beam straight across, missing the light sensor.", caption: 'BEAM MISSES THE SENSOR' },
+  { id: 'scatter', text: "When smoke drifts in, the tiny particles scatter that light sideways.", caption: 'SMOKE SCATTERS LIGHT' },
+  { id: 'alarm', text: "Some of it hits the sensor, and once enough light arrives, the horn sounds.", caption: 'ENOUGH LIGHT → ALARM' },
+  { id: 'verdict', text: "That is a photoelectric alarm. Others use a tiny ionization chamber instead. Comment BEEP.", caption: "COMMENT 'BEEP'" },
+];
+const CY = 0.35, BY = CY + 0.18, NP = 70, NR = 14;
+const SENS = new THREE.Vector3(0.02, CY - 0.33, 0.02);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let parts = [], rays = [], beam = null, sensorMat = null, hornRings = [], alarmLed = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+const UPY = new THREE.Vector3(0, 1, 0), tmpD = new THREE.Vector3();
+function placeBetween(m, a, b) {
+  tmpD.subVectors(b, a);
+  m.position.copy(a).addScaledVector(tmpD, 0.5);
+  m.quaternion.setFromUnitVectors(UPY, tmpD.clone().normalize());
+  m.scale.y = tmpD.length();
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -1.6 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // housing: base disc (back), see-through cover ring
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.08, 64).rotateX(Math.PI / 2), mats.darkMetal);
+  base.position.set(0, CY, -0.12);
+  scene.add(base);
+  const coverG = new THREE.CylinderGeometry(1.0, 1.0, 0.22, 64, 1, true).rotateX(Math.PI / 2);
+  const cover = new THREE.Mesh(coverG, mats.glass(0xffffff, 0.08));
+  cover.material.side = THREE.DoubleSide;
+  cover.position.set(0, CY, -0.02);
+  scene.add(cover);
+  // labyrinth: ring of angled vanes around the chamber
+  const vg = new THREE.BoxGeometry(0.26, 0.04, 0.16);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const v = new THREE.Mesh(vg, mats.steel);
+    v.position.set(0.68 * Math.cos(a), CY + 0.68 * Math.sin(a), -0.02);
+    v.rotation.z = a + 0.9;
+    scene.add(v);
+  }
+  // LED (left), light trap (right), sensor (below, out of the beam) with a small shield
+  const led = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 20).rotateZ(Math.PI / 2), mats.glow(0x38bdf8, 2.2));
+  led.position.set(-0.46, BY, 0);
+  const trap = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.14), new THREE.MeshBasicMaterial({ color: 0x050505 }));
+  trap.position.set(0.48, BY, 0);
+  scene.add(led, trap);
+  const bm = mats.glow(0x38bdf8, 1.6);
+  bm.transparent = true; bm.opacity = 0.55;
+  beam = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.88, 16).rotateZ(Math.PI / 2), bm);
+  beam.position.set(0.0, BY, 0);
+  scene.add(beam);
+  sensorMat = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xff9500, emissiveIntensity: 0.0, roughness: 0.4 });
+  const sensor = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.1), sensorMat);
+  sensor.position.copy(SENS);
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.12), mats.steel);
+  shield.position.set(-0.22, CY - 0.24, 0);
+  scene.add(sensor, shield);
+  // smoke particles
+  const pm = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.9, transparent: true, opacity: 0.85 });
+  for (let i = 0; i < NP; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.018 + 0.012 * hash(i + 3), 8, 6), pm);
+    scene.add(s);
+    const a = -2.2 + hash(i) * 1.6;
+    parts.push({ s, a, r0: 1.25 + 0.4 * hash(i + 9), r1: 0.05 + 0.5 * Math.sqrt(hash(i + 17)), a1: hash(i + 23) * Math.PI * 2, d: hash(i + 31) });
+  }
+  // scattered rays toward the sensor
+  const rm = mats.glow(0xffd60a, 1.8);
+  rm.transparent = true; rm.opacity = 0.8; rm.depthTest = false;
+  for (let i = 0; i < NR; i++) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 1, 6), rm);
+    r.renderOrder = 10;
+    scene.add(r);
+    rays.push(r);
+  }
+  alarmLed = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), mats.glow(0xff2d55, 0.2));
+  alarmLed.position.set(0.0, CY - 0.9, 0.05);
+  scene.add(alarmLed);
+  const hm = mats.glow(0xff2d55, 1.6);
+  hm.transparent = true;
+  for (let i = 0; i < 3; i++) {
+    const h = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.012, 6, 80), hm);
+    h.position.set(0, CY, 0);
+    scene.add(h);
+    hornRings.push(h);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('beam', 2).start + 0.3), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('scatter', 3).start + 0.8), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.3, getLine('alarm', 4).start + 1.6), type: 'break', intensity: 0.8 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lB = getLine('beam', 2), lS = getLine('scatter', 3), lA = getLine('alarm', 4), lV = getLine('verdict', 5);
+  // smoke drifts in from the lower left during 'scatter' and keeps thickening
+  const flow = smooth(lS.start - 0.5, lA.start + 1.6, t);
+  let inBeam = [];
+  parts.forEach((pt, i) => {
+    const k = clamp(flow * 1.6 - pt.d * 0.6, 0, 1);
+    const ox = pt.r0 * Math.cos(pt.a), oy = CY + pt.r0 * Math.sin(pt.a);
+    const ix = pt.r1 * Math.cos(pt.a1) * 0.9, iy = BY + (pt.r1 * Math.sin(pt.a1)) * 0.6;
+    const x = lerp(ox, ix, k) + 0.02 * Math.sin(t * 1.3 + i);
+    const y = lerp(oy, iy, k) + 0.02 * Math.cos(t * 1.1 + i);
+    pt.s.position.set(x, y, 0.0 + 0.03 * Math.sin(i));
+    pt.s.visible = t > lS.start - 0.6;
+    if (k > 0.9 && Math.abs(y - BY) < 0.08 && x > -0.4 && x < 0.44) inBeam.push(pt.s.position);
+  });
+  rays.forEach((r, i) => {
+    const src = inBeam[i];
+    r.visible = !!src && t > lS.start;
+    if (src) placeBetween(r, src, SENS);
+  });
+  const signal = clamp(inBeam.length / 9, 0, 1.2);
+  const alarm = t > lA.start + 1.6 && signal >= 1;
+  sensorMat.emissiveIntensity = 0.1 + 2.4 * Math.min(1, signal);
+  beam.visible = t > lB.start - 0.4 || t < 0.01 ? true : t > 0.2;
+  alarmLed.material.emissiveIntensity = alarm ? (Math.sin(t * 12) > 0 ? 3.0 : 0.3) : 0.2;
+  hornRings.forEach((h, i) => {
+    const ph = ((t * 0.9 + i / 3) % 1);
+    h.visible = alarm;
+    h.scale.setScalar(1 + ph * 0.12);
+    h.material.opacity = 1 - ph;
+  });
+  const shake = microShake(t, lA.start + 1.6, 0.3, 0.02);
+  // camera: frame 0 close on the beam and sensor; pull back to the whole alarm; slight push on 'alarm'
+  const wide = smooth(0.3, lL.end, t);
+  const push = smooth(lS.start, lS.start + 1.0, t) * (1 - smooth(lV.start, lV.start + 1.0, t));
+  const target = new THREE.Vector3(0.0, lerp(CY + 0.05, CY + 0.05, wide), 0);
+  const dist = lerp(2.2, 5.9, wide) - 0.6 * push;
+  const ang = 0.18 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + shake, target.y + 0.3, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.4 && t < lS.start) label('LABYRINTH: SMOKE IN, LIGHT OUT', new THREE.Vector3(0, CY - 1.2, 0.2), '#FF9500', 18);
+  if (t > lB.start + 0.2) { label('LED', new THREE.Vector3(-0.46, BY + 0.14, 0.1), '#38BDF8', 20); label('SENSOR', new THREE.Vector3(0.28, CY - 0.38, 0.1), '#FF9500', 20); }
+  if (t > lS.start + 0.5 && !alarm) label('SCATTERED LIGHT', new THREE.Vector3(0.32, CY - 0.06, 0.1), '#FFD60A', 18);
+  if (alarm) label('ALARM!', new THREE.Vector3(0, CY - 1.32, 0.1), '#FF2D55', 32);
+  const smoke = flow < 0.02 ? 'NONE' : flow < 0.6 ? 'DRIFTING IN' : 'THICK';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'SMOKE ALARM · OPTICAL CHAMBER', subtitle: 'PHOTOELECTRIC TYPE · IONIZATION TYPE NOT SHOWN · ENLARGED', progress: p,
+    metrics: [
+      { label: 'SMOKE', value: smoke, color: '#D9DCE1' },
+      { label: 'SENSOR LIGHT', value: signal < 0.05 ? 'DARK' : signal < 1 ? 'RISING' : 'OVER LIMIT', color: '#FF9500' },
+      { label: 'HORN', value: alarm ? 'ON' : 'OFF', color: alarm ? '#FF2D55' : '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/render.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

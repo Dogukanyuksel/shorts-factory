@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-18) — kuyruğun başında.
+  {
+    id: "wealth-balance-transfer",
+    channel: "wealth",
+    episode: "wealth-balance-transfer",
+    title: "Is a 0% Balance Transfer Worth the 3% Fee?",
+    description:
+      "Move $5,000 of card debt to a card offering 0% for 12 months with a 3% transfer fee ($150), and pay the same $429 a month on either path. On the 0% card the balance is gone in 12 months and the whole cost is the $150 fee. Left on the old card at an assumed 24% APR, the same payment takes 14 months and about $750 in interest — so the transfer saves roughly $600 here. If the promo balance isn't paid off in time, what's left usually moves to the card's regular rate, which can be high. Terms, fees and rates vary by card.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #creditcard #balancetransfer #debt #personalfinance",
+    tags: ["balance transfer", "0 percent apr card", "balance transfer fee", "credit card debt math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-17, tur 3) — kuyruğun başında.
   {
     id: "wealth-overdraft-coffee",
@@ -330,6 +341,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-18) — kuyruğun başında.
+  {
+    id: "bio-funny-bone",
+    channel: "bio",
+    episode: "bio-funny-bone",
+    title: "Your Funny Bone Isn't a Bone",
+    description:
+      "The \"funny bone\" is not a bone. It's the ulnar nerve, running behind the bony bump on the inner side of your elbow, where only skin and a little fat cover it. Bump it and the nerve gets pressed against the bone, fires a burst of signals, and your brain feels them where that nerve normally carries sensation — the little finger and part of the ring finger (Cleveland Clinic; Johns Hopkins Medicine). The zing usually fades fast; numbness or tingling that keeps coming back means see a doctor. Muscles, vessels and other nerves not shown; simplified, not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #funnybone #nerves #biology #science",
+    tags: ["funny bone", "ulnar nerve", "why hitting your elbow hurts", "nerve biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-17, tur 3) — kuyruğun başında.
   {
     id: "bio-goosebumps",

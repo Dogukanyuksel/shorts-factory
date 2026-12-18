@@ -45,7 +45,8 @@ export type PhysicsNiche =
   | "pendulum-mass-period"
   | "skater-spin-arms"
   | "newtons-cradle-one-ball"
-  | "wine-glass-resonance";
+  | "wine-glass-resonance"
+  | "disc-vs-ring-ramp";
 
 export type PhysicsJob = {
   id: string;
@@ -174,6 +175,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "disc-vs-ring-ramp-seed323",
+    channel: "physics",
+    niche: "disc-vs-ring-ramp",
+    seed: 323,
+    seconds: 27,
+    hook: "DISC OR RING: WHICH WINS?",
+    narration:
+      "Race a solid disc and a ring down the same ramp. Which one wins? Same mass, same size, released together. The disc wins, every time. A ring keeps all its mass out at the rim, so more of its energy goes into spinning. The disc keeps more of its energy for rolling forward, so it speeds up faster. Size and mass do not change the result, only the shape does. Comment ROLL.",
+    title: "Why a Solid Disc Always Beats a Ring Downhill",
+    description:
+      "Roll a solid disc and a ring of the same mass and size down the same ramp and the disc wins every time. A ring keeps all its mass at the rim (moment of inertia I = m r²), so half of the energy it gains goes into spinning; a solid disc (I = ½ m r²) puts two thirds into moving forward. Its acceleration is ⅔ g sinθ versus ½ g sinθ for the ring — on a 30° ramp 2.4 m long, about 1.21 s versus 1.40 s. Mass and radius cancel out, so a big heavy disc and a small light one tie. Rolling without slipping, no air drag; races shown slowed down.\n\n#shorts #physics #rolling #momentofinertia #science",
+    tags: ["disc vs ring race", "rolling down a ramp", "moment of inertia", "rotational energy", "shorts"],
     categoryId: "28",
   },
   {
@@ -413,6 +429,15 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Every zipper tooth has a small bump on top and a matching hollow underneath, and the two rows are offset by half a tooth. Inside the slider, a Y-shaped channel squeezes the two rows together at an angle, so each tooth's bump nests into the hollow of the tooth across from it and the rows lock into one chain. Pull the slider down and a wedge at its top pries the teeth apart again. Scaled up and schematic; the slider's front is shown as see-through. Simplified educational model.\n\n#shorts #zipper #engineering #howitworks #mechanism",
     tags: ["how a zipper works", "zipper teeth", "zipper slider", "engineering explained", "shorts"],
+    categoryId: "27",
+  },  {
+    id: "explainer-smoke-alarm-photo",
+    channel: "explainer",
+    episode: "smoke-alarm-photo",
+    title: "How a Smoke Alarm Actually Sees Smoke",
+    description:
+      "Under the cover of a photoelectric smoke alarm is a dark chamber walled in by a maze of vanes that lets smoke in but keeps room light out. A small LED shines a beam straight across; the light sensor sits off to the side, so in clean air it sees almost nothing. When smoke drifts in, the particles scatter some of that light sideways onto the sensor, and once the signal passes a set limit the horn sounds. Many alarms use a different method instead — a tiny ionization chamber — which isn't shown here. Enlarged and schematic. Simplified educational model.\n\n#shorts #smokealarm #engineering #howitworks #safety",
+    tags: ["how a smoke alarm works", "photoelectric smoke detector", "smoke detector sensor", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1777,6 +1802,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "disc-vs-ring-ramp": {
+    hooks: ["DISC OR RING: WHICH WINS?", "SAME SIZE, DIFFERENT SPEED", "WHY SHAPE BEATS MASS"],
+    narrations: [
+      "A rolling ring keeps all its mass at the rim, so half its energy goes into spinning and it speeds up more slowly than a solid disc.",
+      "Any solid disc beats any ring down the same ramp, whatever their size or mass, because only the shape sets the acceleration.",
+    ],
+    titlePrefix: "Disc vs Ring",
+    topic: "rolling motion, moment of inertia and energy split between spinning and moving",
+  },
   "wine-glass-resonance": {
     hooks: ["CAN SOUND SHATTER GLASS?", "THE PITCH THAT BREAKS A GLASS", "WHY ONLY ONE NOTE WORKS"],
     narrations: [
@@ -1989,6 +2023,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "skater-spin-arms": "Skater Spin: Arms In vs Out",
   "newtons-cradle-one-ball": "Newton's Cradle: Why Only One Ball",
   "wine-glass-resonance": "Sound vs Wine Glass: Resonance",
+  "disc-vs-ring-ramp": "Disc vs Ring Rolling Race",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2037,6 +2072,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "skater-spin-arms": "GUESS HOW MUCH FASTER IT SPINS",
   "newtons-cradle-one-ball": "GUESS HOW MANY BALLS FLY OUT",
   "wine-glass-resonance": "GUESS WHICH TONE BREAKS IT",
+  "disc-vs-ring-ramp": "GUESS WHICH ONE ROLLS FASTER",
 };
 
 function formatEpisodeLabel(slug: string): string {
