@@ -35,6 +35,27 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-18, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-rewards-vs-interest",
+    channel: "wealth",
+    episode: "wealth-rewards-vs-interest",
+    title: "2% Cash Back vs 22% APR: Who Wins?",
+    description:
+      "Spend $1,000 on a card with 2% cash back and you earn $20. Pay the full bill by the due date and there's no interest, so the $20 is yours. Carry the balance at an assumed 22% APR instead, and one month of interest is about $18; by month two it's about $37 — more than the reward — and after a year with no payments it's about $244. Simplified: monthly compounding (real cards usually compound daily) and minimum payments not shown. Rates, rewards and grace periods vary by card.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #creditcard #cashback #interest #personalfinance",
+    tags: ["cash back vs interest", "credit card rewards", "carrying a balance", "credit card interest math", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-raise-vs-inflation",
+    channel: "wealth",
+    episode: "wealth-raise-vs-inflation",
+    title: "Why a 2% Raise Can Leave You Poorer",
+    description:
+      "Example: a $60,000 salary gets a 2% raise every year while prices rise 4% a year (both assumed). After five raises the paycheck reads about $66,245 — but prices are up about 22% (1.04^5 ≈ 1.217). In today's dollars that pay buys what about $54,448 used to: (1.02 ÷ 1.04)^5 ≈ 0.91, roughly 9% less buying power. On screen, $60,000 buys 10 baskets of today's goods; five years later the bigger paycheck buys about 9.1. To simply keep up, a raise has to at least match inflation. Real raises and inflation rates vary from year to year.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #inflation #salary #personalfinance #money",
+    tags: ["raise vs inflation", "real wages", "purchasing power", "inflation math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-18) — kuyruğun başında.
   {
     id: "wealth-balance-transfer",
@@ -341,6 +362,27 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-18, tur 2) — kuyruğun başında.
+  {
+    id: "bio-wrinkly-fingers",
+    channel: "bio",
+    episode: "bio-wrinkly-fingers",
+    title: "Why Your Fingers Wrinkle in the Bath",
+    description:
+      "Bath wrinkles aren't just soggy skin — your nerves make them. As water seeps into the fingertip skin, nerves signal the tiny blood vessels in the pad to narrow. With less blood, the soft tissue under the skin loses volume, and the tightly anchored skin buckles into wrinkles. That's why a finger whose nerve has been cut doesn't wrinkle at all — doctors have known this since the 1930s and have used it as a test of nerve function. Why we evolved it isn't settled; one hypothesis is better grip on wet objects. Bone, nail and sweat glands not shown; enlarged and simplified. Numbness or color changes in your fingers that don't go away mean see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #wrinklyfingers #nerves #biology #science",
+    tags: ["why fingers wrinkle in water", "pruney fingers", "wrinkly fingers bath", "nervous system biology", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-onion-tears",
+    channel: "bio",
+    episode: "bio-onion-tears",
+    title: "Why Cutting an Onion Makes You Cry",
+    description:
+      "An onion keeps two sets of chemicals apart inside its cells: sulfur compounds and an enzyme. A knife breaks the cells open, they mix, and a second enzyme turns the result into an irritating gas called syn-propanethial-S-oxide. The gas drifts up and stimulates nerve endings on the surface of your eye; your brain answers with reflex tears from the tear glands that wash the irritant away (Imai et al., Nature 2002; Library of Congress). Gas molecules enlarged; eyelids, face and brain not shown; simplified, not to scale. Eye pain or irritation that doesn't go away means see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #onion #tears #biology #science",
+    tags: ["why onions make you cry", "onion tears", "syn-propanethial-s-oxide", "eye biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-18) — kuyruğun başında.
   {
     id: "bio-funny-bone",

@@ -1,0 +1,216 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": stretch a spring twice as far — twice the energy?
+  Ideal spring (Hooke's law, stated on screen): F = k·x, stored energy E = ½·k·x² = the area under the F–x line.
+  Stretch 1× → E₁; 2× → force 2×, energy 4× (the big triangle holds exactly 4 copies of the small one); 3× → energy 9×.
+  Values shown as ratios only (no specific k). Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 27, HOOK = 'TWICE THE STRETCH = ?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let spring = null, block = null, arrow = null, dot = null, tri1 = null, tri2 = null, tri2lines = null, tri3 = null, guide = null, axG = null;
+
+const B = { hook: 0.25, watch: 4.16, linear: 7.52, area: 11.9, four: 15.46, nine: 20.6 };
+const WALL = -1.0, REST = 0.62, E1 = 0.33, SY = 0.0;
+const GX0 = -0.8, GY0 = 0.62, SX = 0.5, SF = 0.36; // graph origin + scales (per unit stretch)
+const CAPS = [
+  [B.hook, 'TWICE THE STRETCH = ?'],
+  [B.watch, 'WATCH FORCE + ENERGY'],
+  [B.linear, '2× STRETCH → 2× FORCE'],
+  [B.area, 'ENERGY = AREA UNDER THE LINE'],
+  [B.four, '2× STRETCH → 4× ENERGY'],
+  [B.nine, '3× STRETCH → 9× ENERGY'],
+  [B.nine + 3.3, "COMMENT 'SPRING'"],
+];
+
+window.getEvents = () => cachedEvents;
+const g = (e, f) => new THREE.Vector3(GX0 + e * SX, GY0 + f * SF, 0);
+
+function triMesh(pts, color, op) {
+  const sh = new THREE.Shape(pts.map((p) => new THREE.Vector2(p.x, p.y)));
+  const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, side: THREE.DoubleSide, depthWrite: false }));
+  m.renderOrder = 4;
+  return m;
+}
+function lineSeg(a, b, color) {
+  const geo = new THREE.BufferGeometry().setFromPoints([a, b]);
+  return new THREE.Line(geo, new THREE.LineBasicMaterial({ color }));
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.01, floorY: SY - 0.3 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, 0.5), mats.darkMetal);
+  wall.position.set(WALL - 0.06, SY, 0);
+  scene.add(wall);
+  // helix spring of unit length along +x (scaled to the current length)
+  const pts = [];
+  const N = 14;
+  for (let i = 0; i <= N * 24; i++) {
+    const u = i / (N * 24), a = u * N * Math.PI * 2;
+    pts.push(new THREE.Vector3(u, 0.1 * Math.sin(a), 0.1 * Math.cos(a)));
+  }
+  spring = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N * 24, 0.012, 6, false), mats.steel);
+  spring.position.set(WALL, SY, 0);
+  scene.add(spring);
+  block = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.3), mats.glow(0x00f0ff, 0.6));
+  scene.add(block);
+  // spring-force arrow on the block (points back toward the wall)
+  const am = mats.glow(0xff3b30, 1.8);
+  am.depthTest = false;
+  arrow = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 0.03), am);
+  shaft.position.x = -0.5;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 12).rotateZ(Math.PI / 2), am);
+  head.position.x = -1.05;
+  arrow.add(shaft, head);
+  arrow.traverse((o) => { o.renderOrder = 12; });
+  scene.add(arrow);
+  // F–x graph above the spring: axes, the straight line, grid ticks at 1×, 2×, 3×
+  const ax = new THREE.Group();
+  ax.add(lineSeg(g(0, 0), g(3.25, 0), 0xffffff), lineSeg(g(0, 0), g(0, 3.3), 0xffffff));
+  [1, 2, 3].forEach((k) => ax.add(lineSeg(g(k, -0.08), g(k, 0.08), 0xffffff), lineSeg(g(-0.08 / SX * SF, k), g(0.08, k), 0x666666)));
+  scene.add(ax);
+  axG = ax;
+  guide = lineSeg(g(0, 0), g(3.2, 3.2), 0xffd60a);
+  scene.add(guide);
+  dot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 14, 10), mats.glow(0xff3b30, 2.0));
+  scene.add(dot);
+  tri1 = triMesh([g(0, 0), g(1, 0), g(1, 1)], 0x00f0ff, 0.55);
+  tri2 = triMesh([g(0, 0), g(2, 0), g(2, 2)], 0xffd60a, 0.35);
+  tri2lines = new THREE.Group();
+  tri2lines.add(lineSeg(g(1, 0), g(1, 1), 0xffd60a), lineSeg(g(1, 1), g(2, 1), 0xffd60a), lineSeg(g(1, 0), g(2, 1), 0xffd60a), lineSeg(g(2, 0), g(2, 2), 0xffd60a));
+  tri3 = triMesh([g(0, 0), g(3, 0), g(3, 3)], 0xff3b30, 0.22);
+  tri3.position.z = -0.01;
+  scene.add(tri3, tri2, tri1, tri2lines);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 27;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: 1.6, type: 'bounce', pitchIndex: 4, intensity: 0.4 },
+    { t: B.linear + 1.4, type: 'bounce', pitchIndex: 6, intensity: 0.5 },
+    { t: B.four + 0.8, type: 'win', pitchIndex: 8, intensity: 0.7 },
+    { t: B.nine + 1.4, type: 'win', pitchIndex: 9, intensity: 0.8 },
+  ];
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function stretchAt(t) {
+  // in stretch units (1 = E1): 0 → 1 during the hook, → 2 on 'linear', → 3 on 'nine'
+  return smooth(0.3, 1.6, t) + smooth(B.linear + 0.3, B.linear + 1.4, t) + smooth(B.nine + 0.3, B.nine + 1.4, t);
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const k = stretchAt(t);
+  const len = REST + k * E1;
+  spring.scale.set(len, 1, 1);
+  block.position.set(WALL + len + 0.12, SY, 0);
+  arrow.position.set(WALL + len + 0.12, SY + 0.24, 0.0);
+  arrow.scale.set(Math.max(0.001, 0.22 * k), 1, 1);
+  arrow.visible = k > 0.05;
+  dot.position.copy(g(k, k));
+  tri1.visible = t > B.area + 0.3;
+  tri2.visible = tri2lines.visible = t > B.four + 0.3 && t < B.nine + 1.5;
+  tri3.visible = t > B.nine + 1.3;
+  const gOn = t > 1.2;
+  axG.visible = guide.visible = dot.visible = gOn;
+  const shake = microShake(t, B.four + 0.8, 0.2, 0.01);
+  // camera: frame 0 close on the spring; then spring + graph
+  const wide = smooth(0.2, B.watch, t);
+  const target = new THREE.Vector3(lerp(-0.3, -0.02, wide), lerp(SY + 0.1, 0.72, wide), 0);
+  const dd = lerp(2.4, 4.6, wide);
+  const ang = 0.12 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dd + shake, target.y + 0.2, Math.cos(ang) * dd);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (gOn) {
+    label('STRETCH →', g(2.75, 0.3), '#FFFFFF', 18);
+    label('FORCE ↑', g(0.42, 2.9), '#FFFFFF', 18);
+    ['1×', '2×', '3×'].forEach((s, i) => label(s, g(i + 1, -0.3), '#9AA4B2', 16));
+  }
+  if (k > 0.05) label('SPRING PULL', new THREE.Vector3(WALL + len - 0.15, SY + 0.42, 0), '#FF6B60', 18);
+  if (tri1.visible) label('1×', g(0.7, 0.3), '#FFFFFF', 20);
+  if (tri2.visible) label('4 × THE AREA', g(1.0, 2.6), '#FFD60A', 22);
+  if (tri3.visible) label('9 × THE AREA', g(2.35, 1.1), '#FFFFFF', 22);
+  const kk = Math.round(k);
+  const st = k < 0.5 ? '0' : `${kk}×`;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'SPRING: STRETCH VS ENERGY', subtitle: "IDEAL SPRING · HOOKE'S LAW F = kx · E = ½kx²", progress: p,
+    metrics: [
+      { label: 'STRETCH', value: st, color: '#FFFFFF' },
+      { label: 'FORCE', value: st, color: '#FF6B60' },
+      { label: 'ENERGY', value: k < 0.5 ? '0' : `${kk * kk}×`, color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

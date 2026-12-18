@@ -1,0 +1,260 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why fingers wrinkle in the bath.
+  Facts (simplified): water-immersion wrinkling of the fingertips is an active process controlled by the sympathetic
+  nervous system. Water entering the skin (through the sweat ducts) is followed by nerve-driven narrowing of the small
+  blood vessels in the fingertip pad; the pulp loses volume and the tightly anchored skin buckles into wrinkles.
+  Fingers whose nerve supply is cut do not wrinkle — known since Lewis & Pickering (1935) and used as a bedside test
+  of nerve function (Wilder-Smith & Chow, 2003). Why it evolved is not settled: one hypothesis is better grip on wet
+  objects (Changizi et al. 2011; Kareklas et al. 2013) — labelled as a hypothesis. Bone, nail, tendons and sweat
+  glands not shown; enlarged; simplified, not to scale. No medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why do your fingers wrinkle in the bath, but your arms stay smooth?", caption: 'WHY ONLY YOUR FINGERS?' },
+  { id: 'loop', text: "Look under the skin of a fingertip.", caption: 'UNDER THE FINGERTIP' },
+  { id: 'water', text: "Water seeps in, and nerves signal the tiny blood vessels to narrow.", caption: 'NERVES NARROW THE VESSELS' },
+  { id: 'shrink', text: "Less blood means less volume under the skin, so the skin buckles into wrinkles.", caption: 'LESS VOLUME → WRINKLES' },
+  { id: 'cut', text: "That's why a finger with a cut nerve doesn't wrinkle at all.", caption: 'CUT NERVE → NO WRINKLES' },
+  { id: 'verdict', text: "One idea is that wrinkles help you grip wet things. Comment PRUNE.", caption: "COMMENT 'PRUNE'" },
+];
+const NS = 72, NT = 64, Y0 = -1.25, LEN = 1.55, R0 = 0.3, XA = 0.0, XB = 0.82;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let fA = null, fB = null, water = null, seep = [], pulses = [], nerveMatA = null, cutMark = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+function frac(x) { return ((x % 1) + 1) % 1; }
+// finger profile: a cylinder that rounds off into the tip
+function radiusAt(s) {
+  if (s < 0.72) return R0;
+  const u = (s - 0.72) / 0.28;
+  return R0 * Math.sqrt(Math.max(0, 1 - u * u));
+}
+function skinGeometry() {
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array((NS + 1) * (NT + 1) * 3);
+  const idx = [];
+  for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) {
+    const a = i * (NT + 1) + j, b = a + NT + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  return g;
+}
+// wrinkle depth w (0..1): grooves on the pad side of the fingertip, the skin pulled in where the pulp shrank
+function shapeSkin(g, w) {
+  const pos = g.attributes.position.array;
+  let k = 0;
+  for (let i = 0; i <= NS; i++) {
+    const s = i / NS;
+    const R = radiusAt(s);
+    const pad = smooth(0.3, 0.55, s);
+    for (let j = 0; j <= NT; j++) {
+      const th = (j / NT) * Math.PI * 2;
+      const front = Math.max(0, Math.sin(th));
+      const groove = Math.pow(Math.max(0, Math.sin(18 * th + 7 * Math.sin(4 * s) + 9 * s)), 3);
+      const r = R * (1 - w * (0.03 + 0.2 * groove * pad * (0.35 + 0.65 * front)));
+      pos[k++] = r * Math.cos(th);
+      pos[k++] = Y0 + s * LEN;
+      pos[k++] = r * Math.sin(th);
+    }
+  }
+  g.attributes.position.needsUpdate = true;
+  g.computeVertexNormals();
+}
+function makeFinger(x, withNerveGap) {
+  const grp = new THREE.Group();
+  grp.position.x = x;
+  const geo = skinGeometry();
+  shapeSkin(geo, 0);
+  const skin = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe8b096, roughness: 0.55, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+  skin.renderOrder = 5;
+  grp.add(skin);
+  // pulp (soft tissue) inside the pad
+  const pulp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 20), new THREE.MeshStandardMaterial({ color: 0xff8fa3, roughness: 0.7, transparent: true, opacity: 0.35 }));
+  pulp.scale.set(1, 1.9, 1);
+  pulp.position.set(0, Y0 + LEN * 0.68, 0.03);
+  grp.add(pulp);
+  // small blood vessels running up into the pad
+  const vessels = [];
+  const vm = mats.glow(0xff2d55, 0.9);
+  for (let i = 0; i < 7; i++) {
+    const a = -1.3 + 2.6 * (i / 6) + Math.PI / 2;
+    const v = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, LEN * 0.62, 10), vm);
+    v.position.set(0.17 * Math.cos(a), Y0 + LEN * 0.45, 0.17 * Math.sin(a));
+    grp.add(v);
+    vessels.push(v);
+  }
+  // nerve along the back side
+  const nm = mats.glow(0xffd60a, 0.5);
+  const segs = withNerveGap ? [[0.05, 0.3], [0.42, 0.82]] : [[0.05, 0.82]];
+  segs.forEach(([a, b]) => {
+    const n = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, (b - a) * LEN, 10), nm);
+    n.position.set(-0.05, Y0 + (a + b) / 2 * LEN, -0.19);
+    grp.add(n);
+  });
+  stage.scene.add(grp);
+  return { grp, geo, pulp, vessels, nm, skin };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.7 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  fA = makeFinger(XA, false);
+  nerveMatA = fA.nm;
+  fB = makeFinger(XB, true);
+  fB.grp.visible = false;
+  // bath water around the lower part of the scene
+  water = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.5, 1.4), new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.12, roughness: 0.1, depthWrite: false }));
+  water.position.set(0.4, -0.85, 0);
+  scene.add(water);
+  const surf = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.4, 40, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.25, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }));
+  surf.position.set(0.4, -0.1, 0);
+  scene.add(surf);
+  water.userData.surf = surf;
+  // water seeping into the skin of finger A
+  const sm = mats.glow(0x38bdf8, 1.3);
+  for (let i = 0; i < 26; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), sm);
+    scene.add(s);
+    seep.push({ s, ph: hash(i + 1), th: Math.PI * (0.15 + 0.7 * hash(i + 7)), y: 0.35 + 0.5 * hash(i + 13) });
+  }
+  for (let i = 0; i < 3; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), mats.glow(0xffffff, 2.5)); scene.add(p); pulses.push(p); }
+  cutMark = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 8, 24), mats.glow(0xff2d55, 2.0));
+  cutMark.position.set(XB - 0.05, Y0 + 0.36 * LEN, -0.19);
+  scene.add(cutMark);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('water', 2).start + 1.0), type: 'bounce', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('shrink', 3).start + 1.2), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('cut', 4).start + 0.6), type: 'break', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lW = getLine('water', 2), lS = getLine('shrink', 3), lC = getLine('cut', 4), lV = getLine('verdict', 5);
+  // order: water seeps in → nerve fires → vessels narrow → pulp shrinks → skin buckles
+  const seepK = smooth(lW.start, lW.start + 0.8, t);
+  const fire = smooth(lW.start + 0.8, lW.start + 1.3, t);
+  const narrow = smooth(lW.start + 1.4, lW.start + 3.0, t);
+  const wr = smooth(lS.start + 0.3, lS.start + 2.4, t);
+  fA.vessels.forEach((v) => v.scale.set(1 - 0.65 * narrow, 1, 1 - 0.65 * narrow));
+  fA.pulp.scale.set(1 - 0.12 * wr, 1.9 * (1 - 0.06 * wr), 1 - 0.12 * wr);
+  shapeSkin(fA.geo, wr);
+  fA.skin.material.opacity = 0.5 + 0.35 * wr;
+  fB.skin.material.opacity = fA.skin.material.opacity;
+  nerveMatA.emissiveIntensity = 0.5 + 2.0 * fire * (1 - smooth(lS.end, lS.end + 0.5, t) * 0.6);
+  pulses.forEach((pl, i) => {
+    const u = frac(t * 0.9 + i / 3);
+    pl.position.set(XA - 0.05, Y0 + LEN * (0.05 + 0.77 * u), -0.19);
+    pl.visible = fire > 0.5 && t < lC.start;
+  });
+  seep.forEach((d) => {
+    const u = frac(t * 0.5 + d.ph);
+    const r = R0 + 0.25 * (1 - u);
+    d.s.position.set(XA + r * Math.cos(d.th), Y0 + LEN * d.y, r * Math.sin(d.th));
+    d.s.visible = seepK > 0.3 && t < lS.end;
+  });
+  water.userData.surf.position.y = -0.1 + 0.01 * Math.sin(t * 2.0);
+  // the finger with the cut nerve: same bath, vessels stay open, no wrinkles
+  const showB = t > lC.start + 0.1;
+  fB.grp.visible = cutMark.visible = showB;
+  const shake = microShake(t, lS.start + 1.2, 0.2, 0.01);
+  // camera: frame 0 close on the fingertip pad; wider for the inside; both fingers on 'cut'
+  const two = smooth(lC.start, lC.start + 0.9, t);
+  const wide = smooth(0.3, lL.end, t);
+  const target = V(lerp(XA, (XA + XB) / 2, two), lerp(Y0 + LEN * 0.74, Y0 + LEN * 0.64, wide) + 0.06 * two, 0);
+  const dist = lerp(2.2, 3.3, wide) + 0.7 * two;
+  const ang = lerp(0.15, 0.32, wide) + 0.06 * Math.sin(t * 0.35) - 0.2 * two;
+  const turn = (1 - two) * 0.25 * Math.sin(t * 0.4);
+  stage.camera.position.set(target.x + Math.sin(ang + turn) * dist + shake, target.y + 0.25, Math.cos(ang + turn) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.3 && t < lW.start + 1.2) {
+    label('BLOOD VESSELS', V(XA + 0.42, Y0 + LEN * 0.5, 0.2), '#FF2D55', 19);
+    label('NERVE', V(XA - 0.42, Y0 + LEN * 0.3, -0.1), '#FFD60A', 19);
+  }
+  if (seepK > 0.5 && t < lS.start) label('WATER SEEPS IN', V(XA, Y0 + LEN * 0.2, 0.4), '#38BDF8', 20);
+  if (narrow > 0.3 && t < lC.start) label('VESSELS NARROW', V(XA + 0.42, Y0 + LEN * 0.5, 0.2), '#FF2D55', 19);
+  if (wr > 0.5 && t < lC.start) label('SKIN BUCKLES', V(XA, Y0 + LEN * 0.84, 0.4), '#FFFFFF', 22);
+  if (showB) {
+    label('NERVE OK', V(XA, Y0 + LEN + 0.15, 0), '#34C759', 20);
+    label('NERVE CUT', V(XB, Y0 + LEN + 0.15, 0), '#FF2D55', 20);
+    label('WRINKLES', V(XA, Y0 - 0.12, 0.3), '#FFFFFF', 17);
+    label('SMOOTH', V(XB, Y0 - 0.12, 0.3), '#FFFFFF', 17);
+  }
+  if (t > lV.start + 0.3) label('HYPOTHESIS: BETTER WET GRIP', V((XA + XB) / 2, Y0 - 0.32, 0.3), '#34C759', 18);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY FINGERS WRINKLE', subtitle: 'NERVE-CONTROLLED · BONE, NAIL + SWEAT GLANDS NOT SHOWN · ENLARGED', progress: p,
+    metrics: [
+      { label: 'WATER', value: seepK > 0.5 ? 'SEEPING IN' : 'BATH', color: '#38BDF8' },
+      { label: 'VESSELS', value: narrow > 0.5 ? 'NARROWED' : 'OPEN', color: '#FF2D55' },
+      { label: 'SKIN', value: wr > 0.5 ? 'WRINKLED' : 'SMOOTH', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

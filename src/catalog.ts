@@ -46,7 +46,9 @@ export type PhysicsNiche =
   | "skater-spin-arms"
   | "newtons-cradle-one-ball"
   | "wine-glass-resonance"
-  | "disc-vs-ring-ramp";
+  | "disc-vs-ring-ramp"
+  | "train-ball-toss"
+  | "spring-stretch-energy";
 
 export type PhysicsJob = {
   id: string;
@@ -175,6 +177,36 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "spring-stretch-energy-seed325",
+    channel: "physics",
+    niche: "spring-stretch-energy",
+    seed: 325,
+    seconds: 27,
+    hook: "TWICE THE STRETCH = ?",
+    narration:
+      "Stretch a spring twice as far. Does it store twice the energy? Watch the force and the stored energy as it stretches. The pull grows in a straight line. Double the stretch, double the force. But energy is the force added up over the whole stretch. So double the stretch stores four times the energy, because it grows with the square. Three times the stretch stores nine times the energy. Comment SPRING.",
+    title: "Stretch a Spring 2x Farther, Store 4x the Energy",
+    description:
+      "Stretch a spring twice as far and it pulls back twice as hard (Hooke's law, F = kx), but it stores four times the energy. The stored energy is the force added up over the whole stretch, which is the area under the straight force line: a triangle. Double the stretch and that triangle is twice as wide and twice as tall, so it holds four copies of the first one; triple it and it holds nine (E = ½kx²). Model: ideal spring within its elastic limit, slow stretch, spring mass ignored. Past the elastic limit a real spring bends permanently and the straight line no longer holds.\n\n#shorts #physics #hookeslaw #energy #science",
+    tags: ["hooke's law", "spring potential energy", "elastic energy", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "train-ball-toss-seed324",
+    channel: "physics",
+    niche: "train-ball-toss",
+    seed: 324,
+    seconds: 26,
+    hook: "TOSS A BALL ON A MOVING TRAIN",
+    narration:
+      "Toss a ball straight up on a moving train. Does it land behind you? Watch the ball and the train together. Before you let go, the ball is already moving forward with the train. In the air, nothing pushes it backward, so it keeps that forward speed. You and the ball move forward together, so it drops right back into your hand. Seen from the platform, the same toss traces a curve. Comment TOSS.",
+    title: "Why a Ball Tossed Up on a Train Lands in Your Hand",
+    description:
+      "Toss a ball straight up inside a smoothly moving train and it lands back in your hand, not behind you. Before you let go, the ball is already moving forward at the train's speed, and in the air nothing pushes it backward, so it keeps that forward speed — exactly like you and the train. Inside the train the toss looks straight up and down; seen from the platform the very same toss is a curve (a parabola). Model: steady 2.5 m/s train, ball tossed up at 5 m/s (about 1 second in the air, 1.27 m high), no air drag, motion slowed down. A train that speeds up, brakes or turns while the ball is in the air would change the result.\n\n#shorts #physics #inertia #relativity #science",
+    tags: ["ball thrown on a moving train", "inertia physics", "frame of reference", "projectile motion", "shorts"],
     categoryId: "28",
   },
   {
@@ -438,6 +470,26 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Under the cover of a photoelectric smoke alarm is a dark chamber walled in by a maze of vanes that lets smoke in but keeps room light out. A small LED shines a beam straight across; the light sensor sits off to the side, so in clean air it sees almost nothing. When smoke drifts in, the particles scatter some of that light sideways onto the sensor, and once the signal passes a set limit the horn sounds. Many alarms use a different method instead — a tiny ionization chamber — which isn't shown here. Enlarged and schematic. Simplified educational model.\n\n#shorts #smokealarm #engineering #howitworks #safety",
     tags: ["how a smoke alarm works", "photoelectric smoke detector", "smoke detector sensor", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-hard-drive-head",
+    channel: "explainer",
+    episode: "hard-drive-head",
+    title: "How a Hard Drive Reads Data From a Spinning Disc",
+    description:
+      "Inside a hard drive, a mirror-smooth platter spins at a fixed speed — commonly 5,400 or 7,200 rpm. The spinning surface drags a thin layer of air along, and the read/write head rides on that air cushion just a few nanometers above the disc without touching it. An arm swings the head across to the right ring of data, called a track. Each tiny patch on the track is magnetized one way or the other, and the head senses those directions so the electronics can turn them into 1s and 0s; writing uses the same head to flip the patches. Real drives read the changes between patches and use heavy error-correcting codes. One platter shown; motor, voice-coil actuator and electronics not shown; gap enlarged, motion slowed, not to scale. Simplified educational model.\n\n#shorts #harddrive #engineering #howitworks #computers",
+    tags: ["how a hard drive works", "hard drive read head", "hdd platter", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-dishwasher-spray-arm",
+    channel: "explainer",
+    episode: "dishwasher-spray-arm",
+    title: "Why a Dishwasher Spray Arm Spins Without a Motor",
+    description:
+      "In most dishwashers the spray arm has no motor of its own. The pump pushes water up through the hub into the hollow arm, and some of its holes are angled to the side. Each jet pushes water one way, so the water pushes the arm the opposite way (Newton's third law — like a balloon letting out its air). The holes on the two ends point in opposite directions, so both pushes turn the arm the same way around: it spins and sweeps the spray across the dishes, just like a rotating lawn sprinkler. Pump, heater and upper spray arm not shown; jets simplified, not to scale. Simplified educational model.\n\n#shorts #dishwasher #engineering #howitworks #physics",
+    tags: ["how a dishwasher works", "dishwasher spray arm", "newton's third law", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1802,6 +1854,24 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "spring-stretch-energy": {
+    hooks: ["TWICE THE STRETCH = ?", "DOES A SPRING STORE 2X ENERGY?", "WHY SPRINGS SNAP BACK SO HARD"],
+    narrations: [
+      "A spring's pull grows in a straight line with stretch, but its stored energy is the area under that line, so it grows with the square of the stretch.",
+      "Double the stretch of an ideal spring and the force doubles, while the stored energy becomes four times larger; triple it and the energy is nine times larger.",
+    ],
+    titlePrefix: "Spring Stretch vs Energy",
+    topic: "Hooke's law and elastic potential energy",
+  },
+  "train-ball-toss": {
+    hooks: ["TOSS A BALL ON A MOVING TRAIN", "DOES IT LAND BEHIND YOU?", "STRAIGHT UP, STRAIGHT DOWN?"],
+    narrations: [
+      "A ball tossed up in a smoothly moving train already shares the train's forward speed, and nothing in the air takes it away, so it lands back in your hand.",
+      "Inside the train the ball goes straight up and down; from the platform the same toss is a curve, because both views see the same forward speed.",
+    ],
+    titlePrefix: "Ball Toss on a Train",
+    topic: "inertia, reference frames and projectile motion",
+  },
   "disc-vs-ring-ramp": {
     hooks: ["DISC OR RING: WHICH WINS?", "SAME SIZE, DIFFERENT SPEED", "WHY SHAPE BEATS MASS"],
     narrations: [
@@ -2024,6 +2094,8 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "newtons-cradle-one-ball": "Newton's Cradle: Why Only One Ball",
   "wine-glass-resonance": "Sound vs Wine Glass: Resonance",
   "disc-vs-ring-ramp": "Disc vs Ring Rolling Race",
+  "train-ball-toss": "Ball Toss on a Moving Train",
+  "spring-stretch-energy": "Spring Stretch vs Energy",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2073,6 +2145,8 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "newtons-cradle-one-ball": "GUESS HOW MANY BALLS FLY OUT",
   "wine-glass-resonance": "GUESS WHICH TONE BREAKS IT",
   "disc-vs-ring-ramp": "GUESS WHICH ONE ROLLS FASTER",
+  "train-ball-toss": "GUESS WHERE THE BALL LANDS",
+  "spring-stretch-energy": "GUESS THE STORED ENERGY",
 };
 
 function formatEpisodeLabel(slug: string): string {
