@@ -1472,6 +1472,21 @@
       },
       "publishedAt": "2026-12-18T14:14:15.640Z",
       "instagramMediaId": "18003517020023107"
+    },
+    {
+      "id": "explainer-zipper-teeth-lock",
+      "channel": "explainer",
+      "title": "How a Zipper Locks Its Teeth in One Pull",
+      "videoId": "qZYv35iWWXY",
+      "url": "https://youtube.com/shorts/qZYv35iWWXY",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-18T16:31:18.272Z",
+      "instagramMediaId": "18137763373690546"
     }
   ],
   "removedVideoIds": [
