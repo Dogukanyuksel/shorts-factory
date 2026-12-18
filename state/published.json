@@ -1487,6 +1487,21 @@
       },
       "publishedAt": "2026-12-18T16:31:18.272Z",
       "instagramMediaId": "18137763373690546"
+    },
+    {
+      "id": "seesaw-torque-seed326",
+      "channel": "physics",
+      "title": "How a 20 kg Kid Balances a 40 kg Adult on a Seesaw",
+      "videoId": "9fC7xM5Btjw",
+      "url": "https://youtube.com/shorts/9fC7xM5Btjw",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-18T18:52:32.493Z",
+      "instagramMediaId": "17965535886263169"
     }
   ],
   "removedVideoIds": [
