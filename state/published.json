@@ -1622,6 +1622,21 @@
       },
       "publishedAt": "2026-12-19T22:04:08.313Z",
       "instagramMediaId": "17996650731096957"
+    },
+    {
+      "id": "explainer-car-thermostat-wax",
+      "channel": "explainer",
+      "title": "How a Car Thermostat Opens With Melting Wax",
+      "videoId": "skj7EnbJs_8",
+      "url": "https://youtube.com/shorts/skj7EnbJs_8",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-19T22:42:56.121Z",
+      "instagramMediaId": "18139553093498457"
     }
   ],
   "removedVideoIds": [
