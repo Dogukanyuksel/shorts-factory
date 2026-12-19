@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-19, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-4-vs-6-withdrawal",
+    channel: "wealth",
+    episode: "wealth-4-vs-6-withdrawal",
+    title: "$1M at 4% vs 6% a Year: How Long It Lasts",
+    description:
+      "Example math with assumptions: you retire with $1,000,000, it earns a steady 3% a year after inflation, and you withdraw a fixed amount each year that rises with prices (shown in today's dollars). Withdraw 6% — $60,000 a year — and it runs out in about 23 years. Withdraw 4% — $40,000 a year — and it lasts about 47 years. A third less income buys roughly twice the time, because growth keeps refilling the pot while the balance stays larger. Real returns swing from year to year, and losses in the first years of retirement hurt the most (sequence risk). No taxes or fees included.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #retirement #4percentrule #investing #personalfinance",
+    tags: ["4 percent rule", "how long will 1 million last", "retirement withdrawal math", "safe withdrawal rate", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-19, tur 2) — kuyruğun başında.
   {
     id: "wealth-bnpl-late-fee",
@@ -405,6 +416,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-19, tur 3) — kuyruğun başında.
+  {
+    id: "bio-cant-tickle-yourself",
+    channel: "bio",
+    episode: "bio-cant-tickle-yourself",
+    title: "Why You Can't Tickle Yourself",
+    description:
+      "When you move your hand, your brain sends a move command to your muscles and a copy of that command to the cerebellum. The cerebellum uses it to predict the touch your own movement will cause, and predicted touch gets turned down — so your own tickle feels weak. A touch from outside can't be predicted, so it arrives at full strength. In experiments where people tickled their own palm through a robot, adding a delay of about 0.2 seconds made it feel more tickly (Blakemore, Wolpert & Frith, 1998 and 2000). Feeling levels are qualitative; brain, nerve paths and skin shown as a simplified schematic, not to scale. Questions about numbness or changes in touch sensation mean see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #tickle #brain #biology #science",
+    tags: ["why can't you tickle yourself", "tickling science", "cerebellum prediction", "brain biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-19, tur 2) — kuyruğun başında.
   {
     id: "bio-cut-scab",

@@ -1,0 +1,170 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": how long $1M lasts at 4% vs 6% withdrawals.
+  ASSUMED: a steady 3% a year return AFTER inflation, withdrawals set as 4% or 6% of the starting $1M and raised with
+  inflation (so constant in today's dollars), taken at the end of each year. Balance B(y) = 1M·1.03^y − W·(1.03^y−1)/0.03.
+  Runs out when 1.03^y = W/(W−30,000): 6% ($60k) → ln 2 / ln 1.03 = 23.4 years; 4% ($40k) → ln 4 / ln 1.03 = 46.9 years.
+  Real returns vary year to year, and losses early in retirement hurt most (sequence risk). No taxes or fees.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "You retire with a million dollars. How long does it last?", caption: '$1M: HOW LONG DOES IT LAST?' },
+  { id: 'loop', text: "Assume three percent growth above inflation, with withdrawals rising with prices.", caption: 'ASSUMED 3% AFTER INFLATION' },
+  { id: 'six', text: "Take six percent, sixty thousand a year, and it runs dry in about twenty three years.", caption: '6%: EMPTY IN ≈ 23 YEARS' },
+  { id: 'four', text: "Take four percent, forty thousand a year, and it lasts about forty seven years.", caption: '4%: LASTS ≈ 47 YEARS' },
+  { id: 'why', text: "A third less income, but twice the time, because growth keeps refilling the pot.", caption: '⅓ LESS INCOME → 2× THE YEARS' },
+  { id: 'verdict', text: "Real markets swing, and bad early years hurt the most. Comment FOUR.", caption: "COMMENT 'FOUR'" },
+];
+const P0 = 1e6, G = 0.03;
+const PLANS = [
+  { w: 60000, pct: '6%', x: 0.45, hex: '#FF3B30', end: Math.log(2) / Math.log(1.03) },
+  { w: 40000, pct: '4%', x: -0.45, hex: '#30D158', end: Math.log(4) / Math.log(1.03) },
+];
+const bal = (w, y) => Math.max(0, P0 * Math.pow(1 + G, y) - w * (Math.pow(1 + G, y) - 1) / G);
+const FLOOR = -1.0, HU = 1.1 / P0;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let cols = [], ghosts = [], drains = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) { return '$' + Math.round(v).toLocaleString('en-US'); }
+// years shown: 0 → 24 during 'six', 24 → 48 during 'four'
+function yearsAt(t) {
+  const l6 = getLine('six', 2), l4 = getLine('four', 3);
+  return 24 * smooth(l6.start + 0.3, l6.end - 0.4, t) + 24 * smooth(l4.start + 0.2, l4.end - 0.4, t);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 0.8), mats.darkMetal);
+  pad.position.set(0, FLOOR - 0.03, 0);
+  scene.add(pad);
+  const g = new THREE.BoxGeometry(0.5, 1, 0.5);
+  g.translate(0, 0.5, 0);
+  PLANS.forEach((o, i) => {
+    const c = new THREE.Mesh(g, i === 0 ? mats.gold : mats.emerald);
+    c.position.set(o.x, FLOOR, 0);
+    scene.add(c);
+    cols.push(c);
+    // outline of the starting $1M
+    const e = addXrayEdges(new THREE.BoxGeometry(0.5, P0 * HU, 0.5), 0xffffff, 0.35);
+    e.position.set(o.x, FLOOR + P0 * HU / 2, 0);
+    scene.add(e);
+    ghosts.push(e);
+    // the yearly withdrawal stream leaving the column
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 12), mats.glow(i === 0 ? 0xff3b30 : 0xffd60a, 1.2));
+    scene.add(d);
+    drains.push(d);
+  });
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const l6 = getLine('six', 2), l4 = getLine('four', 3);
+  // find when each plan empties on screen
+  const tEnd = (yy) => { for (let t = 0; t < DUR; t += 1 / 60) if (yearsAt(t) >= yy) return t; return DUR; };
+  EVENTS = [
+    { t: Math.max(0.1, tEnd(PLANS[0].end)), type: 'break', intensity: 0.7 },
+    { t: Math.max(0.2, tEnd(PLANS[1].end)), type: 'break', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('why', 4).start + 1.0), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), l6 = getLine('six', 2), l4 = getLine('four', 3), lW = getLine('why', 4), lV = getLine('verdict', 5);
+  const yrs = yearsAt(t);
+  const intro = smooth(0.1, 1.6, t);
+  PLANS.forEach((o, i) => {
+    const b = bal(o.w, yrs) * intro;
+    cols[i].scale.y = Math.max(0.001, b * HU);
+    cols[i].visible = b > 1;
+    const flowing = yrs > 0.05 && yrs < o.end;
+    const d = drains[i];
+    d.visible = flowing;
+    const top = FLOOR + b * HU;
+    d.scale.y = 0.35;
+    d.position.set(o.x + (i === 0 ? 0.34 : -0.34), top - 0.12 - ((t * 0.9) % 0.3), 0.15);
+  });
+  const shake = microShake(t, l6.end - 0.8, 0.2, 0.02);
+  const wide = smooth(0.3, lL.start + 1.5, t);
+  const target = V(0, lerp(FLOOR + 0.45, FLOOR + 0.62, wide), 0);
+  const dist = lerp(2.6, 3.8, wide);
+  const ang = lerp(0.3, 0.1, wide) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + shake, target.y + 0.6, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  PLANS.forEach((o, i) => {
+    const b = bal(o.w, yrs) * intro;
+    label(`${o.pct} · ${money(o.w)}/YR`, V(o.x, FLOOR - 0.15, 0.35), o.hex, 18);
+    if (b > 1 && intro > 0.95) label(money(b), V(o.x, FLOOR + b * HU + 0.12, 0), '#FFFFFF', 19);
+    if (yrs >= o.end) label(`EMPTY AT ≈ ${Math.round(o.end)} YRS`, V(o.x, FLOOR + 0.2, 0), o.hex, 19);
+  });
+  if (t > lL.start + 0.4 && t < l6.start) label('BOTH START AT $1,000,000', V(0, FLOOR + P0 * HU + 0.3, 0), '#FFD60A', 19);
+  if (t > lW.start + 0.4) label('⅓ LESS INCOME → 2× THE YEARS', V(0, FLOOR + P0 * HU + 0.3, 0), '#FFD60A', 19);
+  if (t > lV.start + 0.4) label('REAL RETURNS SWING · BAD EARLY YEARS HURT MOST', V(0, FLOOR - 0.36, 0.4), '#9AA4B2', 14);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'HOW LONG $1M LASTS', subtitle: "ASSUMED STEADY 3%/YR AFTER INFLATION · TODAY'S DOLLARS", progress: p,
+    metrics: [
+      { label: 'YEARS', value: String(Math.floor(yrs)), color: '#FFFFFF' },
+      { label: '6% PLAN', value: yrs >= PLANS[0].end ? 'EMPTY' : money(bal(60000, yrs)), color: '#FF3B30' },
+      { label: '4% PLAN', value: yrs >= PLANS[1].end ? 'EMPTY' : money(bal(40000, yrs)), color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -1,0 +1,233 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why you can't tickle yourself.
+  Facts (simplified): when you move, the brain sends a motor command to the muscles and a copy of that command
+  (efference copy) to the cerebellum, which predicts the touch your movement will cause. Predicted touch is turned
+  down (sensory attenuation), so a self-made tickle feels weak. Touch from outside can't be predicted, so it isn't
+  dampened. In experiments where people tickled their own palm through a robot, adding a delay of about 0.2 s made
+  it feel more tickly (Blakemore, Wolpert & Frith, Nature Neuroscience 1998; NeuroReport 2000).
+  Feeling levels are qualitative, not measurements. Brain, nerve paths and skin shown schematically; spinal cord and
+  other brain areas simplified; not to scale. No medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why can't you tickle yourself, no matter how hard you try?", caption: "WHY CAN'T YOU TICKLE YOURSELF?" },
+  { id: 'loop', text: "Watch the signals when your own hand moves.", caption: 'WATCH THE SIGNALS' },
+  { id: 'copy', text: "Your brain sends a move command, and a copy goes to your cerebellum.", caption: 'A COPY OF THE COMMAND' },
+  { id: 'predict', text: "The cerebellum predicts the touch, and the feeling gets turned down.", caption: 'PREDICTED → TURNED DOWN' },
+  { id: 'other', text: "A touch from outside can't be predicted, so it arrives at full strength.", caption: 'UNPREDICTED → FULL TICKLE' },
+  { id: 'verdict', text: "In experiments, delaying people's own touch by a fifth of a second made it tickle more. Comment TICKLE.", caption: "COMMENT 'TICKLE'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const BRAIN = V(0, 0.78, 0), CER = V(0.3, 0.5, -0.05), SKY = -1.0, SKIN = V(-0.05, SKY, 0.1), HANDP = V(0.35, SKY, 0.1);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let paths = {}, pulses = {}, hand = null, feather = null, meter = null, meterMat = null, cerMat = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function frac(x) { return ((x % 1) + 1) % 1; }
+
+function makePath(pts, color, scene) {
+  const c = new THREE.CatmullRomCurve3(pts);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(c, 64, 0.012, 8, false), mats.glow(color, 0.35));
+  scene.add(m);
+  return c;
+}
+function makePulses(n, color, r, scene) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), mats.glow(color, 1.6));
+    scene.add(m);
+    out.push(m);
+  }
+  return out;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.01, floorY: SKY - 0.12 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // brain (glass) and cerebellum
+  const brain = new THREE.Mesh(new THREE.SphereGeometry(0.42, 40, 28), mats.glass(0xff8fb0, 0.25));
+  brain.scale.set(1.15, 0.8, 0.9);
+  brain.position.copy(BRAIN);
+  brain.material.depthWrite = false;
+  scene.add(brain);
+  const be = addXrayEdges(new THREE.SphereGeometry(0.42, 14, 10), 0x34c759, 0.2);
+  be.scale.copy(brain.scale);
+  be.position.copy(BRAIN);
+  scene.add(be);
+  cerMat = mats.glow(0x38bdf8, 0.4);
+  const cer = new THREE.Mesh(new THREE.SphereGeometry(0.14, 28, 20), cerMat);
+  cer.scale.set(1.3, 0.75, 1);
+  cer.position.copy(CER);
+  scene.add(cer);
+  // skin patch
+  const skin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.1, 0.7), new THREE.MeshStandardMaterial({ color: 0xd9a27c, roughness: 0.7, metalness: 0 }));
+  skin.position.set(0, SKY - 0.05, 0);
+  scene.add(skin);
+  // nerve paths
+  paths.motor = makePath([V(0.12, 0.62, 0.05), V(0.32, 0.1, 0.1), V(0.5, -0.5, 0.1), V(0.42, SKY + 0.32, 0.1)], 0xff9500, scene);
+  paths.copy = makePath([V(0.12, 0.66, 0.05), V(0.22, 0.6, 0.0), CER], 0x38bdf8, scene);
+  paths.sense = makePath([V(-0.05, SKY + 0.02, 0.1), V(-0.35, -0.4, 0.1), V(-0.25, 0.2, 0.08), V(-0.12, 0.62, 0.05)], 0xff2d55, scene);
+  pulses.motor = makePulses(4, 0xff9500, 0.035, scene);
+  pulses.copy = makePulses(3, 0x38bdf8, 0.03, scene);
+  pulses.sense = makePulses(5, 0xff2d55, 0.045, scene);
+  // own hand: palm + fingers, stroking the skin
+  hand = new THREE.Group();
+  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.26), mats.glass(0xe8b096, 0.85));
+  palm.position.set(0.2, 0.24, 0);
+  palm.rotation.z = -0.6;
+  hand.add(palm);
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.2, 6, 12), mats.glass(0xe8b096, 0.85));
+    f.rotation.z = -0.9;
+    f.position.set(0.0, 0.12, -0.09 + i * 0.06);
+    hand.add(f);
+  }
+  scene.add(hand);
+  // feather (touch from outside)
+  feather = new THREE.Group();
+  const vane = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 12), mats.glass(0xffffff, 0.7));
+  vane.scale.set(1.6, 0.12, 0.5);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.6, 8).rotateZ(Math.PI / 2), mats.steel);
+  stem.position.x = -0.05;
+  feather.add(vane, stem);
+  scene.add(feather);
+  // feeling meter beside the brain
+  const frame = addXrayEdges(new THREE.BoxGeometry(0.12, 0.7, 0.12), 0xffffff, 0.5);
+  frame.position.set(-0.75, 0.75, 0);
+  scene.add(frame);
+  meterMat = mats.glow(0xff2d55, 1.0);
+  const mg = new THREE.BoxGeometry(0.1, 0.7, 0.1);
+  mg.translate(0, 0.35, 0);
+  meter = new THREE.Mesh(mg, meterMat);
+  meter.position.set(-0.75, 0.4, 0);
+  scene.add(meter);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('predict', 3).start + 1.0), type: 'bounce', pitchIndex: 3, intensity: 0.3 },
+    { t: Math.max(0.2, getLine('other', 4).start + 1.2), type: 'win', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 1.5), type: 'bounce', pitchIndex: 6, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function runPulses(list, curve, t, speed, on, scale) {
+  list.forEach((m, i) => {
+    const u = frac(t * speed + i / list.length);
+    m.position.copy(curve.getPointAt(u));
+    m.visible = on;
+    m.scale.setScalar(scale);
+  });
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lC = getLine('copy', 2), lP = getLine('predict', 3), lO = getLine('other', 4), lV = getLine('verdict', 5);
+  // who is touching: own hand (hook → predict, and the delayed case in the verdict) or the feather ('other')
+  const other = smooth(lO.start, lO.start + 0.8, t) * (1 - smooth(lV.start, lV.start + 0.8, t));
+  const own = 1 - other;
+  const stroke = Math.sin(t * 4.2);
+  hand.position.set(HANDP.x + 0.12 * stroke, SKY - 0.01 + 0.9 * other, HANDP.z);
+  hand.visible = own > 0.05;
+  feather.position.set(lerp(-1.6, SKIN.x - 0.05 + 0.15 * Math.sin(t * 5), other), SKY + 0.04 + 0.02 * Math.abs(Math.sin(t * 5)), 0.1);
+  feather.rotation.z = 0.15 * Math.sin(t * 5);
+  feather.visible = other > 0.02;
+  // signal flow
+  const showCopy = t > lC.start + 0.3;
+  const delayed = smooth(lV.start + 0.8, lV.start + 1.6, t);
+  const predicting = smooth(lP.start + 0.2, lP.start + 1.2, t);
+  runPulses(pulses.motor, paths.motor, t, 0.7, own > 0.5 && t > lL.start + 0.3, 1);
+  runPulses(pulses.copy, paths.copy, t, 1.1, own > 0.5 && showCopy, 1);
+  cerMat.emissiveIntensity = own > 0.5 && showCopy ? 0.9 + 0.3 * Math.sin(t * 6) : 0.3;
+  // feeling strength (qualitative): full before prediction is shown; low when predicted; full from outside; higher with delay
+  const feel = lerp(lerp(lerp(0.9, 0.25, predicting), 1.0, other), 0.7, delayed);
+  runPulses(pulses.sense, paths.sense, t, 0.6, t > 0.2, lerp(0.45, 1.25, feel));
+  const showMeter = t > lP.start;
+  meter.visible = showMeter;
+  meter.scale.y = Math.max(0.01, feel);
+  meterMat.emissiveIntensity = 0.6 + feel;
+  const shake = microShake(t, lO.start + 1.2, 0.25, 0.02);
+  // camera: frame 0 tight on the stroking hand; wide for the whole loop
+  const wide = smooth(0.4, lL.start + 1.8, t);
+  const target = V(lerp(0.3, 0, wide), lerp(SKY + 0.15, 0.12, wide), 0);
+  const dist = lerp(1.4, 4.3, wide);
+  const ang = lerp(0.3, 0.12, wide) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.3, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (wide > 0.6 && showMeter) {
+    label('FEELING', V(-0.75, 0.3, 0), '#FF2D55', 15);
+    label(feel < 0.4 ? 'TURNED DOWN' : (feel > 0.95 ? 'FULL' : 'STRONGER'), V(-0.75, 0.16, 0), '#FFFFFF', 15);
+  }
+  if (t > lL.start + 0.5 && t < lO.start) label('MOVE COMMAND', V(0.72, -0.35, 0.1), '#FF9500', 17);
+  if (t > lL.start + 0.5) label('TOUCH SIGNAL', V(-0.62, -0.5, 0.1), '#FF2D55', 17);
+  if (showCopy && own > 0.5) label('COPY → CEREBELLUM', V(0.62, 0.42, 0), '#38BDF8', 17);
+  if (predicting > 0.5 && t < lO.start) label('PREDICTED → DAMPED', V(0.1, 0.18, 0.2), '#38BDF8', 18);
+  if (other > 0.5) label('NO PREDICTION → FULL STRENGTH', V(0, 0.18, 0.2), '#FF2D55', 18);
+  if (delayed > 0.5) label('+0.2 S DELAY → MORE TICKLY', V(0, 0.18, 0.2), '#FFD60A', 18);
+  if (t > lL.start + 0.5) label('SCHEMATIC · NOT TO SCALE', V(0, SKY - 0.3, 0.4), '#8B949E', 14);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: "WHY YOU CAN'T TICKLE YOURSELF", subtitle: 'BLAKEMORE ET AL. 1998 / 2000 · LEVELS QUALITATIVE', progress: p,
+    metrics: [
+      { label: 'TOUCH BY', value: other > 0.5 ? 'OUTSIDE' : (delayed > 0.5 ? 'YOU +0.2 S' : 'YOU'), color: '#FFFFFF' },
+      { label: 'PREDICTED', value: other > 0.5 ? 'NO' : (delayed > 0.5 ? 'MISTIMED' : (predicting > 0.5 ? 'YES' : '…')), color: '#38BDF8' },
+      { label: 'FEELING', value: !showMeter ? '—' : feel < 0.4 ? 'WEAK' : (feel > 0.95 ? 'FULL' : 'STRONGER'), color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
