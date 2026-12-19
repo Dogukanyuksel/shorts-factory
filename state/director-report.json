@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-19T05:29:18.194Z",
-  "healthy": true,
+  "generatedAt": "2026-12-19T12:34:23.014Z",
+  "healthy": false,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
@@ -8,11 +8,11 @@
       "totalPublished": 69,
       "shortsCount": 59,
       "longformCount": 8,
-      "hoursSinceLastShort": 6.6,
-      "hoursSinceLastLongform": 296.4,
+      "hoursSinceLastShort": 13.6,
+      "hoursSinceLastLongform": 303.5,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 3,
-      "totalYtViews": 53111,
+      "totalYtViews": 53409,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 515,
+          "ageHours": 522.1,
           "ytViews": 2803,
           "ytLikes": 7,
           "ytComments": 1,
@@ -36,33 +36,13 @@
           "viralScore": 359
         },
         {
-          "id": "train-ball-toss-seed324",
-          "channel": "physics",
-          "nicheOrEpisode": "train-ball-toss",
-          "title": "Why a Ball Tossed Up on a Train Lands in Your Hand",
-          "url": "https://youtube.com/shorts/P1lKroB_mVE",
-          "publishedAt": "2026-12-18T22:55:40.008Z",
-          "ageHours": 6.6,
-          "ytViews": 933,
-          "ytLikes": 7,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 1,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 933,
-          "viewsPerHour": 141.4,
-          "viralScore": 340.1
-        },
-        {
           "id": "pi-collisions-seed113",
           "channel": "physics",
           "nicheOrEpisode": "pi-collisions",
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 537.3,
+          "ageHours": 544.4,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -82,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 543,
+          "ageHours": 550.1,
           "ytViews": 1844,
           "ytLikes": 4,
           "ytComments": 5,
@@ -102,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 570.3,
+          "ageHours": 577.4,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -114,10 +94,31 @@
           "totalViews": 1781,
           "viewsPerHour": 3.1,
           "viralScore": 248.4
+        },
+        {
+          "id": "train-ball-toss-seed324",
+          "channel": "physics",
+          "nicheOrEpisode": "train-ball-toss",
+          "title": "Why a Ball Tossed Up on a Train Lands in Your Hand",
+          "url": "https://youtube.com/shorts/P1lKroB_mVE",
+          "publishedAt": "2026-12-18T22:55:40.008Z",
+          "ageHours": 13.6,
+          "ytViews": 941,
+          "ytLikes": 7,
+          "ytComments": 1,
+          "igViews": 0,
+          "igLikes": 1,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 941,
+          "viewsPerHour": 69.2,
+          "viralScore": 232.7
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 296.4 saat önce (36s eşiği aşıldı)"
+        "Son Short yayını 13.6 saat önce (12s eşiği aşıldı)",
+        "Son 16:9 uzun video 303.5 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -128,11 +129,11 @@
       "totalPublished": 59,
       "shortsCount": 49,
       "longformCount": 8,
-      "hoursSinceLastShort": 6.2,
-      "hoursSinceLastLongform": 229.7,
+      "hoursSinceLastShort": 13.3,
+      "hoursSinceLastLongform": 236.8,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 5,
-      "totalYtViews": 35087,
+      "totalYtViews": 35434,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -142,7 +143,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 521.8,
+          "ageHours": 528.9,
           "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
@@ -162,7 +163,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 518.5,
+          "ageHours": 525.6,
           "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
@@ -176,33 +177,13 @@
           "viralScore": 221.4
         },
         {
-          "id": "explainer-smoke-alarm-photo",
-          "channel": "explainer",
-          "nicheOrEpisode": "smoke-alarm-photo",
-          "title": "How a Smoke Alarm Actually Sees Smoke",
-          "url": "https://youtube.com/shorts/PaOqERzta18",
-          "publishedAt": "2026-12-18T19:21:57.607Z",
-          "ageHours": 10.1,
-          "ytViews": 706,
-          "ytLikes": 13,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 0,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 706,
-          "viewsPerHour": 69.9,
-          "viralScore": 213.1
-        },
-        {
           "id": "explainer-earth-to-marble",
           "channel": "explainer",
           "nicheOrEpisode": "earth-to-marble",
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 548.9,
+          "ageHours": 556,
           "ytViews": 1344,
           "ytLikes": 23,
           "ytComments": 2,
@@ -222,8 +203,8 @@
           "title": "What Happens When a Bird Hits a Jet Engine?",
           "url": "https://youtube.com/shorts/AJXaMX7IlO4",
           "publishedAt": "2026-12-15T11:51:09.823Z",
-          "ageHours": 89.6,
-          "ytViews": 1146,
+          "ageHours": 96.7,
+          "ytViews": 1147,
           "ytLikes": 22,
           "ytComments": 2,
           "igViews": 0,
@@ -231,13 +212,34 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1146,
-          "viewsPerHour": 12.8,
-          "viralScore": 199.2
+          "totalViews": 1147,
+          "viewsPerHour": 11.9,
+          "viralScore": 198
+        },
+        {
+          "id": "explainer-car-differential-3d",
+          "channel": "explainer",
+          "nicheOrEpisode": "car-differential-3d",
+          "title": "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
+          "url": "https://youtube.com/shorts/qdabM4YFU20",
+          "publishedAt": "2026-11-29T20:50:06.879Z",
+          "ageHours": 471.7,
+          "ytViews": 1314,
+          "ytLikes": 21,
+          "ytComments": 1,
+          "igViews": 0,
+          "igLikes": 0,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 1314,
+          "viewsPerHour": 2.8,
+          "viralScore": 197.4
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 229.7 saat önce (36s eşiği aşıldı)"
+        "Son Short yayını 13.3 saat önce (12s eşiği aşıldı)",
+        "Son 16:9 uzun video 236.8 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "5 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -248,8 +250,8 @@
     "wealth": {
       "channel": "wealth",
       "totalPublished": 46,
-      "remainingStock": 4,
-      "totalYtViews": 5062,
+      "remainingStock": 5,
+      "totalYtViews": 5087,
       "totalIgViews": 0,
       "topTitle": "Renting vs Buying a $400,000 House: The Hidden Math #shorts",
       "topViews": 512
@@ -257,15 +259,15 @@
     "bio": {
       "channel": "bio",
       "totalPublished": 47,
-      "remainingStock": 4,
-      "totalYtViews": 27135,
+      "remainingStock": 5,
+      "totalYtViews": 27357,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1274
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-19T05:29:18.194Z",
+    "updatedAt": "2026-12-19T12:34:23.014Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -278,19 +280,22 @@
       ],
       "topWinningTitles": [
         "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
-        "Why a Ball Tossed Up on a Train Lands in Your Hand",
-        "These Two Blocks Calculate Pi Just By Colliding #shorts"
+        "These Two Blocks Calculate Pi Just By Colliding #shorts",
+        "Your Mind Can Reverse This Spinning Cylinder #shorts"
       ]
     },
     "explainer": {
       "topWinningTitles": [
         "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
         "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
-        "How a Smoke Alarm Actually Sees Smoke"
+        "What If Earth Were Compressed to the Size of a Marble? #shorts"
       ],
       "highSaveTopics": []
     }
   },
-  "criticalAlerts": [],
+  "criticalAlerts": [
+    "physics: Son Short 13.6 saat önce yayınlandı — yayın aksamış olabilir.",
+    "explainer: Son Short 13.3 saat önce yayınlandı — yayın aksamış olabilir."
+  ],
   "breakoutAlerts": []
 }
