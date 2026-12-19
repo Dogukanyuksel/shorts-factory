@@ -1,0 +1,182 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": investing $500 a month through a price dip.
+  EXAMPLE prices (labelled on screen, not real data or a prediction): $50, $40, $25, $25, $40, $50 over six months.
+  $500 each month buys 10, 12.5, 20, 20, 12.5, 10 shares = 85 shares for $3,000 → average cost $35.29 a share,
+  while the average price was $38.33. Back at $50: 85 × $50 = $4,250 (+$1,250) even though the price only returned
+  to where it started. If the price had not come back, the investment would be worth less. Each gold block = 2.5
+  shares. No fees or taxes. Computed below.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "The price dropped and came right back. So did you make any money?", caption: 'PRICE FELL. THEN CAME BACK.' },
+  { id: 'loop', text: "Put in five hundred dollars every month, for six months.", caption: '$500 EVERY MONTH' },
+  { id: 'dip', text: "When the price falls, the same five hundred buys more shares.", caption: 'LOW PRICE → MORE SHARES' },
+  { id: 'avg', text: "You end up paying about thirty five dollars a share, below the thirty eight dollar average price.", caption: 'YOU PAID ≈ $35.29 A SHARE' },
+  { id: 'gain', text: "Back at fifty dollars, your three thousand is worth four thousand two hundred fifty.", caption: '$3,000 → $4,250' },
+  { id: 'verdict', text: "These are example prices. If the price never comes back, this doesn't work. Comment DIP.", caption: "COMMENT 'DIP'" },
+];
+const PRICES = [50, 40, 25, 25, 40, 50], PAY = 500, BLK = 2.5;
+const SHARES = PRICES.map((p) => PAY / p);
+const TOT_SH = SHARES.reduce((a, b) => a + b, 0), TOT_IN = PAY * PRICES.length;
+const AVG_COST = TOT_IN / TOT_SH, AVG_PRICE = PRICES.reduce((a, b) => a + b, 0) / PRICES.length;
+const FLOOR = -1.6, PU = 1.4 / 50, BH = 0.07, X0 = -0.9, DX = 0.36;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let priceCols = [], blocks = [], avgBar = null, costBar = null, priceLine = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v, d = 0) {
+  return '$' + v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.4), mats.darkMetal);
+  pad.position.set(0, FLOOR - 0.04, 0.1);
+  scene.add(pad);
+  // price columns (glass) at the back row, one per month
+  const pg = new THREE.BoxGeometry(0.22, 1, 0.22);
+  pg.translate(0, 0.5, 0);
+  PRICES.forEach((p, i) => {
+    const c = new THREE.Mesh(pg, mats.glass(0x9ad0ff, 0.35));
+    c.position.set(X0 + i * DX, FLOOR, -0.35);
+    c.scale.y = p * PU;
+    scene.add(c);
+    priceCols.push(c);
+  });
+  const pts = PRICES.map((p, i) => new THREE.Vector3(X0 + i * DX, FLOOR + p * PU, -0.35));
+  priceLine = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.012, 8, false), mats.glow(0x38bdf8, 1.6));
+  scene.add(priceLine);
+  // shares bought each month: gold blocks in front of each price column
+  const bg = new THREE.BoxGeometry(0.2, BH - 0.008, 0.2);
+  SHARES.forEach((s, i) => {
+    const n = Math.round(s / BLK);
+    const col = [];
+    for (let k = 0; k < n; k++) {
+      const b = new THREE.Mesh(bg, mats.gold);
+      b.position.set(X0 + i * DX, FLOOR + BH / 2 + k * BH, 0.2);
+      scene.add(b);
+      col.push(b);
+    }
+    blocks.push(col);
+  });
+  // average price vs your average cost (horizontal bars across the price columns)
+  avgBar = new THREE.Mesh(new THREE.BoxGeometry(DX * 5 + 0.3, 0.012, 0.012), mats.glow(0xffffff, 1.4));
+  avgBar.position.set(X0 + DX * 2.5, FLOOR + AVG_PRICE * PU, -0.22);
+  costBar = new THREE.Mesh(new THREE.BoxGeometry(DX * 5 + 0.3, 0.016, 0.016), mats.glow(0x30d158, 1.8));
+  costBar.position.set(X0 + DX * 2.5, FLOOR + AVG_COST * PU, -0.2);
+  scene.add(avgBar, costBar);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('dip', 2).start + 1.0), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('avg', 3).start + 0.8), type: 'bounce', intensity: 0.45 },
+    { t: Math.max(0.3, getLine('gain', 4).start + 0.8), type: 'win', intensity: 0.7 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lD = getLine('dip', 2), lA = getLine('avg', 3), lG = getLine('gain', 4), lV = getLine('verdict', 5);
+  // hook: the price path draws itself (fall and return) right away
+  const pathK = smooth(0.1, 2.6, t);
+  priceLine.geometry.setDrawRange(0, Math.floor(pathK * priceLine.geometry.index.count / 3) * 3);
+  // months fill in from 'loop' to the end of 'dip'
+  const mf = 6 * smooth(lL.start + 0.3, lD.end - 0.3, t);
+  priceCols.forEach((c, i) => { c.visible = mf > i + 0.05 || t < lL.start; });
+  blocks.forEach((col, i) => col.forEach((b, k) => {
+    const k01 = clamp((mf - i) * col.length - k, 0, 1);
+    b.visible = k01 > 0.01;
+    b.scale.y = k01;
+  }));
+  avgBar.visible = t > lA.start + 0.3;
+  costBar.visible = t > lA.start + 1.2;
+  const shake = microShake(t, lG.start + 0.8, 0.25, 0.03);
+  // camera: frame 0 close on the price path; wide on all six months
+  const wide = smooth(0.3, lL.start + 1.0, t);
+  const target = V(lerp(X0 + DX * 2.2, X0 + DX * 2.5, wide), lerp(FLOOR + 1.0, FLOOR + 0.85, wide), lerp(-0.35, 0, wide));
+  const dist = lerp(2.4, 4.3, wide);
+  const ang = lerp(0.2, 0.12, wide) + 0.04 * Math.sin(t * 0.3);
+  const el = lerp(0.2, 0.3, wide);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist * Math.cos(el) + shake, target.y + dist * Math.sin(el), target.z + Math.cos(ang) * dist * Math.cos(el));
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  PRICES.forEach((pr, i) => {
+    if (mf > i + 0.05 || t < lL.start) label(money(pr), V(X0 + i * DX, FLOOR + pr * PU + 0.1, -0.35), '#9AD0FF', 17);
+    if (mf > i + 0.9 && t > lD.start) label(`${SHARES[i]}`, V(X0 + i * DX, FLOOR + Math.round(SHARES[i] / BLK) * BH + 0.08, 0.25), '#FFD60A', 16);
+  });
+  if (t > lL.start + 0.3 && t < lA.start) label('GOLD = SHARES BOUGHT', V(X0 + DX * 2.5, FLOOR - 0.12, 0.6), '#FFD60A', 17);
+  if (avgBar.visible) label(`AVG PRICE ${money(AVG_PRICE, 2)}`, V(X0 + DX * 5 + 0.3, FLOOR + AVG_PRICE * PU + 0.07, -0.2), '#FFFFFF', 16);
+  if (costBar.visible) label(`YOUR COST ${money(AVG_COST, 2)}`, V(X0 + DX * 5 + 0.3, FLOOR + AVG_COST * PU - 0.07, -0.2), '#30D158', 16);
+  if (t > lG.start + 0.5) label(`85 SHARES × $50 = ${money(TOT_SH * 50)}`, V(X0 + DX * 2.5, FLOOR + 1.75, -0.3), '#30D158', 22);
+  if (t > lV.start + 0.3) label('EXAMPLE PRICES · NOT A PREDICTION', V(X0 + DX * 2.5, FLOOR - 0.12, 0.6), '#FFFFFF', 16);
+  const nm = Math.min(6, Math.floor(mf + 0.001));
+  const sh = SHARES.slice(0, nm).reduce((a, b) => a + b, 0);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$500/MONTH THROUGH A DIP', subtitle: 'EXAMPLE PRICES · NO FEES OR TAXES · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'PUT IN', value: money(PAY * nm), color: '#FFFFFF' },
+      { label: 'SHARES', value: sh.toFixed(1), color: '#FFD60A' },
+      { label: 'WORTH AT $50', value: t > lG.start + 0.3 ? money(TOT_SH * 50) : '—', color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

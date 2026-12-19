@@ -1,0 +1,208 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": throw a boat's anchor into the pool — does the water rise or fall?
+  Archimedes (stated on screen): a floating body displaces its own WEIGHT of water; a sunken body displaces only its
+  own VOLUME. Steel anchor 50 kg, density ≈ 7,850 kg/m³ → volume ≈ 6.4 L. In the boat it adds 50 L of displaced
+  water; on the bottom only ≈ 6.4 L → the pool loses ≈ 44 L of displacement and the level drops (≈ 2 cm for a 2 m²
+  pool). Level change and boat rise exaggerated on screen. Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 27, HOOK = 'RISE OR FALL?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+let water = null, boat = null, anchor = null, mark = null, splash = [];
+
+const B = { hook: 0.25, watch: 4.67, inboat: 6.75, bottom: 12.16, drops: 16.82, verdict: 19.88 };
+const PW = 1.6, PD = 0.9, PH = 1.0, L0 = 0.72, L1 = 0.6, DRAFT0 = 0.17, DRAFT1 = 0.09, BOATX = -0.15, HULL = 0.22;
+const CAPS = [
+  [B.hook, 'RISE OR FALL?'],
+  [B.watch, 'WATCH THE WATER LINE'],
+  [B.inboat, 'IN THE BOAT: MOVES 50 L'],
+  [B.bottom, 'ON THE BOTTOM: ONLY ≈ 6 L'],
+  [B.drops, 'LESS PUSHED ASIDE → LEVEL DROPS'],
+  [B.verdict, 'FLOAT = WEIGHT · SINK = SIZE'],
+  [B.verdict + 3.7, "COMMENT 'ANCHOR'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.01, floorY: -0.02 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  // pool: glass walls, dark floor
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(PW, PH, PD), mats.glass(0xffffff, 0.08));
+  shell.position.set(0, PH / 2, 0);
+  scene.add(shell, addXrayEdges(shell.geometry, 0x00f0ff, 0.4).translateY(PH / 2));
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(PW, 0.03, PD), mats.darkMetal);
+  floor.position.y = 0.015;
+  scene.add(floor);
+  const wg = new THREE.BoxGeometry(PW - 0.02, 1, PD - 0.02);
+  wg.translate(0, 0.5, 0);
+  water = new THREE.Mesh(wg, mats.glass(0x38bdf8, 0.38));
+  water.position.y = 0.03;
+  water.material.depthWrite = false;
+  scene.add(water);
+  // the starting water line on the front wall
+  mark = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.008, 0.005), mats.glow(0xffffff, 1.4));
+  mark.position.set(PW / 2 - 0.2, L0, PD / 2 + 0.004);
+  scene.add(mark);
+  // boat: hull + low sides
+  boat = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.62, HULL, 0.36), mats.glow(0xff9f0a, 0.35));
+  hull.position.y = HULL / 2;
+  boat.add(hull);
+  scene.add(boat);
+  // anchor: shank, crossbar, two flukes (arc)
+  anchor = new THREE.Group();
+  const steel = mats.steel;
+  const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 12), steel);
+  shank.position.y = 0.1;
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 10).rotateZ(Math.PI / 2), steel);
+  bar.position.y = 0.17;
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 8, 24, Math.PI), steel);
+  arc.rotation.z = Math.PI;
+  arc.position.y = 0.07;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 6, 16), steel);
+  ring.position.y = 0.22;
+  anchor.add(shank, bar, arc, ring);
+  anchor.scale.setScalar(1.5);
+  scene.add(anchor);
+  const sm = mats.glass(0x9ad0ff, 0.8);
+  for (let i = 0; i < 14; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), sm); scene.add(s); splash.push({ s, a: (i / 14) * Math.PI * 2, v: 0.6 + 0.4 * Math.sin(i * 7.1) }); }
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 27;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: 1.6, type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: B.bottom + 1.0, type: 'break', pitchIndex: 5, intensity: 0.6 },
+    { t: B.drops + 0.5, type: 'win', pitchIndex: 8, intensity: 0.6 },
+  ];
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function stretchAt(t) {
+  // in stretch units (1 = E1): 0 → 1 during the hook, → 2 on 'linear', → 3 on 'nine'
+  return smooth(0.3, 1.6, t) + smooth(B.linear + 0.3, B.linear + 1.4, t) + smooth(B.nine + 0.3, B.nine + 1.4, t);
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  // anchor: rests in the boat, lifted over the side at 'bottom', hits the water, sinks to the floor
+  const tThrow = B.bottom + 0.2, tHit = tThrow + 0.7, tFloor = tHit + 1.4;
+  const out = smooth(tThrow, tHit, t);
+  const sink = smooth(tHit, tFloor, t);
+  const lvl = lerp(L0, L1, sink);
+  const draft = lerp(DRAFT0, DRAFT1, smooth(tThrow, tHit + 0.4, t));
+  water.scale.y = lvl - 0.03;
+  const bob = 0.006 * Math.sin(t * 1.8);
+  boat.position.set(BOATX, lvl - draft + bob, 0);
+  boat.rotation.z = 0.05 * Math.sin(t * 1.3) * Math.exp(-Math.max(0, t - tHit) * 0.3) + 0.12 * (out - smooth(tHit, tHit + 0.5, t)) * (t > tThrow ? 1 : 0);
+  const inBoat = new THREE.Vector3(BOATX, lvl - draft + HULL + bob, 0);
+  const side = new THREE.Vector3(BOATX + 0.55, L0 + 0.22, 0);
+  const bottom = new THREE.Vector3(BOATX + 0.55, 0.03, 0);
+  if (t < tHit) {
+    const k = out;
+    anchor.position.set(lerp(inBoat.x, side.x, k), lerp(inBoat.y, side.y, k) + 0.08 * Math.sin(k * Math.PI), 0);
+    if (t > tThrow) anchor.position.y = lerp(anchor.position.y, lvl, smooth(tThrow + 0.4, tHit, t));
+  } else {
+    anchor.position.set(side.x, lerp(lvl, bottom.y, sink), 0);
+  }
+  anchor.rotation.z = 0.6 * out;
+  const sp = clamp((t - tHit) / 0.6, 0, 1);
+  splash.forEach((s) => {
+    s.s.position.set(side.x + 0.16 * sp * Math.cos(s.a), lvl + 0.25 * s.v * sp * (1 - sp) * 4 * 0.25, 0.16 * sp * Math.sin(s.a));
+    s.s.visible = t > tHit && sp < 1;
+  });
+  const shake = microShake(t, tHit, 0.25, 0.012);
+  // camera: frame 0 close on the boat and the anchor; wide on the whole pool; push in on the water line on 'drops'
+  const wide = smooth(0.3, B.watch, t);
+  const push = smooth(B.drops, B.drops + 0.8, t) * (1 - smooth(B.verdict + 0.5, B.verdict + 1.4, t));
+  const target = new THREE.Vector3(lerp(BOATX, 0.05, wide) + 0.45 * push, lerp(0.75, 0.55, wide) + 0.1 * push, 0);
+  const dd = lerp(1.9, 3.7, wide) - 1.4 * push;
+  const ang = 0.18 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dd + shake, target.y + 0.45, Math.cos(ang) * dd);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  label('START LEVEL', new THREE.Vector3(PW / 2 - 0.2, L0 + 0.06, PD / 2), '#FFFFFF', 16);
+  if (t > B.inboat + 0.3 && t < tThrow) label('ANCHOR IN BOAT: PUSHES 50 L ASIDE', new THREE.Vector3(BOATX, L0 - 0.3, PD / 2), '#FF9F0A', 17);
+  if (t > tFloor && t < B.drops) label('ON THE FLOOR: ≈ 6 L', new THREE.Vector3(BOATX + 0.4, 0.2, PD / 2), '#00F0FF', 18);
+  if (t > B.drops + 0.2) label('LEVEL DROPS', new THREE.Vector3(PW / 2 - 0.2, lvl - 0.06, PD / 2), '#FF3B30', 20);
+  const disp = t < tHit ? 50 : lerp(50, 6.4, sink);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'ANCHOR OVERBOARD', subtitle: "ARCHIMEDES · 50 KG STEEL ANCHOR · LEVEL CHANGE EXAGGERATED", progress: p,
+    metrics: [
+      { label: 'ANCHOR', value: t < tThrow ? 'IN BOAT' : t < tFloor ? 'SINKING' : 'ON FLOOR', color: '#FFFFFF' },
+      { label: 'IT PUSHES ASIDE', value: `${disp.toFixed(0)} L`, color: '#00F0FF' },
+      { label: 'POOL LEVEL', value: sink > 0.9 ? 'LOWER' : sink > 0.05 ? 'FALLING' : 'START', color: '#FF3B30' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

@@ -1,0 +1,197 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": which throwing angle goes farthest?
+  No air (stated on screen), launch and landing at the same height, same speed 20 m/s, g = 9.81 m/s².
+  Range R = v²·sin(2θ)/g: 30° → 35.3 m, 60° → 35.3 m (complementary angles tie), 45° → 40.8 m (the maximum).
+  Flight times 2v·sinθ/g: 2.04 s, 3.53 s, 2.88 s (shown at real speed). With air drag and a release above the ground,
+  the best angle is lower than 45°. Scale 1 unit = 20 m. Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 29, HOOK = 'WHICH ANGLE WINS?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+const balls = [], trails = [];
+
+const B = { hook: 0.25, watch: 3.62, low: 5.97, high: 10.24, best: 14.88, verdict: 21.94 };
+const V0 = 20, G = 9.81, SC = 1 / 24, X0 = -0.85;
+const THROWS = [
+  { deg: 30, t0: B.low + 0.4, z: 0.28, color: 0x00f0ff, hex: '#00F0FF' },
+  { deg: 60, t0: B.high + 0.4, z: 0.0, color: 0xff9f0a, hex: '#FF9F0A' },
+  { deg: 45, t0: B.best + 1.2, z: -0.28, color: 0x30d158, hex: '#30D158' },
+].map((o) => {
+  const th = (o.deg * Math.PI) / 180;
+  return { ...o, th, T: (2 * V0 * Math.sin(th)) / G, R: (V0 * V0 * Math.sin(2 * th)) / G };
+});
+const CAPS = [
+  [B.hook, 'WHICH ANGLE WINS?'],
+  [B.watch, 'SAME SPEED · 3 ANGLES'],
+  [B.low, '30° → ≈ 35 M'],
+  [B.high, '60° → ALSO ≈ 35 M'],
+  [B.best, '45° → FARTHEST: ≈ 41 M'],
+  [B.verdict, 'NO AIR · REAL THROWS: A BIT LOWER'],
+  [B.verdict + 3.3, "COMMENT 'ANGLE'"],
+];
+
+window.getEvents = () => cachedEvents;
+function posAt(o, s, out) {
+  const tt = clamp(s, 0, o.T);
+  const x = V0 * Math.cos(o.th) * tt, y = V0 * Math.sin(o.th) * tt - 0.5 * G * tt * tt;
+  return out.set(X0 + x * SC, 0.03 + Math.max(0, y) * SC, o.z);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.01, floorY: 0 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const field = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.02, 1.0), mats.darkMetal);
+  field.position.set(X0 + 0.95, -0.01, 0);
+  scene.add(field);
+  // distance ticks every 10 m
+  for (let m = 10; m <= 50; m += 10) {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.004, 0.9), mats.glow(0xffffff, 0.6));
+    tk.position.set(X0 + m * SC, 0.002, 0);
+    scene.add(tk);
+  }
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.03, 24), mats.steel);
+  pad.position.set(X0, 0.015, 0);
+  scene.add(pad);
+  THROWS.forEach((o) => {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.035, 20, 14), mats.glow(o.color, 1.6));
+    scene.add(b);
+    balls.push(b);
+    const pts = [];
+    for (let i = 0; i <= 120; i++) pts.push(posAt(o, (i / 120) * o.T, new THREE.Vector3()));
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: o.color }));
+    scene.add(line);
+    trails.push(line);
+    const lm = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.006, 0.2), mats.glow(o.color, 1.8));
+    lm.position.set(X0 + o.R * SC, 0.004, o.z);
+    lm.visible = false;
+    scene.add(lm);
+    o.landMark = lm;
+  });
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 29;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = THROWS.map((o, i) => ({ t: o.t0 + o.T, type: i === 2 ? 'win' : 'bounce', pitchIndex: 4 + i * 2, intensity: 0.5 + 0.1 * i }));
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const x = (tmpV.x * 0.5 + 0.5) * W, y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function stretchAt(t) {
+  // in stretch units (1 = E1): 0 → 1 during the hook, → 2 on 'linear', → 3 on 'nine'
+  return smooth(0.3, 1.6, t) + smooth(B.linear + 0.3, B.linear + 1.4, t) + smooth(B.nine + 0.3, B.nine + 1.4, t);
+}
+
+const tP = new THREE.Vector3();
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  THROWS.forEach((o, i) => {
+    const s = t - o.t0;
+    balls[i].visible = s > -2.5;
+    posAt(o, s, balls[i].position);
+    const n = Math.floor(clamp(s / o.T, 0, 1) * 120) + 1;
+    trails[i].geometry.setDrawRange(0, s > 0 ? n : 0);
+    o.landMark.visible = s >= o.T;
+  });
+  // the hook: a preview ball arcs at 45° in the first 2 s so the frame moves immediately
+  const hookBall = balls[2];
+  if (t < B.watch) {
+    const o = THROWS[2];
+    posAt(o, (t / 2.2) * o.T, hookBall.position);
+    hookBall.visible = t < 2.2;
+  }
+  const shake = microShake(t, THROWS[2].t0 + THROWS[2].T, 0.2, 0.01);
+  const wide = smooth(0.2, B.watch, t);
+  const target = new THREE.Vector3(lerp(X0 + 0.5, X0 + 0.86, wide), lerp(0.25, 0.38, wide), 0);
+  const dd = lerp(2.6, 4.7, wide);
+  const ang = 0.06 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dd + shake, target.y + 0.55, Math.cos(ang) * dd);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  [10, 20, 30, 40, 50].forEach((m) => { if (wide > 0.5) label(`${m} M`, new THREE.Vector3(X0 + m * SC, 0.0, 0.55), '#9AA4B2', 14); });
+  THROWS.forEach((o, i) => {
+    const s = t - o.t0;
+    if (s > 0) label(`${o.deg}°`, posAt(o, Math.min(s, o.T * 0.5), tP).clone().add(new THREE.Vector3(0, 0.1, 0)), o.hex, 20);
+    if (s >= o.T) label(`${o.R.toFixed(1)} M`, new THREE.Vector3(X0 + o.R * SC, 0.1 + 0.1 * i, o.z), o.hex, 18);
+  });
+  const done = THROWS.filter((o) => t - o.t0 >= o.T);
+  const best = done.length ? done.reduce((a, b) => (b.R > a.R ? b : a)) : null;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'BEST THROWING ANGLE', subtitle: 'NO AIR · SAME SPEED 20 M/S · LAUNCH + LANDING SAME HEIGHT', progress: p,
+    metrics: [
+      { label: '30°', value: t - THROWS[0].t0 >= THROWS[0].T ? '35.3 M' : '—', color: '#00F0FF' },
+      { label: '60°', value: t - THROWS[1].t0 >= THROWS[1].T ? '35.3 M' : '—', color: '#FF9F0A' },
+      { label: '45°', value: t - THROWS[2].t0 >= THROWS[2].T ? '40.8 M' : '—', color: '#30D158' },
+    ],
+  });
+  if (best && best.deg === 45) label('FARTHEST', new THREE.Vector3(X0 + best.R * SC, 0.42, best.z), '#30D158', 22);
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

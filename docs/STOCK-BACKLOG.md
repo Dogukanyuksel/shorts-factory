@@ -33,12 +33,12 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Balance transfer at 0% with a 3% fee — $5,000 moved from an assumed 24% card: fee vs interest saved over 12 months. → wealth-balance-transfer
 - [x] Missing the 10 best market days — S&P 500 total return with vs without them over 20 years (cite the source study). → atlandı (yayınlanmış "How Missing Just 10 Market Days…" ile aynı konu)
 - [ ] The 4% withdrawal rule — how long $1M lasts at 4% vs 6% withdrawals with an assumed return (label assumptions).
-- [ ] Roth vs traditional — same $6,000 at an assumed 22% tax now vs 12% in retirement; who keeps more.
+- [x] Roth vs traditional — same $6,000 at an assumed 22% tax now vs 12% in retirement; who keeps more. → wealth-tax-now-vs-later
 - [x] A $500 vs $2,000 car insurance deductible — premium saved per year vs the extra paid in one claim (labeled example premiums). → wealth-deductible-500-vs-2000
 - [ ] Extended warranty math — a $200 warranty on a $600 TV vs the chance it actually fails (cite failure-rate source).
 - [ ] 529 plan growth — $100/month from birth to 18 at an assumed 6%; how much is growth.
 - [x] Credit card rewards vs carrying a balance — 2% cash back vs an assumed 22% APR on the same $1,000. → wealth-rewards-vs-interest
-- [ ] Dollar-cost averaging — $500/month buying through a dip; average price paid vs the average market price.
+- [x] Dollar-cost averaging — $500/month buying through a dip; average price paid vs the average market price. → wealth-dca-through-dip
 
 ## Bio Mechanics (bio)
 - [x] Cracking your knuckles — gas bubbles in synovial fluid pop; no proven arthritis link (Unger's 60-year self-test). → bio-cracking-knuckles
@@ -53,7 +53,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A bee sting — the venom sac keeps pumping, so scrape the stinger out. Allergy warning: anaphylaxis means call emergency services. → bio-bee-sting (Lancet 1996: hız yöntemden önemli; "scrape" tavsiyesi verilmedi)
 - [x] A sunburn — UVB damages skin-cell DNA; damaged cells self-destruct (apoptosis), causing peeling. → bio-sunburn
 - [x] Ears popping on a plane — the Eustachian tube equalizes pressure; swallowing or yawning helps. → bio-ears-pop-plane
-- [ ] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA).
+- [x] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA). → bio-space-no-suit
 - [x] Goosebumps — tiny arrector pili muscles pull each hair upright (cold or strong emotion). → bio-goosebumps
 - [ ] Ears ringing after a loud concert — stressed hair cells in the cochlea; repeated loud exposure can cause lasting hearing loss (NIDCD).
 - [x] Why your recorded voice sounds strange — you normally hear yourself partly through bone conduction. → bio-recorded-voice
@@ -62,8 +62,18 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Sore muscles 1–2 days after a workout — delayed-onset muscle soreness usually peaks around 24–72 h.
 - [x] Wrinkly fingers in the bath — it's nerve-controlled (blood vessels narrow), not just skin soaking up water. → bio-wrinkly-fingers
 - [ ] A sneeze when you step into bright sunlight — the photic sneeze reflex (affects a sizable minority; label the estimate).
-- [ ] Stomach growling — muscle waves push gas and fluid along the gut (it happens when full, too).
+- [x] Stomach growling — muscle waves push gas and fluid along the gut (it happens when full, too). → bio-stomach-growl
 - [ ] Why you yawn — leading hypothesis: brain cooling (label it as a hypothesis).
+- [ ] Why your eyes "see stars" when you rub them — pressure on the retina makes cells fire (pressure phosphenes).
+- [ ] A charley horse at night — a muscle cramp locks a calf muscle in contraction; cause often unclear (label it).
+- [ ] Why you get a "stitch" when running — side pain near the diaphragm; leading ideas, cause not settled (label it).
+- [ ] Why cuts scab — platelets plug the hole and fibrin threads knit a clot that dries into a scab.
+- [ ] Why your nose runs in the cold — cold air triggers extra mucus, and breath moisture condenses in the nose.
+- [ ] Why you can't tickle yourself — the brain predicts your own movement and dampens the feeling (cerebellum).
+- [ ] Why your teeth hurt with ice cream — exposed dentin tubes let cold reach the tooth nerve (sensitivity).
+- [ ] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color.
+- [ ] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it.
+- [ ] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate).
 
 ## Kinetic Lab (physics)
 - [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
@@ -85,8 +95,8 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] A bowling ball and a beach ball dropped from 50 m — air drag makes the difference (label drag model).
 - [x] Seesaw balance — a 20 kg child 2 m out balances a 40 kg adult 1 m out (torque = F·d). → seesaw-torque-seed326
 - [ ] Why a car crumple zone helps — same momentum change over 10× the time = 1/10 the force.
-- [ ] Throwing a ball at 45° goes farthest — but only without air (range ∝ sin 2θ).
-- [ ] Boat in a pool: drop the anchor overboard and the water level falls (Archimedes).
+- [x] Throwing a ball at 45° goes farthest — but only without air (range ∝ sin 2θ). → throw-angle-45-seed328
+- [x] Boat in a pool: drop the anchor overboard and the water level falls (Archimedes). → anchor-pool-level-seed327
 
 ## Clear Mechanics (explainer)
 - [x] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms. → dup (`explainer-airbag` zaten katalogda)
@@ -111,12 +121,12 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] How a bike derailleur shifts — a cable pulls a spring-loaded cage sideways onto the next sprocket.
 - [x] How a dishwasher's spray arm spins — the water jets push it around (reaction force), no motor on the arm. → explainer-dishwasher-spray-arm
 - [ ] How electric power steering helps you turn — a torque sensor reads your effort and a motor adds force.
-- [ ] How a car's thermostat works — a wax pellet melts near ~90 °C, expands and opens the coolant valve.
+- [x] How a car's thermostat works — a wax pellet melts near ~90 °C, expands and opens the coolant valve. → explainer-car-thermostat-wax
 - [ ] How a bicycle freewheel clicks — spring-loaded pawls slip over a ratchet when you stop pedaling.
 - [ ] How a ballpoint pen writes — a tiny ball rolls in a socket and picks up ink like a roller.
 - [ ] How a gas stove knob lights the flame — a piezo crystal makes a spark when snapped.
 - [ ] How a car jack lifts a car — a long screw/scissor trades distance for force (mechanical advantage).
-- [ ] How a thermos keeps coffee hot — a vacuum gap stops conduction and convection; a silver coating cuts radiation.
+- [x] How a thermos keeps coffee hot — a vacuum gap stops conduction and convection; a silver coating cuts radiation. → explainer-thermos-vacuum-flask
 - [ ] How a camera autofocus finds focus — phase detection compares two views from opposite sides of the lens.
 - [ ] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape.
 - [ ] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC.

@@ -1,0 +1,168 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": pay tax on retirement savings now (Roth-style) or later (traditional)?
+  ASSUMED: $6,000 of pay, 7% a year for 30 years (×7.612), 22% tax rate now, 12% tax rate at withdrawal.
+  Tax now: 6,000 × 0.78 = $4,680 invested → $35,626, no tax later.
+  Tax later: $6,000 invested → $45,674 → 12% tax ($5,481) → $40,193. At the SAME rate (22% both) traditional gives
+  45,674 × 0.78 = $35,626 — exactly the Roth result, because multiplying commutes. Ignores contribution limits,
+  state taxes, employer matches and rule details. Computed below.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Pay tax on your retirement savings now, or later? The answer comes down to one number.", caption: 'TAX NOW OR LATER?' },
+  { id: 'loop', text: "Start with six thousand dollars of pay, growing at an assumed seven percent for thirty years.", caption: '$6,000 · 7% · 30 YEARS' },
+  { id: 'now', text: "Tax now: pay twenty two percent first, invest the rest, and it grows to about thirty five thousand six hundred, tax free.", caption: 'TAX NOW AT 22%: ≈ $35,626' },
+  { id: 'later', text: "Tax later: invest all six thousand, let it grow, then pay twelve percent. You keep about forty thousand two hundred.", caption: 'TAX LATER AT 12%: ≈ $40,193' },
+  { id: 'same', text: "If both tax rates were the same, you would end up with exactly the same amount.", caption: 'SAME RATE → SAME RESULT' },
+  { id: 'verdict', text: "So it comes down to your tax rate now versus later. Comment TAX.", caption: "COMMENT 'TAX'" },
+];
+const PAY = 6000, GROW = Math.pow(1.07, 30), TN = 0.22, TL = 0.12;
+const R_IN = PAY * (1 - TN), R_END = R_IN * GROW, T_END = PAY * GROW, T_TAX = T_END * TL, T_KEEP = T_END - T_TAX, T_SAME = T_END * (1 - TN);
+const FLOOR = -1.6, XN = -0.48, XL = 0.48, HU = 1.75 / T_END;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let colN = null, colL = null, taxN = null, taxL = null, ghost = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) {
+  return '$' + Math.round(v).toLocaleString('en-US');
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 1.4), mats.darkMetal);
+  pad.position.set(0, FLOOR - 0.04, 0.15);
+  scene.add(pad);
+  const g = new THREE.BoxGeometry(0.5, 1, 0.5);
+  g.translate(0, 0.5, 0);
+  colN = new THREE.Mesh(g, mats.emerald);
+  colN.position.set(XN, FLOOR, 0);
+  colL = new THREE.Mesh(g, mats.gold);
+  colL.position.set(XL, FLOOR, 0);
+  taxN = new THREE.Mesh(g, mats.glow(0xff3b30, 1.1));
+  taxL = new THREE.Mesh(g, mats.glow(0xff3b30, 1.1));
+  scene.add(colN, colL, taxN, taxL);
+  // ghost: the traditional result if the later rate were also 22%
+  const gg = new THREE.BoxGeometry(0.5, T_SAME * HU, 0.5);
+  ghost = addXrayEdges(gg, 0xffffff, 0.9);
+  ghost.position.set(XL, FLOOR + T_SAME * HU / 2, 0);
+  scene.add(ghost);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('now', 2).start + 0.8), type: 'break', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('later', 3).start + 3.0), type: 'break', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('same', 4).start + 1.0), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lN = getLine('now', 2), lT = getLine('later', 3), lS = getLine('same', 4), lV = getLine('verdict', 5);
+  // tax now: the 22% slice lifts off the $6,000, then the rest grows 30 years
+  const cutN = smooth(lN.start + 0.4, lN.start + 1.2, t);
+  const growN = smooth(lN.start + 1.4, lN.end - 0.4, t);
+  const baseN = lerp(PAY, R_IN, cutN);
+  const vN = baseN * Math.pow(GROW, growN);
+  colN.scale.y = vN * HU;
+  taxN.position.set(XN, FLOOR + baseN * HU + 0.25 * cutN, 0);
+  taxN.scale.y = Math.max(0.001, PAY * TN * HU);
+  taxN.visible = t > lN.start + 0.3 && cutN < 0.999;
+  taxN.material.opacity = 1;
+  // tax later: all $6,000 grows first, then the 12% slice lifts off the top
+  const growL = smooth(lT.start + 0.2, lT.start + 2.6, t);
+  const cutL = smooth(lT.start + 2.8, lT.start + 3.6, t);
+  const grossL = PAY * Math.pow(GROW, growL);
+  const vL = grossL - T_TAX * cutL;
+  colL.scale.y = vL * HU;
+  taxL.position.set(XL, FLOOR + vL * HU + 0.25 * cutL, 0);
+  taxL.scale.y = Math.max(0.001, T_TAX * HU);
+  taxL.visible = t > lT.start + 2.6 && cutL < 0.999;
+  ghost.visible = t > lS.start + 0.4;
+  const shake = microShake(t, lN.start + 0.8, 0.2, 0.03);
+  // camera: frame 0 close on the two $6,000 starting blocks; wide as they grow
+  const wide = smooth(0.3, lN.start + 2.0, t);
+  const target = V(0, lerp(FLOOR + 0.25, FLOOR + 0.95, wide), 0);
+  const dist = lerp(3.4, 5.1, wide);
+  const ang = lerp(0.25, 0.06, wide) + 0.04 * Math.sin(t * 0.3);
+  const el = lerp(0.35, 0.25, wide);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist * Math.cos(el) + shake, target.y + dist * Math.sin(el), target.z + Math.cos(ang) * dist * Math.cos(el));
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  label('TAX NOW (ROTH-STYLE)', V(XN, FLOOR + 0.1, 0.4), '#30D158', 16);
+  label('TAX LATER (TRADITIONAL)', V(XL, FLOOR + 0.1, 0.4), '#FFD60A', 16);
+  label(money(vN), V(XN, FLOOR + vN * HU + 0.13, 0), '#30D158', 22);
+  label(money(vL), V(XL, FLOOR + vL * HU + 0.13, 0), '#FFD60A', 22);
+  if (taxN.visible) label('−22% NOW', V(XN - 0.45, FLOOR + (baseN + PAY * TN / 2) * HU + 0.25 * cutN, 0), '#FF3B30', 18);
+  if (taxL.visible) label(`−12% LATER (${money(T_TAX)})`, V(XL, FLOOR + (vL + T_TAX) * HU + 0.35, 0), '#FF3B30', 18);
+  if (ghost.visible) label(`AT 22% LATER: ${money(T_SAME)} = SAME`, V(0, FLOOR - 0.3, 0.5), '#FFFFFF', 18);
+  if (t > lV.start + 0.4) label('LOWER RATE LATER → TAX LATER WINS', V(0, FLOOR - 0.5, 0.5), '#FFD60A', 17);
+  if (t > lV.start + 0.4) label('HIGHER RATE LATER → TAX NOW WINS', V(0, FLOOR - 0.67, 0.5), '#30D158', 17);
+  const yrs = Math.round(30 * Math.max(growN, growL));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'TAX NOW VS TAX LATER', subtitle: 'ASSUMED 7%/YR · 22% NOW · 12% LATER · NOT TAX ADVICE', progress: p,
+    metrics: [
+      { label: 'YEARS', value: String(yrs), color: '#FFFFFF' },
+      { label: 'TAX NOW', value: money(vN), color: '#30D158' },
+      { label: 'TAX LATER', value: money(vL), color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
