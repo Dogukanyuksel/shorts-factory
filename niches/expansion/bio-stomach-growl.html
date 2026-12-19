@@ -1,0 +1,239 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why your stomach growls.
+  Facts (simplified): the rumbling (borborygmi) comes from the muscular walls of the stomach and small intestine
+  squeezing in waves (peristalsis) that push food, fluid and gas along; gas and fluid forced through a narrowed
+  section make the sound. When the stomach and intestine are empty, a "cleanup" wave pattern (the migrating motor
+  complex) sweeps through roughly every 1.5–2 hours, and with nothing to muffle it the noise is louder. It also
+  happens after eating — food just dampens the sound (Library of Congress "Everyday Mysteries"; Scientific American).
+  Gut shown as one simplified tube section; wave speed sped up; nerves and hormones not shown; not to scale.
+  No medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does your stomach growl, even when you're not hungry?", caption: 'WHY DOES MY STOMACH GROWL?' },
+  { id: 'loop', text: "Zoom into your gut, a muscular tube holding gas and fluid.", caption: 'INSIDE YOUR GUT' },
+  { id: 'squeeze', text: "Rings of muscle squeeze in waves, pushing everything forward.", caption: 'MUSCLE WAVES SQUEEZE' },
+  { id: 'rumble', text: "Gas and fluid forced through the tight spot make the rumble.", caption: 'GAS + FLUID = RUMBLE' },
+  { id: 'empty', text: "When you're empty, cleanup waves sweep through every couple of hours, and nothing muffles them.", caption: 'EMPTY GUT = LOUDER' },
+  { id: 'verdict', text: "After a meal it still happens, food just muffles it. Comment GROWL.", caption: "COMMENT 'GROWL'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const NSEG = 64, R = 0.2, NB = 9, NF = 7, SPEED = 0.22;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let curve = null, segs = [], segS = [], bubbles = [], bubBase = [], rings = [], foods = [], foodS = [], band = null, fluid = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function frac(x) { return ((x % 1) + 1) % 1; }
+
+const up = new THREE.Vector3(0, 1, 0), tQ = new THREE.Quaternion(), tT = new THREE.Vector3();
+function orient(obj, s) {
+  curve.getTangentAt(clamp(s, 0, 1), tT);
+  tQ.setFromUnitVectors(up, tT);
+  obj.quaternion.copy(tQ);
+  obj.position.copy(curve.getPointAt(clamp(s, 0, 1)));
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.3 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  curve = new THREE.CatmullRomCurve3([V(-1.5, -0.1, 0), V(-0.8, 0.12, 0.05), V(0, -0.06, 0), V(0.8, 0.12, -0.05), V(1.5, -0.1, 0)]);
+  const wall = mats.glass(0xff8a9a, 0.22);
+  wall.depthWrite = false;
+  const segLen = curve.getLength() / NSEG;
+  const cg = new THREE.CylinderGeometry(R, R, segLen * 1.02, 32, 1, true);
+  const eg = new THREE.CylinderGeometry(R, R, segLen * 1.02, 16, 1, true);
+  for (let i = 0; i < NSEG; i++) {
+    const s = (i + 0.5) / NSEG;
+    const m = new THREE.Mesh(cg, wall);
+    orient(m, s);
+    scene.add(m);
+    segs.push(m);
+    segS.push(s);
+    if (i % 4 === 0) {
+      const e = addXrayEdges(eg, 0x34c759, 0.18);
+      m.add(e);
+    }
+  }
+  // the contracting muscle ring
+  band = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 12, 48).rotateX(Math.PI / 2), mats.crimson);
+  scene.add(band);
+  // fluid pool along the bottom of the tube
+  for (let i = 0; i < NSEG; i += 1) {
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 10), mats.glow(0xffb340, 0.25));
+    f.scale.set(1.5, 0.32, 1.5);
+    scene.add(f);
+    fluid.push({ m: f, s: (i + 0.5) / NSEG });
+  }
+  // gas bubbles and their sound rings
+  for (let i = 0; i < NB; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 16), mats.glass(0xe6f6ff, 0.55));
+    scene.add(b);
+    bubbles.push(b);
+    bubBase.push(0.05 + i / NB);
+    const rg = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 8, 64), mats.glow(0x34c759, 1.0));
+    rg.material.transparent = true;
+    scene.add(rg);
+    rings.push(rg);
+  }
+  // food (after a meal)
+  for (let i = 0; i < NF; i++) {
+    const f = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), mats.copper);
+    scene.add(f);
+    foods.push(f);
+    foodS.push(0.1 + i * 0.12);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('rumble', 3).start + 0.6), type: 'break', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('empty', 4).start + 1.0), type: 'break', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function radiusAt(s, sw, amp) {
+  let d = Math.abs(s - sw);
+  return R * (1 - amp * Math.exp(-(d * d) / (2 * 0.045 * 0.045)));
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lS = getLine('squeeze', 2), lR = getLine('rumble', 3), lE = getLine('empty', 4), lV = getLine('verdict', 5);
+  const meal = smooth(lV.start + 0.2, lV.start + 1.6, t);
+  const loud = lerp(lerp(0.75, 1.25, smooth(lE.start, lE.start + 1, t)), 0.35, meal);
+  const w = SPEED * t, sw = frac(w);
+  const amp = 0.68;
+  for (let i = 0; i < NSEG; i++) {
+    const r = radiusAt(segS[i], sw, amp) / R;
+    segs[i].scale.set(r, 1, r);
+  }
+  orient(band, sw);
+  const br = radiusAt(sw, sw, amp) + 0.03;
+  band.scale.set(br, br, br);
+  for (const f of fluid) {
+    const r = radiusAt(f.s, sw, amp);
+    f.m.position.copy(curve.getPointAt(f.s));
+    f.m.position.y -= r - 0.03;
+    f.m.scale.set(1.5, 0.32, 1.5);
+    f.m.visible = meal < 0.99;
+  }
+  // bubbles get carried a little each time the wave passes them
+  let ringOn = 0;
+  for (let i = 0; i < NB; i++) {
+    const u = w - bubBase[i];
+    const pass = Math.floor(u) + smooth(0, 0.12, frac(u));
+    const s = frac(bubBase[i] + 0.06 * Math.max(0, pass));
+    const r = radiusAt(s, sw, amp);
+    const pos = curve.getPointAt(s);
+    const b = bubbles[i];
+    b.position.copy(pos);
+    b.position.y += Math.max(0, r - 0.09);
+    const sq = clamp(r / R, 0.45, 1);
+    b.scale.set(1 / sq, sq, 1);
+    b.visible = !(meal > 0.5 && i % 2 === 0);
+    const fu = frac(u), rg = rings[i];
+    const on = u > 0 && fu < 0.32 && b.visible;
+    rg.visible = on;
+    if (on) {
+      ringOn = Math.max(ringOn, 1 - fu / 0.32);
+      rg.position.copy(b.position);
+      rg.quaternion.copy(stage.camera.quaternion);
+      const k = (0.12 + fu * 1.3) * loud;
+      rg.scale.set(k, k, k);
+      rg.material.opacity = (1 - fu / 0.32) * clamp(loud, 0.3, 1);
+    }
+  }
+  for (let i = 0; i < NF; i++) {
+    const s = frac(foodS[i] + 0.04 * w);
+    const r = radiusAt(s, sw, amp);
+    foods[i].position.copy(curve.getPointAt(s));
+    foods[i].position.y -= Math.max(0, r - 0.11);
+    foods[i].rotation.set(t * 0.7 + i, t * 0.5, 0);
+    const k = meal * clamp(r / R, 0.5, 1);
+    foods[i].scale.set(k, k, k);
+    foods[i].visible = meal > 0.01;
+  }
+  const shake = microShake(t, lR.start + 0.6, 0.25, 0.02) + microShake(t, lE.start + 1.0, 0.25, 0.025);
+  // camera: frame 0 tight on the squeezing ring; widens to the whole section
+  const wide = smooth(0.6, lL.start + 2.5, t);
+  const bp = curve.getPointAt(sw);
+  const target = V(lerp(bp.x, 0, wide), lerp(bp.y, -0.12, wide), 0);
+  const dist = lerp(2.0, 3.7, wide);
+  const ang = lerp(0.35, 0.12, wide) + 0.05 * Math.sin(t * 0.25);
+  const el = lerp(0.3, 0.22, wide);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist * Math.cos(el) + shake, target.y + dist * Math.sin(el), target.z + Math.cos(ang) * dist * Math.cos(el));
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const bandPos = curve.getPointAt(sw);
+  if (t > lS.start + 0.3 && t < lE.start) label('MUSCLE SQUEEZE', V(bandPos.x, bandPos.y + 0.38, 0), '#FF2D55', 19);
+  if (t > lL.start + 0.5 && t < lS.start + 0.3) label('GUT WALL (MUSCLE)', V(0, 0.36, 0), '#34C759', 19);
+  if (t > lL.start + 1.2 && t < lR.start) label('GAS + FLUID', V(-0.9, -0.42, 0), '#FFB340', 18);
+  if (t > lR.start + 0.4 && t < lV.start) label('SQUEEZED GAS → RUMBLE', V(0, -0.52, 0), '#34C759', 19);
+  if (t > lE.start + 0.4 && t < lV.start) label('EMPTY: CLEANUP WAVE ≈ EVERY 1.5–2 H', V(0, -0.72, 0), '#FFFFFF', 17);
+  if (t > lV.start + 0.6) label('FOOD MUFFLES THE SOUND', V(0, -0.52, 0), '#FFB340', 19);
+  if (t > lL.start + 0.5) label('SIMPLIFIED SECTION · WAVE SPED UP · NOT TO SCALE', V(0, -1.0, 0), '#8B949E', 14);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY YOUR STOMACH GROWLS', subtitle: 'STOMACH & SMALL INTESTINE · NERVES NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'GUT', value: meal > 0.5 ? 'AFTER A MEAL' : 'EMPTY', color: '#FFFFFF' },
+      { label: 'WAVE', value: 'SQUEEZING', color: '#FF2D55' },
+      { label: 'SOUND', value: meal > 0.5 ? 'MUFFLED' : (t > lE.start ? 'LOUD' : 'RUMBLE'), color: '#34C759' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

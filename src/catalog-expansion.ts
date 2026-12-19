@@ -35,6 +35,27 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-19) — kuyruğun başında.
+  {
+    id: "wealth-tax-now-vs-later",
+    channel: "wealth",
+    episode: "wealth-tax-now-vs-later",
+    title: "Pay Tax on Savings Now or Later? The Math",
+    description:
+      "Example only, with assumed numbers: $6,000 of pay, an assumed 7% a year for 30 years, a 22% tax rate now and 12% at withdrawal. Tax now (Roth-style): pay 22% first, invest $4,680, and it grows to about $35,626 with no tax later. Tax later (traditional): invest all $6,000, it grows to about $45,674, then 12% tax (about $5,481) leaves about $40,193. If both rates were 22%, traditional would also leave exactly $35,626 — the order of multiplying doesn't matter. So the comparison comes down to your tax rate now versus later. Ignores contribution limits, employer matches, state taxes and account rules; returns are not guaranteed. Not tax advice.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #roth #retirement #taxes #personalfinance",
+    tags: ["roth vs traditional", "tax now or later", "retirement account math", "roth ira explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-dca-through-dip",
+    channel: "wealth",
+    episode: "wealth-dca-through-dip",
+    title: "$500 a Month Through a Price Dip: What Happens?",
+    description:
+      "Example prices (not real data or a prediction): a share goes $50, $40, $25, $25, $40, $50 over six months, and you put in $500 every month. Because the same $500 buys more shares when the price is low, you end up with 85 shares for $3,000 — an average cost of about $35.29 a share, below the $38.33 average price. When the price is back at $50, those shares are worth $4,250, even though the price only returned to where it started. This only works out if the price actually comes back; if it stays down, the investment is worth less than you put in. No fees or taxes included.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #investing #dollarcostaveraging #stockmarket #personalfinance",
+    tags: ["dollar cost averaging", "investing through a dip", "average cost per share", "investing math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-18, tur 3) — kuyruğun başında.
   {
     id: "wealth-deductible-500-vs-2000",
@@ -373,6 +394,27 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-19) — kuyruğun başında.
+  {
+    id: "bio-stomach-growl",
+    channel: "bio",
+    episode: "bio-stomach-growl",
+    title: "Why Your Stomach Growls (Even When You're Full)",
+    description:
+      "The growl comes from your gut wall. Rings of muscle in your stomach and small intestine squeeze in waves (peristalsis), pushing food, fluid and gas along — and gas and fluid forced through the narrowed spot make the rumble. When your gut is empty, a cleanup wave pattern sweeps through roughly every 1.5 to 2 hours, and with nothing to dampen it the noise is louder. It still happens after a meal; food just muffles it (Library of Congress, Everyday Mysteries). Gut shown as one simplified tube section with the wave sped up; nerves and hormones not shown; not to scale. Ongoing belly pain, bloating or other changes that worry you mean see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #stomachgrowl #digestion #biology #science",
+    tags: ["why does my stomach growl", "stomach growling", "borborygmi", "digestion biology", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-space-no-suit",
+    channel: "bio",
+    episode: "bio-space-no-suit",
+    title: "What Happens to You in Space Without a Suit",
+    description:
+      "You wouldn't explode. With almost no outside pressure, oxygen moves out of your lungs and blood instead of in, so your brain runs short fast — NASA puts useful consciousness at only about 10 to 15 seconds. Water in your tissues starts turning to vapor and your body swells, but your skin holds it together. In a 1966 NASA vacuum-chamber accident in Houston, a test subject whose suit lost pressure stayed conscious for about 14 seconds and recovered once the chamber was repressurized. Shown as a simplified figure in a vacuum chamber; swelling illustrative and time counter sped up; circulation, nerves and other organs not shown; not to scale. Questions about pressure-related symptoms (diving, flying) mean see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #space #vacuum #biology #science",
+    tags: ["space without a suit", "human body in vacuum", "what happens in space", "space biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-18, tur 3) — kuyruğun başında.
   {
     id: "bio-recorded-voice",

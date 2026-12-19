@@ -49,7 +49,9 @@ export type PhysicsNiche =
   | "disc-vs-ring-ramp"
   | "train-ball-toss"
   | "spring-stretch-energy"
-  | "seesaw-torque";
+  | "seesaw-torque"
+  | "anchor-pool-level"
+  | "throw-angle-45";
 
 export type PhysicsJob = {
   id: string;
@@ -178,6 +180,36 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "throw-angle-45-seed328",
+    channel: "physics",
+    niche: "throw-angle-45",
+    seed: 328,
+    seconds: 29,
+    hook: "WHICH ANGLE WINS?",
+    narration:
+      "Throw a ball as far as you can. Which angle wins? Watch three throws at the same speed. Thirty degrees stays low, and lands about thirty five meters out. Sixty degrees flies high, but lands at the same thirty five meters. Forty five degrees splits the speed best between up and forward, so it goes farthest, about forty one meters. That is without air. Real throws do best a little lower. Comment ANGLE.",
+    title: "Why 45° Throws the Farthest (Without Air)",
+    description:
+      "Throw a ball at 20 m/s and the angle decides how far it goes. With no air and the same launch and landing height, 30° lands about 35.3 m away and 60° lands at exactly the same 35.3 m — one stays low and fast, the other hangs in the air longer. 45° splits the speed best between going up (time in the air) and going forward, so it goes farthest: about 40.8 m (range = v² · sin 2θ / g). Real throws have air drag and are released above the ground, so their best angle is a bit lower than 45°.\n\n#shorts #physics #projectilemotion #sports #science",
+    tags: ["best angle to throw", "projectile range 45 degrees", "projectile motion", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "anchor-pool-level-seed327",
+    channel: "physics",
+    niche: "anchor-pool-level",
+    seed: 327,
+    seconds: 27,
+    hook: "RISE OR FALL?",
+    narration:
+      "Drop an anchor out of a boat in a pool. Does the water rise or fall? Watch the water line on the wall. In the boat, the anchor’s weight pushes the boat down, moving fifty liters of water aside. On the bottom, the steel only moves its own volume, about six liters. Less water is pushed aside, so the level drops. Floating, it moves its weight in water. Sunk, only its size. Comment ANCHOR.",
+    title: "Throw the Anchor Overboard: Does the Pool Rise?",
+    description:
+      "Throw a boat's anchor into the pool and the water level goes down, not up. While the 50 kg steel anchor rides in the boat, its weight pushes the boat deeper, so the boat pushes aside 50 liters of water (a floating object displaces its own weight). On the bottom, the anchor only pushes aside its own volume — about 6.4 liters for steel at roughly 7,850 kg per cubic meter. About 44 liters less water is pushed aside, so the level drops (about 2 cm in a 2 m² pool). Archimedes' principle; level change and boat rise exaggerated on screen.\n\n#shorts #physics #archimedes #buoyancy #science",
+    tags: ["archimedes principle", "boat anchor puzzle", "buoyancy physics", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -516,6 +548,26 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Behind the bowl, cast into the toilet itself, is an S-shaped pipe called the trapway. At rest the bowl water sits level with the top of its bend — that standing water is the seal that keeps sewer smells out. Press the handle and the tank (1.6 gallons or less in the US) dumps into the bowl in a few seconds. The water spills over the bend and fills the whole pipe, and a completely full pipe acts as a siphon, pulling the bowl empty until air gets in and breaks it with that familiar gurgle. Then fresh water refills the tank and tops the bowl back up to the bend. Fill valve, handle linkage and refill tube not shown; cutaway and simplified. Simplified educational model.\n\n#shorts #toilet #plumbing #engineering #howitworks",
     tags: ["how a toilet flush works", "toilet siphon", "toilet trapway", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-car-thermostat-wax",
+    channel: "explainer",
+    episode: "car-thermostat-wax",
+    title: "How a Car Thermostat Opens With Melting Wax",
+    description:
+      "Between your engine and the radiator sits a small valve with no electronics in it. While the coolant is cold, a spring holds the valve shut, so coolant stays in the engine and it warms up quickly. Inside a sealed brass cup is a wax pellet; near its rated temperature — commonly around 90 °C (195 °F) — the wax melts and expands strongly. A pin from a fixed frame dips into the cup, so the swelling wax pushes the cup and the valve away from the seat, and coolant flows to the radiator. When the coolant cools, the wax shrinks and the spring closes the valve again. Water pump, radiator, bypass passage and housing not shown; cutaway and simplified. Simplified educational model.\n\n#shorts #cars #thermostat #engineering #howitworks",
+    tags: ["how a car thermostat works", "wax pellet thermostat", "engine cooling system", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-thermos-vacuum-flask",
+    channel: "explainer",
+    episode: "thermos-vacuum-flask",
+    title: "How a Thermos Keeps Coffee Hot With No Heater",
+    description:
+      "Heat escapes from a hot drink in two main ways: passed from molecule to molecule (conduction and convection) and glowing away as infrared (radiation). A thermos has two walls with the air pumped out of the gap between them, so there's almost nothing left to carry heat across. The walls facing that vacuum are shiny, so most of the infrared bounces back in instead of being absorbed. What's left is the lid and the neck, where heat still slowly escapes — which is why a thermos cools over many hours instead of minutes. The same trick keeps cold drinks cold. Cutaway; molecules and waves enlarged and simplified. Simplified educational model.\n\n#shorts #thermos #heat #engineering #howitworks",
+    tags: ["how a thermos works", "vacuum flask", "vacuum insulation", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1880,6 +1932,24 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "throw-angle-45": {
+    hooks: ["WHICH ANGLE WINS?", "30°, 45° OR 60°?", "THE FARTHEST THROW"],
+    narrations: [
+      "Without air, a throw at 45 degrees goes farthest because it splits the speed best between time in the air and forward motion.",
+      "Thirty and sixty degrees land at the same distance at the same speed; 45 degrees lands about sixteen percent farther.",
+    ],
+    titlePrefix: "Best Throwing Angle",
+    topic: "projectile motion and launch angle",
+  },
+  "anchor-pool-level": {
+    hooks: ["RISE OR FALL?", "ANCHOR OVERBOARD: WATCH THE LINE", "THE POOL LEVEL PUZZLE"],
+    narrations: [
+      "A floating anchor in a boat displaces its weight in water, but on the bottom it displaces only its volume, so the pool level drops.",
+      "Fifty kilograms of steel in a boat pushes aside fifty liters; sunk, it pushes aside about six, so the water line falls.",
+    ],
+    titlePrefix: "Anchor Overboard",
+    topic: "buoyancy and Archimedes' principle",
+  },
   "seesaw-torque": {
     hooks: ["CAN THE CHILD WIN?", "LIGHTER BUT STILL BALANCED", "WHY DISTANCE BEATS WEIGHT"],
     narrations: [
@@ -2132,6 +2202,8 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "train-ball-toss": "Ball Toss on a Moving Train",
   "spring-stretch-energy": "Spring Stretch vs Energy",
   "seesaw-torque": "Seesaw Torque Balance",
+  "anchor-pool-level": "Anchor Overboard",
+  "throw-angle-45": "Best Throwing Angle",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2184,6 +2256,8 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "train-ball-toss": "GUESS WHERE THE BALL LANDS",
   "spring-stretch-energy": "GUESS THE STORED ENERGY",
   "seesaw-torque": "GUESS WHO TIPS THE SEESAW",
+  "anchor-pool-level": "GUESS WHERE THE WATER GOES",
+  "throw-angle-45": "GUESS THE WINNING ANGLE",
 };
 
 function formatEpisodeLabel(slug: string): string {
