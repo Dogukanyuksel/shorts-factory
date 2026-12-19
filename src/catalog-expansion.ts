@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-19, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-bnpl-late-fee",
+    channel: "wealth",
+    episode: "wealth-bnpl-late-fee",
+    title: "Buy Now, Pay Later: What One Missed Payment Costs",
+    description:
+      "Example plan, not a specific provider: a $200 purchase split into four $50 payments every two weeks, with no interest if every payment is on time. Miss one and an example $7 late fee is added — $207 total. You owed $150, then $100, then $50, two weeks each, so that $7 works out to about a 61% simple annual rate on what you owed. A card at an assumed 22% APR would charge about $2.53 on the same balances. Real late fees, caps and rules vary by provider and state; a missed payment can also bring other consequences, depending on the provider.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #buynowpaylater #latefee #personalfinance #money",
+    tags: ["buy now pay later", "bnpl late fee", "pay in 4 math", "late fee interest rate", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-19) — kuyruğun başında.
   {
     id: "wealth-tax-now-vs-later",
@@ -394,6 +405,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-19, tur 2) — kuyruğun başında.
+  {
+    id: "bio-cut-scab",
+    channel: "bio",
+    episode: "bio-cut-scab",
+    title: "Why a Cut Turns Into a Scab",
+    description:
+      "When a small cut breaks a tiny blood vessel, platelets stick to the torn edges and clump into a plug. Clotting proteins then make fibrin threads that weave a net and trap red blood cells — that's a clot. At the surface the clot dries and hardens into a scab, which covers the wound while new skin grows underneath. Once the skin has rebuilt, the scab falls off (MedlinePlus; Cleveland Clinic). Typical times are rough: bleeding from a small cut stops within minutes, the scab forms over hours, new skin takes days to weeks. Cross-section with cells enlarged; white blood cells and nerves not shown; not to scale. A cut that won't stop bleeding, is deep, or looks infected means see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #scab #woundhealing #biology #science",
+    tags: ["why do cuts scab", "how scabs form", "blood clotting", "wound healing biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-19) — kuyruğun başında.
   {
     id: "bio-stomach-growl",

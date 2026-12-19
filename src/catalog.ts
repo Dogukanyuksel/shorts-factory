@@ -51,7 +51,8 @@ export type PhysicsNiche =
   | "spring-stretch-energy"
   | "seesaw-torque"
   | "anchor-pool-level"
-  | "throw-angle-45";
+  | "throw-angle-45"
+  | "skydiver-terminal";
 
 export type PhysicsJob = {
   id: string;
@@ -180,6 +181,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "skydiver-terminal-seed329",
+    channel: "physics",
+    niche: "skydiver-terminal",
+    seed: 329,
+    seconds: 29,
+    hook: "WHY DO YOU STOP SPEEDING UP?",
+    narration:
+      "Jump from a plane. Why do you stop speeding up? Gravity pulls you down with the same force the whole way. But air pushes back harder the faster you fall, four times harder at double the speed. Belly down, at about one hundred twenty miles per hour, air drag equals your weight, so you stop speeding up. Turn head down, with less body facing the air, and you can reach about one hundred eighty. That top speed is called terminal velocity. Comment FALL.",
+    title: "Why Skydivers Stop Speeding Up at 120 mph",
+    description:
+      "Gravity pulls a skydiver down with the same force the whole way, but air drag grows with the square of speed — double the speed, four times the drag. Belly-down, drag catches up with your weight at a typical 120 mph or so; with the forces balanced you stop speeding up. That speed is terminal velocity. Turn head-down and much less of your body faces the air, so drag needs a higher speed to balance your weight: around 150–180 mph is typical for head-down flying. Simplified model: drag ∝ speed², constant air density (real air thins with height), speeds shown in real time from an assumed 4,000 m exit.\n\n#shorts #physics #skydiving #terminalvelocity #science",
+    tags: ["terminal velocity", "skydiver speed", "air resistance", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -568,6 +584,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Heat escapes from a hot drink in two main ways: passed from molecule to molecule (conduction and convection) and glowing away as infrared (radiation). A thermos has two walls with the air pumped out of the gap between them, so there's almost nothing left to carry heat across. The walls facing that vacuum are shiny, so most of the infrared bounces back in instead of being absorbed. What's left is the lid and the neck, where heat still slowly escapes — which is why a thermos cools over many hours instead of minutes. The same trick keeps cold drinks cold. Cutaway; molecules and waves enlarged and simplified. Simplified educational model.\n\n#shorts #thermos #heat #engineering #howitworks",
     tags: ["how a thermos works", "vacuum flask", "vacuum insulation", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-bike-freewheel-click",
+    channel: "explainer",
+    episode: "bike-freewheel-click",
+    title: "Why Your Bike Clicks When You Stop Pedaling",
+    description:
+      "Inside the rear hub, the gear is joined to a ring of sloped ratchet teeth, and the hub that turns the wheel carries small spring-loaded pawls. When you pedal, the steep face of each tooth catches a pawl and the gear drives the wheel. When you stop pedaling, the wheel keeps spinning but the gear stops — so the pawls slide up each sloped tooth, and at the edge their springs snap them back down. Each snap is a click. It's a one-way ratchet: it drives forward and lets you coast without the pedals turning. Layouts vary (some hubs put the pawls on the gear side, others use toothed rings instead of pawls). Cutaway with 24 teeth and 3 pawls. Simplified educational model.\n\n#shorts #bicycle #freewheel #engineering #howitworks",
+    tags: ["why does my bike click", "freewheel ratchet", "bike hub pawls", "how a freehub works", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1932,6 +1958,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "skydiver-terminal": {
+    hooks: ["WHY DO YOU STOP SPEEDING UP?", "120 MPH AND NOT FASTER", "THE SKYDIVER SPEED LIMIT"],
+    narrations: [
+      "Air drag grows with the square of speed, so a falling skydiver stops speeding up once drag equals weight: about 120 mph belly-down.",
+      "Head-down, less of the body faces the air, so drag balances weight only at a higher speed, around 150 to 180 mph.",
+    ],
+    titlePrefix: "Skydiver Terminal Velocity",
+    topic: "air drag and terminal velocity",
+  },
   "throw-angle-45": {
     hooks: ["WHICH ANGLE WINS?", "30°, 45° OR 60°?", "THE FARTHEST THROW"],
     narrations: [
@@ -2204,6 +2239,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "seesaw-torque": "Seesaw Torque Balance",
   "anchor-pool-level": "Anchor Overboard",
   "throw-angle-45": "Best Throwing Angle",
+  "skydiver-terminal": "Skydiver Terminal Velocity",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2258,6 +2294,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "seesaw-torque": "GUESS WHO TIPS THE SEESAW",
   "anchor-pool-level": "GUESS WHERE THE WATER GOES",
   "throw-angle-45": "GUESS THE WINNING ANGLE",
+  "skydiver-terminal": "GUESS THE TOP SPEED",
 };
 
 function formatEpisodeLabel(slug: string): string {

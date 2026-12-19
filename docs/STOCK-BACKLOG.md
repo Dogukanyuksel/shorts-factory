@@ -29,7 +29,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A $35 overdraft fee on a $5 coffee — the equivalent APR if repaid in 3 days (CFPB: typical fee ~$35). → wealth-overdraft-coffee
 - [ ] $100 extra a month on a $250K, 6.5%, 30-year mortgage — years and interest saved.
 - [x] A 2% raise during 4% inflation — your real pay after 5 years (purchasing power math). → wealth-raise-vs-inflation
-- [ ] Buy now, pay later — four $50 payments; what one missed payment's late fee does to the real cost (use a labeled example fee).
+- [x] Buy now, pay later — four $50 payments; what one missed payment's late fee does to the real cost (use a labeled example fee). → wealth-bnpl-late-fee
 - [x] Balance transfer at 0% with a 3% fee — $5,000 moved from an assumed 24% card: fee vs interest saved over 12 months. → wealth-balance-transfer
 - [x] Missing the 10 best market days — S&P 500 total return with vs without them over 20 years (cite the source study). → atlandı (yayınlanmış "How Missing Just 10 Market Days…" ile aynı konu)
 - [ ] The 4% withdrawal rule — how long $1M lasts at 4% vs 6% withdrawals with an assumed return (label assumptions).
@@ -67,7 +67,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why your eyes "see stars" when you rub them — pressure on the retina makes cells fire (pressure phosphenes).
 - [ ] A charley horse at night — a muscle cramp locks a calf muscle in contraction; cause often unclear (label it).
 - [ ] Why you get a "stitch" when running — side pain near the diaphragm; leading ideas, cause not settled (label it).
-- [ ] Why cuts scab — platelets plug the hole and fibrin threads knit a clot that dries into a scab.
+- [x] Why cuts scab — platelets plug the hole and fibrin threads knit a clot that dries into a scab. → bio-cut-scab
 - [ ] Why your nose runs in the cold — cold air triggers extra mucus, and breath moisture condenses in the nose.
 - [ ] Why you can't tickle yourself — the brain predicts your own movement and dampens the feeling (cerebellum).
 - [ ] Why your teeth hurt with ice cream — exposed dentin tubes let cold reach the tooth nerve (sensitivity).
@@ -85,7 +85,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A heavy vs a light pendulum — same period; only length matters (T = 2π√(L/g)). → pendulum-mass-period-seed319
 - [x] An ice skater pulls in her arms — conservation of angular momentum makes her spin faster. → skater-spin-arms-seed320
 - [x] Newton's cradle — why exactly one ball flies out (momentum + energy conservation). → newtons-cradle-one-ball-seed321
-- [ ] Skydiver terminal velocity — about 120 mph belly-down, about 200 mph head-down.
+- [x] Skydiver terminal velocity — about 120 mph belly-down, about 200 mph head-down. → skydiver-terminal-seed329
 - [x] A wine glass vs its resonant frequency — amplitude builds until the glass shatters. → wine-glass-resonance-seed322
 - [x] A ball thrown up in a moving train — it lands back in your hand (same horizontal speed; no air). → train-ball-toss-seed324
 - [x] Spinning a coin vs a ring down a ramp — the solid disc wins (rolling: I = ½mr² vs mr²). → disc-vs-ring-ramp-seed323
@@ -97,6 +97,16 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why a car crumple zone helps — same momentum change over 10× the time = 1/10 the force.
 - [x] Throwing a ball at 45° goes farthest — but only without air (range ∝ sin 2θ). → throw-angle-45-seed328
 - [x] Boat in a pool: drop the anchor overboard and the water level falls (Archimedes). → anchor-pool-level-seed327
+- [ ] Why a spinning top stays up — angular momentum makes it precess instead of falling (until friction slows it).
+- [ ] A tablecloth pulled out from under dishes — inertia + short contact time means little friction impulse.
+- [ ] Why a tightrope walker carries a long pole — a bigger moment of inertia slows any tipping.
+- [ ] Sound vs light from a lightning strike — 343 m/s vs ~300,000 km/s; about 3 s per kilometer.
+- [ ] Why a bike stays up when moving — steering geometry and gyroscopic effects (label: still studied).
+- [ ] Ice skater vs a car on ice — the same friction coefficient means the same stopping distance from the same speed.
+- [ ] Why the sky's water doesn't fall all at once — cloud droplets fall at ~1 cm/s; raindrops at ~9 m/s (drag vs size).
+- [ ] Why a spinning ball curves — the Magnus effect: spin drags air so pressure differs on each side.
+- [ ] Why a car turning too fast slides out — needed sideways force mv²/r grows with speed squared.
+- [ ] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up).
 
 ## Clear Mechanics (explainer)
 - [x] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms. → dup (`explainer-airbag` zaten katalogda)
@@ -122,7 +132,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a dishwasher's spray arm spins — the water jets push it around (reaction force), no motor on the arm. → explainer-dishwasher-spray-arm
 - [ ] How electric power steering helps you turn — a torque sensor reads your effort and a motor adds force.
 - [x] How a car's thermostat works — a wax pellet melts near ~90 °C, expands and opens the coolant valve. → explainer-car-thermostat-wax
-- [ ] How a bicycle freewheel clicks — spring-loaded pawls slip over a ratchet when you stop pedaling.
+- [x] How a bicycle freewheel clicks — spring-loaded pawls slip over a ratchet when you stop pedaling. → explainer-bike-freewheel-click
 - [ ] How a ballpoint pen writes — a tiny ball rolls in a socket and picks up ink like a roller.
 - [ ] How a gas stove knob lights the flame — a piezo crystal makes a spark when snapped.
 - [ ] How a car jack lifts a car — a long screw/scissor trades distance for force (mechanical advantage).

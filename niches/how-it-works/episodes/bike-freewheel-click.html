@@ -1,0 +1,250 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": why a bike's rear hub clicks when you coast (the freewheel ratchet).
+  Mechanism (simplified): the rear sprocket is joined to a ring with sloped internal ratchet teeth; the hub body that
+  turns the wheel carries small spring-loaded pawls. Pedaling turns the sprocket forward, the steep face of a ratchet
+  tooth catches each pawl and the sprocket drives the hub. When you stop pedaling, the wheel keeps turning while the
+  sprocket stops; the pawls ride up each sloped tooth and their springs snap them back down at the edge — that snap is
+  the click. Layouts differ (pawls can sit on the sprocket side instead, and some hubs use toothed rings rather than
+  pawls). 24 teeth and 3 pawls shown; cutaway with the cover removed, simplified, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Why does a bike click when you stop pedaling?", caption: 'WHY THE CLICKING?' },
+  { id: 'loop', text: "Look inside the rear hub, right behind the gear.", caption: 'INSIDE THE REAR HUB' },
+  { id: 'pedal', text: "Pedal, and the gear's ratchet teeth catch small spring loaded pawls and drive the wheel.", caption: 'PEDAL: TEETH CATCH THE PAWLS' },
+  { id: 'coast', text: "Stop pedaling, and the wheel keeps spinning while the gear stays still.", caption: 'COAST: WHEEL SPINS, GEAR STOPS' },
+  { id: 'click', text: "Each pawl slides up a sloped tooth, and its spring snaps it back down. Click.", caption: 'SLIDE UP, SNAP DOWN: CLICK' },
+  { id: 'verdict', text: "That one way ratchet lets you coast without the pedals spinning. Comment CLICK.", caption: "COMMENT 'CLICK'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const NT = 24, STEP = (Math.PI * 2) / NT, R_ROOT = 0.64, R_TIP = 0.56, R_REST = 0.61, RH = 0.45, RP = 0.45, PL = 0.17;
+const NP = 3, NSP = 18, R_SPR = 0.86, OMEGA = 1.1, DT = 1 / 240;
+const PH_REST = Math.asin((R_REST * R_REST - RP * RP - PL * PL) / (2 * RP * PL));
+const DELTA = Math.atan2(PL * Math.cos(PH_REST), RP + PL * Math.sin(PH_REST));
+const C_OFF = -DELTA - 0.03 * STEP;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let ring = null, hub = null, pawls = [], springs = [], links = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function frac(x) { return ((x % 1) + 1) % 1; }
+function toothR(f) { return lerp(R_ROOT, R_TIP, f); }
+
+// hub (wheel) and ring (sprocket) angles by fine integration, so any frame can be rendered on its own
+function anglesAt(t) {
+  const tc = getLine('coast', 3).start + 0.5, tk = getLine('click', 4).start;
+  let th = 0, tr = C_OFF, wr = OMEGA;
+  const n = Math.max(0, Math.round(t / DT));
+  for (let i = 0; i < n; i++) {
+    const s = i * DT;
+    const wh = OMEGA * lerp(1, 0.45, smooth(tk, tk + 1.2, s));
+    wr = s < tc ? wh : OMEGA * Math.max(0, 1 - (s - tc) / 0.6);
+    th += wh * DT;
+    tr = s < tc ? th + C_OFF : tr + wr * DT;
+  }
+  return { th, tr };
+}
+
+function ringShape() {
+  const sh = new THREE.Shape();
+  for (let i = 0; i <= NSP * 4; i++) {
+    const a = (i / (NSP * 4)) * Math.PI * 2, k = i % 4;
+    const r = k === 1 || k === 2 ? R_SPR + 0.07 : R_SPR;
+    if (i === 0) sh.moveTo(r * Math.cos(a), r * Math.sin(a)); else sh.lineTo(r * Math.cos(a), r * Math.sin(a));
+  }
+  const hole = new THREE.Path();
+  for (let k = 0; k < NT; k++) {
+    const a0 = k * STEP;
+    for (let j = 0; j <= 6; j++) {
+      const f = (j / 6) * 0.98, a = a0 + f * STEP, r = toothR(f);
+      if (k === 0 && j === 0) hole.moveTo(r * Math.cos(a), r * Math.sin(a)); else hole.lineTo(r * Math.cos(a), r * Math.sin(a));
+    }
+    const a1 = a0 + STEP;
+    hole.lineTo(R_TIP * Math.cos(a1 - 0.0001), R_TIP * Math.sin(a1 - 0.0001));
+  }
+  sh.holes.push(hole);
+  return sh;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -1.9 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // sprocket + ratchet ring
+  const rg = new THREE.ExtrudeGeometry(ringShape(), { depth: 0.14, bevelEnabled: false, curveSegments: 4 });
+  rg.translate(0, 0, -0.07);
+  ring = new THREE.Group();
+  ring.add(new THREE.Mesh(rg, mats.primary));
+  ring.add(addXrayEdges(rg, 0xffffff, 0.25));
+  scene.add(ring);
+  // hub body (turns the wheel) with flange + spokes behind the ring
+  hub = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(RH, RH, 0.18, 48).rotateX(Math.PI / 2), mats.steel);
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.4, 24).rotateX(Math.PI / 2), mats.darkMetal);
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.04, 48).rotateX(Math.PI / 2), mats.darkMetal);
+  flange.position.z = -0.24;
+  hub.add(body, axle, flange);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.2, 8), mats.steel);
+    sp.position.set(Math.cos(a) * 1.25, Math.sin(a) * 1.25, -0.24);
+    sp.rotation.z = a - Math.PI / 2;
+    hub.add(sp);
+  }
+  // pawls (pivot on the hub rim) and their springs
+  const pg = new THREE.BoxGeometry(PL, 0.035, 0.1);
+  pg.translate(PL / 2, 0, 0);
+  for (let k = 0; k < NP; k++) {
+    const p = new THREE.Mesh(pg, mats.glow(0x38bdf8, 0.9));
+    hub.add(p);
+    pawls.push(p);
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), mats.glow(0xffffff, 0.9));
+    hub.add(s);
+    springs.push(s);
+  }
+  scene.add(hub);
+  // chain over the top of the sprocket
+  for (let i = 0; i < 14; i++) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.035, 0.08), mats.steel);
+    scene.add(l);
+    links.push(l);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  // one click event each time the pawls drop off a tooth edge (all 3 together: 24 teeth / 3 pawls)
+  EVENTS = [];
+  let prev = null;
+  for (let t = getLine('coast', 3).start; t < DUR && EVENTS.length < 80; t += 1 / 60) {
+    const a = anglesAt(t), u = a.th - DELTA - a.tr, k = Math.floor(u / STEP);
+    if (prev !== null && k > prev) EVENTS.push({ t, type: 'bounce', pitchIndex: 8, intensity: 0.22 });
+    prev = k;
+  }
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const up = V(0, 1, 0), tA = V(0, 0, 0), tB = V(0, 0, 0);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lP = getLine('pedal', 2), lC = getLine('coast', 3), lK = getLine('click', 4), lV = getLine('verdict', 5);
+  const { th, tr } = anglesAt(t);
+  ring.rotation.z = tr;
+  hub.rotation.z = th;
+  let lift = 0;
+  for (let k = 0; k < NP; k++) {
+    const tp = (k / NP) * Math.PI * 2;
+    // pawl tip position in the ring's frame decides how far the tooth pushes it in
+    const u = th + tp - DELTA - tr;
+    const f = frac(u / STEP);
+    const r = Math.min(R_REST, toothR(f));
+    const ph = Math.asin(clamp((r * r - RP * RP - PL * PL) / (2 * RP * PL), -1, 1));
+    if (k === 0) lift = (R_REST - r) / (R_REST - R_TIP);
+    const T = V(-Math.sin(tp), Math.cos(tp)), R = V(Math.cos(tp), Math.sin(tp));
+    const d = T.clone().multiplyScalar(-Math.cos(ph)).add(R.clone().multiplyScalar(Math.sin(ph)));
+    const pw = pawls[k];
+    pw.position.set(RP * R.x, RP * R.y, 0);
+    pw.rotation.set(0, 0, Math.atan2(d.y, d.x));
+    // spring from the hub rim to the middle of the pawl
+    const sa = tp - DELTA * 0.75;
+    tA.set(RH * Math.cos(sa), RH * Math.sin(sa), 0.03);
+    tB.set(pw.position.x + d.x * PL * 0.6 - R.x * 0.018, pw.position.y + d.y * PL * 0.6 - R.y * 0.018, 0.03);
+    const sp = springs[k];
+    sp.position.copy(tA).add(tB).multiplyScalar(0.5);
+    const len = tA.distanceTo(tB);
+    sp.scale.set(1, Math.max(0.001, len), 1);
+    sp.quaternion.setFromUnitVectors(up, tB.clone().sub(tA).normalize());
+  }
+  for (let i = 0; i < links.length; i++) {
+    const a = Math.PI * 0.2 + (i / (links.length - 1)) * Math.PI * 0.6;
+    const r = R_SPR + 0.11;
+    const off = frac((tr * r) / 0.11) * 0.11 / r;
+    const aa = a + off;
+    links[i].position.set(r * Math.cos(aa), r * Math.sin(aa), 0);
+    links[i].rotation.z = aa + Math.PI / 2;
+  }
+  const shake = microShake(t, lK.start + 1.5, 0.12, 0.006);
+  // camera: frame 0 close on the pawl area; wide for the hub; close-up on the top pawl for the clicks
+  const wide = smooth(0.4, lL.start + 2.0, t);
+  const zoom = smooth(lK.start, lK.start + 1.4, t) * (1 - smooth(lV.start + 0.5, lV.start + 2.0, t));
+  const pT = V(0.55 * Math.cos(th), 0.55 * Math.sin(th), 0);
+  const base = V(lerp(0.3, 0, wide), lerp(0.3, 0.14, wide), 0);
+  const target = base.clone().lerp(pT, zoom);
+  const dist = lerp(lerp(1.6, 3.7, wide), 1.15, zoom);
+  const ang = 0.22 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.35 * (dist / 3.6), Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  globalThis.__ylabsZoom = zoom;
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.5 && t < lC.start) {
+    label('GEAR + RATCHET TEETH', V(0, -R_SPR - 0.25, 0.1), '#FF9500', 19);
+    label('PAWLS ON THE HUB', V(0, -0.2, 0.3), '#38BDF8', 18);
+  }
+  if (t > lL.start + 1.0 && t < lC.start) label('CHAIN (FROM PEDALS)', V(-0.62, R_SPR + 0.05, 0.1), '#D9DCE1', 17);
+  if (t > lL.start + 1.0 && zoom < 0.2 && t < lV.start + 1.0) label('SPOKES → WHEEL', V(1.2, -1.35, -0.2), '#D9DCE1', 17);
+  if (t > lC.start + 0.6 && zoom < 0.5) label('GEAR STOPPED · WHEEL SPINNING', V(0, -R_SPR - 0.25, 0.1), '#FF9500', 18);
+  if (zoom > 0.5) label(lift > 0.85 ? 'SNAP → CLICK' : 'SLIDING UP THE SLOPE', V(pT.x, pT.y + 0.13, 0.1), lift > 0.85 ? '#FF9500' : '#FFFFFF', 20);
+  if (t > lV.start + 1.0) label('ONE-WAY: DRIVES FORWARD, FREE BACKWARD', V(0, -R_SPR - 0.42, 0.1), '#38BDF8', 17);
+  const coasting = t > lC.start + 0.5;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'FREEWHEEL RATCHET', subtitle: 'CUTAWAY · 24 TEETH · 3 PAWLS · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'PEDALS', value: coasting ? 'STOPPED' : 'DRIVING', color: '#FF9500' },
+      { label: 'WHEEL', value: 'SPINNING', color: '#38BDF8' },
+      { label: 'PAWLS', value: coasting ? 'CLICKING' : 'LOCKED', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API: init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

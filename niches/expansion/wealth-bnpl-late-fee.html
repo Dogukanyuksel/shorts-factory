@@ -1,0 +1,185 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": one missed buy-now-pay-later payment.
+  EXAMPLE (not a specific provider): $200 purchase split into four $50 payments every 2 weeks (first at checkout),
+  no interest when paid on time. One missed payment with an EXAMPLE $7 late fee (real fees and caps vary by provider
+  and state). Amount owed after checkout: $150 for 14 days, $100 for 14 days, $50 for 14 days → 4,200 dollar-days.
+  Equivalent simple annual rate of the fee: 7 / (4,200 / 365) = 60.8% ≈ 61%. A 22% APR card on the same balances:
+  0.22 × 4,200 / 365 = $2.53. Ignores any extra fees, credit reporting and payment-plan rules. Computed below.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your buy now, pay later plan is zero percent, until one payment slips.", caption: '0%… UNTIL YOU MISS ONE' },
+  { id: 'loop', text: "Take a two hundred dollar purchase, split into four fifty dollar payments.", caption: '$200 = 4 × $50' },
+  { id: 'ontime', text: "Pay every two weeks on time, and it's exactly two hundred dollars. No interest.", caption: 'ON TIME: $200 · 0%' },
+  { id: 'miss', text: "Miss one, and an example seven dollar late fee lands on top.", caption: 'MISS ONE: +$7 FEE' },
+  { id: 'rate', text: "That fee works like a sixty one percent annual rate on what you owed.", caption: '≈ 61% AS AN ANNUAL RATE' },
+  { id: 'verdict', text: "A twenty two percent card would charge about two fifty. Comment FEE.", caption: "COMMENT 'FEE'" },
+];
+const FEE = 7, DAYS = 150 * 14 + 100 * 14 + 50 * 14, RATE = FEE / (DAYS / 365), CARD = 0.22 * DAYS / 365;
+const FLOOR = -1.0, HU = 0.6 / 50, XS = [-0.75, -0.25, 0.25, 0.75], RH = 0.95 / 0.61;
+const RATES = [{ r: 0, name: 'ON TIME', hex: '#30D158', col: 0x30d158 }, { r: 0.22, name: '22% APR CARD', hex: '#FFFFFF', col: 0xd9dce1 }, { r: RATE, name: 'MISSED + $7 FEE', hex: '#FF3B30', col: 0xff3b30 }];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let blocks = [], bmats = [], fee = null, bars = [], wk = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const track = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 0.7), mats.darkMetal);
+  track.position.set(0, FLOOR - 0.03, 0);
+  scene.add(track);
+  const g = new THREE.BoxGeometry(0.36, 50 * HU, 0.36);
+  g.translate(0, 25 * HU, 0);
+  XS.forEach((x) => {
+    const m = mats.glow(0xffd60a, 0.25);
+    const b = new THREE.Mesh(g, m);
+    b.position.set(x, FLOOR, 0);
+    b.add(addXrayEdges(g, 0xffffff, 0.3));
+    scene.add(b);
+    blocks.push(b);
+    bmats.push(m);
+  });
+  const fg = new THREE.BoxGeometry(0.36, FEE * HU, 0.36);
+  fg.translate(0, FEE * HU / 2, 0);
+  fee = new THREE.Mesh(fg, mats.glow(0xff3b30, 1.2));
+  scene.add(fee);
+  const bg = new THREE.BoxGeometry(0.42, 1, 0.42);
+  bg.translate(0, 0.5, 0);
+  RATES.forEach((o, i) => {
+    const b = new THREE.Mesh(bg, mats.glow(o.col, 0.6));
+    b.position.set(-0.6 + i * 0.6, FLOOR, 0);
+    scene.add(b);
+    bars.push(b);
+  });
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const lO = getLine('ontime', 2);
+  EVENTS = [0, 1, 2, 3].map((i) => ({ t: lO.start + 0.5 + i * 0.9, type: 'bounce', pitchIndex: 4 + i, intensity: 0.35 }));
+  EVENTS.push({ t: Math.max(0.1, getLine('miss', 3).start + 1.4), type: 'break', intensity: 0.6 });
+  EVENTS.push({ t: Math.max(0.2, getLine('rate', 4).start + 1.8), type: 'break', intensity: 0.5 });
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const green = new THREE.Color(0x30d158), gold = new THREE.Color(0xffd60a), red = new THREE.Color(0x4a4f5a);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lO = getLine('ontime', 2), lM = getLine('miss', 3), lR = getLine('rate', 4), lV = getLine('verdict', 5);
+  // blocks drop in at the start (motion in the first 2 s), then fade out for the rate comparison
+  const out = smooth(lR.start + 0.2, lR.start + 1.0, t);
+  let paid = 0;
+  blocks.forEach((b, i) => {
+    const drop = smooth(0.1 + i * 0.25, 0.7 + i * 0.25, t);
+    b.position.y = FLOOR;
+    b.scale.set(1 - out * 0.999, Math.max(0.01, drop) * (1 - out * 0.999), 1 - out * 0.999);
+    b.visible = out < 0.99;
+    // on-time pass: each lights green in turn; miss pass: week-4 payment turns red
+    const onT = smooth(lO.start + 0.3 + i * 0.9, lO.start + 0.6 + i * 0.9, t);
+    const reset = smooth(lM.start, lM.start + 0.4, t);
+    const missOn = i === 2 ? smooth(lM.start + 0.6, lM.start + 1.0, t) : 0;
+    const c = gold.clone().lerp(green, onT * (1 - reset) + (i !== 2 ? reset * 0.0 : 0)).lerp(red, missOn);
+    bmats[i].color.copy(c);
+    bmats[i].emissive && bmats[i].emissive.copy(c);
+    if (onT > 0.5 && reset < 0.5) paid++;
+  });
+  const feeIn = smooth(lM.start + 1.0, lM.start + 1.6, t) * (1 - out);
+  fee.visible = feeIn > 0.01;
+  fee.position.set(XS[2], FLOOR + 50 * HU + (1 - feeIn) * 0.8, 0);
+  bars.forEach((b, i) => {
+    const g = smooth(lR.start + 0.8 + i * 0.3, lR.start + 1.8 + i * 0.3, t);
+    b.scale.y = Math.max(0.004, RATES[i].r * RH * g);
+    b.visible = g > 0.01;
+  });
+  const shake = microShake(t, lM.start + 1.4, 0.2, 0.025);
+  const wide = smooth(0.2, lL.start + 1.5, t);
+  const target = V(0, lerp(FLOOR + 0.35, FLOOR + 0.55, wide), 0);
+  const dist = lerp(3.2, 3.9, wide);
+  const ang = lerp(0.3, 0.12, wide) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + shake, target.y + 0.75, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (out < 0.5) {
+    XS.forEach((x, i) => {
+      label(`WEEK ${i * 2}`, V(x, FLOOR - 0.12, 0.35), '#9AA4B2', 15);
+      if (t > lL.start + 0.3) label('$50', V(x, FLOOR + 50 * HU + 0.12 + (i === 2 ? FEE * HU * feeIn : 0), 0), '#FFD60A', 19);
+    });
+    if (t > lO.start + 0.4 && t < lM.start) label(`PAID ON TIME: $${paid * 50} OF $200 · 0% INTEREST`, V(0, FLOOR + 1.15, 0), '#30D158', 18);
+    if (t > lM.start + 0.8) label('MISSED (UNPAID)', V(XS[2], FLOOR - 0.28, 0.35), '#FF3B30', 18);
+    if (feeIn > 0.5) label('+$7 LATE FEE (EXAMPLE)', V(XS[2], FLOOR + 1.1, 0), '#FF3B30', 19);
+    if (feeIn > 0.5) label('TOTAL $207', V(0, FLOOR + 1.35, 0), '#FFFFFF', 22);
+  } else {
+    RATES.forEach((o, i) => {
+      const x = -0.6 + i * 0.6, h = o.r * RH;
+      label(o.name, V(x, FLOOR - 0.13, 0.4), o.hex, 15);
+      if (bars[i].visible || i === 0) label(`${Math.round(o.r * 100)}%`, V(x, FLOOR + h + 0.12, 0), o.hex, 21);
+      if (t > lV.start + 0.4 && i > 0) label(i === 1 ? `$${CARD.toFixed(2)}` : '$7.00', V(x, FLOOR + h + 0.3, 0), '#FFD60A', 19);
+    });
+    if (t > lR.start + 0.6) label('OWED: $150 → $100 → $50, 2 WEEKS EACH', V(0, FLOOR - 0.33, 0.4), '#9AA4B2', 14);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'ONE MISSED BNPL PAYMENT', subtitle: 'EXAMPLE PLAN + EXAMPLE FEE · REAL FEES VARY', progress: p,
+    metrics: [
+      { label: 'PURCHASE', value: '$200', color: '#FFFFFF' },
+      { label: 'YOU PAY', value: feeIn > 0.5 || out > 0.5 ? '$207' : '$200', color: '#FFD60A' },
+      { label: 'AS A YEARLY RATE', value: t > lR.start + 1.0 ? '≈ 61%' : (t > lM.start ? '?' : '0%'), color: '#FF3B30' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
