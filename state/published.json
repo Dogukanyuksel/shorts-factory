@@ -1562,6 +1562,21 @@
       },
       "publishedAt": "2026-12-19T14:32:16.272Z",
       "instagramMediaId": "17974750989194704"
+    },
+    {
+      "id": "explainer-dishwasher-spray-arm",
+      "channel": "explainer",
+      "title": "Why a Dishwasher Spray Arm Spins Without a Motor",
+      "videoId": "gtOUYLPiVW0",
+      "url": "https://youtube.com/shorts/gtOUYLPiVW0",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-19T14:47:34.805Z",
+      "instagramMediaId": "17963287194290104"
     }
   ],
   "removedVideoIds": [
