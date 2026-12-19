@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-19T12:34:23.014Z",
-  "healthy": false,
+  "generatedAt": "2026-12-19T21:30:18.496Z",
+  "healthy": true,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 69,
-      "shortsCount": 59,
+      "totalPublished": 71,
+      "shortsCount": 61,
       "longformCount": 8,
-      "hoursSinceLastShort": 13.6,
-      "hoursSinceLastLongform": 303.5,
+      "hoursSinceLastShort": 3,
+      "hoursSinceLastLongform": 312.5,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 3,
-      "totalYtViews": 53409,
+      "totalYtViews": 54437,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 522.1,
+          "ageHours": 531,
           "ytViews": 2803,
           "ytLikes": 7,
           "ytComments": 1,
@@ -32,8 +32,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 2803,
-          "viewsPerHour": 5.4,
-          "viralScore": 359
+          "viewsPerHour": 5.3,
+          "viralScore": 358.8
         },
         {
           "id": "pi-collisions-seed113",
@@ -42,7 +42,7 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 544.4,
+          "ageHours": 553.4,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -52,8 +52,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1892,
-          "viewsPerHour": 3.5,
-          "viralScore": 279.8
+          "viewsPerHour": 3.4,
+          "viralScore": 279.6
         },
         {
           "id": "spin-illusion-seed1",
@@ -62,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 550.1,
+          "ageHours": 559.1,
           "ytViews": 1844,
           "ytLikes": 4,
           "ytComments": 5,
@@ -72,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1844,
-          "viewsPerHour": 3.4,
-          "viralScore": 252.4
+          "viewsPerHour": 3.3,
+          "viralScore": 252.2
         },
         {
           "id": "duel-balls-seed102",
@@ -82,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 577.4,
+          "ageHours": 586.4,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -92,33 +92,32 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1781,
-          "viewsPerHour": 3.1,
-          "viralScore": 248.4
+          "viewsPerHour": 3,
+          "viralScore": 248.2
         },
         {
-          "id": "train-ball-toss-seed324",
+          "id": "ames-window-illusion-seed127",
           "channel": "physics",
-          "nicheOrEpisode": "train-ball-toss",
-          "title": "Why a Ball Tossed Up on a Train Lands in Your Hand",
-          "url": "https://youtube.com/shorts/P1lKroB_mVE",
-          "publishedAt": "2026-12-18T22:55:40.008Z",
-          "ageHours": 13.6,
-          "ytViews": 941,
-          "ytLikes": 7,
-          "ytComments": 1,
+          "nicheOrEpisode": "ames-window-illusion",
+          "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
+          "url": "https://youtube.com/shorts/_V6uH-K_mVA",
+          "publishedAt": "2026-11-29T14:13:39.812Z",
+          "ageHours": 487.3,
+          "ytViews": 1501,
+          "ytLikes": 12,
+          "ytComments": 5,
           "igViews": 0,
-          "igLikes": 1,
+          "igLikes": 0,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 941,
-          "viewsPerHour": 69.2,
-          "viralScore": 232.7
+          "totalViews": 1501,
+          "viewsPerHour": 3.1,
+          "viralScore": 222.8
         }
       ],
       "issues": [
-        "Son Short yayını 13.6 saat önce (12s eşiği aşıldı)",
-        "Son 16:9 uzun video 303.5 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 312.5 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -126,16 +125,56 @@
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 59,
-      "shortsCount": 49,
+      "totalPublished": 61,
+      "shortsCount": 51,
       "longformCount": 8,
-      "hoursSinceLastShort": 13.3,
-      "hoursSinceLastLongform": 236.8,
+      "hoursSinceLastShort": 2.5,
+      "hoursSinceLastLongform": 245.7,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 5,
-      "totalYtViews": 35434,
+      "totalYtViews": 37328,
       "totalIgViews": 0,
       "topPerformers": [
+        {
+          "id": "explainer-dishwasher-spray-arm",
+          "channel": "explainer",
+          "nicheOrEpisode": "dishwasher-spray-arm",
+          "title": "Why a Dishwasher Spray Arm Spins Without a Motor",
+          "url": "https://youtube.com/shorts/gtOUYLPiVW0",
+          "publishedAt": "2026-12-19T14:47:34.805Z",
+          "ageHours": 6.7,
+          "ytViews": 993,
+          "ytLikes": 3,
+          "ytComments": 1,
+          "igViews": 0,
+          "igLikes": 3,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 993,
+          "viewsPerHour": 148.2,
+          "viralScore": 354.5
+        },
+        {
+          "id": "explainer-toilet-siphon-flush",
+          "channel": "explainer",
+          "nicheOrEpisode": "toilet-siphon-flush",
+          "title": "How a Toilet Flush Actually Pulls the Water Down",
+          "url": "https://youtube.com/shorts/DcK60cvJYoA",
+          "publishedAt": "2026-12-19T19:00:32.937Z",
+          "ageHours": 2.5,
+          "ytViews": 661,
+          "ytLikes": 7,
+          "ytComments": 1,
+          "igViews": 0,
+          "igLikes": 2,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 661,
+          "viewsPerHour": 110.2,
+          "viralScore": 262.1
+        },
         {
           "id": "explainer-sun-black-hole",
           "channel": "explainer",
@@ -143,7 +182,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 528.9,
+          "ageHours": 537.9,
           "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
@@ -153,8 +192,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1472,
-          "viewsPerHour": 2.8,
-          "viralScore": 225.8
+          "viewsPerHour": 2.7,
+          "viralScore": 225.7
         },
         {
           "id": "explainer-four-stroke-3d",
@@ -163,7 +202,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 525.6,
+          "ageHours": 534.5,
           "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
@@ -173,8 +212,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1513,
-          "viewsPerHour": 2.9,
-          "viralScore": 221.4
+          "viewsPerHour": 2.8,
+          "viralScore": 221.3
         },
         {
           "id": "explainer-earth-to-marble",
@@ -183,7 +222,7 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 556,
+          "ageHours": 564.9,
           "ytViews": 1344,
           "ytLikes": 23,
           "ytComments": 2,
@@ -195,51 +234,10 @@
           "totalViews": 1344,
           "viewsPerHour": 2.4,
           "viralScore": 207.4
-        },
-        {
-          "id": "explainer-bird-hits-jet-engine",
-          "channel": "explainer",
-          "nicheOrEpisode": "bird-hits-jet-engine",
-          "title": "What Happens When a Bird Hits a Jet Engine?",
-          "url": "https://youtube.com/shorts/AJXaMX7IlO4",
-          "publishedAt": "2026-12-15T11:51:09.823Z",
-          "ageHours": 96.7,
-          "ytViews": 1147,
-          "ytLikes": 22,
-          "ytComments": 2,
-          "igViews": 0,
-          "igLikes": 1,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 1147,
-          "viewsPerHour": 11.9,
-          "viralScore": 198
-        },
-        {
-          "id": "explainer-car-differential-3d",
-          "channel": "explainer",
-          "nicheOrEpisode": "car-differential-3d",
-          "title": "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
-          "url": "https://youtube.com/shorts/qdabM4YFU20",
-          "publishedAt": "2026-11-29T20:50:06.879Z",
-          "ageHours": 471.7,
-          "ytViews": 1314,
-          "ytLikes": 21,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 0,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 1314,
-          "viewsPerHour": 2.8,
-          "viralScore": 197.4
         }
       ],
       "issues": [
-        "Son Short yayını 13.3 saat önce (12s eşiği aşıldı)",
-        "Son 16:9 uzun video 236.8 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 245.7 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "5 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -249,25 +247,25 @@
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 46,
-      "remainingStock": 5,
-      "totalYtViews": 5087,
+      "totalPublished": 48,
+      "remainingStock": 4,
+      "totalYtViews": 5394,
       "totalIgViews": 0,
       "topTitle": "Renting vs Buying a $400,000 House: The Hidden Math #shorts",
       "topViews": 512
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 47,
-      "remainingStock": 5,
-      "totalYtViews": 27357,
+      "totalPublished": 49,
+      "remainingStock": 4,
+      "totalYtViews": 28935,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1274
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-19T12:34:23.014Z",
+    "updatedAt": "2026-12-19T21:30:18.496Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -286,16 +284,13 @@
     },
     "explainer": {
       "topWinningTitles": [
-        "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-        "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
-        "What If Earth Were Compressed to the Size of a Marble? #shorts"
+        "Why a Dishwasher Spray Arm Spins Without a Motor",
+        "How a Toilet Flush Actually Pulls the Water Down",
+        "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts"
       ],
       "highSaveTopics": []
     }
   },
-  "criticalAlerts": [
-    "physics: Son Short 13.6 saat önce yayınlandı — yayın aksamış olabilir.",
-    "explainer: Son Short 13.3 saat önce yayınlandı — yayın aksamış olabilir."
-  ],
+  "criticalAlerts": [],
   "breakoutAlerts": []
 }
