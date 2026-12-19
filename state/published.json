@@ -1592,6 +1592,21 @@
       },
       "publishedAt": "2026-12-19T18:30:26.290Z",
       "instagramMediaId": "17894591082619763"
+    },
+    {
+      "id": "explainer-toilet-siphon-flush",
+      "channel": "explainer",
+      "title": "How a Toilet Flush Actually Pulls the Water Down",
+      "videoId": "DcK60cvJYoA",
+      "url": "https://youtube.com/shorts/DcK60cvJYoA",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-19T19:00:32.937Z",
+      "instagramMediaId": "18206439709378550"
     }
   ],
   "removedVideoIds": [
