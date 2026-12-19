@@ -1607,6 +1607,21 @@
       },
       "publishedAt": "2026-12-19T19:00:32.937Z",
       "instagramMediaId": "18206439709378550"
+    },
+    {
+      "id": "throw-angle-45-seed328",
+      "channel": "physics",
+      "title": "Why 45° Throws the Farthest (Without Air)",
+      "videoId": "GTsskoP5j28",
+      "url": "https://youtube.com/shorts/GTsskoP5j28",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-19T22:04:08.313Z",
+      "instagramMediaId": "17996650731096957"
     }
   ],
   "removedVideoIds": [
