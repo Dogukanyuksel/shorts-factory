@@ -1,0 +1,252 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a skydiver stops speeding up (terminal velocity).
+  Model: weight constant; air drag ∝ v² (doubling speed → 4× drag); constant air density (stated on screen).
+  Typical terminal speeds: belly-to-earth ≈ 120 mph (53.6 m/s); head-down ≈ 180 mph (80.5 m/s) at the fast end
+  (typical head-down range 150–180+ mph). Speed follows v = vt·tanh(g·t/vt), shown in real time; after the switch
+  to head-down, v = vt2·tanh(g·t'/vt2 + atanh(v/vt2)). Altitude counts down from an assumed 4,000 m exit.
+  Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 29, HOOK = 'WHY DO YOU STOP SPEEDING UP?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, gravity: 3.07, drag: 6.3, belly: 11.62, head: 18.11, verdict: 23.52 };
+const G = 9.81, VT1 = 53.6, VT2 = 80.5, MPH = 2.23694, ALT0 = 4000, T0 = 0.25, TS = B.head + 0.3;
+const NS = 70;
+const CAPS = [
+  [B.hook, 'WHY DO YOU STOP SPEEDING UP?'],
+  [B.gravity, 'GRAVITY: SAME PULL ALL THE WAY'],
+  [B.drag, '2× SPEED → 4× AIR DRAG'],
+  [B.belly, 'DRAG = WEIGHT AT ≈ 120 MPH'],
+  [B.head, 'HEAD DOWN → ≈ 180 MPH'],
+  [B.verdict, 'TERMINAL VELOCITY'],
+  [B.verdict + 3.0, "COMMENT 'FALL'"],
+];
+let fig = null, wArrow = null, dArrow = null, streaks = [], sBase = [], puffs = [];
+
+window.getEvents = () => cachedEvents;
+const lnc = (x) => Math.abs(x) + Math.log1p(Math.exp(-2 * Math.abs(x))) - Math.LN2;
+const A2 = Math.atanh(0);
+function stateAt(t) {
+  const s = Math.max(0, t - T0);
+  const sw = TS - T0;
+  if (s <= sw) return { v: VT1 * Math.tanh(G * s / VT1), d: (VT1 * VT1 / G) * lnc(G * s / VT1), vt: VT1 };
+  const v1 = VT1 * Math.tanh(G * sw / VT1), d1 = (VT1 * VT1 / G) * lnc(G * sw / VT1);
+  const a = Math.atanh(v1 / VT2), u = s - sw;
+  return { v: VT2 * Math.tanh(G * u / VT2 + a), d: d1 + (VT2 * VT2 / G) * (lnc(G * u / VT2 + a) - lnc(a)), vt: VT2 };
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+function makeArrow(color) {
+  const g = new THREE.Group();
+  const m = mats.glow(color, 1.4);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 16), m);
+  shaft.position.y = 0.5;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 20), m);
+  g.add(shaft, tip);
+  g.userData = { shaft, tip };
+  return g;
+}
+function setArrow(a, len, dir) {
+  const L = Math.max(0.001, len);
+  a.userData.shaft.scale.y = L;
+  a.userData.tip.position.y = L + 0.08;
+  a.rotation.z = dir < 0 ? Math.PI : 0;
+  a.visible = len > 0.02;
+}
+function limb(r, len, x, y, z, rz, mat) {
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 8, 16), mat);
+  m.position.set(x, y, z);
+  m.rotation.z = rz;
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.03, floorY: -6 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  // simplified skydiver, built standing (head +y, chest facing +z)
+  fig = new THREE.Group();
+  const suit = mats.glow(0xff3b30, 0.35), skin = mats.steel;
+  fig.add(limb(0.12, 0.34, 0, 0.05, 0, 0, suit));
+  fig.add(limb(0.05, 0.42, -0.08, -0.5, 0, 0.18, suit), limb(0.05, 0.42, 0.08, -0.5, 0, -0.18, suit));
+  fig.add(limb(0.04, 0.36, -0.3, 0.32, 0, 1.0, suit), limb(0.04, 0.36, 0.3, 0.32, 0, -1.0, suit));
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), mats.darkMetal);
+  head.position.set(0, 0.42, 0);
+  const visor = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2.4), mats.glow(0x00f0ff, 1.0));
+  visor.rotation.x = Math.PI / 2;
+  visor.position.set(0, 0.43, 0.04);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.08), skin);
+  pack.position.set(0, 0.08, -0.14);
+  fig.add(head, visor, pack);
+  scene.add(fig);
+  wArrow = makeArrow(0xff3b30);
+  dArrow = makeArrow(0x00f0ff);
+  scene.add(wArrow, dArrow);
+  // air streaks rushing past (relative motion)
+  const sm = new THREE.MeshBasicMaterial({ color: 0xbfefff, transparent: true, opacity: 0.55 });
+  const sg = new THREE.BoxGeometry(0.008, 1, 0.008);
+  for (let i = 0; i < NS; i++) {
+    const m = new THREE.Mesh(sg, sm);
+    const a = rnd(i) * Math.PI * 2, r = 0.55 + rnd(i + 50) * 1.6;
+    m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r - 0.4);
+    scene.add(m);
+    streaks.push(m);
+    sBase.push(rnd(i + 99));
+  }
+  const pm = mats.glass(0xffffff, 0.08);
+  pm.depthWrite = false;
+  for (let i = 0; i < 6; i++) {
+    const c = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(0.35 + 0.2 * rnd(i * 7 + k), 20, 14), pm);
+      s.position.set((k - 1.5) * 0.35, 0.1 * rnd(i * 3 + k), 0.15 * rnd(i + k));
+      c.add(s);
+    }
+    c.position.set((i % 2 ? 1 : -1) * (1.8 + rnd(i) * 0.8), 0, -2.6 - rnd(i + 5));
+    c.userData.base = rnd(i + 31);
+    scene.add(c);
+    puffs.push(c);
+  }
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 29;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.belly + 0.4, type: 'win', pitchIndex: 4, intensity: 0.5 },
+    { t: TS + 0.2, type: 'bounce', pitchIndex: 6, intensity: 0.5 },
+  ];
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function note(text, fy, color, size) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, W / 2, H * fy);
+  ctx.fillStyle = color;
+  ctx.fillText(text, W / 2, H * fy);
+  ctx.restore();
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const st = stateAt(t), ratio = (st.v / st.vt) ** 2;
+  // posture: belly-down (rot.x = π/2) → head-down (rot.x = π) over 1.2 s
+  const turn = smooth(B.head, B.head + 1.2, t);
+  fig.rotation.set(lerp(Math.PI / 2, Math.PI, turn), 0, 0.05 * Math.sin(t * 1.3) * (1 - turn));
+  fig.position.set(0, 0.03 * Math.sin(t * 2.1), 0);
+  const L0 = 0.42;
+  wArrow.position.set(-0.62, -0.1, 0);
+  setArrow(wArrow, L0, -1);
+  dArrow.position.set(0.62, 0.1, 0);
+  setArrow(dArrow, L0 * ratio, 1);
+  wArrow.visible = t > B.gravity + 0.3;
+  dArrow.visible = t > B.drag + 0.3 && ratio > 0.02;
+  // air rushes upward past the diver at the fall speed (scaled)
+  const K = 0.03;
+  for (let i = 0; i < NS; i++) {
+    const y = ((sBase[i] * 5 + st.d * K) % 5) - 2.5;
+    streaks[i].position.y = y;
+    streaks[i].scale.y = 0.05 + st.v * 0.012;
+  }
+  puffs.forEach((c, i) => { c.position.y = ((c.userData.base * 8 + st.d * K * 0.5) % 8) - 4; });
+  const shake = microShake(t, B.belly + 0.4, 0.2, 0.008);
+  const wide = smooth(0.3, B.gravity, t);
+  const target = new THREE.Vector3(0, lerp(0.05, -0.02, wide), 0);
+  const dd = lerp(2.2, 3.9, wide);
+  const ang = 0.65 + 0.06 * Math.sin(t * 0.25);
+  stage.camera.position.set(Math.sin(ang) * dd + shake, target.y + 0.35, Math.cos(ang) * dd);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  const mph = Math.round(st.v * MPH);
+  if (wArrow.visible) label('WEIGHT (CONSTANT)', new THREE.Vector3(-0.62, -0.8, 0), '#FF3B30', 18);
+  if (dArrow.visible) label(`AIR DRAG ${Math.round(ratio * 100)}% OF WEIGHT`, new THREE.Vector3(0.62, 0.3 + L0 * ratio, 0), '#00F0FF', 18);
+  if (t > B.belly + 0.4 && t < B.head) note('BALANCED → NO MORE SPEEDING UP', 0.732, '#FFFFFF', 19);
+  if (t > B.head + 0.4) note('LESS AREA → LESS DRAG → FASTER', 0.732, '#FFFFFF', 19);
+  note('SIMPLIFIED · DRAG ∝ SPEED² · CONSTANT AIR DENSITY', 0.757, '#9AA4B2', 14);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'TERMINAL VELOCITY', subtitle: turn > 0.5 ? 'HEAD-DOWN · TYPICAL TOP ≈ 180 MPH' : 'BELLY-DOWN · TYPICAL TOP ≈ 120 MPH', progress: p,
+    metrics: [
+      { label: 'SPEED', value: `${mph} MPH`, color: '#FFFFFF' },
+      { label: 'DRAG / WEIGHT', value: `${Math.round(ratio * 100)}%`, color: '#00F0FF' },
+      { label: 'ALTITUDE', value: `${Math.round(ALT0 - st.d).toLocaleString('en-US')} M`, color: '#FF3B30' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>
