@@ -1,0 +1,221 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a ballpoint pen writes without leaking.
+  Mechanism (simplified): the tip holds a small hard ball (typically about 0.5–1.0 mm, often tungsten carbide) in a
+  socket whose lip is narrower than the ball, so it can turn but not fall out. The top of the ball touches thick,
+  oil-based ink fed down from the refill tube; as the ball rolls across paper it carries a thin coat of ink around and
+  presses it onto the page. When the ball stops, it sits in the socket and the thick ink doesn't run out on its own.
+  A small vent hole lets air in behind the ink as it is used up. Pen held vertical for clarity (real pens are tilted);
+  cutaway with the front half removed; ball enlarged; simplified, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does a ballpoint pen write without leaking ink everywhere?", caption: "WHY DOESN'T IT LEAK?" },
+  { id: 'loop', text: "Zoom into the tip, a tiny metal ball sitting in a socket.", caption: 'A TINY BALL IN A SOCKET' },
+  { id: 'roll', text: "As you write, the ball rolls, a bit like a paint roller.", caption: 'THE BALL ROLLS' },
+  { id: 'ink', text: "Its top dips into thick ink, then the ball turns and presses that ink onto the paper.", caption: 'INK ON TOP → ONTO PAPER' },
+  { id: 'seal', text: "When you stop, the ball sits in its socket, and the thick ink stays put.", caption: 'STOP: THE INK STAYS PUT' },
+  { id: 'verdict', text: "A tiny vent lets air in behind the ink as it gets used up. Comment PEN.", caption: "COMMENT 'PEN'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const BR = 0.3, BY = 0.45, PY = BY - BR, TOPY = 2.6, NDROP = 10, NAIR = 6;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let ball = null, paper = null, line = null, inkCol = null, inkRes = null, coat = null, drops = [], air = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function frac(x) { return ((x % 1) + 1) % 1; }
+
+// distance the paper has moved under the ball (writing speed changes by beat)
+function distAt(t) {
+  const lS = getLine('seal', 4), lV = getLine('verdict', 5);
+  const sp = 0.32;
+  const a = Math.min(t, lS.start);
+  let d = sp * a;
+  if (t > lS.start) { const u = Math.min(t - lS.start, 0.8); d += sp * (u - u * u / 1.6); }
+  if (t > lV.start + 1.0) d += 0.2 * (t - lV.start - 1.0);
+  return d;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: PY - 0.3 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // tip housing + refill wall as one lathe profile (back half only: front cut away)
+  const inner = [[0.26, 0.22], [0.32, 0.35], [0.32, 0.6], [0.12, 0.76], [0.12, 1.4], [0.36, 1.6], [0.36, TOPY]];
+  const outer = [[0.44, TOPY], [0.44, 1.5], [0.66, 1.3], [0.3, 0.22]];
+  const pts = inner.concat(outer, [inner[0]]).map(([r, y]) => new THREE.Vector2(r, y));
+  const lg = new THREE.LatheGeometry(pts, 48, Math.PI / 2, Math.PI);
+  const shell = new THREE.Mesh(lg, mats.steel);
+  shell.material.side = THREE.DoubleSide;
+  scene.add(shell);
+  scene.add(addXrayEdges(new THREE.LatheGeometry(pts, 12, Math.PI / 2, Math.PI), 0xff9500, 0.25));
+  // vent cap at the top of the refill, with a small hole
+  const cap = new THREE.Mesh(new THREE.RingGeometry(0.06, 0.44, 40, 1, Math.PI, Math.PI).rotateX(-Math.PI / 2), mats.darkMetal);
+  cap.material.side = THREE.DoubleSide;
+  cap.position.y = TOPY;
+  scene.add(cap);
+  // ball with markers so rolling is visible
+  ball = new THREE.Group();
+  ball.add(new THREE.Mesh(new THREE.SphereGeometry(BR, 48, 32), mats.steel));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), mats.glow(0xff9500, 1.0));
+    d.position.set(Math.cos(a) * BR * 0.99, Math.sin(a) * BR * 0.99, 0.0);
+    ball.add(d);
+  }
+  ball.position.set(0, BY, 0);
+  scene.add(ball);
+  // thin ink coat on the upper part of the ball
+  coat = new THREE.Mesh(new THREE.SphereGeometry(BR + 0.008, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.42), mats.glow(0x2f6bff, 0.6));
+  coat.position.set(0, BY, 0);
+  scene.add(coat);
+  // ink in the channel and the refill (back halves, so the cutaway reads)
+  const inkM = mats.glow(0x2f6bff, 0.6);
+  inkM.side = THREE.DoubleSide;
+  inkCol = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 1, 24, 1, false, Math.PI / 2, Math.PI), inkM);
+  scene.add(inkCol);
+  inkRes = new THREE.Mesh(new THREE.CylinderGeometry(0.355, 0.355, 1, 32, 1, false, Math.PI / 2, Math.PI), inkM);
+  scene.add(inkRes);
+  for (let i = 0; i < NDROP; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), mats.glow(0x6f9bff, 1.4));
+    scene.add(m);
+    drops.push(m);
+  }
+  for (let i = 0; i < NAIR; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), mats.glass(0xffffff, 0.6));
+    scene.add(m);
+    air.push(m);
+  }
+  // paper and the written line
+  paper = new THREE.Mesh(new THREE.BoxGeometry(6, 0.03, 1.6), new THREE.MeshStandardMaterial({ color: 0xf2efe8, roughness: 0.9, metalness: 0 }));
+  paper.position.set(0, PY - 0.015, 0.2);
+  scene.add(paper);
+  const lgm = new THREE.BoxGeometry(1, 0.004, 0.12);
+  lgm.translate(-0.5, 0, 0);
+  line = new THREE.Mesh(lgm, new THREE.MeshStandardMaterial({ color: 0x1f4fd8, roughness: 0.6 }));
+  line.position.set(0, PY + 0.002, 0);
+  scene.add(line);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('ink', 3).start + 1.0), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('seal', 4).start + 0.8), type: 'break', intensity: 0.4 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 1.0), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lR = getLine('roll', 2), lI = getLine('ink', 3), lS = getLine('seal', 4), lV = getLine('verdict', 5);
+  const d = distAt(t);
+  // paper slides left under the ball; rolling without slipping turns the ball
+  paper.position.x = -(d % 2);
+  ball.rotation.z = -d / BR;
+  line.scale.x = Math.max(0.001, Math.min(d, 3.2));
+  // ink level falls a little as the line gets longer; air enters at the vent
+  const used = smooth(lV.start + 0.5, lV.end - 0.5, t) * 0.35;
+  const resTop = TOPY - 0.15 - used;
+  inkRes.scale.y = resTop - 1.5;
+  inkRes.position.y = (resTop + 1.5) / 2;
+  inkCol.scale.y = 1.5 - 0.7;
+  inkCol.position.y = (1.5 + 0.7) / 2;
+  const flow = t < lS.start + 0.6 ? smooth(lI.start + 0.2, lI.start + 1.0, t) : Math.max(0, 1 - (t - lS.start - 0.6) / 0.6);
+  for (let i = 0; i < NDROP; i++) {
+    const u = frac(i / NDROP + t * 0.35);
+    drops[i].position.set(0.03 * Math.sin(i * 2.1), lerp(1.45, 0.78, u), -0.02);
+    drops[i].visible = flow > 0.05;
+    drops[i].scale.setScalar(Math.max(0.01, flow));
+  }
+  for (let i = 0; i < NAIR; i++) {
+    const u = frac(i / NAIR + t * 0.25);
+    air[i].position.set(0.08 * Math.sin(i * 1.7), lerp(TOPY - 0.02, resTop + 0.04, u), -0.1);
+    air[i].visible = used > 0.02 && t > lV.start + 0.6;
+  }
+  const shake = microShake(t, lS.start + 0.8, 0.15, 0.006);
+  // camera: frame 0 tight on the ball and paper; wider for the tip; tilt up to the vent at the end
+  const wide = smooth(0.4, lL.start + 2.0, t);
+  const up = smooth(lV.start + 0.2, lV.start + 1.8, t);
+  const target = V(0, lerp(lerp(BY, 0.85, wide), 1.75, up), 0);
+  const dist = lerp(lerp(1.4, 3.2, wide), 4.2, up);
+  const ang = 0.35 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + shake, target.y + 0.35, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  globalThis.__ylabsZoom = 1 - wide;
+  stage.renderTo(ctx, W, H);
+  if (t > lL.start + 0.5 && t < lR.start + 0.5) {
+    label('BALL (ENLARGED)', V(0.75, BY, 0.3), '#FF9500', 19);
+    label('LIP NARROWER THAN BALL', V(-0.55, 0.26, 0.3), '#D9DCE1', 17);
+  }
+  if (t > lR.start + 0.6 && t < lI.start) label('ROLLS LIKE A PAINT ROLLER', V(0, PY - 0.25, 0.5), '#FF9500', 18);
+  if (t > lI.start + 0.4 && t < lS.start) {
+    label('THICK INK FEEDS THE TOP', V(0.6, 1.05, 0.3), '#6F9BFF', 18);
+    label('INK PRESSED ONTO PAPER', V(-0.7, PY - 0.25, 0.5), '#6F9BFF', 18);
+  }
+  if (t > lS.start + 0.6 && t < lV.start + 0.3) label('STOPPED: THICK INK STAYS PUT', V(0, PY - 0.25, 0.5), '#FFFFFF', 18);
+  if (t > lV.start + 1.0) label('VENT: AIR IN AS INK IS USED', V(0.95, TOPY - 0.35, 0), '#38BDF8', 18);
+  const writing = t < lS.start + 0.4 || t > lV.start + 1.0;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'BALLPOINT TIP', subtitle: 'CUTAWAY · REAL BALL ≈ 0.5–1 MM · PEN SHOWN UPRIGHT', progress: p,
+    metrics: [
+      { label: 'PEN', value: writing ? 'WRITING' : 'STOPPED', color: '#FF9500' },
+      { label: 'BALL', value: writing ? 'ROLLING' : 'STILL', color: '#FFFFFF' },
+      { label: 'INK', value: writing ? 'FLOWING' : 'HELD', color: '#6F9BFF' },
+    ],
+  });
+};
+// Pipeline API: init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

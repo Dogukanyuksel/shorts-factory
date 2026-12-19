@@ -32,13 +32,23 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Buy now, pay later — four $50 payments; what one missed payment's late fee does to the real cost (use a labeled example fee). → wealth-bnpl-late-fee
 - [x] Balance transfer at 0% with a 3% fee — $5,000 moved from an assumed 24% card: fee vs interest saved over 12 months. → wealth-balance-transfer
 - [x] Missing the 10 best market days — S&P 500 total return with vs without them over 20 years (cite the source study). → atlandı (yayınlanmış "How Missing Just 10 Market Days…" ile aynı konu)
-- [ ] The 4% withdrawal rule — how long $1M lasts at 4% vs 6% withdrawals with an assumed return (label assumptions).
+- [x] The 4% withdrawal rule — how long $1M lasts at 4% vs 6% withdrawals with an assumed return (label assumptions). → wealth-4-vs-6-withdrawal
 - [x] Roth vs traditional — same $6,000 at an assumed 22% tax now vs 12% in retirement; who keeps more. → wealth-tax-now-vs-later
 - [x] A $500 vs $2,000 car insurance deductible — premium saved per year vs the extra paid in one claim (labeled example premiums). → wealth-deductible-500-vs-2000
 - [ ] Extended warranty math — a $200 warranty on a $600 TV vs the chance it actually fails (cite failure-rate source).
-- [ ] 529 plan growth — $100/month from birth to 18 at an assumed 6%; how much is growth.
+- [x] 529 plan growth — $100/month from birth to 18 at an assumed 6%; how much is growth. → atlandı (yayındaki "Saving $1 a Day From Birth to 18" ile neredeyse aynı)
 - [x] Credit card rewards vs carrying a balance — 2% cash back vs an assumed 22% APR on the same $1,000. → wealth-rewards-vs-interest
 - [x] Dollar-cost averaging — $500/month buying through a dip; average price paid vs the average market price. → wealth-dca-through-dip
+- [ ] Tipping math — 15% vs 20% vs 25% on a $60 bill, and what 5 extra points add up to over a year of weekly dinners.
+- [ ] Emergency fund math — $10,000 in a 0.01% account vs an assumed 4% high-yield savings rate for 5 years (label assumed rates).
+- [ ] Lease vs buy a car — 3-year lease payments vs a loan you pay off and keep (example numbers, label assumptions).
+- [ ] Gym membership — $50/month used 4 times vs 20 times a month: cost per visit.
+- [ ] Bulk buying — a $20 pack that lasts 3× longer vs a $9 pack, and the waste if half spoils.
+- [ ] Paying $1,200 a year upfront vs $110 a month — what the "monthly convenience" costs as an annual rate.
+- [ ] Price-per-unit traps — a "family size" box that costs more per ounce than the regular size (example prices).
+- [ ] Inflation and your cash raise — a 5% savings rate with 3% inflation: the real return (Fisher approximation).
+- [ ] Credit utilization — same $1,000 balance on a $2,000 limit vs a $10,000 limit (50% vs 10%); what lenders see.
+- [ ] Opportunity cost of a $40,000 car vs a $25,000 car — invest the $15,000 difference for 10 years at an assumed 7%.
 
 ## Bio Mechanics (bio)
 - [x] Cracking your knuckles — gas bubbles in synovial fluid pop; no proven arthritis link (Unger's 60-year self-test). → bio-cracking-knuckles
@@ -69,7 +79,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why you get a "stitch" when running — side pain near the diaphragm; leading ideas, cause not settled (label it).
 - [x] Why cuts scab — platelets plug the hole and fibrin threads knit a clot that dries into a scab. → bio-cut-scab
 - [ ] Why your nose runs in the cold — cold air triggers extra mucus, and breath moisture condenses in the nose.
-- [ ] Why you can't tickle yourself — the brain predicts your own movement and dampens the feeling (cerebellum).
+- [x] Why you can't tickle yourself — the brain predicts your own movement and dampens the feeling (cerebellum). → bio-cant-tickle-yourself
 - [ ] Why your teeth hurt with ice cream — exposed dentin tubes let cold reach the tooth nerve (sensitivity).
 - [ ] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color.
 - [ ] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it.
@@ -100,7 +110,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why a spinning top stays up — angular momentum makes it precess instead of falling (until friction slows it).
 - [ ] A tablecloth pulled out from under dishes — inertia + short contact time means little friction impulse.
 - [ ] Why a tightrope walker carries a long pole — a bigger moment of inertia slows any tipping.
-- [ ] Sound vs light from a lightning strike — 343 m/s vs ~300,000 km/s; about 3 s per kilometer.
+- [x] Sound vs light from a lightning strike — 343 m/s vs ~300,000 km/s; about 3 s per kilometer. → thunder-delay-seed330
 - [ ] Why a bike stays up when moving — steering geometry and gyroscopic effects (label: still studied).
 - [ ] Ice skater vs a car on ice — the same friction coefficient means the same stopping distance from the same speed.
 - [ ] Why the sky's water doesn't fall all at once — cloud droplets fall at ~1 cm/s; raindrops at ~9 m/s (drag vs size).
@@ -133,7 +143,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] How electric power steering helps you turn — a torque sensor reads your effort and a motor adds force.
 - [x] How a car's thermostat works — a wax pellet melts near ~90 °C, expands and opens the coolant valve. → explainer-car-thermostat-wax
 - [x] How a bicycle freewheel clicks — spring-loaded pawls slip over a ratchet when you stop pedaling. → explainer-bike-freewheel-click
-- [ ] How a ballpoint pen writes — a tiny ball rolls in a socket and picks up ink like a roller.
+- [x] How a ballpoint pen writes — a tiny ball rolls in a socket and picks up ink like a roller. → explainer-ballpoint-pen-ball
 - [ ] How a gas stove knob lights the flame — a piezo crystal makes a spark when snapped.
 - [ ] How a car jack lifts a car — a long screw/scissor trades distance for force (mechanical advantage).
 - [x] How a thermos keeps coffee hot — a vacuum gap stops conduction and convection; a silver coating cuts radiation. → explainer-thermos-vacuum-flask

@@ -1,0 +1,232 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why thunder arrives after the lightning flash.
+  Strike 3 km away. Light: 3,000 m / 3×10⁸ m/s = 0.00001 s (instant). Sound in air ≈ 343 m/s (at ~20 °C):
+  3,000 / 343 = 8.75 s — shown in real time. Rule of thumb: seconds ÷ 3 ≈ km, seconds ÷ 5 ≈ miles
+  (8.75 / 3 = 2.9 km; 8.75 / 5 = 1.75 mi vs 1.86 mi actual). Speed of sound varies with temperature.
+  Scale: 1 unit = 1,154 m (3 km = 2.6 units). Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, HOOK = 'WHY THE DELAY?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, same: 4.0, light: 7.53, sound: 12.51, rule: 19.28, verdict: 24.07 };
+const C = 343, DIST = 3000, SC = 2.6 / DIST, ZS = -1.3, ZO = 1.3, TS = B.same + 0.5, TA = TS + DIST / C;
+const NRAIN = 160;
+const CAPS = [
+  [B.hook, 'WHY THE DELAY?'],
+  [B.same, 'SAME INSTANT · 3 KM AWAY'],
+  [B.light, 'LIGHT: ≈ 0.00001 S'],
+  [B.sound, 'SOUND: 343 M/S → ≈ 9 S'],
+  [B.rule, 'SECONDS ÷ 3 ≈ KM'],
+  [B.verdict, 'SECONDS ÷ 5 ≈ MILES'],
+  [B.verdict + 2.6, "COMMENT 'THUNDER'"],
+];
+let bolt = null, boltMat = null, cloudMat = null, ring = null, shell = null, ray = null, house = null, rain = null, rainBase = [];
+
+window.getEvents = () => cachedEvents;
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 44, fogDensity: 0.015, floorY: 0 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.02, 3.4), mats.darkMetal);
+  ground.position.set(0, -0.01, 0);
+  scene.add(ground);
+  // km ticks along the line from strike to observer
+  for (let k = 0; k <= 3; k++) {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.004, 0.012), mats.glow(0xffffff, 0.5));
+    tk.position.set(0, 0.002, ZS + k * 1000 * SC);
+    scene.add(tk);
+  }
+  // storm cloud
+  cloudMat = mats.glass(0x5a6270, 0.85);
+  const cloud = new THREE.Group();
+  for (let i = 0; i < 9; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.22 + 0.12 * rnd(i), 20, 14), cloudMat);
+    s.position.set((rnd(i + 10) - 0.5) * 0.9, (rnd(i + 20) - 0.5) * 0.15, (rnd(i + 30) - 0.5) * 0.4);
+    cloud.add(s);
+  }
+  cloud.position.set(0, 0.86, ZS);
+  scene.add(cloud);
+  // lightning bolt (zigzag)
+  const pts = [];
+  for (let i = 0; i <= 8; i++) pts.push(new THREE.Vector3((i % 2 ? 1 : -1) * 0.06 * (i > 0 && i < 8 ? 1 : 0) + (rnd(i + 40) - 0.5) * 0.05, 0.74 * (1 - i / 8), ZS));
+  boltMat = mats.glow(0xe8f6ff, 3.0);
+  bolt = new THREE.Group();
+  for (let i = 0; i < 8; i++) {
+    const a = pts[i], b = pts[i + 1], len = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, len, 8), boltMat);
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    bolt.add(m);
+  }
+  scene.add(bolt);
+  // light ray and the sound front
+  const ra0 = new THREE.Vector3(0, 0.37, ZS), ra1 = new THREE.Vector3(0.15, 0.2, ZO);
+  ray = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, ra0.distanceTo(ra1), 8), mats.glow(0xffffff, 2.5));
+  ray.position.copy(ra0).add(ra1).multiplyScalar(0.5);
+  ray.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ra1.clone().sub(ra0).normalize());
+  scene.add(ray);
+  ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 8, 96).rotateX(Math.PI / 2), mats.glow(0x00f0ff, 1.6));
+  ring.position.set(0, 0.01, ZS);
+  scene.add(ring);
+  shell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), mats.glass(0x00f0ff, 0.08));
+  shell.material.depthWrite = false;
+  shell.position.set(0, 0, ZS);
+  scene.add(shell);
+  // the observer's house
+  house = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.2, 0.24), mats.steel);
+  body.position.y = 0.1;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.14, 4), mats.glow(0xff3b30, 0.4));
+  roof.position.y = 0.27;
+  roof.rotation.y = Math.PI / 4;
+  const win = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.005), mats.glow(0xffd60a, 1.2));
+  win.position.set(0, 0.11, -0.123);
+  house.add(body, roof, win);
+  house.position.set(0.15, 0, ZO);
+  scene.add(house);
+  // rain streaks
+  const rp = new Float32Array(NRAIN * 6);
+  for (let i = 0; i < NRAIN; i++) rainBase.push(new THREE.Vector3((rnd(i + 60) - 0.5) * 2.4, rnd(i + 70) * 1.4, ZS + (rnd(i + 80) - 0.3) * 2.2));
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+  rain = new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ color: 0x9ad7ff, transparent: true, opacity: 0.35 }));
+  scene.add(rain);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 30;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: TS, type: 'break', pitchIndex: 2, intensity: 0.7 },
+    { t: TA, type: 'win', pitchIndex: 1, intensity: 0.8 },
+  ];
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const since = t - TS;
+  // flicker inside the cloud during the hook; the main strike at TS
+  const flick = t < TS ? Math.max(0, Math.sin(t * 9) * Math.sin(t * 3.7)) * 0.6 : 0;
+  const strike = since >= 0 ? Math.max(0, 1 - since / 0.9) : 0;
+  bolt.visible = strike > 0.02;
+  boltMat.emissiveIntensity = 3.0 * strike;
+  cloudMat.emissive && cloudMat.emissive.setRGB(flick * 0.5 + strike * 0.8, flick * 0.55 + strike * 0.85, flick * 0.7 + strike);
+  ray.visible = since >= 0 && since < 0.6;
+  // sound front grows at 343 m/s (real time) until it passes the house
+  const r = Math.max(0.001, since * C * SC);
+  ring.visible = shell.visible = since > 0 && r < (ZO - ZS) + 0.6;
+  ring.scale.setScalar(r);
+  shell.scale.setScalar(r);
+  const arrived = t >= TA;
+  const hit = arrived ? Math.max(0, 1 - (t - TA) / 1.2) : 0;
+  house.position.x = 0.15 + 0.015 * Math.sin(t * 60) * hit;
+  const ra = rain.geometry.attributes.position.array;
+  for (let i = 0; i < NRAIN; i++) {
+    const b = rainBase[i], y = ((b.y - t * 1.8) % 1.4 + 1.4) % 1.4;
+    ra[i * 6] = b.x; ra[i * 6 + 1] = y; ra[i * 6 + 2] = b.z;
+    ra[i * 6 + 3] = b.x; ra[i * 6 + 4] = y + 0.06; ra[i * 6 + 5] = b.z;
+  }
+  rain.geometry.attributes.position.needsUpdate = true;
+  const shake = microShake(t, TA, 0.3, 0.02) + microShake(t, TS, 0.2, 0.01);
+  // camera behind the house, looking toward the storm
+  const wide = smooth(0.2, B.same, t);
+  const target = V(0, lerp(0.75, 0.18, wide), lerp(ZS, 0.15, wide));
+  const cz = lerp(ZS + 1.8, ZO + 2.6, wide);
+  stage.camera.position.set(lerp(0.4, 1.3, wide) + shake, lerp(0.9, 2.3, wide), cz);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (wide > 0.6) {
+    for (let k = 1; k <= 3; k++) label(`${k} KM`, V(-0.42, 0.02, ZS + k * 1000 * SC), '#9AA4B2', 15);
+    label('YOU', V(0.15, 0.48, ZO), '#FFFFFF', 18);
+  }
+  if (since >= 0 && since < 2.5) label('FLASH SEEN AFTER 0.00001 S', V(0.1, 0.5, 0.1), '#FFFFFF', 18);
+  if (since > 0.3 && !arrived) label(`SOUND: ${Math.round(since * C).toLocaleString('en-US')} M`, V(0, 0.12, ZS + r), '#00F0FF', 18);
+  if (arrived && t < TA + 2.5) label('BOOM — 8.7 S LATER', V(0.15, 0.68, ZO), '#00F0FF', 20);
+  if (t > B.rule + 0.4) label('8.7 S ÷ 3 ≈ 2.9 KM', V(0.5, 0.05, 0.0), '#FFD60A', 21);
+  if (t > B.verdict + 0.4) label('8.7 S ÷ 5 ≈ 1.75 MI', V(0.5, 0.05, 0.3), '#FFD60A', 19);
+  const secs = since < 0 ? 0 : Math.min(since, DIST / C);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'FLASH-TO-BANG', subtitle: 'STRIKE 3 KM AWAY · SOUND 343 M/S AT ~20 °C', progress: p,
+    metrics: [
+      { label: 'LIGHT', value: since >= 0 ? '0.00001 S' : '—', color: '#FFFFFF' },
+      { label: 'SINCE FLASH', value: `${secs.toFixed(1)} S`, color: '#00F0FF' },
+      { label: 'THUNDER', value: arrived ? 'HEARD' : (since >= 0 ? 'ON ITS WAY' : '—'), color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

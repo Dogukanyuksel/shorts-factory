@@ -52,7 +52,8 @@ export type PhysicsNiche =
   | "seesaw-torque"
   | "anchor-pool-level"
   | "throw-angle-45"
-  | "skydiver-terminal";
+  | "skydiver-terminal"
+  | "thunder-delay";
 
 export type PhysicsJob = {
   id: string;
@@ -181,6 +182,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "thunder-delay-seed330",
+    channel: "physics",
+    niche: "thunder-delay",
+    seed: 330,
+    seconds: 30,
+    hook: "WHY THE DELAY?",
+    narration:
+      "You see the lightning first, then hear the thunder. Why the delay? Both start at the same instant, three kilometers away. Light covers that in about a hundred thousandth of a second, so the flash is instant. Sound crawls at about three hundred forty three meters per second, so the thunder takes almost nine seconds. Count the seconds and divide by three, and you get the distance in kilometers. Divide by five for miles instead. Comment THUNDER.",
+    title: "Why Thunder Comes Seconds After the Lightning",
+    description:
+      "Lightning and thunder happen at the same instant, but they travel at wildly different speeds. From a strike 3 km away, the light reaches you in about 0.00001 s — effectively instantly. Sound moves at about 343 m/s in air (around 20 °C), so the thunder needs about 8.7 seconds to cover the same 3 km, shown here in real time. That gives a handy rule of thumb: count the seconds from flash to bang and divide by 3 for kilometers, or by 5 for miles (8.7 ÷ 5 ≈ 1.75 mi; the exact distance is 1.86 mi). The speed of sound changes a little with temperature.\n\n#shorts #physics #lightning #thunder #science",
+    tags: ["lightning and thunder delay", "speed of sound vs light", "how far away is lightning", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -594,6 +610,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Inside the rear hub, the gear is joined to a ring of sloped ratchet teeth, and the hub that turns the wheel carries small spring-loaded pawls. When you pedal, the steep face of each tooth catches a pawl and the gear drives the wheel. When you stop pedaling, the wheel keeps spinning but the gear stops — so the pawls slide up each sloped tooth, and at the edge their springs snap them back down. Each snap is a click. It's a one-way ratchet: it drives forward and lets you coast without the pedals turning. Layouts vary (some hubs put the pawls on the gear side, others use toothed rings instead of pawls). Cutaway with 24 teeth and 3 pawls. Simplified educational model.\n\n#shorts #bicycle #freewheel #engineering #howitworks",
     tags: ["why does my bike click", "freewheel ratchet", "bike hub pawls", "how a freehub works", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-ballpoint-pen-ball",
+    channel: "explainer",
+    episode: "ballpoint-pen-ball",
+    title: "How a Ballpoint Pen Writes Without Leaking",
+    description:
+      "The tip of a ballpoint pen holds a tiny hard ball — typically about 0.5 to 1 mm across — in a socket whose lip is narrower than the ball, so it can spin but can't fall out. The top of the ball touches thick, oil-based ink fed down from the refill. As you write, the ball rolls like a paint roller: it carries a thin coat of ink around and presses it onto the paper. When you stop, the ball just sits in its socket and the thick ink doesn't run out on its own. A small vent lets air in behind the ink as it's used up. Pen shown upright for clarity (you normally hold it tilted); cutaway with the ball enlarged. Simplified educational model.\n\n#shorts #ballpointpen #howitworks #engineering #everydayscience",
+    tags: ["how does a ballpoint pen work", "ballpoint pen tip", "pen ball socket", "everyday engineering", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1958,6 +1984,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "thunder-delay": {
+    hooks: ["WHY THE DELAY?", "FLASH… THEN BOOM", "HOW FAR WAS THAT STRIKE?"],
+    narrations: [
+      "Light from a strike 3 km away arrives in about 0.00001 seconds, but sound at 343 meters per second takes almost 9 seconds.",
+      "Count the seconds from flash to thunder and divide by three to get the distance in kilometers, or by five for miles.",
+    ],
+    titlePrefix: "Flash-to-Bang",
+    topic: "speed of sound vs speed of light",
+  },
   "skydiver-terminal": {
     hooks: ["WHY DO YOU STOP SPEEDING UP?", "120 MPH AND NOT FASTER", "THE SKYDIVER SPEED LIMIT"],
     narrations: [
@@ -2240,6 +2275,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "anchor-pool-level": "Anchor Overboard",
   "throw-angle-45": "Best Throwing Angle",
   "skydiver-terminal": "Skydiver Terminal Velocity",
+  "thunder-delay": "Flash-to-Bang",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2295,6 +2331,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "anchor-pool-level": "GUESS WHERE THE WATER GOES",
   "throw-angle-45": "GUESS THE WINNING ANGLE",
   "skydiver-terminal": "GUESS THE TOP SPEED",
+  "thunder-delay": "GUESS THE DISTANCE",
 };
 
 function formatEpisodeLabel(slug: string): string {
