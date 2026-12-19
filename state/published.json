@@ -1577,6 +1577,21 @@
       },
       "publishedAt": "2026-12-19T14:47:34.805Z",
       "instagramMediaId": "17963287194290104"
+    },
+    {
+      "id": "thunder-delay-seed330",
+      "channel": "physics",
+      "title": "Why Thunder Comes Seconds After the Lightning",
+      "videoId": "_ZAHekYVa7Y",
+      "url": "https://youtube.com/shorts/_ZAHekYVa7Y",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-19T18:30:26.290Z",
+      "instagramMediaId": "17894591082619763"
     }
   ],
   "removedVideoIds": [
