@@ -1547,6 +1547,21 @@
       },
       "publishedAt": "2026-12-18T23:18:42.444Z",
       "instagramMediaId": "17912955660656455"
+    },
+    {
+      "id": "skydiver-terminal-seed329",
+      "channel": "physics",
+      "title": "Why Skydivers Stop Speeding Up at 120 mph",
+      "videoId": "k659ndQZTJw",
+      "url": "https://youtube.com/shorts/k659ndQZTJw",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-19T14:32:16.272Z",
+      "instagramMediaId": "17974750989194704"
     }
   ],
   "removedVideoIds": [
