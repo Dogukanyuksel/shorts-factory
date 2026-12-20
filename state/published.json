@@ -1637,6 +1637,21 @@
       },
       "publishedAt": "2026-12-19T22:42:56.121Z",
       "instagramMediaId": "18139553093498457"
+    },
+    {
+      "id": "siren-doppler-seed332",
+      "channel": "physics",
+      "title": "Why a Siren's Pitch Drops as It Passes You",
+      "videoId": "75l3M0HvN4c",
+      "url": "https://youtube.com/shorts/75l3M0HvN4c",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-20T14:24:07.544Z",
+      "instagramMediaId": "18188197837435273"
     }
   ],
   "removedVideoIds": [
