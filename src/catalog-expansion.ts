@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-20) — kuyruğun başında.
+  {
+    id: "wealth-yearly-vs-monthly",
+    channel: "wealth",
+    episode: "wealth-yearly-vs-monthly",
+    title: "Pay $1,200 Yearly or $110 Monthly? The Hidden Rate",
+    description:
+      "Example prices, not a specific company: a yearly plan costs $1,200 upfront, or $110 a month. Twelve monthly payments add up to $1,320 — $120 more. Paying monthly is like borrowing the part you haven't paid yet, so that $120 acts as interest. With each monthly payment due at the start of the month, the rate that balances the two works out to about 21% a year (APR). Upfront only comes out ahead if you would really keep the plan for all 12 months — the option to cancel early has value of its own. No taxes or fees included.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #subscriptions #interestrate #personalfinance #money",
+    tags: ["pay yearly or monthly", "annual vs monthly subscription", "hidden interest rate", "subscription math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-19, tur 3) — kuyruğun başında.
   {
     id: "wealth-4-vs-6-withdrawal",
@@ -416,6 +427,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-20) — kuyruğun başında.
+  {
+    id: "bio-ice-cream-teeth",
+    channel: "bio",
+    episode: "bio-ice-cream-teeth",
+    title: "Why Ice Cream Makes Some Teeth Hurt",
+    description:
+      "Enamel is the hard outer shell of a tooth's crown. Underneath it, dentin is packed with microscopic fluid-filled tubules that run toward the pulp, where the nerve is. When enamel wears thin or gums pull back, root dentin is exposed and those tubules open to the mouth. The leading explanation, the hydrodynamic theory (Brännström), says cold makes the fluid in the open tubules move suddenly — and nerve endings at the pulp end sense that movement as a sharp, short pain. Tooth, tubules and gum are shown as a simplified schematic, not to scale; tubules are drawn far larger and fewer than real; cementum and bone are not shown. Lasting or worsening tooth pain means see a dentist or doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #teeth #sensitiveteeth #biology #science",
+    tags: ["why do my teeth hurt with cold", "sensitive teeth", "dentin tubules", "hydrodynamic theory", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-19, tur 3) — kuyruğun başında.
   {
     id: "bio-cant-tickle-yourself",

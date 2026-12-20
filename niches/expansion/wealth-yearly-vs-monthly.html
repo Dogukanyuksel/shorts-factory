@@ -1,0 +1,174 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: the same yearly plan paid $1,200 upfront vs $110 a month (example prices).
+  12 × $110 = $1,320 → $120 extra. Payments due at the START of each month (first one today): the rate r that makes
+  Σ_{k=0..11} 110/(1+r)^k = 1200 is r ≈ 1.78%/month → APR ≈ 21.4% (≈ 23.6% effective). Assumes you keep it all 12 months.
+  No taxes or fees. Computed with a bisection solve, not invented.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Paying monthly instead of yearly can cost you more than you think.", caption: 'MONTHLY COSTS MORE?' },
+  { id: 'plan', text: "Example plan: twelve hundred dollars upfront, or one hundred ten a month.", caption: '$1,200 OR $110/MONTH' },
+  { id: 'total', text: "Twelve monthly payments add up to thirteen twenty. That's one hundred twenty extra.", caption: '12 × $110 = $1,320' },
+  { id: 'rate', text: "Treat that extra as interest on the part you haven't paid yet.", caption: 'EXTRA = INTEREST' },
+  { id: 'apr', text: "It works out to about twenty one percent a year.", caption: '≈ 21% A YEAR' },
+  { id: 'verdict', text: "Upfront only wins if you'd keep it all year. Comment YEAR.", caption: "COMMENT 'YEAR'" },
+];
+const UP = 1200, MO = 110, N = 12, APR = 21.4;
+const FLOOR = -0.95, XS = [-0.45, 0.45], HU = 1.1 / UP, SW = 0.5, GAP = 0.008;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let upBlock = null, slabs = [], extra = null, line1200 = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) { return '$' + Math.round(v).toLocaleString('en-US'); }
+function landT(k) {
+  const a = getLine('plan', 1).start + 0.8, b = getLine('total', 2).start + 2.2;
+  return a + (k / (N - 1)) * (b - a);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 0.8), mats.darkMetal);
+  pad.position.set(0, FLOOR - 0.03, 0);
+  scene.add(pad);
+  const ug = new THREE.BoxGeometry(SW, 1, SW);
+  ug.translate(0, 0.5, 0);
+  upBlock = new THREE.Mesh(ug, mats.gold);
+  upBlock.position.set(XS[0], FLOOR, 0);
+  scene.add(upBlock);
+  const ue = addXrayEdges(ug, 0xffffff, 0.25);
+  upBlock.add(ue);
+  const sh = MO * HU - GAP;
+  const sg = new THREE.BoxGeometry(SW, sh, SW);
+  sg.translate(0, sh / 2, 0);
+  for (let k = 0; k < N; k++) {
+    const s = new THREE.Mesh(sg, mats.gold);
+    s.add(addXrayEdges(sg, 0xffffff, 0.25));
+    scene.add(s);
+    slabs.push(s);
+  }
+  // translucent red sleeve over the part of the monthly stack above $1,200
+  const eh = (N * MO - UP) * HU;
+  const eg = new THREE.BoxGeometry(SW + 0.04, eh, SW + 0.04);
+  eg.translate(0, eh / 2, 0);
+  extra = new THREE.Mesh(eg, mats.glass(0xff3b30, 0.5));
+  extra.material.depthWrite = false;
+  extra.position.set(XS[1], FLOOR + UP * HU, 0);
+  scene.add(extra);
+  // the $1,200 reference line across both columns
+  line1200 = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.012, 0.012), mats.glow(0xffd60a, 1.2));
+  line1200.position.set(0, FLOOR + UP * HU, SW / 2 + 0.03);
+  scene.add(line1200);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [];
+  for (let k = 0; k < N; k++) EVENTS.push({ t: Math.max(0.1, landT(k)), type: 'bounce', pitchIndex: k % 8, intensity: 0.25 });
+  EVENTS.push({ t: Math.max(0.2, getLine('total', 2).end - 0.6), type: 'break', intensity: 0.5 });
+  EVENTS.push({ t: Math.max(0.3, getLine('apr', 4).start + 0.6), type: 'win', intensity: 0.6 });
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lP = getLine('plan', 1), lT = getLine('total', 2), lR = getLine('rate', 3), lA = getLine('apr', 4), lV = getLine('verdict', 5);
+  // upfront block grows from the floor in the hook, as one payment
+  const up = smooth(0.2, 1.6, t);
+  upBlock.scale.y = Math.max(0.001, UP * HU * up);
+  let paid = 0;
+  slabs.forEach((s, k) => {
+    const tk = landT(k);
+    const u = smooth(tk - 0.35, tk, t);
+    s.visible = u > 0;
+    s.position.set(XS[1], FLOOR + k * MO * HU + (1 - u) * 0.3, 0);
+    if (t >= tk) paid += MO;
+  });
+  const overT = lT.end - 0.6;
+  extra.visible = t > overT;
+  extra.material.opacity = 0.5 * smooth(overT, overT + 0.4, t) * (0.85 + 0.15 * Math.sin(t * 6));
+  line1200.visible = up > 0.95;
+  line1200.scale.x = smooth(1.4, 2.0, t);
+  const shake = microShake(t, overT, 0.2, 0.02);
+  const wide = smooth(0.3, lP.start + 1.0, t);
+  const target = V(0, FLOOR + 0.6, 0);
+  const dist = lerp(3.5, 4.0, wide);
+  const ang = lerp(0.3, 0.12, wide) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + shake, target.y + 0.55, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('PAY ONCE', V(XS[0], FLOOR - 0.15, 0.4), '#FFFFFF', 19);
+  label('PAY MONTHLY', V(XS[1], FLOOR - 0.15, 0.4), '#FFD60A', 19);
+  if (up > 0.95) label(money(UP), V(XS[0], FLOOR + UP * HU + 0.12, 0), '#FFD60A', 21);
+  if (paid > 0) label(`${money(paid)} · ${paid / MO} × ${money(MO)}`, V(XS[1], FLOOR + Math.max(paid, UP) * HU + 0.12, 0), '#FFD60A', 18);
+  if (t > overT) label(`+${money(N * MO - UP)} EXTRA`, V(XS[1] + 0.05, FLOOR + (UP + 60) * HU, 0.45), '#FF3B30', 20);
+  if (t > lR.start + 0.3 && t < lA.start + 0.2) label("YOU'RE BORROWING THE UNPAID PART", V(0, FLOOR + 0.35, 0.6), '#FFFFFF', 17);
+  if (t > lA.start + 0.4) label(`≈ ${Math.round(APR)}% A YEAR (APR)`, V(0, FLOOR + 0.35, 0.6), '#FF3B30', 26);
+  if (t > lV.start + 0.3) label("ONLY IF YOU'D USE ALL 12 MONTHS", V(0, FLOOR + 0.1, 0.6), '#30D158', 17);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'PAY YEARLY OR MONTHLY?', subtitle: 'EXAMPLE PRICES · PAYMENT DUE AT START OF EACH MONTH', progress: p,
+    metrics: [
+      { label: 'MONTHS PAID', value: String(paid / MO), color: '#FFFFFF' },
+      { label: 'UPFRONT', value: money(UP), color: '#FFD60A' },
+      { label: 'MONTHLY TOTAL', value: money(paid), color: paid > UP ? '#FF3B30' : '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

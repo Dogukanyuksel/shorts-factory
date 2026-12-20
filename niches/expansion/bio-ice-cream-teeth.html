@@ -1,0 +1,310 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR cutaway: why cold food can make a tooth hurt (dentin hypersensitivity).
+  Enamel covers the crown; dentin underneath is full of microscopic fluid-filled tubules running toward the pulp.
+  When enamel wears or gums recede, root dentin tubules are exposed. Hydrodynamic theory (Brännström, 1960s) — the
+  leading explanation — says stimuli such as cold make the tubule fluid move fast (cold: outward flow), and that
+  movement activates nerve endings at the pulp side of the tubules. Simplified schematic, not to scale; tubule count
+  and size exaggerated; cementum and bone omitted (labelled). Levels are qualitative — no invented numbers.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your tooth can hurt from one bite of ice cream. Here's why.", caption: 'WHY ICE CREAM HURTS' },
+  { id: 'layers', text: "Enamel is a hard outer shell. Underneath is dentin, full of tiny tubes.", caption: 'ENAMEL OVER DENTIN' },
+  { id: 'exposed', text: "If enamel wears thin or gums pull back, those tubes open up.", caption: 'TUBES EXPOSED' },
+  { id: 'fluid', text: "Cold makes the fluid inside those open tubes move suddenly.", caption: 'COLD MOVES THE FLUID' },
+  { id: 'nerve', text: "Nerve endings near the pulp sense that movement as sharp pain.", caption: 'NERVE FIRES' },
+  { id: 'verdict', text: "That's the leading theory. Lasting tooth pain? See a dentist.", caption: 'SEE A DENTIST' },
+];
+
+// Right-half profiles (r, y) — simplified molar-ish crown on one root.
+const OUT = [[0, -1.22], [0.12, -1.2], [0.2, -0.8], [0.28, -0.4], [0.35, -0.05], [0.38, 0.05], [0.46, 0.3], [0.5, 0.55], [0.48, 0.75], [0.4, 0.9], [0.2, 0.98], [0, 1.0]];
+const DEN = [[0, -1.22], [0.12, -1.2], [0.2, -0.8], [0.28, -0.4], [0.35, -0.05], [0.36, 0.05], [0.39, 0.3], [0.41, 0.55], [0.38, 0.72], [0.3, 0.82], [0.15, 0.88], [0, 0.9]];
+const PUL = [[0, -1.17], [0.03, -1.15], [0.05, -0.8], [0.08, -0.4], [0.12, -0.05], [0.18, 0.2], [0.2, 0.4], [0.17, 0.55], [0.08, 0.62], [0, 0.64]];
+const GUM_X = 0.9, GUM_BOT = -1.32, GUM_UP = 0.12, GUM_DOWN = -0.42;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let gumR = null, gumKey = '', gumMat = null, tubules = [], beads = [], endings = [], pulse = null, nerve = null, frost = [], scoop = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function silhouette(pts) {
+  const s = new THREE.Shape();
+  s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+  for (let i = pts.length - 2; i > 0; i--) s.lineTo(-pts[i][0], pts[i][1]);
+  s.closePath();
+  return s;
+}
+function rOut(y) {
+  for (let i = 1; i < 7; i++) {
+    const a = OUT[i], b = OUT[i + 1];
+    if (y <= b[1]) return lerp(a[0], b[0], clamp((y - a[1]) / (b[1] - a[1]), 0, 1));
+  }
+  return OUT[7][0];
+}
+function resample(pts, n) {
+  const seg = [];
+  let L = 0;
+  for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(d); L += d; }
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    let want = (k / (n - 1)) * L, i = 0;
+    while (i < seg.length - 1 && want > seg[i]) { want -= seg[i]; i++; }
+    const u = seg[i] > 0 ? clamp(want / seg[i], 0, 1) : 0;
+    out.push([lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)]);
+  }
+  return out;
+}
+function gumShape(top, side) {
+  // region outside the root, from the root surface out to GUM_X, between GUM_BOT and the gum line
+  const s = new THREE.Shape();
+  const ys = [];
+  for (let k = 0; k <= 16; k++) ys.push(lerp(GUM_BOT, top, k / 16));
+  s.moveTo(side * GUM_X, GUM_BOT);
+  s.lineTo(side * GUM_X, top - 0.1);
+  s.quadraticCurveTo(side * (rOut(top) + 0.12), top + 0.02, side * rOut(top), top);
+  for (let k = 15; k >= 0; k--) s.lineTo(side * rOut(ys[k]), ys[k]);
+  s.closePath();
+  return s;
+}
+function gumMesh(top, side) {
+  const g = new THREE.ExtrudeGeometry(gumShape(top, side), { depth: 0.55, bevelEnabled: false, curveSegments: 8 });
+  g.translate(0, 0, -0.55 + 0.004);
+  return new THREE.Mesh(g, gumMat);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.006, floorY: -1.6 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const enamelMat = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.32, metalness: 0.0, side: THREE.DoubleSide, emissive: 0x222018, emissiveIntensity: 0.4 });
+  const lathe = new THREE.LatheGeometry(OUT.map((p) => new THREE.Vector2(p[0], p[1])), 64, Math.PI / 2, Math.PI);
+  scene.add(new THREE.Mesh(lathe, enamelMat));
+  const cap = (pts, color, z, emi) => {
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(silhouette(pts)), new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: color, emissiveIntensity: emi, side: THREE.DoubleSide }));
+    m.position.z = z;
+    scene.add(m);
+    return m;
+  };
+  cap(OUT, 0xf7f5ee, 0.001, 0.15);
+  cap(DEN, 0xe2bf7e, 0.002, 0.18);
+  cap(PUL, 0xff5a7a, 0.003, 0.35);
+  gumMat = new THREE.MeshStandardMaterial({ color: 0xe0707f, roughness: 0.55, emissive: 0x5a1a24, emissiveIntensity: 0.5 });
+  scene.add(gumMesh(GUM_UP, -1));
+  // tubules: straight runs from the pulp wall out to the dentin surface (count and width exaggerated)
+  const P = resample(PUL.slice(1), 44), D = resample(DEN.slice(1), 44);
+  const tubMat = new THREE.MeshBasicMaterial({ color: 0x8a6430 });
+  for (let side = -1; side <= 1; side += 2) {
+    for (let i = 0; i < 44; i++) {
+      const p = P[i], q = D[i];
+      if (q[1] < -0.62 || p[0] < 0.035) continue;
+      const a = new THREE.Vector3(side * p[0], p[1], 0.006), b = new THREE.Vector3(side * q[0], q[1], 0.006);
+      const len = a.distanceTo(b) * 0.97;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.008, len, 0.002), tubMat.clone());
+      m.position.copy(a).lerp(b, 0.5);
+      m.rotation.z = Math.atan2(b.y - a.y, b.x - a.x) - Math.PI / 2;
+      scene.add(m);
+      const open = side === 1 && q[1] < 0.04 && q[1] > GUM_DOWN + 0.02;
+      tubules.push({ m, a, b, open });
+      if (open) {
+        for (let f = 0; f < 3; f++) {
+          const bd = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), mats.glow(0x38bdf8, 1.4));
+          bd.position.z = 0.01;
+          scene.add(bd);
+          beads.push({ bd, a, b, f: 0.18 + f * 0.24 });
+        }
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), mats.glow(0xffe066, 1.0));
+        e.position.set(a.x, a.y, 0.012);
+        scene.add(e);
+        endings.push(e);
+      }
+    }
+  }
+  // nerve bundle up the pulp (schematic)
+  const curve = new THREE.CatmullRomCurve3([V(0, -1.15, 0.01), V(0.02, -0.6, 0.01), V(0.05, -0.1, 0.01), V(0.08, 0.3, 0.01), V(0.06, 0.5, 0.01)]);
+  nerve = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.014, 8, false), mats.glow(0xffd60a, 0.6));
+  nerve.userData.curve = curve;
+  scene.add(nerve);
+  pulse = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 12), mats.glow(0xffffff, 2.0));
+  scene.add(pulse);
+  // ice cream scoop on a cone, kept clear of the crown
+  scoop = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 24), new THREE.MeshStandardMaterial({ color: 0xffc2d4, roughness: 0.75, emissive: 0x402030, emissiveIntensity: 0.4 }));
+  scoop.add(ball);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0xc8904a, roughness: 0.8, side: THREE.DoubleSide }));
+  cone.rotation.z = Math.PI;
+  cone.position.y = -0.48;
+  scoop.add(cone);
+  scoop.rotation.z = 0.5;
+  scene.add(scoop);
+  for (let i = 0; i < 26; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.012 + (i % 3) * 0.006, 8, 6), mats.glow(0xbfe9ff, 1.2));
+    scene.add(s);
+    frost.push(s);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('exposed', 2).start + 1.2), type: 'bounce', pitchIndex: 2, intensity: 0.3 },
+    { t: Math.max(0.2, getLine('fluid', 3).start + 0.9), type: 'break', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('nerve', 4).start + 0.6), type: 'bounce', pitchIndex: 6, intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function proj(v) {
+  tmpV.copy(v).project(stage.camera);
+  return [(tmpV.x * 0.5 + 0.5) * W, (-tmpV.y * 0.5 + 0.5) * H];
+}
+function text(str, x, y, color, size, align) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const w = ctx.measureText(str).width;
+  const lo = align === 'left' ? 14 * S : align === 'right' ? w + 14 * S : w / 2 + 14 * S;
+  const hi = align === 'left' ? w + 14 * S : align === 'right' ? 14 * S : w / 2 + 14 * S;
+  x = clamp(x, lo, W - hi);
+  ctx.textAlign = align || 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(str, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function lead(str, v, dx, dy, color, size, alpha) {
+  if (alpha <= 0.01) return;
+  const S = W / 720, [ax, ay] = proj(v);
+  const ex = ax + dx * S, ey = ay + dy * S;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5 * S;
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(ax, ay, 4 * S, 0, Math.PI * 2); ctx.fill();
+  text(str, ex + (dx >= 0 ? 6 : -6) * S, ey + 7 * S, color, size, dx >= 0 ? 'left' : 'right');
+  ctx.restore();
+}
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('layers', 1), lE = getLine('exposed', 2), lF = getLine('fluid', 3), lN = getLine('nerve', 4), lV = getLine('verdict', 5);
+  // gum recession on the right side only
+  const rec = smooth(lE.start + 0.6, lE.start + 2.2, t);
+  const top = lerp(GUM_UP, GUM_DOWN, rec);
+  const key = top.toFixed(3);
+  if (key !== gumKey) {
+    if (gumR) { stage.scene.remove(gumR); gumR.geometry.dispose(); }
+    gumR = gumMesh(top, 1);
+    stage.scene.add(gumR);
+    gumKey = key;
+  }
+  const opened = rec > 0.9;
+  const shift = smooth(lF.start + 0.6, lF.start + 1.3, t);
+  const firing = t > lN.start + 0.3;
+  tubules.forEach((tb) => {
+    tb.m.material.color.setHex(tb.open && opened ? 0x38bdf8 : 0x8a6430);
+  });
+  beads.forEach((b) => {
+    b.bd.visible = opened;
+    const jig = shift > 0 ? 0.03 * Math.sin(t * 9 + b.f * 20) * shift : 0;
+    const f = clamp(b.f + 0.22 * shift + jig, 0.05, 0.95);
+    b.bd.position.set(lerp(b.a.x, b.b.x, f), lerp(b.a.y, b.b.y, f), 0.01);
+  });
+  endings.forEach((e, i) => {
+    const fl = firing ? 0.5 + 0.5 * Math.sin(t * 14 + i) : 0;
+    e.scale.setScalar(1 + fl * 0.8);
+    e.material.emissiveIntensity = 0.6 + fl * 2.0;
+  });
+  nerve.material.emissiveIntensity = firing ? 1.2 + 0.6 * Math.sin(t * 10) : 0.5;
+  pulse.visible = firing;
+  if (firing) pulse.position.copy(nerve.userData.curve.getPoint(1 - (((t - lN.start) * 0.7) % 1)));
+  // ice cream arrives in the hook, cold mist reaches the exposed neck during the fluid beat
+  const inS = smooth(0.1, 1.6, t), outS = smooth(lL.start, lL.start + 1.0, t);
+  scoop.position.set(lerp(1.7, 0.82, inS) + outS * 1.2, lerp(1.25, 1.0, inS), 0.05);
+  scoop.visible = scoop.position.x < 2.5;
+  const coldOn = smooth(lF.start, lF.start + 0.6, t) * (1 - smooth(lV.start, lV.start + 1, t)) + (1 - outS) * inS;
+  frost.forEach((s, i) => {
+    const u = (t * 0.25 + i / frost.length) % 1;
+    const nearNeck = t > lL.start + 1;
+    const cx = nearNeck ? 0.5 : 0.62, cy = nearNeck ? -0.2 : 0.95;
+    s.visible = coldOn > 0.05;
+    s.position.set(cx + 0.22 * Math.cos(i * 2.4) * (1 - u * 0.5) - u * 0.08, cy + 0.2 * Math.sin(i * 1.7) - (nearNeck ? 0 : u * 0.2), 0.08 + 0.05 * Math.sin(i));
+    s.scale.setScalar(coldOn * (1 - u));
+  });
+  const zoom = smooth(lE.start - 0.2, lE.start + 1.0, t) * (1 - 0.55 * smooth(lV.start + 0.2, lV.start + 1.6, t));
+  const target = V(lerp(0.12, 0.3, zoom), lerp(0.02, -0.12, zoom), 0);
+  const dist = lerp(6.6, 2.6, zoom);
+  const ang = lerp(0.32, 0.18, zoom) + 0.03 * Math.sin(t * 0.4);
+  const sh = microShake(t, lN.start + 0.6, 0.2, 0.01);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + sh, target.y + 0.05 * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const aL = smooth(lL.start + 0.2, lL.start + 0.7, t) * (1 - smooth(lE.start - 0.4, lE.start, t));
+  lead('ENAMEL', V(-0.47, 0.62, 0.01), -70, -40, '#FFFFFF', 19, aL);
+  lead('DENTIN', V(-0.3, 0.45, 0.01), -110, 30, '#E9C27F', 19, aL);
+  lead('PULP + NERVE', V(0.08, 0.2, 0.01), 120, -10, '#FF6B8A', 19, aL);
+  lead('TINY TUBES', V(0.3, 0.6, 0.01), 90, -60, '#38BDF8', 17, aL);
+  if (t > lL.start + 0.7 && t < lE.start) lead('GUM', V(0.6, -0.4, 0.01), 60, 40, '#FF9DAA', 17, aL);
+  const aE = smooth(lE.start + 1.8, lE.start + 2.3, t) * (1 - smooth(lV.start, lV.start + 0.4, t));
+  lead('GUM PULLED BACK', V(0.42, GUM_DOWN + 0.02, 0.01), 70, 40, '#FF9DAA', 17, aE * (t < lF.start ? 1 : 0));
+  lead('OPEN TUBES', V(0.33, -0.15, 0.01), 80, -60, '#38BDF8', 19, aE * (t < lF.start ? 1 : 0));
+  const aF = smooth(lF.start + 0.8, lF.start + 1.2, t) * (1 - smooth(lN.start, lN.start + 0.3, t));
+  lead('COLD: FLUID PULLED OUTWARD', V(0.3, -0.12, 0.012), 40, -90, '#38BDF8', 17, aF);
+  const aN = smooth(lN.start + 0.4, lN.start + 0.8, t) * (1 - smooth(lV.start, lV.start + 0.4, t));
+  if (endings.length) lead('NERVE ENDINGS FIRE', endings[Math.floor(endings.length / 2)].position, -60, -110, '#FFE066', 19, aN);
+  if (t > lV.start + 0.5) {
+    const [, yb] = proj(V(0, -1.2, 0));
+    text('HYDRODYNAMIC THEORY · LEADING EXPLANATION', W / 2, Math.min(yb + 34 * W / 720, 0.75 * H), '#34C759', 17, 'center');
+  }
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY COLD HURTS A TOOTH', subtitle: 'SIMPLIFIED · NOT TO SCALE · CEMENTUM & BONE NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'TUBES', value: opened ? 'OPEN' : 'COVERED', color: opened ? '#38BDF8' : '#FFFFFF' },
+      { label: 'FLUID', value: shift > 0.1 ? 'MOVING' : 'STILL', color: shift > 0.1 ? '#38BDF8' : '#FFFFFF' },
+      { label: 'NERVE', value: firing ? 'FIRING' : 'QUIET', color: firing ? '#FF2D55' : '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
