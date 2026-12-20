@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-20, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-credit-utilization",
+    channel: "wealth",
+    episode: "wealth-credit-utilization",
+    title: "Same $1,000 Balance, Two Credit Limits",
+    description:
+      "Example numbers: you owe $1,000 on a credit card. On a $2,000 limit, that's 50% of your limit used; on a $10,000 limit, the same $1,000 is just 10%. That share — balance divided by limit — is called credit utilization, and credit scores pay attention to it. FICO publishes its category weights (myFICO): payment history about 35%, amounts owed about 30%, length of credit history 15%, new credit 10% and credit mix 10%; utilization is part of amounts owed. Other scoring models weigh things differently, and no score changes are shown here. This is not a suggestion to open new cards or change your limits.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #credit #creditscore #utilization #personalfinance",
+    tags: ["credit utilization", "credit utilization ratio", "how credit scores work", "amounts owed fico", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-20, tur 2) — kuyruğun başında.
   {
     id: "wealth-gym-cost-per-visit",
@@ -438,6 +449,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-20, tur 3) — kuyruğun başında.
+  {
+    id: "bio-runny-nose-cold",
+    channel: "bio",
+    episode: "bio-runny-nose-cold",
+    title: "Why Your Nose Runs When It's Cold Outside",
+    description:
+      "Your nose warms and moistens the air you breathe in before it goes deeper, using curled ridges called turbinates for extra surface. Cold, dry air also triggers nerves that tell glands in the nose to release extra watery mucus — a reflex sometimes called skier's nose. Then, when you breathe out, warm, wet air hits the cold tip of your nose and some of its water condenses, like breath on a cold window. The two together make that clear drip. Shown as a simplified side cutaway, not to scale; the sinuses are not shown and amounts are not measured. Thick or colored mucus, a fever, or symptoms that don't go away mean see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #runnynose #cold #biology #science",
+    tags: ["why does my nose run in the cold", "runny nose cold weather", "skier's nose", "nose biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-20, tur 2) — kuyruğun başında.
   {
     id: "bio-ears-ringing-concert",

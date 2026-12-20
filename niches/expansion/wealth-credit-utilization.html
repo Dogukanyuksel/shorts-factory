@@ -1,0 +1,190 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: credit utilization — the same $1,000 balance on a $2,000 vs a $10,000 limit (example).
+  1,000 / 2,000 = 50%; 1,000 / 10,000 = 10%. FICO's published category weights (myFICO): payment history 35%,
+  amounts owed 30%, length of history 15%, new credit 10%, credit mix 10% — utilization sits inside "amounts owed".
+  Scoring models differ; no score numbers are invented. Not a recommendation to open cards or change limits.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "The same thousand dollar balance can look very different on your credit.", caption: 'SAME $1,000, TWO LOOKS' },
+  { id: 'small', text: "On a two thousand dollar limit, you're using half of it.", caption: '$1,000 ÷ $2,000 = 50%' },
+  { id: 'big', text: "On a ten thousand dollar limit, it's just ten percent.", caption: '$1,000 ÷ $10,000 = 10%' },
+  { id: 'why', text: "That share is called utilization, and credit scores pay attention to it.", caption: 'IT’S CALLED UTILIZATION' },
+  { id: 'fico', text: "For FICO, amounts owed make up about thirty percent of the score.", caption: 'AMOUNTS OWED ≈ 30%' },
+  { id: 'verdict', text: "Same debt, a different picture. Comment LIMIT.", caption: "COMMENT 'LIMIT'" },
+];
+const BAL = 1000, LIM = [2000, 10000], FLOOR = -0.95, HU = 1.15 / 10000, XS = [-0.45, 0.45], CW = 0.46;
+const FICO = [['PAYMENT HISTORY', 35, '#9AA4B2'], ['AMOUNTS OWED', 30, '#FFD60A'], ['LENGTH', 15, '#6B7280'], ['NEW', 10, '#4B5563'], ['MIX', 10, '#374151']];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let shells = [], fills = [], edges = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 0.75), mats.darkMetal);
+  pad.position.set(0, FLOOR - 0.03, 0);
+  scene.add(pad);
+  XS.forEach((x) => {
+    const g = new THREE.BoxGeometry(CW, 1, CW);
+    g.translate(0, 0.5, 0);
+    const sh = new THREE.Mesh(g, mats.glass(0x9ad7ff, 0.12));
+    sh.material.depthWrite = false;
+    sh.position.set(x, FLOOR, 0);
+    scene.add(sh);
+    shells.push(sh);
+    const e = addXrayEdges(g, 0xffffff, 0.35);
+    e.position.set(x, FLOOR, 0);
+    scene.add(e);
+    edges.push(e);
+    const fg = new THREE.BoxGeometry(CW - 0.02, 1, CW - 0.02);
+    fg.translate(0, 0.5, 0);
+    const f = new THREE.Mesh(fg, mats.gold);
+    f.position.set(x, FLOOR + 0.002, 0);
+    scene.add(f);
+    fills.push(f);
+  });
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('small', 1).start + 0.8), type: 'break', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('big', 2).start + 0.8), type: 'win', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('fico', 4).start + 0.6), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+function drawFico(a) {
+  if (a <= 0.01) return;
+  const S = W / 720, x0 = 0.08 * W, w = 0.84 * W, y0 = 0.655 * H, h = 30 * S;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(9,13,22,0.85)';
+  ctx.fillRect(x0 - 10 * S, y0 - 34 * S, w + 20 * S, h + 78 * S);
+  ctx.font = `900 ${Math.round(15 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'left';
+  ctx.fillText('FICO SCORE CATEGORY WEIGHTS (MYFICO)', x0, y0 - 12 * S);
+  let x = x0;
+  FICO.forEach(([name, pct, col]) => {
+    const bw = (w * pct) / 100;
+    ctx.fillStyle = col;
+    ctx.fillRect(x, y0, bw - 3 * S, h);
+    ctx.fillStyle = name === 'AMOUNTS OWED' ? '#090D16' : '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.font = `900 ${Math.round(14 * S)}px -apple-system, "Segoe UI", sans-serif`;
+    ctx.fillText(`${pct}%`, x + bw / 2, y0 + h * 0.68);
+    if (pct >= 30) {
+      ctx.fillStyle = name === 'AMOUNTS OWED' ? '#FFD60A' : '#9AA4B2';
+      ctx.font = `900 ${Math.round(13 * S)}px -apple-system, "Segoe UI", sans-serif`;
+      ctx.fillText(name, x + bw / 2, y0 + h + 20 * S);
+    }
+    x += bw;
+  });
+  ctx.fillStyle = '#9AA4B2';
+  ctx.textAlign = 'left';
+  ctx.font = `800 ${Math.round(12 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.fillText('UTILIZATION IS PART OF "AMOUNTS OWED" · OTHER MODELS DIFFER', x0, y0 + h + 40 * S);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('small', 1), lB = getLine('big', 2), lW = getLine('why', 3), lF = getLine('fico', 4), lV = getLine('verdict', 5);
+  const box = smooth(0.1, 1.2, t);
+  const bal = smooth(0.6, 2.0, t);
+  [0, 1].forEach((i) => {
+    shells[i].scale.y = edges[i].scale.y = Math.max(0.001, LIM[i] * HU * box);
+    fills[i].scale.y = Math.max(0.001, BAL * HU * bal);
+  });
+  const pulse = (l) => (t > l.start + 0.4 && t < l.end ? 0.6 + 0.4 * Math.sin(t * 6) : 0);
+  const ficoA = smooth(lF.start + 0.2, lF.start + 0.8, t) * (1 - smooth(lV.start + 1.0, lV.start + 1.6, t));
+  const target = V(0, lerp(FLOOR + 0.55, FLOOR + 0.3, ficoA), 0);
+  const dist = lerp(3.7, 4.6, ficoA);
+  const ang = 0.12 + 0.04 * Math.sin(t * 0.3);
+  const sh = microShake(t, lS.start + 0.8, 0.2, 0.012);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.55, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (ficoA < 0.3) {
+    label('$2,000 LIMIT', V(XS[0], FLOOR - 0.15, 0.35), '#FFFFFF', 18);
+    label('$10,000 LIMIT', V(XS[1], FLOOR - 0.15, 0.35), '#FFFFFF', 18);
+  }
+  if (bal > 0.95) {
+    label('$1,000 OWED', V(XS[0], FLOOR + BAL * HU + 0.08, 0.25), '#FFD60A', 15);
+    label('$1,000 OWED', V(XS[1], FLOOR + BAL * HU + 0.08, 0.25), '#FFD60A', 15);
+  }
+  if (t > lS.start + 0.5) label('50% USED', V(XS[0], FLOOR + LIM[0] * HU + 0.2, 0), '#FF3B30', 24 + 4 * pulse(lS));
+  if (t > lB.start + 0.5) label('10% USED', V(XS[1], FLOOR + LIM[1] * HU + 0.1, 0), '#30D158', 24 + 4 * pulse(lB));
+  if (t > lW.start + 0.4 && t < lF.start + 0.2) label('UTILIZATION = BALANCE ÷ LIMIT', V(0, FLOOR + 0.62, 0.3), '#FFD60A', 19);
+  drawFico(ficoA);
+  if (t > lV.start + 1.4) label('SAME DEBT · DIFFERENT PICTURE', V(0, FLOOR + 0.62, 0.3), '#FFD60A', 20);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'CREDIT UTILIZATION', subtitle: 'EXAMPLE NUMBERS · SCORING MODELS VARY', progress: p,
+    metrics: [
+      { label: 'BALANCE', value: '$1,000', color: '#FFD60A' },
+      { label: 'ON $2K', value: t > lS.start + 0.5 ? '50%' : '—', color: '#FF3B30' },
+      { label: 'ON $10K', value: t > lB.start + 0.5 ? '10%' : '—', color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

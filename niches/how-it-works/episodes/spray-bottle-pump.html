@@ -1,0 +1,276 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a trigger spray bottle pumps liquid and turns it into mist.
+  Mechanism (simplified): the trigger pushes a piston into a small chamber; the outlet one-way valve opens and liquid is
+  forced through a tiny nozzle hole, breaking the fast jet into droplets. On release, a spring pushes the piston back;
+  the chamber's pressure drops, the outlet valve closes, and the inlet one-way valve opens so liquid is drawn up the
+  dip tube to refill the chamber. Nozzle swirl chamber NOT SHOWN; bottle air vent NOT SHOWN (it lets air replace the
+  liquid). Cross-section schematic; not to scale; flow shown as parcels.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does one squeeze of a spray bottle turn water into mist?", caption: 'ONE SQUEEZE = MIST?' },
+  { id: 'parts', text: "Inside is a tiny pump: a piston, a spring and two one-way valves.", caption: 'PISTON · SPRING · 2 VALVES' },
+  { id: 'squeeze', text: "Squeezing pushes the piston in, forcing liquid out toward the nozzle.", caption: 'SQUEEZE: LIQUID OUT' },
+  { id: 'release', text: "Let go, and the spring pushes back, sucking fresh liquid up the tube.", caption: 'RELEASE: REFILL' },
+  { id: 'nozzle', text: "The tiny nozzle hole breaks the fast jet into fine droplets.", caption: 'TINY HOLE → MIST' },
+  { id: 'verdict', text: "The valves keep everything flowing one way. Comment SPRAY.", caption: "COMMENT 'SPRAY'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const CY = 0.12, CR = 0.07, CX0 = -0.05, CX1 = 0.34, XOUT = 0.24, XIN = 0.08, NOZ = -0.5, VO = -0.16, TUBE_X = 0.02;
+const PERIOD = 2.2, SQ = 0.6, REL = 1.1;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let piston = null, rod = null, lever = null, spring = null, inBall = null, outBall = null, parcels = [], mist = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+// pump cycle: phase 'sq' (piston moving in), 'rel' (spring returns it), 'rest'
+function cycle(t) {
+  const lS = getLine('squeeze', 2);
+  // during the 'squeeze' line hold one slow squeeze; otherwise regular cycles
+  if (t >= lS.start && t < lS.end) {
+    const u = smooth(lS.start + 0.3, lS.start + 2.2, t);
+    return { ph: u < 1 ? 'sq' : 'rest', u, k: 1 - u };
+  }
+  const lR = getLine('release', 3);
+  if (t >= lR.start && t < lR.end) {
+    const u = smooth(lR.start + 0.3, lR.start + 2.4, t);
+    return { ph: u < 1 ? 'rel' : 'rest', u, k: u };
+  }
+  const lN = getLine('nozzle', 4);
+  if (t >= lN.start && t < lN.end) {
+    const u = smooth(lN.start + 0.2, lN.end - 0.3, t);
+    return { ph: u < 1 ? 'sq' : 'rest', u, k: 1 - u };
+  }
+  const c = ((t - 0.3) % PERIOD + PERIOD) % PERIOD;
+  if (t < 0.3) return { ph: 'rest', u: 0, k: 1 };
+  if (c < SQ) { const u = c / SQ; return { ph: 'sq', u, k: 1 - u }; }
+  if (c < SQ + REL) { const u = (c - SQ) / REL; return { ph: 'rel', u, k: u }; }
+  return { ph: 'rest', u: 0, k: 1 };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -1.25 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // bottle (back half) with liquid
+  const bg = new THREE.CylinderGeometry(0.34, 0.34, 1.05, 40, 1, true, Math.PI / 2, Math.PI);
+  const bottle = new THREE.Mesh(bg, mats.glass(0x9ad7ff, 0.14));
+  bottle.material.side = THREE.DoubleSide;
+  bottle.material.depthWrite = false;
+  bottle.position.set(0, -0.68, 0);
+  scene.add(bottle);
+  const be = addXrayEdges(bg, 0xffffff, 0.2);
+  be.position.copy(bottle.position);
+  scene.add(be);
+  const lg = new THREE.CylinderGeometry(0.33, 0.33, 0.8, 40, 1, false, Math.PI / 2, Math.PI);
+  const liquid = new THREE.Mesh(lg, mats.glass(0x38bdf8, 0.3));
+  liquid.material.depthWrite = false;
+  liquid.position.set(0, -0.8, 0);
+  scene.add(liquid);
+  // head housing (cutaway: back plate only)
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.42, 0.02), mats.darkMetal);
+  back.position.set(-0.05, 0.11, -0.12);
+  scene.add(back);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 32, 1, true, Math.PI / 2, Math.PI), mats.darkMetal);
+  neck.material = neck.material.clone();
+  neck.material.side = THREE.DoubleSide;
+  neck.position.set(0, -0.12, 0);
+  scene.add(neck);
+  // chamber, outlet channel, dip tube (glass tubes)
+  const tube = (a, b, r) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 24, 1, true), mats.glass(0xffffff, 0.18));
+    m.material.side = THREE.DoubleSide;
+    m.material.depthWrite = false;
+    m.position.copy(a).add(b).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+    scene.add(m);
+    return m;
+  };
+  tube(V(CX0, CY), V(CX1, CY), CR);
+  tube(V(NOZ + 0.02, CY), V(CX0, CY), 0.022);
+  tube(V(TUBE_X, -1.15), V(TUBE_X, CY - CR), 0.022);
+  const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.035, 0.06, 24, 1, true).rotateZ(Math.PI / 2), mats.primary);
+  nozzle.material = nozzle.material.clone();
+  nozzle.material.side = THREE.DoubleSide;
+  nozzle.position.set(NOZ, CY, 0);
+  scene.add(nozzle);
+  // valve seats (rings) + balls
+  const seat = (pos, rotZ) => {
+    const s = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.006, 8, 24), mats.steel);
+    s.position.copy(pos);
+    s.rotation.set(rotZ ? 0 : Math.PI / 2, rotZ ? Math.PI / 2 : 0, 0);
+    scene.add(s);
+  };
+  seat(V(TUBE_X, CY - CR - 0.03), false);
+  seat(V(VO, CY), true);
+  inBall = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), mats.steel);
+  outBall = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), mats.steel);
+  scene.add(inBall, outBall);
+  // piston + rod + trigger lever
+  piston = new THREE.Mesh(new THREE.CylinderGeometry(CR - 0.004, CR - 0.004, 0.05, 28).rotateZ(Math.PI / 2), mats.primary);
+  scene.add(piston);
+  rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 10).rotateZ(Math.PI / 2), mats.steel);
+  scene.add(rod);
+  const lgeo = new THREE.BoxGeometry(0.06, 0.55, 0.08);
+  lgeo.translate(0, -0.275, 0);
+  lever = new THREE.Mesh(lgeo, mats.primary);
+  lever.position.set(0.44, 0.3, 0);
+  scene.add(lever);
+  const pts = [];
+  for (let i = 0; i <= 200; i++) { const a = i / 200 * Math.PI * 2 * 6; pts.push(V(i / 200, 0.05 * Math.cos(a), 0.05 * Math.sin(a))); }
+  spring = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 300, 0.005, 6, false), mats.steel);
+  scene.add(spring);
+  for (let i = 0; i < 16; i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), mats.glow(0x38bdf8, 1.6));
+    scene.add(p);
+    parcels.push(p);
+  }
+  for (let i = 0; i < 46; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.008 + 0.008 * rnd(i), 8, 6), mats.glow(0x7dd3fc, 1.2));
+    m.material = m.material.clone();
+    m.material.transparent = true;
+    scene.add(m);
+    mist.push(m);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: 0.5, type: 'bounce', pitchIndex: 4, intensity: 0.4 },
+    { t: Math.max(0.1, getLine('squeeze', 2).start + 1.0), type: 'bounce', pitchIndex: 6, intensity: 0.5 },
+    { t: Math.max(0.2, getLine('release', 3).start + 1.0), type: 'bounce', pitchIndex: 2, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('nozzle', 4).start + 0.8), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lP = getLine('parts', 1), lS = getLine('squeeze', 2), lR = getLine('release', 3), lN = getLine('nozzle', 4), lV = getLine('verdict', 5);
+  const c = cycle(t);
+  const xp = lerp(XIN, XOUT, c.k);
+  piston.position.set(xp, CY, 0);
+  const rEnd = 0.44 + 0.0;
+  rod.position.set((xp + 0.025 + rEnd) / 2, CY, 0);
+  rod.scale.x = rEnd - xp - 0.025;
+  lever.rotation.z = -(XOUT - xp) * 1.3;
+  lever.position.x = 0.44 - (XOUT - xp) * 0.15;
+  spring.position.set(CX0 + 0.005, CY, 0);
+  spring.scale.x = Math.max(0.02, xp - 0.025 - CX0 - 0.005);
+  const sq = c.ph === 'sq', rel = c.ph === 'rel';
+  outBall.position.set(VO - (sq ? 0.035 : 0.022), CY, 0);
+  inBall.position.set(TUBE_X, CY - CR - 0.03 + (rel ? 0.03 : 0.012), 0);
+  parcels.forEach((pc, i) => {
+    const f = (i / parcels.length + c.u * 0.5) % 1;
+    if (sq) { pc.visible = true; pc.position.set(lerp(CX0 + 0.06, NOZ + 0.03, f), CY + 0.012 * Math.sin(i * 2), 0.02); }
+    else if (rel) { pc.visible = true; pc.position.set(TUBE_X, lerp(-1.1, CY - 0.02, f), 0.02); }
+    else pc.visible = false;
+  });
+  // mist: droplets leave the nozzle while the piston moves in
+  const lastSq = sq ? 0 : (c.ph === 'rel' ? c.u * REL : 9);
+  mist.forEach((m, i) => {
+    const age = ((t * 1.3 + rnd(i)) % 0.9);
+    const on = sq || lastSq < 0.4;
+    m.visible = on && t > 0.35;
+    const a = (rnd(i + 9) - 0.5) * 0.7, b = (rnd(i + 19) - 0.5) * 0.7;
+    const d = age * 0.9;
+    m.position.set(NOZ - 0.04 - d, CY + Math.sin(a) * d, Math.sin(b) * d);
+    m.material.opacity = (1 - age / 0.9) * (sq ? 1 : clamp(1 - lastSq / 0.4, 0, 1));
+  });
+  // camera: wide, then close on the pump head, close on the nozzle, wide for the verdict
+  const zH = smooth(lP.start - 0.2, lP.start + 0.8, t) * (1 - smooth(lV.start + 0.3, lV.start + 1.4, t));
+  const zN = smooth(lN.start - 0.2, lN.start + 0.7, t) * (1 - smooth(lV.start + 0.3, lV.start + 1.4, t));
+  globalThis.__ylabsZoom = Math.max(zH, zN);
+  let target = V(-0.28, -0.4, 0);
+  target = target.lerp(V(-0.06, 0.02, 0), zH);
+  target = target.lerp(V(-0.85, 0.1, 0), zN);
+  const dist = lerp(lerp(3.7, 2.0, zH), 1.6, zN);
+  const ang = 0.28 + 0.04 * Math.sin(t * 0.35);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + 0.2 * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lP.start + 0.6 && t < lS.start) {
+    label('PISTON', V(xp, CY + 0.14, 0), '#FF9500', 17);
+    label('SPRING', V(0.02, CY - 0.13, 0.05), '#FFFFFF', 16);
+    label('OUTLET VALVE', V(VO - 0.02, CY + 0.12, 0), '#38BDF8', 16);
+    label('INLET VALVE', V(TUBE_X + 0.2, CY - CR - 0.05, 0), '#38BDF8', 16);
+    label('DIP TUBE', V(TUBE_X + 0.16, -0.35, 0), '#FFFFFF', 16);
+    label('TRIGGER', V(0.5, -0.32, 0), '#FF9500', 16);
+  }
+  if (t > lS.start + 0.4 && t < lS.end) {
+    label('PRESSURE ↑ · OUTLET OPENS', V(-0.12, CY + 0.17, 0), '#FF9500', 17);
+    label('INLET HELD SHUT', V(TUBE_X + 0.14, CY - 0.2, 0), '#9AA4B2', 15);
+  }
+  if (t > lR.start + 0.4 && t < lR.end) {
+    label('PRESSURE ↓ · INLET OPENS', V(0.0, CY + 0.17, 0), '#38BDF8', 17);
+    label('OUTLET HELD SHUT', V(VO, CY - 0.12, 0), '#9AA4B2', 15);
+  }
+  if (t > lN.start + 0.6 && t < lV.start + 0.4) {
+    label('TINY HOLE → JET → DROPLETS', V(NOZ - 0.35, CY + 0.3, 0), '#38BDF8', 17);
+    label('SWIRL CHAMBER NOT SHOWN', V(NOZ - 0.3, CY - 0.3, 0), '#9AA4B2', 14);
+  }
+  if (t > lV.start + 1.2) { label('ONE WAY:', V(-0.75, -0.45, 0), '#FF9500', 18); label('TUBE → CHAMBER → NOZZLE', V(-0.75, -0.55, 0), '#FF9500', 16); };
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'INSIDE A SPRAY TRIGGER', subtitle: 'SIMPLIFIED · NOT TO SCALE · AIR VENT NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'STROKE', value: sq ? 'SQUEEZE' : rel ? 'RELEASE' : 'REST', color: '#FF9500' },
+      { label: 'INLET', value: rel ? 'OPEN' : 'SHUT', color: rel ? '#38BDF8' : '#FFFFFF' },
+      { label: 'OUTLET', value: sq ? 'OPEN' : 'SHUT', color: sq ? '#38BDF8' : '#FFFFFF' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
