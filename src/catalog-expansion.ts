@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-20, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-gym-cost-per-visit",
+    channel: "wealth",
+    episode: "wealth-gym-cost-per-visit",
+    title: "What a $50 Gym Membership Costs per Visit",
+    description:
+      "Example price, not a specific gym: a $50 monthly membership is $600 a year. Go once a month and that one workout costs the full $50. Go 4 times and each visit costs $12.50; go 20 times and it drops to $2.50. Next to an example $15 day pass, the membership comes out cheaper from about 4 visits a month (50 ÷ 15 ≈ 3.3). Sign-up fees, annual fees and contract terms vary and are not included.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #gym #costpervisit #personalfinance #money",
+    tags: ["gym membership cost per visit", "is a gym membership worth it", "cost per use", "budgeting math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-20) — kuyruğun başında.
   {
     id: "wealth-yearly-vs-monthly",
@@ -427,6 +438,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-20, tur 2) — kuyruğun başında.
+  {
+    id: "bio-ears-ringing-concert",
+    channel: "bio",
+    episode: "bio-ears-ringing-concert",
+    title: "Why Your Ears Ring After a Loud Concert",
+    description:
+      "Sound travels into the cochlea, a fluid-filled spiral in your inner ear (drawn uncoiled here). Waves ripple along a membrane inside, and rows of hair cells on it bend their tiny bristles with each vibration, sending signals up the hearing nerve to the brain. Very loud sound can overbend and stress those hair cells, and stressed cells can misfire — so you hear ringing (tinnitus) even when the room is quiet. According to the NIDCD, long or repeated exposure to sounds at or above 85 decibels can cause hearing loss, and damaged hair cells in humans don't grow back. Cells, bend angles and wave sizes are a simplified schematic, not to scale; the middle ear is not shown. Ringing that doesn't go away, or any change in your hearing, means see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #hearing #tinnitus #biology #science",
+    tags: ["why do my ears ring after a concert", "tinnitus", "hair cells cochlea", "hearing biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-20) — kuyruğun başında.
   {
     id: "bio-ice-cream-teeth",

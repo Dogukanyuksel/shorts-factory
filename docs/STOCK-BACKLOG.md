@@ -42,7 +42,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Tipping math — 15% vs 20% vs 25% on a $60 bill, and what 5 extra points add up to over a year of weekly dinners.
 - [x] Emergency fund math — $10,000 in a 0.01% account vs an assumed 4% high-yield savings rate for 5 years (label assumed rates). → atlandı (yayınlanan "Same $10,000, Two Banks: 0.5% vs 4.5%" ile aynı kavram)
 - [ ] Lease vs buy a car — 3-year lease payments vs a loan you pay off and keep (example numbers, label assumptions).
-- [ ] Gym membership — $50/month used 4 times vs 20 times a month: cost per visit.
+- [x] Gym membership — $50/month used 4 times vs 20 times a month: cost per visit. → wealth-gym-cost-per-visit
 - [ ] Bulk buying — a $20 pack that lasts 3× longer vs a $9 pack, and the waste if half spoils.
 - [x] Paying $1,200 a year upfront vs $110 a month — what the "monthly convenience" costs as an annual rate. → wealth-yearly-vs-monthly
 - [ ] Price-per-unit traps — a "family size" box that costs more per ounce than the regular size (example prices).
@@ -65,7 +65,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Ears popping on a plane — the Eustachian tube equalizes pressure; swallowing or yawning helps. → bio-ears-pop-plane
 - [x] Space without a suit — about 15 s of useful consciousness; you don't explode (NASA). → bio-space-no-suit
 - [x] Goosebumps — tiny arrector pili muscles pull each hair upright (cold or strong emotion). → bio-goosebumps
-- [ ] Ears ringing after a loud concert — stressed hair cells in the cochlea; repeated loud exposure can cause lasting hearing loss (NIDCD).
+- [x] Ears ringing after a loud concert — stressed hair cells in the cochlea; repeated loud exposure can cause lasting hearing loss (NIDCD). → bio-ears-ringing-concert
 - [x] Why your recorded voice sounds strange — you normally hear yourself partly through bone conduction. → bio-recorded-voice
 - [x] Hitting your "funny bone" — it's the ulnar nerve, lying close to the skin at the elbow. → bio-funny-bone
 - [x] Cutting an onion — it releases syn-propanethial-S-oxide, which irritates the eyes and triggers tears. → bio-onion-tears
@@ -116,7 +116,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why the sky's water doesn't fall all at once — cloud droplets fall at ~1 cm/s; raindrops at ~9 m/s (drag vs size).
 - [ ] Why a spinning ball curves — the Magnus effect: spin drags air so pressure differs on each side.
 - [ ] Why a car turning too fast slides out — needed sideways force mv²/r grows with speed squared.
-- [ ] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up).
+- [x] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up). → siren-doppler-seed332
 
 ## Clear Mechanics (explainer)
 - [x] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms. → dup (`explainer-airbag` zaten katalogda)
@@ -144,7 +144,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a car's thermostat works — a wax pellet melts near ~90 °C, expands and opens the coolant valve. → explainer-car-thermostat-wax
 - [x] How a bicycle freewheel clicks — spring-loaded pawls slip over a ratchet when you stop pedaling. → explainer-bike-freewheel-click
 - [x] How a ballpoint pen writes — a tiny ball rolls in a socket and picks up ink like a roller. → explainer-ballpoint-pen-ball
-- [ ] How a gas stove knob lights the flame — a piezo crystal makes a spark when snapped.
+- [x] How a gas stove knob lights the flame — a piezo crystal makes a spark when snapped. → explainer-stove-piezo-click
 - [x] How a car jack lifts a car — a long screw/scissor trades distance for force (mechanical advantage). → explainer-scissor-jack-lift
 - [x] How a thermos keeps coffee hot — a vacuum gap stops conduction and convection; a silver coating cuts radiation. → explainer-thermos-vacuum-flask
 - [ ] How a camera autofocus finds focus — phase detection compares two views from opposite sides of the lens.

@@ -1,0 +1,213 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a siren's pitch drops as it passes (Doppler effect).
+  Siren 700 Hz (example), ambulance 30 m/s (108 km/h), sound 343 m/s (~20 °C), still air.
+  Moving source: f = f0 · c / (c − v·cosθ). Straight at you: 700·343/313 ≈ 767 Hz; straight away: 700·343/373 ≈ 644 Hz.
+  The heard value uses the real 30 m/s with the on-screen angle to the listener (travel delay ignored).
+  Diagram: car speed drawn at 0.35 of wave speed (≈ 4× the real 30/343 = 0.087) so the bunching is visible — stated on screen.
+  Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 29, HOOK = 'WHY DOES THE PITCH DROP?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, same: 3.72, front: 9.06, behind: 13.47, nums: 17.63, verdict: 23.99 };
+const F0 = 700, C = 343, VS = 30;
+const VV = 0.12, CV = VV / 0.35, TP = B.behind - 0.2, EMIT = 0.6, LIFE = 4.0, NR = 8, OBS = new THREE.Vector3(0, 0, 0.75);
+const CAPS = [
+  [B.hook, 'WHY DOES THE PITCH DROP?'],
+  [B.same, 'SIREN: ALWAYS 700 HZ'],
+  [B.front, 'AHEAD: CRESTS BUNCH UP'],
+  [B.behind, 'BEHIND: CRESTS STRETCH'],
+  [B.nums, '≈ 767 HZ → ≈ 644 HZ'],
+  [B.verdict, 'THE DOPPLER EFFECT'],
+  [B.verdict + 2.4, "COMMENT 'PITCH'"],
+];
+let amb = null, lightR = null, lightB = null, rings = [], person = null;
+
+window.getEvents = () => cachedEvents;
+const carX = (t) => VV * (t - TP);
+function heard(t) {
+  const dx = OBS.x - carX(t), dz = OBS.z;
+  const cos = dx / Math.hypot(dx, dz);
+  return F0 * C / (C - VS * cos);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 44, fogDensity: 0.012, floorY: 0 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const road = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.02, 0.5), mats.darkMetal);
+  road.position.set(0, -0.01, 0);
+  scene.add(road);
+  for (let i = -10; i <= 10; i++) {
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.004, 0.015), mats.glow(0xffffff, 0.5));
+    d.position.set(i * 0.22, 0.002, 0);
+    scene.add(d);
+  }
+  // ambulance: body, cab, stripe, light bar, wheels
+  amb = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.17, 0.17), mats.steel);
+  body.position.set(-0.03, 0.12, 0);
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.16), mats.steel);
+  cab.position.set(0.2, 0.095, 0);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.345, 0.025, 0.175), mats.glow(0xff3b30, 0.9));
+  stripe.position.set(-0.03, 0.12, 0);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.05, 0.13), mats.glass(0x9ad7ff, 0.7));
+  glass.position.set(0.262, 0.12, 0);
+  lightR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.05), mats.glow(0xff3b30, 2));
+  lightR.position.set(0.12, 0.218, -0.03);
+  lightB = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.025, 0.05), mats.glow(0x3b82ff, 2));
+  lightB.position.set(0.12, 0.218, 0.03);
+  amb.add(body, cab, stripe, glass, lightR, lightB);
+  const wg = new THREE.CylinderGeometry(0.035, 0.035, 0.02, 16).rotateX(Math.PI / 2);
+  for (const [x, z] of [[-0.12, 0.08], [-0.12, -0.08], [0.18, 0.08], [0.18, -0.08]]) {
+    const w = new THREE.Mesh(wg, mats.darkMetal);
+    w.position.set(x, 0.035, z);
+    amb.add(w);
+  }
+  scene.add(amb);
+  for (let i = 0; i < NR; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008, 6, 96).rotateX(Math.PI / 2), mats.glow(0x00f0ff, 1.6));
+    r.material = r.material.clone();
+    r.material.transparent = true;
+    scene.add(r);
+    rings.push(r);
+  }
+  // listener on the roadside
+  person = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.1, 6, 12), mats.primary);
+  torso.position.y = 0.09;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 12), mats.steel);
+  head.position.y = 0.2;
+  person.add(torso, head);
+  person.position.copy(OBS);
+  scene.add(person);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 29;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.front + 0.5, type: 'bounce', pitchIndex: 6, intensity: 0.4 },
+    { t: TP, type: 'win', pitchIndex: 2, intensity: 0.7 },
+    { t: B.nums + 0.6, type: 'bounce', pitchIndex: 1, intensity: 0.4 },
+  ];
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const x = carX(t);
+  amb.position.set(x, 0, 0);
+  const blink = Math.sin(t * 12) > 0;
+  lightR.material.emissiveIntensity = blink ? 3 : 0.3;
+  lightB.material.emissiveIntensity = blink ? 0.3 : 3;
+  // wavefronts: each emitted from where the car WAS, expanding at the (diagram) wave speed
+  const kNow = Math.floor(t / EMIT);
+  for (let i = 0; i < NR; i++) {
+    const k = kNow - i, te = k * EMIT, age = t - te;
+    const r = rings[i];
+    r.visible = k >= 0 && age > 0.02 && age < LIFE;
+    if (!r.visible) continue;
+    r.position.set(carX(te) + 0.2, 0.02, 0);
+    r.scale.setScalar(CV * age);
+    r.material.opacity = 1 - age / LIFE;
+  }
+  const f = heard(t);
+  const near = Math.max(0, 1 - Math.abs(t - TP) / 0.8);
+  person.position.x = OBS.x + 0.004 * Math.sin(t * 50) * near;
+  const shake = microShake(t, TP, 0.25, 0.012);
+  const wide = smooth(0.2, B.same, t);
+  const target = V(lerp(x, 0, wide), 0.05, lerp(0, 0.15, wide));
+  stage.camera.position.set(target.x + lerp(0.6, 0.0, wide) + shake, lerp(1.0, 2.7, wide), lerp(1.2, 2.5, wide));
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t <= B.front) label('YOU', V(OBS.x, 0.33, OBS.z), '#FFFFFF', 18);
+  if (t > B.same + 0.4 && t < B.front) label('SIREN: 700 HZ, NEVER CHANGES', V(x, 0.42, 0), '#FFFFFF', 18);
+  if (t > B.front + 0.5 && t < B.nums) label('BUNCHED → HIGHER', V(x + 0.55, 0.05, -0.35), '#00F0FF', 18);
+  if (t > B.behind + 0.5 && t < B.nums) label('STRETCHED → LOWER', V(x - 0.7, 0.05, -0.35), '#FF3B30', 18);
+  if (t > B.front) label(`YOU HEAR ≈ ${Math.round(f)} HZ`, V(OBS.x, 0.33, OBS.z), f > F0 ? '#00F0FF' : '#FF3B30', 21);
+  if (t > B.nums + 0.4) label('700 × 343 ÷ (343 ∓ 30)', V(0, 0.05, -0.7), '#FFD60A', 20);
+  label('DIAGRAM: CAR SPEED DRAWN ×4 · STILL AIR', V(0, 0.0, -1.05), '#9AA4B2', 14);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'THE PASSING SIREN', subtitle: 'EXAMPLE: 700 HZ SIREN · 30 M/S · SOUND 343 M/S', progress: p,
+    metrics: [
+      { label: 'SIREN', value: '700 HZ', color: '#FFFFFF' },
+      { label: 'YOU HEAR', value: `${Math.round(f)} HZ`, color: f > F0 ? '#00F0FF' : '#FF3B30' },
+      { label: 'SPEED', value: '30 M/S', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

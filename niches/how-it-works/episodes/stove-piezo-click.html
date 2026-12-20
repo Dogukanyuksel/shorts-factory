@@ -1,0 +1,274 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a piezo igniter lights a gas burner with one click.
+  Mechanism (simplified): pushing/turning the knob drives a plunger that compresses a spring against a latched hammer.
+  At the end of the stroke the latch lets go and the spring slams the hammer into a piezoelectric crystal (ceramic).
+  Squeezing a piezo crystal suddenly separates charge across it — thousands of volts, but only for a moment
+  (qualitative; no exact figure claimed). A wire carries it to an electrode beside the burner; the spark jumps the
+  small gap to the grounded burner cap and lights the gas. No battery needed. Many modern stoves use an electronic
+  spark module instead (stated in the description). Gas valve NOT SHOWN; not to scale; gap and parts enlarged.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does one click of a stove knob light the gas?", caption: 'ONE CLICK = FIRE?' },
+  { id: 'loop', text: "Behind the knob is a spring, a small hammer and a special crystal.", caption: 'SPRING · HAMMER · CRYSTAL' },
+  { id: 'press', text: "Pushing the knob squeezes the spring until the hammer snaps free.", caption: 'SPRING LOADS, HAMMER SNAPS' },
+  { id: 'crystal', text: "The hammer hits a piezo crystal, and that sudden squeeze makes a high voltage.", caption: 'SQUEEZE → HIGH VOLTAGE' },
+  { id: 'spark', text: "A wire carries it to a tip by the burner, where a spark jumps the gap.", caption: 'SPARK JUMPS THE GAP' },
+  { id: 'verdict', text: "That spark lights the flowing gas. No battery needed. Comment CLICK.", caption: "COMMENT 'CLICK'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const IX = -0.55, Y_HELD = -0.12, Y_HIT = -0.33, Y_CRY = -0.45, BX = 0.78, BY = 0.05, BR = 0.25;
+const TIP = V(0.42, 0.09, 0.0), EDGE = V(BX - BR, BY + 0.02, 0.0);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let knob = null, plunger = null, spring = null, hammer = null, latch = null, crystal = null, wireCurve = null, pulse = null;
+let sparkSegs = [], flames = [], gas = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const up = V(0, 1, 0);
+function placeBar(m, a, b) {
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.scale.y = Math.max(0.0001, a.distanceTo(b));
+  m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+}
+function times() {
+  const lP = getLine('press', 2), lC = getLine('crystal', 3), lS = getLine('spark', 4);
+  const snap = lP.end - 0.5;
+  return { pressA: lP.start + 0.3, snap, pulseA: lS.start + 0.5, spark: lS.start + 1.6, ign: lS.start + 2.0, lC };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -0.7 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // igniter housing (cutaway glass) with base contact
+  const house = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 1.0, 36, 1, true), mats.glass(0x9ad7ff, 0.12));
+  house.material.depthWrite = false;
+  house.position.set(IX, -0.05, 0);
+  scene.add(house);
+  const he = addXrayEdges(new THREE.CylinderGeometry(0.19, 0.19, 1.0, 12, 1, true), 0xffffff, 0.2);
+  he.position.copy(house.position);
+  scene.add(he);
+  const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.04, 36), mats.steel);
+  basePlate.position.set(IX, -0.53, 0);
+  scene.add(basePlate);
+  crystal = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.12, 32), new THREE.MeshStandardMaterial({ color: 0xf2efe4, roughness: 0.35, emissive: 0xffd60a, emissiveIntensity: 0.0 }));
+  crystal.position.set(IX, Y_CRY, 0);
+  scene.add(crystal);
+  const topPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.015, 32), mats.copper);
+  topPlate.position.set(IX, Y_CRY + 0.0675, 0);
+  scene.add(topPlate);
+  hammer = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.2), mats.darkMetal);
+  hammer.add(addXrayEdges(new THREE.BoxGeometry(0.2, 0.12, 0.2), 0xff9500, 0.5));
+  scene.add(hammer);
+  latch = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.06), mats.primary);
+  scene.add(latch);
+  // spring: unit-height helix, stretched between plunger and hammer
+  const pts = [];
+  for (let i = 0; i <= 240; i++) { const a = i / 240 * Math.PI * 2 * 7; pts.push(V(0.075 * Math.cos(a), i / 240, 0.075 * Math.sin(a))); }
+  spring = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.008, 6, false), mats.steel);
+  scene.add(spring);
+  plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 32), mats.steel);
+  scene.add(plunger);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 16), mats.steel);
+  rod.position.y = 0.17;
+  plunger.add(rod);
+  knob = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 40), mats.primary);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.06), mats.darkMetal);
+  grip.position.y = 0.07;
+  knob.add(grip);
+  knob.position.y = 0.37;
+  plunger.add(knob);
+  scene.add(plunger);
+  // wire from the crystal's top plate down and over to the electrode
+  wireCurve = new THREE.CatmullRomCurve3([V(IX + 0.09, Y_CRY + 0.07, 0.0), V(IX + 0.3, Y_CRY + 0.02, 0.05), V(0.0, -0.55, 0.08), V(0.3, -0.5, 0.05), V(0.42, -0.32, 0.0)]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(wireCurve, 60, 0.012, 8, false), mats.copper));
+  pulse = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 12), mats.glow(0x38bdf8, 2.5));
+  scene.add(pulse);
+  // electrode: ceramic body + steel tip
+  const cer = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.36, 16), new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.4 }));
+  cer.position.set(0.42, -0.14, 0);
+  scene.add(cer);
+  const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.07, 10), mats.steel);
+  tip.position.set(0.42, 0.075, 0);
+  scene.add(tip);
+  // burner: base, cap with ports
+  const bbase = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.22, 40), mats.darkMetal);
+  bbase.position.set(BX, BY - 0.14, 0);
+  scene.add(bbase);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(BR, BR, 0.05, 48), mats.steel);
+  cap.position.set(BX, BY, 0);
+  scene.add(cap);
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.09, 12, 1, true), mats.glow(0x2f7dff, 1.4));
+    fl.material = fl.material.clone();
+    fl.material.transparent = true;
+    fl.position.set(BX + Math.cos(a) * (BR + 0.015), BY + 0.045, Math.sin(a) * (BR + 0.015));
+    fl.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3);
+    scene.add(fl);
+    flames.push(fl);
+  }
+  for (let i = 0; i < 30; i++) {
+    const g = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), mats.glow(0x7dd3fc, 0.6));
+    scene.add(g);
+    gas.push(g);
+  }
+  const sm = mats.glow(0xe8f6ff, 3.0);
+  for (let i = 0; i < 5; i++) {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1, 6), sm);
+    scene.add(s);
+    sparkSegs.push(s);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const T = times();
+  EVENTS = [
+    { t: 0.9, type: 'break', intensity: 0.3 },
+    { t: Math.max(0.1, T.snap), type: 'break', intensity: 0.7 },
+    { t: Math.max(0.2, T.spark), type: 'bounce', pitchIndex: 7, intensity: 0.5 },
+    { t: Math.max(0.3, T.ign), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const T = times(), lL = getLine('loop', 1), lV = getLine('verdict', 5);
+  // plunger: a quick preview tap in the hook, then the full stroke during 'press'
+  const tap = Math.sin(Math.PI * clamp((t - 0.4) / 1.0, 0, 1)) * 0.06;
+  const stroke = smooth(T.pressA, T.snap, t);
+  const yP = 0.34 - 0.18 * stroke - tap;
+  plunger.position.set(IX, yP, 0);
+  const fallen = t >= T.snap;
+  const fall = fallen ? clamp((t - T.snap) / 0.07, 0, 1) : 0;
+  const yH = lerp(Y_HELD, Y_HIT, fall * fall);
+  hammer.position.set(IX, yH, 0);
+  latch.position.set(IX + lerp(0.1, 0.15, fallen ? 1 : 0), Y_HELD - 0.075, 0);
+  const sb = yH + 0.06, st = yP - 0.02;
+  spring.position.set(IX, sb, 0);
+  spring.scale.set(1, Math.max(0.02, st - sb), 1);
+  // crystal flash on impact
+  const hit = fallen ? Math.max(0, 1 - (t - T.snap) / 1.4) : 0;
+  crystal.material.emissiveIntensity = 1.6 * hit + (t > T.lC.start && t < T.pulseA ? 0.35 + 0.25 * Math.sin(t * 8) : 0);
+  // voltage pulse along the wire, then the spark at the burner
+  const pu = clamp((t - T.pulseA) / (T.spark - T.pulseA), 0, 1);
+  pulse.visible = pu > 0 && pu < 1;
+  pulse.position.copy(wireCurve.getPoint(pu));
+  const sparkOn = (t > T.spark && t < T.spark + 0.6) || (t > 0.85 && t < 1.15);
+  const pts = [TIP.clone()];
+  for (let i = 1; i < 5; i++) pts.push(TIP.clone().lerp(EDGE, i / 5).add(V(0, (rnd(Math.floor(t * 30) * 7 + i) - 0.5) * 0.05, 0)));
+  pts.push(EDGE.clone());
+  sparkSegs.forEach((s, i) => { s.visible = sparkOn; if (sparkOn) placeBar(s, pts[i], pts[i + 1]); });
+  // gas: from the press onward, rising from the cap edge; flames after ignition (plus a brief hook preview)
+  const gasOn = t > T.pressA;
+  gas.forEach((g, i) => {
+    const a = rnd(i) * Math.PI * 2, u = (t * 0.6 + rnd(i + 40)) % 1;
+    g.visible = gasOn && t < T.ign;
+    g.position.set(BX + Math.cos(a) * (BR + 0.02 + u * 0.08), BY + 0.04 + u * 0.22, Math.sin(a) * (BR + 0.02 + u * 0.08));
+    g.scale.setScalar(1 - u);
+  });
+  const preview = smooth(0.95, 1.2, t) * (1 - smooth(2.2, 3.0, t));
+  const main = smooth(T.ign, T.ign + 0.4, t);
+  const fv = Math.max(preview, main);
+  flames.forEach((f, i) => {
+    f.visible = fv > 0.02;
+    f.scale.set(1, fv * (0.85 + 0.15 * Math.sin(t * 20 + i * 1.3)), 1);
+    f.material.opacity = 0.7 * fv;
+  });
+  // camera: wide, then close on the crystal, then close on the spark gap, then wide again
+  const zC = smooth(T.lC.start - 0.3, T.lC.start + 0.8, t) * (1 - smooth(T.pulseA - 0.2, T.pulseA + 0.6, t));
+  const zS = smooth(T.spark - 0.8, T.spark - 0.1, t) * (1 - smooth(lV.start + 0.3, lV.start + 1.4, t));
+  const zoom = Math.max(zC, zS);
+  globalThis.__ylabsZoom = zoom;
+  let target = V(0.12, -0.02, 0);
+  if (zC > 0) target = target.lerp(V(IX + 0.05, -0.3, 0), zC);
+  if (zS > 0) target = target.lerp(V(0.55, 0.06, 0), zS);
+  const dist = lerp(4.3, 2.1, zoom);
+  const ang = 0.22 + 0.04 * Math.sin(t * 0.35);
+  const sh = microShake(t, T.snap, 0.2, 0.02);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + sh, target.y + 0.18 * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const aL = t > lL.start + 0.4 && t < T.lC.start - 0.3;
+  if (aL) {
+    label('KNOB', V(IX, yP + 0.55, 0), '#FF9500', 18);
+    label('SPRING', V(IX - 0.36, (sb + st) / 2, 0), '#FFFFFF', 18);
+    label('HAMMER', V(IX + 0.42, yH, 0), '#FFFFFF', 18);
+    label('PIEZO CRYSTAL', V(IX + 0.3, Y_CRY - 0.14, 0.1), '#FFD60A', 18);
+    label('BURNER', V(BX, BY + 0.3, 0), '#38BDF8', 18);
+  }
+  if (t > T.pressA + 0.4 && t < T.snap) label('SPRING LOADING…', V(IX + 0.45, (sb + st) / 2, 0), '#FF9500', 18);
+  if (fallen && t < T.snap + 1.2) label('SNAP!', V(IX + 0.35, Y_HELD, 0), '#FF9500', 26);
+  if (t > T.lC.start + 0.8 && t < T.pulseA) {
+    label('SQUEEZED CRYSTAL', V(IX, Y_CRY - 0.15, 0.1), '#FFD60A', 18);
+    label('→ THOUSANDS OF VOLTS (BRIEF)', V(IX, Y_CRY - 0.22, 0.1), '#FFD60A', 16);
+  }
+  if (t > T.spark - 0.2 && t < lV.start + 0.4) label('SPARK JUMPS THE GAP', V(0.52, 0.28, 0), '#E8F6FF', 18);
+  if (t > T.ign + 0.3) label('GAS LIT', V(BX, BY + 0.32, 0), '#38BDF8', 20);
+  if (t > lV.start + 1.0) label('NO BATTERY NEEDED', V(0.12, -0.72, 0), '#30D158', 20);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'ONE-CLICK IGNITER', subtitle: 'SIMPLIFIED · NOT TO SCALE · GAS VALVE NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'SPRING', value: fallen ? 'RELEASED' : stroke > 0.05 ? 'LOADING' : 'RELAXED', color: '#FF9500' },
+      { label: 'VOLTAGE', value: fallen && t < T.spark + 0.6 ? 'HIGH' : '—', color: '#FFD60A' },
+      { label: 'FLAME', value: main > 0.5 ? 'ON' : 'OFF', color: '#38BDF8' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

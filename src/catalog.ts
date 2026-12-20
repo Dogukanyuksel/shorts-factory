@@ -54,7 +54,8 @@ export type PhysicsNiche =
   | "throw-angle-45"
   | "skydiver-terminal"
   | "thunder-delay"
-  | "crumple-zone";
+  | "crumple-zone"
+  | "siren-doppler";
 
 export type PhysicsJob = {
   id: string;
@@ -183,6 +184,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "siren-doppler-seed332",
+    channel: "physics",
+    niche: "siren-doppler",
+    seed: 332,
+    seconds: 29,
+    hook: "WHY DOES THE PITCH DROP?",
+    narration:
+      "Why does a siren drop its pitch the moment it passes you? The siren never changes. It sends out the same seven hundred waves every second. Driving toward you, each new wave starts closer, so the crests bunch up. Behind it, the crests stretch apart, so fewer reach you each second. At thirty meters per second, seven hundred hertz sounds like seven sixty seven, then six forty four. That is the Doppler effect. Comment PITCH.",
+    title: "Why a Siren's Pitch Drops as It Passes You",
+    description:
+      "Example siren: 700 Hz, on an ambulance driving at 30 m/s (108 km/h, about 67 mph), with sound moving at 343 m/s in still air at about 20 °C. The siren always sends out 700 waves a second, but each new crest starts from a spot closer to you while it approaches, so the crests arrive bunched up: f = 700 × 343 ÷ (343 − 30) ≈ 767 Hz head-on. Once it passes, the crests stretch apart: 700 × 343 ÷ (343 + 30) ≈ 644 Hz. The pitch you hear shifts smoothly from one to the other as the angle changes. Simplified diagram: the car's speed is drawn about 4× faster relative to the waves so the bunching is easy to see; no wind, straight road.\n\n#shorts #physics #dopplereffect #sound #science",
+    tags: ["doppler effect", "why siren pitch changes", "sound waves physics", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -646,6 +662,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A scissor jack is a diamond of four arms with a long threaded screw running across the middle, between the two side corners. Turn the crank and the screw pulls those side corners together — and a narrower diamond is a taller one, so the top corner pushes the car up. The trick is the trade: each turn your hand travels around a circle of roughly a meter, while the car rises only a few millimeters (about 3 mm in this illustration; it depends on the screw and the arm angle). Ideally that multiplies your push about 300 times; in reality friction in the screw eats a big share. Crank turns sped up; car shown as a simplified sill. Simplified educational model.\n\n#shorts #carjack #mechanicaladvantage #engineering #howitworks",
     tags: ["how a scissor jack works", "car jack mechanism", "mechanical advantage", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-stove-piezo-click",
+    channel: "explainer",
+    episode: "stove-piezo-click",
+    title: "How One Click Lights a Gas Stove",
+    description:
+      "Inside a piezo igniter, pushing the knob drives a plunger that squeezes a spring against a small hammer held by a latch. At the end of the stroke the latch lets go and the spring slams the hammer into a piezoelectric crystal. Squeezing that crystal suddenly pushes its charges apart and makes thousands of volts for a brief moment. A wire carries it to a metal tip next to the burner, and a spark jumps the small gap to the burner cap — lighting the gas flowing out. No battery needed. Many modern stoves use an electronic spark module instead, which is why they keep clicking. Gas valve not shown; parts and gap enlarged, not to scale. Simplified educational model.\n\n#shorts #gasstove #piezoelectric #engineering #howitworks",
+    tags: ["how a stove igniter works", "piezo igniter", "piezoelectric effect", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -2010,6 +2036,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "siren-doppler": {
+    hooks: ["WHY DOES THE PITCH DROP?", "SAME SIREN, TWO PITCHES", "THE SIREN NEVER CHANGES"],
+    narrations: [
+      "A moving siren squeezes its sound waves together ahead of it and stretches them behind, so you hear a higher pitch, then a lower one.",
+      "At 30 meters per second a 700 hertz siren sounds like about 767 hertz coming and 644 hertz going.",
+    ],
+    titlePrefix: "Doppler Effect",
+    topic: "the Doppler effect and sound waves",
+  },
   "crumple-zone": {
     hooks: ["WHY CRUMPLE?", "SOFT CAR, SAFER CRASH", "SAME CRASH, 1/10 THE FORCE"],
     narrations: [
@@ -2312,6 +2347,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "skydiver-terminal": "Skydiver Terminal Velocity",
   "thunder-delay": "Flash-to-Bang",
   "crumple-zone": "Crumple Zone",
+  "siren-doppler": "Siren Doppler",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2369,6 +2405,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "skydiver-terminal": "GUESS THE TOP SPEED",
   "thunder-delay": "GUESS THE DISTANCE",
   "crumple-zone": "GUESS THE FORCE",
+  "siren-doppler": "GUESS THE PITCH",
 };
 
 function formatEpisodeLabel(slug: string): string {
