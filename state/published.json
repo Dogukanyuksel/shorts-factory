@@ -1682,6 +1682,21 @@
       },
       "publishedAt": "2026-12-20T18:22:59.285Z",
       "instagramMediaId": "18130206085902878"
+    },
+    {
+      "id": "explainer-bike-freewheel-click",
+      "channel": "explainer",
+      "title": "Why Your Bike Clicks When You Stop Pedaling",
+      "videoId": "vEMK8JTGSkA",
+      "url": "https://youtube.com/shorts/vEMK8JTGSkA",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-20T19:48:36.478Z",
+      "instagramMediaId": "18146560552614348"
     }
   ],
   "removedVideoIds": [
