@@ -1,0 +1,184 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: what a $50/month gym membership costs per visit (example price).
+  $50 ÷ 1 = $50, ÷ 4 = $12.50, ÷ 20 = $2.50 per visit; $600 a year. Reference: an EXAMPLE $15 day pass —
+  50 / 15 ≈ 3.3, so from about 4 visits a month the membership is cheaper. No fees, taxes or sign-up costs.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your gym membership might cost more per visit than you think.", caption: 'COST PER VISIT?' },
+  { id: 'plan', text: "Example: fifty dollars a month. That's six hundred a year.", caption: '$50/MONTH · $600/YEAR' },
+  { id: 'four', text: "Go four times a month, and each visit costs twelve fifty.", caption: '4 VISITS: $12.50 EACH' },
+  { id: 'twenty', text: "Go twenty times, and each visit drops to two fifty.", caption: '20 VISITS: $2.50 EACH' },
+  { id: 'once', text: "Go just once, and that one workout cost the full fifty.", caption: '1 VISIT: $50' },
+  { id: 'verdict', text: "Same price. Your habit sets the real cost. Comment GYM.", caption: "COMMENT 'GYM'" },
+];
+const FEE = 50, PASS = 15, FLOOR = -0.95, HU = 1.2 / FEE, CX = -0.55, CW = 0.42, GAPY = 0.006;
+const BARS = [{ n: 1, x: 0.12 }, { n: 4, x: 0.46 }, { n: 20, x: 0.8 }], BW = 0.22;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let slices = [], bars = [], passLine = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function money(v) { return '$' + (Math.round(v * 100) / 100).toFixed(v % 1 ? 2 : 0); }
+function visitsAt(t) {
+  const l4 = getLine('four', 2), l20 = getLine('twenty', 3), l1 = getLine('once', 4), lV = getLine('verdict', 5), lP = getLine('plan', 1);
+  if (t < lP.start) return Math.max(1, Math.min(20, 1 + Math.floor(smooth(0.3, lP.start - 0.4, t) * 19)));
+  if (t < l4.start + 0.5) return 1;
+  if (t < l20.start + 0.5) return 4;
+  if (t < l1.start + 0.5) return 20;
+  if (t < lV.start + 0.5) return 1;
+  return 4;
+}
+function focusBar(t) {
+  const l4 = getLine('four', 2), l20 = getLine('twenty', 3), l1 = getLine('once', 4), lV = getLine('verdict', 5);
+  if (t >= lV.start + 0.5) return -1;
+  if (t >= l1.start + 0.5) return 0;
+  if (t >= l20.start + 0.5) return 2;
+  if (t >= l4.start + 0.5) return 1;
+  return -2;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.06, 0.7), mats.darkMetal);
+  pad.position.set(0.1, FLOOR - 0.03, 0);
+  scene.add(pad);
+  for (let i = 0; i < 20; i++) {
+    const g = new THREE.BoxGeometry(CW, 1, CW);
+    g.translate(0, 0.5, 0);
+    const m = new THREE.Mesh(g, mats.gold);
+    m.add(addXrayEdges(g, 0xffffff, 0.25));
+    scene.add(m);
+    slices.push(m);
+  }
+  BARS.forEach((b) => {
+    const g = new THREE.BoxGeometry(BW, 1, BW);
+    g.translate(0, 0.5, 0);
+    const m = new THREE.Mesh(g, mats.emerald);
+    m.position.set(b.x, FLOOR, 0);
+    m.add(addXrayEdges(g, 0xffffff, 0.25));
+    scene.add(m);
+    bars.push(m);
+  });
+  passLine = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.012, 0.012), mats.glow(0xff3b30, 1.2));
+  passLine.position.set(0.46, FLOOR + PASS * HU, BW / 2 + 0.03);
+  scene.add(passLine);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('four', 2).start + 0.5), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('twenty', 3).start + 0.5), type: 'win', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('once', 4).start + 0.5), type: 'break', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lP = getLine('plan', 1), l4 = getLine('four', 2), lV = getLine('verdict', 5);
+  const n = visitsAt(t);
+  const grow = smooth(0.1, 0.8, t);
+  const sh = (FEE * HU) / n;
+  slices.forEach((s, i) => {
+    s.visible = i < n;
+    s.position.set(CX, FLOOR + i * sh * grow, 0);
+    s.scale.y = Math.max(0.001, (sh - (n > 1 ? GAPY : 0)) * grow);
+  });
+  const fb = focusBar(t);
+  const barsOn = smooth(l4.start + 0.2, l4.start + 0.9, t);
+  bars.forEach((b, i) => {
+    const shown = fb === -1 || (fb >= 0 && (i === fb || (i === 1 && fb >= 1) || (i === 2 && fb === 0)));
+    const target = shown ? (FEE / BARS[i].n) * HU : 0.001;
+    b.scale.y = Math.max(0.001, target * barsOn);
+    b.visible = b.scale.y > 0.002;
+    b.material = i === fb ? mats.emerald : mats.glass(0x30d158, 0.55);
+  });
+  passLine.visible = t > lV.start + 0.3;
+  const shake = microShake(t, getLine('once', 4).start + 0.5, 0.2, 0.015);
+  const target = V(0.12, FLOOR + 0.6, 0);
+  const dist = lerp(3.8, 4.0, smooth(0.2, lP.start + 1, t));
+  const ang = 0.14 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + shake, target.y + 0.55, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('$50 A MONTH', V(CX, FLOOR - 0.15, 0.35), '#FFD60A', 19);
+  label(`÷ ${n} VISIT${n > 1 ? 'S' : ''}`, V(CX, FLOOR + FEE * HU + 0.13, 0), '#FFFFFF', 20);
+  if (barsOn > 0.5) {
+    label('COST PER VISIT', V(0.46, FLOOR - 0.15, 0.35), '#30D158', 19);
+    BARS.forEach((b, i) => {
+      if (bars[i].visible && bars[i].scale.y > 0.01) {
+        label(money(FEE / b.n), V(b.x, FLOOR + bars[i].scale.y + 0.1, 0), i === fb ? '#30D158' : '#9AA4B2', i === fb ? 21 : 17);
+        label(`${b.n}×`, V(b.x, FLOOR + 0.05, BW / 2 + 0.05), '#FFFFFF', 15);
+      }
+    });
+  }
+  if (t > lP.start + 0.5 && t < l4.start) label('= $600 A YEAR', V(CX + 0.55, FLOOR + 0.7, 0), '#FFD60A', 22);
+  if (passLine.visible) label('EXAMPLE $15 DAY PASS', V(0.8, FLOOR + PASS * HU - 0.07, BW / 2 + 0.05), '#FF3B30', 15);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'THE REAL PRICE OF A GYM VISIT', subtitle: 'EXAMPLE PRICE · NO SIGN-UP OR EXTRA FEES', progress: p,
+    metrics: [
+      { label: 'MONTHLY FEE', value: '$50', color: '#FFD60A' },
+      { label: 'VISITS', value: String(n), color: '#FFFFFF' },
+      { label: 'PER VISIT', value: money(FEE / n), color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

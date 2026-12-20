@@ -1,0 +1,249 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR schematic: why your ears ring after a loud concert.
+  Sound enters the cochlea (fluid-filled spiral, drawn UNCOILED here); the basilar membrane carries a travelling wave and
+  hair cells on it bend their stereocilia, sending signals up the auditory nerve. Very loud sound overbends and stresses
+  hair cells; stressed cells can misfire, heard as ringing (tinnitus). NIDCD: long or repeated exposure at or above
+  85 dBA can cause hearing loss; damaged human hair cells do not grow back. "Over 100 dB" is the narration's condition,
+  not a measured concert. Wave amplitudes, bend angles and cell counts are qualitative; middle ear NOT SHOWN.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your ears ring after a concert because tiny cells inside are stressed.", caption: 'WHY YOUR EARS RING' },
+  { id: 'path', text: "Sound travels into the cochlea, a fluid-filled spiral deep in your ear.", caption: 'INTO THE COCHLEA' },
+  { id: 'hair', text: "There, rows of hair cells bend with each vibration and send signals.", caption: 'HAIR CELLS BEND' },
+  { id: 'loud', text: "Very loud music, over a hundred decibels, can overbend and stress them.", caption: 'TOO LOUD: OVERBENT' },
+  { id: 'ring', text: "Stressed cells misfire, so you hear ringing with no sound around you.", caption: 'MISFIRE = RINGING' },
+  { id: 'verdict', text: "Repeated damage can be permanent. Ringing that won't stop? See a doctor.", caption: 'SEE A DOCTOR' },
+];
+const N = 20, SW = 0.08, X0 = -0.8, NERVE_Y = -0.42, SPK = -1.06;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let slices = [], cells = [], rings = [], pulses = [], spkCone = null;
+const stressed = new Set([7, 8, 9, 10, 11, 12]);
+const damaged = new Set([9, 11]);
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const cx = (i) => X0 + (i + 0.5) * SW;
+const env = (x) => Math.exp(-((x - 0.02) * (x - 0.02)) / 0.18);
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.006, floorY: -0.6 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // back half of the (uncoiled) cochlear duct
+  const tg = new THREE.CylinderGeometry(0.3, 0.3, 1.72, 40, 1, true, Math.PI, Math.PI);
+  tg.rotateZ(Math.PI / 2);
+  const tube = new THREE.Mesh(tg, mats.glass(0x7dd3fc, 0.16));
+  tube.material.side = THREE.DoubleSide;
+  tube.material.depthWrite = false;
+  tube.position.set(0, 0.08, 0);
+  scene.add(tube);
+  const te = addXrayEdges(tg, 0xffffff, 0.15);
+  te.position.copy(tube.position);
+  scene.add(te);
+  const fluid = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.002, 0.36), mats.glass(0x38bdf8, 0.12));
+  fluid.material.depthWrite = false;
+  fluid.position.set(0, -0.16, -0.02);
+  scene.add(fluid);
+  const memMat = new THREE.MeshStandardMaterial({ color: 0xd8b4fe, roughness: 0.5, emissive: 0x3b1d5a, emissiveIntensity: 0.5 });
+  const fibMat = mats.glow(0xffd60a, 0.35);
+  for (let i = 0; i < N; i++) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(SW - 0.004, 0.018, 0.16), memMat);
+    s.position.set(cx(i), 0, 0);
+    scene.add(s);
+    slices.push(s);
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.03, 4, 10), new THREE.MeshStandardMaterial({ color: 0x34c759, roughness: 0.45, emissive: 0x0d4020, emissiveIntensity: 0.6 }));
+    scene.add(body);
+    const tuft = new THREE.Group();
+    const cil = [];
+    [0.04, 0.055, 0.07].forEach((h, k) => {
+      const g = new THREE.CylinderGeometry(0.0055, 0.0055, h, 6);
+      g.translate(0, h / 2, 0);
+      const c = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xe6fff0, roughness: 0.4, emissive: 0x34c759, emissiveIntensity: 0.3 }));
+      c.position.set((k - 1) * 0.013, 0, 0);
+      tuft.add(c);
+      cil.push(c);
+    });
+    scene.add(tuft);
+    const fib = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 5), fibMat);
+    scene.add(fib);
+    cells.push({ body, tuft, cil, fib });
+  }
+  const bundle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 2.0, 8).rotateZ(Math.PI / 2), mats.glow(0xffd60a, 0.6));
+  bundle.position.set(0.2, NERVE_Y, 0);
+  scene.add(bundle);
+  // concert speaker
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.4), mats.darkMetal);
+  box.position.set(SPK, 0.06, 0);
+  scene.add(box);
+  spkCone = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.08, 32, 1, true).rotateZ(-Math.PI / 2), mats.steel);
+  spkCone.material = spkCone.material.clone();
+  spkCone.material.side = THREE.DoubleSide;
+  spkCone.position.set(SPK + 0.08, 0.06, 0);
+  scene.add(spkCone);
+  for (let i = 0; i < 5; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.006, 6, 64).rotateY(Math.PI / 2), mats.glow(0x38bdf8, 1.4));
+    r.material = r.material.clone();
+    r.material.transparent = true;
+    scene.add(r);
+    rings.push(r);
+  }
+  for (let i = 0; i < 14; i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), mats.glow(0xffe066, 2.2));
+    scene.add(p);
+    pulses.push(p);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('loud', 3).start + 0.5), type: 'break', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('ring', 4).start + 0.6), type: 'bounce', pitchIndex: 7, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 0.6), type: 'bounce', pitchIndex: 2, intensity: 0.3 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function proj(v) {
+  tmpV.copy(v).project(stage.camera);
+  return [(tmpV.x * 0.5 + 0.5) * W, (-tmpV.y * 0.5 + 0.5) * H];
+}
+function text(str, x, y, color, size, align) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const w = ctx.measureText(str).width;
+  const lo = align === 'left' ? 14 * S : align === 'right' ? w + 14 * S : w / 2 + 14 * S;
+  const hi = align === 'left' ? w + 14 * S : align === 'right' ? 14 * S : w / 2 + 14 * S;
+  x = clamp(x, lo, W - hi);
+  ctx.textAlign = align || 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(str, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function label(str, v, color, size) { const [x, y] = proj(v); text(str, x, y, color, size, 'center'); }
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lP = getLine('path', 1), lH = getLine('hair', 2), lL = getLine('loud', 3), lR = getLine('ring', 4), lV = getLine('verdict', 5);
+  const loud = smooth(lL.start + 0.2, lL.start + 1.0, t);
+  const soundOff = smooth(lR.start, lR.start + 0.6, t);
+  const amp = (0.022 + 0.05 * loud) * (1 - soundOff);
+  const stressOn = t > lL.start + 1.4;
+  const ringing = t > lR.start + 0.5;
+  const dmg = t > lV.start + 0.8;
+  cells.forEach((c, i) => {
+    const x = cx(i);
+    const d = amp * env(x) * Math.sin(12 * x - 10 * t);
+    slices[i].position.y = d;
+    c.body.position.set(x, d + 0.056, 0.02);
+    c.body.scale.setScalar(1.6);
+    c.tuft.scale.setScalar(1.6);
+    c.tuft.position.set(x, d + 0.11, 0.02);
+    const slope = amp * env(x) * 12 * Math.cos(12 * x - 10 * t);
+    const isS = stressed.has(i) && stressOn, isD = damaged.has(i) && dmg;
+    let tilt = clamp(slope * 1.6, -1.1, 1.1);
+    if (isS) tilt = Math.max(Math.abs(tilt), 0.55) * Math.sign(tilt || 1);
+    if (isD) tilt = 1.35;
+    c.tuft.rotation.z = -tilt;
+    const col = isD ? 0x4b5563 : isS ? 0xff2d55 : 0x34c759;
+    c.body.material.color.setHex(col);
+    c.body.material.emissive.setHex(isD ? 0x111111 : isS ? 0x4a0a18 : 0x0d4020);
+    c.cil.forEach((m) => { m.material.emissive.setHex(isD ? 0x222222 : isS ? 0xff2d55 : 0x34c759); });
+    const top = V(x, d + 0.01, 0.02), bot = V(x, NERVE_Y, 0.02);
+    c.fib.position.copy(top).add(bot).multiplyScalar(0.5);
+    c.fib.scale.y = top.distanceTo(bot);
+  });
+  // nerve pulses: from active cells while hearing; from stressed cells only once the sound stops
+  pulses.forEach((pu, k) => {
+    const sources = ringing ? [...stressed].filter((i) => !(dmg && damaged.has(i))) : [5, 7, 9, 10, 12, 14];
+    const active = (t > lH.start + 0.8 && !ringing && soundOff < 0.1) || ringing;
+    pu.visible = active && sources.length > 0;
+    if (!pu.visible) return;
+    const i = sources[k % sources.length];
+    const u = (t * 0.55 + rnd(k)) % 1;
+    const x = cx(i);
+    if (u < 0.35) pu.position.set(x, lerp(0.0, NERVE_Y, u / 0.35), 0.03);
+    else pu.position.set(lerp(x, 1.2, (u - 0.35) / 0.65), NERVE_Y, 0.03);
+  });
+  // speaker + sound rings travelling into the duct
+  spkCone.position.x = SPK + 0.08 + Math.sin(t * 40) * 0.006 * (1 + 3 * loud) * (1 - soundOff);
+  rings.forEach((r, i) => {
+    const u = ((t * 0.5 + i / rings.length) % 1);
+    r.visible = soundOff < 0.95;
+    r.position.set(SPK + 0.1 + u * 0.2, 0.06, 0);
+    r.scale.setScalar(0.08 + u * 0.14 + loud * 0.06);
+    r.material.opacity = (1 - u) * (1 - soundOff);
+  });
+  const zoom = smooth(lH.start - 0.3, lH.start + 1.0, t) * (1 - 0.35 * smooth(lV.start + 0.2, lV.start + 1.4, t));
+  const target = V(lerp(-0.1, 0.0, zoom), lerp(-0.02, 0.0, zoom), 0);
+  const dist = lerp(3.9, 2.0, zoom);
+  const ang = lerp(0.18, 0.1, zoom) + 0.03 * Math.sin(t * 0.4);
+  const sh = microShake(t, lL.start + 0.5, 0.3, 0.012 * loud);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + sh, target.y + 0.45 * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t < lH.start) label('CONCERT SPEAKER', V(SPK + 0.15, 0.45, 0), '#FFFFFF', 17);
+  if (t > lP.start + 0.4 && t < lH.start) {
+    label('COCHLEA (SHOWN UNCOILED)', V(0.1, 0.46, 0), '#7DD3FC', 18);
+    label('NERVE → BRAIN', V(0.75, NERVE_Y - 0.1, 0), '#FFD60A', 17);
+  }
+  if (t > lH.start + 0.6 && t < lL.start) label('HAIR CELLS BEND → SIGNALS', V(0.0, 0.36, 0), '#34C759', 19);
+  if (t > lL.start + 1.4 && t < lR.start) label('OVERBENT · STRESSED', V(0.02, 0.36, 0), '#FF2D55', 20);
+  if (t > lR.start + 0.8 && t < lV.start + 0.3) label('NO SOUND · STILL FIRING', V(0.02, 0.36, 0), '#FFE066', 20);
+  if (dmg) label("DAMAGED HAIR CELLS DON'T GROW BACK", V(0.02, 0.4, 0), '#FFFFFF', 17);
+  if (dmg) label('LONG OR REPEATED 85+ DB RAISES THE RISK (NIDCD)', V(0.02, -0.58, 0), '#9AA4B2', 14);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY EARS RING', subtitle: 'SIMPLIFIED · NOT TO SCALE · MIDDLE EAR NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'SOUND', value: soundOff > 0.5 ? 'OFF' : loud > 0.5 ? 'VERY LOUD' : 'NORMAL', color: loud > 0.5 && soundOff < 0.5 ? '#FF2D55' : '#FFFFFF' },
+      { label: 'HAIR CELLS', value: dmg ? 'SOME DAMAGED' : stressOn ? 'STRESSED' : 'OK', color: stressOn ? '#FF2D55' : '#34C759' },
+      { label: 'RINGING', value: ringing ? 'YES' : 'NO', color: ringing ? '#FFE066' : '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
