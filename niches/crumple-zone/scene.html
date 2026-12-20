@@ -1,0 +1,223 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a crumple zone lowers crash forces (impulse = force × time).
+  Two identical 1,500 kg cars hit a rigid wall at 50 km/h (13.9 m/s): momentum change Δp = 1,500 × 13.9 ≈ 20,800 kg·m/s.
+  ILLUSTRATIVE stop times: rigid car 0.01 s → average force ≈ 2,100 kN; crumpling car 0.1 s → ≈ 210 kN (one tenth).
+  Same area under both force bars (same Δp). Shown in 15× slow motion; crumple depth = v·t/2 ≈ 0.7 m.
+  Real crash pulses are not rectangles and real stop times vary; seat belts and airbags further extend the occupant's
+  stopping time. Scale: 1 unit = 5 m. Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 29, HOOK = 'WHY CRUMPLE?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, same: 4.57, momentum: 8.65, rigid: 13.1, crumple: 18.04, verdict: 23.38 };
+const SLOW = 15, U = 0.2, V0 = 13.9, VS = V0 * U / SLOW, WALL = 1.0, TI = B.same + 3.2;
+const TR = 0.01 * SLOW, TC = 0.1 * SLOW, DR = VS * TR / 2, DC = VS * TC / 2;
+const LZ = [0.38, -0.38], CL = 0.9, ZL = 0.22;
+const CAPS = [
+  [B.hook, 'WHY CRUMPLE?'],
+  [B.same, 'SAME CARS · 50 KM/H · SLOW MOTION'],
+  [B.momentum, 'SAME MOMENTUM TO LOSE'],
+  [B.rigid, 'RIGID: 0.01 S → ≈ 2,100 KN'],
+  [B.crumple, 'CRUMPLE: 0.1 S → ≈ 210 KN'],
+  [B.verdict, 'MORE TIME = LESS FORCE'],
+  [B.verdict + 2.6, "COMMENT 'CRASH'"],
+];
+let cars = [], zone = null, zoneMat = null;
+
+window.getEvents = () => cachedEvents;
+// front-bumper position of each car (x); rigid stops in DR over TR, crumple car's cabin travels DC over TC
+function frontAt(i, t) {
+  const stopT = i === 0 ? TR : TC, d = i === 0 ? DR : DC, x0 = WALL - (i === 0 ? d : 0);
+  if (t < TI) return x0 - VS * (TI - t);
+  const s = Math.min(t - TI, stopT);
+  return x0 + VS * s - VS * s * s / (2 * stopT);
+}
+
+function makeCar(color, withZone) {
+  const g = new THREE.Group();
+  const body = mats.glow(color, 0.25);
+  const rearLen = withZone ? CL - ZL : CL;
+  const main = new THREE.Mesh(new THREE.BoxGeometry(rearLen, 0.16, 0.34), body);
+  main.position.set(-rearLen / 2 - (withZone ? ZL : 0), 0.14, 0);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.13, 0.3), mats.glass(0x9ad7ff, 0.5));
+  cabin.position.set(-0.5, 0.285, 0);
+  g.add(main, cabin);
+  for (const wx of [-0.34, -0.72]) for (const wz of [0.17, -0.17]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 20).rotateX(Math.PI / 2), mats.darkMetal);
+    w.position.set(wx, 0.07, wz);
+    g.add(w);
+  }
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.01, floorY: 0 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const road = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.02, 1.4), mats.darkMetal);
+  road.position.set(-0.4, -0.01, 0);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 1.4), mats.steel);
+  wall.position.set(WALL + 0.1, 0.35, 0);
+  wall.add(addXrayEdges(new THREE.BoxGeometry(0.2, 0.7, 1.4), 0x00f0ff, 0.3));
+  scene.add(road, wall);
+  cars.push(makeCar(0xff3b30, false), makeCar(0x00f0ff, true));
+  cars.forEach((c, i) => { c.position.z = LZ[i]; scene.add(c); });
+  // crumple zone (front of car 2): compresses toward the cabin
+  zoneMat = mats.glow(0xff9f0a, 0.5);
+  const zg = new THREE.BoxGeometry(ZL, 0.16, 0.34);
+  zg.translate(-ZL / 2, 0, 0);
+  zone = new THREE.Mesh(zg, zoneMat);
+  scene.add(zone);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 29;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: TI, type: 'break', pitchIndex: 1, intensity: 0.9 },
+    { t: TI + 0.3, type: 'break', pitchIndex: 3, intensity: 0.5 },
+  ];
+  if (!built) buildScene();
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+function drawChart(a, rIn, cIn) {
+  const S = W / 720, x0 = W * 0.12, x1 = W * 0.88, yb = H * 0.735, yt = H * 0.61;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(11,15,25,0.85)';
+  ctx.fillRect(x0 - 16 * S, yt - 40 * S, x1 - x0 + 32 * S, yb - yt + 56 * S);
+  ctx.strokeStyle = '#9AA4B2';
+  ctx.lineWidth = 2 * S;
+  ctx.beginPath(); ctx.moveTo(x0, yt); ctx.lineTo(x0, yb); ctx.lineTo(x1, yb); ctx.stroke();
+  ctx.font = `900 ${Math.round(15 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'left';
+  ctx.fillText('FORCE × TIME — SAME AREA = SAME MOMENTUM', x0, yt - 18 * S);
+  ctx.fillStyle = '#9AA4B2';
+  ctx.fillText('TIME →', x1 - 70 * S, yb + 18 * S);
+  const tw = (x1 - x0) / 0.12, hmax = yb - yt - 10 * S;
+  if (rIn > 0.01) {
+    const w = 0.01 * tw, h = hmax * rIn;
+    ctx.fillStyle = '#FF3B30';
+    ctx.fillRect(x0 + 4 * S, yb - h, w, h);
+    ctx.fillText('', 0, 0);
+    ctx.fillStyle = '#FF3B30';
+    ctx.fillText('RIGID ≈ 2,100 KN × 0.01 S', x0 + w + 14 * S, yt + 16 * S);
+  }
+  if (cIn > 0.01) {
+    const w = 0.1 * tw * cIn, h = hmax * 0.1;
+    ctx.fillStyle = '#00F0FF';
+    ctx.fillRect(x0 + 4 * S, yb - h, w, h);
+    ctx.fillText('CRUMPLE ≈ 210 KN × 0.1 S', x0 + 60 * S, yb - h - 10 * S);
+  }
+  ctx.restore();
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const fR = frontAt(0, t), fC = frontAt(1, t);
+  cars[0].position.x = fR;
+  cars[0].position.y = 0.01 * Math.max(0, 1 - Math.abs(t - TI - 0.1) / 0.3) * Math.sin(t * 80);
+  // crumple car: the zone's front stays at the wall after contact; the cabin keeps moving until stopped
+  // group origin = uncompressed front; body spans [−CL, −ZL]; after contact the zone's front is pinned at the wall
+  cars[1].position.x = fC;
+  const zoneLen = t < TI ? ZL : ZL - (fC - WALL);
+  zone.position.set(t < TI ? fC : WALL, 0.14, LZ[1]);
+  zone.scale.x = zoneLen / ZL;
+  zoneMat.emissiveIntensity = t > TI ? 0.25 + 0.9 * Math.max(0, 1 - (t - TI - TC) / 2) : 0.25;
+  const showBars = smooth(B.momentum + 0.3, B.momentum + 1.3, t);
+  const rIn = smooth(B.rigid + 0.2, B.rigid + 1.2, t), cIn = smooth(B.crumple + 0.2, B.crumple + 1.2, t);
+  const shake = microShake(t, TI, 0.3, 0.025);
+  const wide = smooth(0.2, B.same, t);
+  const target = V(lerp(fC - 0.4, 0.3, wide), lerp(0.1, -0.62, wide), 0);
+  const dd = lerp(2.2, 3.9, wide);
+  const ang = 0.35 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dd * 0.6 + shake, target.y + dd * 0.85, target.z + Math.cos(ang) * dd * 0.6);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  label('RIGID FRONT', V(fR - 0.45, 0.48, LZ[0]), '#FF3B30', 16);
+  label('CRUMPLE ZONE', V(WALL - 0.1, 0.36, LZ[1] - 0.15), '#FF9F0A', 16);
+  if (showBars > 0.01) drawChart(showBars, rIn, cIn);
+  if (t > B.verdict + 0.4) label('CABIN (SAFETY CELL) STAYS INTACT', V(WALL - 0.5, 0.05, LZ[1] - 0.3), '#FFFFFF', 15);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'CRUMPLE ZONE', subtitle: '1,500 KG · 50 KM/H · ILLUSTRATIVE STOP TIMES · 15× SLOW-MO', progress: p,
+    metrics: [
+      { label: 'Δ MOMENTUM', value: 'SAME', color: '#FFFFFF' },
+      { label: 'RIGID', value: t > B.rigid ? '≈ 2,100 KN' : '—', color: '#FF3B30' },
+      { label: 'CRUMPLE', value: t > B.crumple ? '≈ 210 KN' : '—', color: '#00F0FF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

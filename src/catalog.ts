@@ -53,7 +53,8 @@ export type PhysicsNiche =
   | "anchor-pool-level"
   | "throw-angle-45"
   | "skydiver-terminal"
-  | "thunder-delay";
+  | "thunder-delay"
+  | "crumple-zone";
 
 export type PhysicsJob = {
   id: string;
@@ -182,6 +183,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "crumple-zone-seed331",
+    channel: "physics",
+    niche: "crumple-zone",
+    seed: 331,
+    seconds: 29,
+    hook: "WHY CRUMPLE?",
+    narration:
+      "Why do modern cars crumple so easily in a crash? It saves you. Two identical cars hit a wall at fifty kilometers per hour. Both must lose the exact same momentum, all the way to zero. The rigid car stops in about a hundredth of a second, so the force is huge. The crumpling car takes ten times longer to stop, so the force drops to a tenth. Same stop, more time, less force. Comment CRASH.",
+    title: "Why Cars Are Built to Crumple in a Crash",
+    description:
+      "Two identical 1,500 kg cars hit a wall at 50 km/h. Both have to lose the same momentum — about 20,800 kg·m/s — no matter what. Momentum change equals average force × time, so the only thing a car can change is how long the stop takes. With an illustrative 0.01 s stop, the rigid car feels an average force of about 2,100 kN; a crumple zone that stretches the stop to 0.1 s cuts it to about 210 kN — one tenth. The front folds up on purpose while the cabin (the safety cell) stays intact. Simplified: real crash pulses aren't rectangles and real stop times vary; seat belts and airbags stretch the stopping time for the people inside even further. Shown in 15× slow motion.\n\n#shorts #physics #carsafety #momentum #science",
+    tags: ["crumple zone physics", "impulse and momentum", "car crash physics", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -620,6 +636,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "The tip of a ballpoint pen holds a tiny hard ball — typically about 0.5 to 1 mm across — in a socket whose lip is narrower than the ball, so it can spin but can't fall out. The top of the ball touches thick, oil-based ink fed down from the refill. As you write, the ball rolls like a paint roller: it carries a thin coat of ink around and presses it onto the paper. When you stop, the ball just sits in its socket and the thick ink doesn't run out on its own. A small vent lets air in behind the ink as it's used up. Pen shown upright for clarity (you normally hold it tilted); cutaway with the ball enlarged. Simplified educational model.\n\n#shorts #ballpointpen #howitworks #engineering #everydayscience",
     tags: ["how does a ballpoint pen work", "ballpoint pen tip", "pen ball socket", "everyday engineering", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-scissor-jack-lift",
+    channel: "explainer",
+    episode: "scissor-jack-lift",
+    title: "How a Little Scissor Jack Lifts a Whole Car",
+    description:
+      "A scissor jack is a diamond of four arms with a long threaded screw running across the middle, between the two side corners. Turn the crank and the screw pulls those side corners together — and a narrower diamond is a taller one, so the top corner pushes the car up. The trick is the trade: each turn your hand travels around a circle of roughly a meter, while the car rises only a few millimeters (about 3 mm in this illustration; it depends on the screw and the arm angle). Ideally that multiplies your push about 300 times; in reality friction in the screw eats a big share. Crank turns sped up; car shown as a simplified sill. Simplified educational model.\n\n#shorts #carjack #mechanicaladvantage #engineering #howitworks",
+    tags: ["how a scissor jack works", "car jack mechanism", "mechanical advantage", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -1984,6 +2010,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "crumple-zone": {
+    hooks: ["WHY CRUMPLE?", "SOFT CAR, SAFER CRASH", "SAME CRASH, 1/10 THE FORCE"],
+    narrations: [
+      "Both cars must lose the same momentum; stretching the stop from 0.01 to 0.1 seconds cuts the average force to a tenth.",
+      "Momentum change equals force times time, so a crumple zone buys time and the cabin stays intact.",
+    ],
+    titlePrefix: "Crumple Zone",
+    topic: "impulse, momentum and crash safety",
+  },
   "thunder-delay": {
     hooks: ["WHY THE DELAY?", "FLASH… THEN BOOM", "HOW FAR WAS THAT STRIKE?"],
     narrations: [
@@ -2276,6 +2311,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "throw-angle-45": "Best Throwing Angle",
   "skydiver-terminal": "Skydiver Terminal Velocity",
   "thunder-delay": "Flash-to-Bang",
+  "crumple-zone": "Crumple Zone",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2332,6 +2368,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "throw-angle-45": "GUESS THE WINNING ANGLE",
   "skydiver-terminal": "GUESS THE TOP SPEED",
   "thunder-delay": "GUESS THE DISTANCE",
+  "crumple-zone": "GUESS THE FORCE",
 };
 
 function formatEpisodeLabel(slug: string): string {

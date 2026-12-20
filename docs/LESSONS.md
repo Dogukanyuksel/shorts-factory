@@ -117,3 +117,8 @@ processed: yt:UgxGrVuVGBJ70av6G8B4AaABAg
 - "Training birds for suicide missions" (Clear Mechanics, explainer-bird-hits-jet-engine) — şaka, içerik eleştirisi yok.
 
 processed: yt:UgwlKoKFjQAGZ9l0nOJ4AaABAg
+
+### 2026-12-20 · GÜRÜLTÜ
+- "I can take on my pickle" (Bio Mechanics, bio-cant-tickle-yourself) — şaka/kelime oyunu, içerik eleştirisi yok.
+
+processed: yt:UgyuuE-rNcdWdXJ59tt4AaABAg

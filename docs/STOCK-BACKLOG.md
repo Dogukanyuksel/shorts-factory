@@ -40,11 +40,11 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Credit card rewards vs carrying a balance — 2% cash back vs an assumed 22% APR on the same $1,000. → wealth-rewards-vs-interest
 - [x] Dollar-cost averaging — $500/month buying through a dip; average price paid vs the average market price. → wealth-dca-through-dip
 - [ ] Tipping math — 15% vs 20% vs 25% on a $60 bill, and what 5 extra points add up to over a year of weekly dinners.
-- [ ] Emergency fund math — $10,000 in a 0.01% account vs an assumed 4% high-yield savings rate for 5 years (label assumed rates).
+- [x] Emergency fund math — $10,000 in a 0.01% account vs an assumed 4% high-yield savings rate for 5 years (label assumed rates). → atlandı (yayınlanan "Same $10,000, Two Banks: 0.5% vs 4.5%" ile aynı kavram)
 - [ ] Lease vs buy a car — 3-year lease payments vs a loan you pay off and keep (example numbers, label assumptions).
 - [ ] Gym membership — $50/month used 4 times vs 20 times a month: cost per visit.
 - [ ] Bulk buying — a $20 pack that lasts 3× longer vs a $9 pack, and the waste if half spoils.
-- [ ] Paying $1,200 a year upfront vs $110 a month — what the "monthly convenience" costs as an annual rate.
+- [x] Paying $1,200 a year upfront vs $110 a month — what the "monthly convenience" costs as an annual rate. → wealth-yearly-vs-monthly
 - [ ] Price-per-unit traps — a "family size" box that costs more per ounce than the regular size (example prices).
 - [ ] Inflation and your cash raise — a 5% savings rate with 3% inflation: the real return (Fisher approximation).
 - [ ] Credit utilization — same $1,000 balance on a $2,000 limit vs a $10,000 limit (50% vs 10%); what lenders see.
@@ -80,7 +80,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why cuts scab — platelets plug the hole and fibrin threads knit a clot that dries into a scab. → bio-cut-scab
 - [ ] Why your nose runs in the cold — cold air triggers extra mucus, and breath moisture condenses in the nose.
 - [x] Why you can't tickle yourself — the brain predicts your own movement and dampens the feeling (cerebellum). → bio-cant-tickle-yourself
-- [ ] Why your teeth hurt with ice cream — exposed dentin tubes let cold reach the tooth nerve (sensitivity).
+- [x] Why your teeth hurt with ice cream — exposed dentin tubes let cold reach the tooth nerve (sensitivity). → bio-ice-cream-teeth
 - [ ] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color.
 - [ ] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it.
 - [ ] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate).
@@ -104,7 +104,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Doubling a spring's stretch doubles its force, but stores 4× the energy (½kx²). → spring-stretch-energy-seed325
 - [ ] A bowling ball and a beach ball dropped from 50 m — air drag makes the difference (label drag model).
 - [x] Seesaw balance — a 20 kg child 2 m out balances a 40 kg adult 1 m out (torque = F·d). → seesaw-torque-seed326
-- [ ] Why a car crumple zone helps — same momentum change over 10× the time = 1/10 the force.
+- [x] Why a car crumple zone helps — same momentum change over 10× the time = 1/10 the force. → crumple-zone-seed331
 - [x] Throwing a ball at 45° goes farthest — but only without air (range ∝ sin 2θ). → throw-angle-45-seed328
 - [x] Boat in a pool: drop the anchor overboard and the water level falls (Archimedes). → anchor-pool-level-seed327
 - [ ] Why a spinning top stays up — angular momentum makes it precess instead of falling (until friction slows it).
@@ -145,7 +145,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a bicycle freewheel clicks — spring-loaded pawls slip over a ratchet when you stop pedaling. → explainer-bike-freewheel-click
 - [x] How a ballpoint pen writes — a tiny ball rolls in a socket and picks up ink like a roller. → explainer-ballpoint-pen-ball
 - [ ] How a gas stove knob lights the flame — a piezo crystal makes a spark when snapped.
-- [ ] How a car jack lifts a car — a long screw/scissor trades distance for force (mechanical advantage).
+- [x] How a car jack lifts a car — a long screw/scissor trades distance for force (mechanical advantage). → explainer-scissor-jack-lift
 - [x] How a thermos keeps coffee hot — a vacuum gap stops conduction and convection; a silver coating cuts radiation. → explainer-thermos-vacuum-flask
 - [ ] How a camera autofocus finds focus — phase detection compares two views from opposite sides of the lens.
 - [ ] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape.
