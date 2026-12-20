@@ -1697,6 +1697,21 @@
       },
       "publishedAt": "2026-12-20T19:48:36.478Z",
       "instagramMediaId": "18146560552614348"
+    },
+    {
+      "id": "crumple-zone-seed331",
+      "channel": "physics",
+      "title": "Why Cars Are Built to Crumple in a Crash",
+      "videoId": "mwSYiPOQ7N4",
+      "url": "https://youtube.com/shorts/mwSYiPOQ7N4",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-20T22:23:34.116Z",
+      "instagramMediaId": "18052906283822170"
     }
   ],
   "removedVideoIds": [
