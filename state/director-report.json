@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-19T21:30:18.496Z",
+  "generatedAt": "2026-12-20T05:21:27.262Z",
   "healthy": true,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 71,
-      "shortsCount": 61,
+      "totalPublished": 72,
+      "shortsCount": 62,
       "longformCount": 8,
-      "hoursSinceLastShort": 3,
-      "hoursSinceLastLongform": 312.5,
+      "hoursSinceLastShort": 7.3,
+      "hoursSinceLastLongform": 320.3,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 3,
-      "totalYtViews": 54437,
+      "totalYtViews": 55316,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 531,
+          "ageHours": 538.9,
           "ytViews": 2803,
           "ytLikes": 7,
           "ytComments": 1,
@@ -32,8 +32,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 2803,
-          "viewsPerHour": 5.3,
-          "viralScore": 358.8
+          "viewsPerHour": 5.2,
+          "viralScore": 358.7
         },
         {
           "id": "pi-collisions-seed113",
@@ -42,7 +42,7 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 553.4,
+          "ageHours": 561.2,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -62,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 559.1,
+          "ageHours": 566.9,
           "ytViews": 1844,
           "ytLikes": 4,
           "ytComments": 5,
@@ -82,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 586.4,
+          "ageHours": 594.2,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -102,7 +102,7 @@
           "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
           "url": "https://youtube.com/shorts/_V6uH-K_mVA",
           "publishedAt": "2026-11-29T14:13:39.812Z",
-          "ageHours": 487.3,
+          "ageHours": 495.1,
           "ytViews": 1501,
           "ytLikes": 12,
           "ytComments": 5,
@@ -112,12 +112,12 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1501,
-          "viewsPerHour": 3.1,
-          "viralScore": 222.8
+          "viewsPerHour": 3,
+          "viralScore": 222.6
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 312.5 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 320.3 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -125,36 +125,16 @@
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 61,
-      "shortsCount": 51,
+      "totalPublished": 62,
+      "shortsCount": 52,
       "longformCount": 8,
-      "hoursSinceLastShort": 2.5,
-      "hoursSinceLastLongform": 245.7,
+      "hoursSinceLastShort": 6.6,
+      "hoursSinceLastLongform": 253.5,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 5,
-      "totalYtViews": 37328,
+      "totalYtViews": 38186,
       "totalIgViews": 0,
       "topPerformers": [
-        {
-          "id": "explainer-dishwasher-spray-arm",
-          "channel": "explainer",
-          "nicheOrEpisode": "dishwasher-spray-arm",
-          "title": "Why a Dishwasher Spray Arm Spins Without a Motor",
-          "url": "https://youtube.com/shorts/gtOUYLPiVW0",
-          "publishedAt": "2026-12-19T14:47:34.805Z",
-          "ageHours": 6.7,
-          "ytViews": 993,
-          "ytLikes": 3,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 3,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 993,
-          "viewsPerHour": 148.2,
-          "viralScore": 354.5
-        },
         {
           "id": "explainer-toilet-siphon-flush",
           "channel": "explainer",
@@ -162,18 +142,38 @@
           "title": "How a Toilet Flush Actually Pulls the Water Down",
           "url": "https://youtube.com/shorts/DcK60cvJYoA",
           "publishedAt": "2026-12-19T19:00:32.937Z",
-          "ageHours": 2.5,
-          "ytViews": 661,
-          "ytLikes": 7,
+          "ageHours": 10.3,
+          "ytViews": 905,
+          "ytLikes": 4,
           "ytComments": 1,
           "igViews": 0,
-          "igLikes": 2,
+          "igLikes": 7,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 661,
-          "viewsPerHour": 110.2,
-          "viralScore": 262.1
+          "totalViews": 905,
+          "viewsPerHour": 87.9,
+          "viralScore": 261
+        },
+        {
+          "id": "explainer-dishwasher-spray-arm",
+          "channel": "explainer",
+          "nicheOrEpisode": "dishwasher-spray-arm",
+          "title": "Why a Dishwasher Spray Arm Spins Without a Motor",
+          "url": "https://youtube.com/shorts/gtOUYLPiVW0",
+          "publishedAt": "2026-12-19T14:47:34.805Z",
+          "ageHours": 14.6,
+          "ytViews": 996,
+          "ytLikes": 3,
+          "ytComments": 1,
+          "igViews": 0,
+          "igLikes": 3,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 996,
+          "viewsPerHour": 68.2,
+          "viralScore": 234.8
         },
         {
           "id": "explainer-sun-black-hole",
@@ -182,7 +182,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 537.9,
+          "ageHours": 545.7,
           "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
@@ -202,7 +202,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 534.5,
+          "ageHours": 542.4,
           "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
@@ -222,7 +222,7 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 564.9,
+          "ageHours": 572.8,
           "ytViews": 1344,
           "ytLikes": 23,
           "ytComments": 2,
@@ -232,12 +232,12 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1344,
-          "viewsPerHour": 2.4,
-          "viralScore": 207.4
+          "viewsPerHour": 2.3,
+          "viralScore": 207.2
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 245.7 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 253.5 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "5 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -247,25 +247,25 @@
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 48,
+      "totalPublished": 49,
       "remainingStock": 4,
-      "totalYtViews": 5394,
+      "totalYtViews": 5754,
       "totalIgViews": 0,
       "topTitle": "Renting vs Buying a $400,000 House: The Hidden Math #shorts",
       "topViews": 512
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 49,
+      "totalPublished": 50,
       "remainingStock": 4,
-      "totalYtViews": 28935,
+      "totalYtViews": 29826,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1274
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-19T21:30:18.496Z",
+    "updatedAt": "2026-12-20T05:21:27.262Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -284,8 +284,8 @@
     },
     "explainer": {
       "topWinningTitles": [
-        "Why a Dishwasher Spray Arm Spins Without a Motor",
         "How a Toilet Flush Actually Pulls the Water Down",
+        "Why a Dishwasher Spray Arm Spins Without a Motor",
         "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts"
       ],
       "highSaveTopics": []
