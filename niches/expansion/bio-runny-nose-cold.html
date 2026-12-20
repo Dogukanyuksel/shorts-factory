@@ -1,0 +1,233 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR side cutaway: why your nose runs in the cold.
+  1) The nose warms and humidifies inhaled air (turbinates add surface). 2) Cold, dry air triggers a nerve reflex that
+  makes glands release extra watery mucus (cold-induced rhinorrhea, "skier's nose"). 3) Warm, moist exhaled air cools
+  at the cold nose tip and some water condenses. Together they make the drip. Temperatures and amounts are qualitative;
+  sinuses NOT SHOWN; simplified profile, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your nose runs in the cold because it's working hard for your lungs.", caption: 'WHY YOUR NOSE RUNS' },
+  { id: 'warm', text: "It warms and moistens cold, dry air before it goes any deeper.", caption: 'WARMS + MOISTENS AIR' },
+  { id: 'nerve', text: "Cold air also triggers nerves that tell glands to make extra watery mucus.", caption: 'COLD → EXTRA MUCUS' },
+  { id: 'condense', text: "Then warm, wet breath hits your cold nose tip and condenses.", caption: 'BREATH CONDENSES' },
+  { id: 'drip', text: "Both add up to that clear drip at the tip of your nose.", caption: 'BOTH = THE DRIP' },
+  { id: 'verdict', text: "Thick colored mucus, or a fever with it? See a doctor.", caption: 'SEE A DOCTOR' },
+];
+const PROFILE = [[-0.95, 1.05], [-0.25, 1.05], [-0.05, 0.92], [0.04, 0.76], [0.1, 0.62], [0.3, 0.32], [0.42, 0.2], [0.43, 0.13], [0.38, 0.08], [0.3, 0.07], [0.2, 0.04], [0.17, -0.05], [0.2, -0.16], [0.16, -0.24], [0.1, -0.3], [-0.2, -0.5], [-0.95, -0.5]];
+const PASSAGE = [[0.36, 0.085], [0.22, 0.075], [-0.1, 0.1], [-0.55, 0.1], [-0.6, -0.5], [-0.76, -0.5], [-0.76, 0.35], [-0.45, 0.62], [0.0, 0.62], [0.14, 0.5], [0.3, 0.24], [0.38, 0.14]];
+const TURB = [[-0.48, 0.03, 0.5], [-0.5, 0.08, 0.36], [-0.52, 0.16, 0.22]];
+const PATH = [[0.5, 0.02], [0.34, 0.1], [0.12, 0.2], [-0.15, 0.29], [-0.5, 0.29], [-0.68, 0.1], [-0.68, -0.48]];
+const TIP = new THREE.Vector3(0.34, 0.075, 0.03);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let air = [], glands = [], mucus = [], conds = [], drop = null, nerves = [], pathCurve = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function shapeOf(pts) {
+  const s = new THREE.Shape();
+  s.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+  s.closePath();
+  return s;
+}
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.006, floorY: -0.8 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const skin = new THREE.MeshStandardMaterial({ color: 0xd99a7c, roughness: 0.6, emissive: 0x3a1a10, emissiveIntensity: 0.35 });
+  const hg = new THREE.ExtrudeGeometry(shapeOf(PROFILE), { depth: 0.45, bevelEnabled: false });
+  hg.translate(0, 0, -0.45);
+  scene.add(new THREE.Mesh(hg, skin));
+  const cut = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(PROFILE)), new THREE.MeshStandardMaterial({ color: 0xe8b49a, roughness: 0.7, emissive: 0x2a1208, emissiveIntensity: 0.4 }));
+  cut.position.z = 0.001;
+  scene.add(cut);
+  const pas = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(PASSAGE)), new THREE.MeshStandardMaterial({ color: 0x3a1620, roughness: 0.8, emissive: 0x1a0508, emissiveIntensity: 0.6 }));
+  pas.position.z = 0.002;
+  scene.add(pas);
+  TURB.forEach(([x0, x1, y]) => {
+    const s = new THREE.Shape();
+    s.absellipse((x0 + x1) / 2, y, (x1 - x0) / 2, 0.035, 0, Math.PI * 2, false, 0);
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 3 }), new THREE.MeshStandardMaterial({ color: 0xff7a95, roughness: 0.45, emissive: 0x5a1020, emissiveIntensity: 0.5 }));
+    m.position.z = 0.003;
+    scene.add(m);
+    for (let k = 0; k < 4; k++) {
+      const g = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), mats.glow(0xffe066, 0.3));
+      const gx = lerp(x0 + 0.05, x1 - 0.05, k / 3);
+      g.position.set(gx, y + 0.038, 0.03);
+      scene.add(g);
+      glands.push(g);
+      const nv = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.06, 5), mats.glow(0xffd60a, 0.3));
+      nv.position.set(gx, y + 0.07, 0.028);
+      scene.add(nv);
+      nerves.push(nv);
+    }
+  });
+  pathCurve = new THREE.CatmullRomCurve3(PATH.map(([x, y]) => V(x, y, 0.04)));
+  for (let i = 0; i < 26; i++) {
+    const a = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), mats.glow(0x38bdf8, 0.7));
+    a.material = a.material.clone();
+    scene.add(a);
+    air.push(a);
+  }
+  for (let i = 0; i < 14; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), mats.glow(0xbff3d0, 1.0));
+    scene.add(m);
+    mucus.push(m);
+  }
+  for (let i = 0; i < 10; i++) {
+    const c = new THREE.Mesh(new THREE.SphereGeometry(0.009, 10, 8), mats.glass(0xcdeeff, 0.85));
+    scene.add(c);
+    conds.push(c);
+  }
+  drop = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), mats.glass(0xcdeeff, 0.8));
+  scene.add(drop);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('nerve', 2).start + 0.8), type: 'bounce', pitchIndex: 6, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('condense', 3).start + 1.2), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('drip', 4).start + 2.4), type: 'break', intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function proj(v) { tmpV.copy(v).project(stage.camera); return [(tmpV.x * 0.5 + 0.5) * W, (-tmpV.y * 0.5 + 0.5) * H]; }
+function text(str, x, y, color, size, align) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const w = ctx.measureText(str).width;
+  const lo = align === 'left' ? 14 * S : align === 'right' ? w + 14 * S : w / 2 + 14 * S;
+  const hi = align === 'left' ? w + 14 * S : align === 'right' ? 14 * S : w / 2 + 14 * S;
+  x = clamp(x, lo, W - hi);
+  ctx.textAlign = align || 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(str, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+  ctx.restore();
+}
+function label(str, v, color, size) { const [x, y] = proj(v); text(str, x, y, color, size, 'center'); }
+const cold = new THREE.Color(0x38bdf8), warm = new THREE.Color(0xff9f43);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lW = getLine('warm', 1), lN = getLine('nerve', 2), lC = getLine('condense', 3), lD = getLine('drip', 4), lV = getLine('verdict', 5);
+  // breathing: inhale until the 'condense' line, then exhale through it, then gentle cycles
+  const exhale = (t >= lC.start && t < lD.start) || (t >= lD.start && Math.sin(t * 1.6) < 0);
+  air.forEach((a, i) => {
+    let u = (t * 0.28 + i / air.length) % 1;
+    if (exhale) u = 1 - u;
+    a.position.copy(pathCurve.getPoint(u));
+    a.position.y += 0.012 * Math.sin(i * 3.1);
+    const warmth = clamp((u - 0.15) / 0.45, 0, 1);
+    a.material.color.copy(cold).lerp(warm, warmth);
+    a.material.emissive.copy(cold).lerp(warm, warmth);
+    a.material.emissiveIntensity = 0.7;
+    a.visible = !(exhale && u < 0.08);
+  });
+  const fire = t > lN.start + 0.4;
+  glands.forEach((g, i) => {
+    const f = fire ? 0.5 + 0.5 * Math.sin(t * 9 + i) : 0;
+    g.material.emissiveIntensity = 0.3 + 1.8 * f;
+    g.scale.setScalar(1 + 0.5 * f);
+  });
+  nerves.forEach((n, i) => { n.material.emissiveIntensity = fire ? 0.6 + 1.4 * Math.max(0, Math.sin(t * 12 + i * 0.7)) : 0.3; });
+  // extra mucus beads slide forward along the floor of the passage toward the nostril
+  mucus.forEach((m, i) => {
+    const u = (t * 0.18 + rnd(i)) % 1;
+    m.visible = fire;
+    m.position.set(lerp(-0.45, 0.33, u), lerp(0.115, 0.085, u), 0.035);
+  });
+  // condensation beads form at the cold tip on exhale
+  const condOn = smooth(lC.start + 0.6, lC.start + 2.0, t);
+  conds.forEach((c, i) => {
+    c.visible = condOn > 0.02;
+    c.position.set(TIP.x - 0.07 + 0.11 * rnd(i), TIP.y + 0.012 * rnd(i + 3), 0.035 + 0.02 * rnd(i + 7));
+    c.scale.setScalar(condOn * (0.6 + 0.8 * rnd(i + 11)));
+  });
+  // the drip grows at the nostril, then falls
+  const dg = smooth(lD.start + 0.2, lD.start + 2.2, t);
+  const fall = Math.max(0, t - (lD.start + 2.4));
+  drop.visible = dg > 0.02;
+  drop.scale.set(0.035 * dg, 0.035 * dg * (1 + 0.4 * dg), 0.035 * dg);
+  drop.position.set(TIP.x - 0.02, TIP.y - 0.03 * dg - 0.5 * 9.81 * 0.05 * fall * fall, 0.04);
+  if (drop.position.y < -0.75) drop.visible = false;
+  const zoom = smooth(lC.start - 0.3, lC.start + 0.8, t) * (1 - smooth(lV.start + 0.2, lV.start + 1.2, t));
+  const target = V(lerp(-0.18, 0.22, zoom), lerp(0.25, 0.1, zoom), 0);
+  const dist = lerp(3.1, 1.3, zoom);
+  const ang = 0.22 + 0.03 * Math.sin(t * 0.4);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + 0.08 * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t < lN.start) {
+    label('COLD, DRY AIR IN', V(0.55, -0.12, 0), '#38BDF8', 17);
+    if (t > lW.start + 0.5) {
+      label('WARMED + MOISTENED', V(-0.45, -0.3, 0.05), '#FF9F43', 17);
+      label('TURBINATES', V(-0.2, 0.7, 0), '#FF7A95', 17);
+    }
+  }
+  if (fire && t < lC.start) {
+    label('NERVES → GLANDS', V(-0.22, 0.72, 0), '#FFD60A', 18);
+    label('EXTRA WATERY MUCUS', V(0.05, -0.08, 0.05), '#BFF3D0', 17);
+  }
+  if (t > lC.start + 0.8 && t < lD.start) {
+    label('WARM, WET BREATH OUT', V(0.1, 0.3, 0), '#FF9F43', 16);
+    label('COLD TIP → WATER CONDENSES', V(0.3, -0.04, 0), '#CDEEFF', 16);
+  }
+  if (t > lD.start + 0.5 && t < lV.start + 0.4) label('MUCUS + CONDENSATION', V(0.28, -0.1, 0), '#CDEEFF', 17);
+  if (t > lV.start + 1.2) label('USUALLY CLEAR AND HARMLESS', V(-0.25, -0.38, 0.05), '#34C759', 17);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'THE COLD-WEATHER DRIP', subtitle: 'SIMPLIFIED · NOT TO SCALE · SINUSES NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'BREATH', value: exhale ? 'OUT' : 'IN', color: exhale ? '#FF9F43' : '#38BDF8' },
+      { label: 'GLANDS', value: fire ? 'EXTRA MUCUS' : 'NORMAL', color: fire ? '#FFD60A' : '#FFFFFF' },
+      { label: 'NOSE TIP', value: condOn > 0.3 ? 'CONDENSING' : 'COLD', color: '#CDEEFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

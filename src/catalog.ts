@@ -55,7 +55,8 @@ export type PhysicsNiche =
   | "skydiver-terminal"
   | "thunder-delay"
   | "crumple-zone"
-  | "siren-doppler";
+  | "siren-doppler"
+  | "tablecloth-yank";
 
 export type PhysicsJob = {
   id: string;
@@ -184,6 +185,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "tablecloth-yank-seed333",
+    channel: "physics",
+    niche: "tablecloth-yank",
+    seed: 333,
+    seconds: 28,
+    hook: "CAN YOU YANK IT?",
+    narration:
+      "Can you yank a tablecloth out from under a plate and leave it there? Friction from the cloth drags the plate, but only while the cloth moves under it. Pull slowly, and friction has time to drag the plate right off the table. Yank it out in a tenth of a second, and friction barely gets to act. The plate shifts about two and a half centimeters, then stops. Short push time, tiny motion. That is inertia. Comment YANK.",
+    title: "Why the Tablecloth Trick Leaves the Plate Behind",
+    description:
+      "Assumed friction coefficient 0.25 between cloth and plate (and plate and table), so friction can push the plate at most 0.25 × 9.81 ≈ 2.45 m/s². Pull slowly — about 3 seconds — and the cloth's gentle acceleration stays below that limit, so friction carries the plate along and off the edge. Yank the cloth out in 0.1 s instead and friction only acts for that tenth of a second: the plate reaches about 0.25 m/s and moves about 1.2 cm, then slides about 1.2 cm more on the table before stopping — roughly 2.5 cm in total. Same friction, far less time, far less push: that's inertia. Simplified: real friction varies with the cloth, plate and table; the fast pull is shown in 10× slow motion.\n\n#shorts #physics #inertia #friction #science",
+    tags: ["tablecloth trick physics", "inertia explained", "friction and impulse", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -672,6 +688,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Inside a piezo igniter, pushing the knob drives a plunger that squeezes a spring against a small hammer held by a latch. At the end of the stroke the latch lets go and the spring slams the hammer into a piezoelectric crystal. Squeezing that crystal suddenly pushes its charges apart and makes thousands of volts for a brief moment. A wire carries it to a metal tip next to the burner, and a spark jumps the small gap to the burner cap — lighting the gas flowing out. No battery needed. Many modern stoves use an electronic spark module instead, which is why they keep clicking. Gas valve not shown; parts and gap enlarged, not to scale. Simplified educational model.\n\n#shorts #gasstove #piezoelectric #engineering #howitworks",
     tags: ["how a stove igniter works", "piezo igniter", "piezoelectric effect", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-spray-bottle-pump",
+    channel: "explainer",
+    episode: "spray-bottle-pump",
+    title: "How a Spray Bottle Turns Water Into Mist",
+    description:
+      "A trigger spray bottle has a tiny pump in its head: a piston in a small chamber, a spring, and two one-way valves. Squeeze the trigger and the piston pushes in; the pressure opens the outlet valve and forces liquid through a tiny nozzle hole, where the fast jet breaks up into droplets. Let go and the spring pushes the piston back out; the pressure drops, the outlet valve shuts, and the inlet valve opens to pull fresh liquid up the dip tube. Every squeeze repeats the cycle, and the valves keep the flow going one way. Real nozzles add a small swirl chamber to make a finer mist, and a vent lets air into the bottle to replace the liquid — neither is shown. Cross-section, not to scale. Simplified educational model.\n\n#shorts #spraybottle #pump #engineering #howitworks",
+    tags: ["how a spray bottle works", "trigger sprayer mechanism", "one way valve", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -2036,6 +2062,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "tablecloth-yank": {
+    hooks: ["CAN YOU YANK IT?", "SLOW PULL VS FAST PULL", "WHY THE PLATE STAYS"],
+    narrations: [
+      "Friction only pushes the plate while the cloth slides under it, so a 0.1 second yank moves the plate just a couple of centimeters.",
+      "Pull slowly and friction has time to carry the plate off the table; pull fast and inertia keeps it in place.",
+    ],
+    titlePrefix: "Tablecloth Trick",
+    topic: "inertia, friction and impulse",
+  },
   "siren-doppler": {
     hooks: ["WHY DOES THE PITCH DROP?", "SAME SIREN, TWO PITCHES", "THE SIREN NEVER CHANGES"],
     narrations: [
@@ -2348,6 +2383,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "thunder-delay": "Flash-to-Bang",
   "crumple-zone": "Crumple Zone",
   "siren-doppler": "Siren Doppler",
+  "tablecloth-yank": "Tablecloth Yank",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2406,6 +2442,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "thunder-delay": "GUESS THE DISTANCE",
   "crumple-zone": "GUESS THE FORCE",
   "siren-doppler": "GUESS THE PITCH",
+  "tablecloth-yank": "GUESS THE SLIDE",
 };
 
 function formatEpisodeLabel(slug: string): string {

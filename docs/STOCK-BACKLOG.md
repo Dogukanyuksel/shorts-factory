@@ -47,7 +47,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Paying $1,200 a year upfront vs $110 a month — what the "monthly convenience" costs as an annual rate. → wealth-yearly-vs-monthly
 - [ ] Price-per-unit traps — a "family size" box that costs more per ounce than the regular size (example prices).
 - [ ] Inflation and your cash raise — a 5% savings rate with 3% inflation: the real return (Fisher approximation).
-- [ ] Credit utilization — same $1,000 balance on a $2,000 limit vs a $10,000 limit (50% vs 10%); what lenders see.
+- [x] Credit utilization — same $1,000 balance on a $2,000 limit vs a $10,000 limit (50% vs 10%); what lenders see. → wealth-credit-utilization
 - [ ] Opportunity cost of a $40,000 car vs a $25,000 car — invest the $15,000 difference for 10 years at an assumed 7%.
 
 ## Bio Mechanics (bio)
@@ -78,7 +78,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] A charley horse at night — a muscle cramp locks a calf muscle in contraction; cause often unclear (label it).
 - [ ] Why you get a "stitch" when running — side pain near the diaphragm; leading ideas, cause not settled (label it).
 - [x] Why cuts scab — platelets plug the hole and fibrin threads knit a clot that dries into a scab. → bio-cut-scab
-- [ ] Why your nose runs in the cold — cold air triggers extra mucus, and breath moisture condenses in the nose.
+- [x] Why your nose runs in the cold — cold air triggers extra mucus, and breath moisture condenses in the nose. → bio-runny-nose-cold
 - [x] Why you can't tickle yourself — the brain predicts your own movement and dampens the feeling (cerebellum). → bio-cant-tickle-yourself
 - [x] Why your teeth hurt with ice cream — exposed dentin tubes let cold reach the tooth nerve (sensitivity). → bio-ice-cream-teeth
 - [ ] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color.
@@ -108,7 +108,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Throwing a ball at 45° goes farthest — but only without air (range ∝ sin 2θ). → throw-angle-45-seed328
 - [x] Boat in a pool: drop the anchor overboard and the water level falls (Archimedes). → anchor-pool-level-seed327
 - [ ] Why a spinning top stays up — angular momentum makes it precess instead of falling (until friction slows it).
-- [ ] A tablecloth pulled out from under dishes — inertia + short contact time means little friction impulse.
+- [x] A tablecloth pulled out from under dishes — inertia + short contact time means little friction impulse. → tablecloth-yank-seed333
 - [ ] Why a tightrope walker carries a long pole — a bigger moment of inertia slows any tipping.
 - [x] Sound vs light from a lightning strike — 343 m/s vs ~300,000 km/s; about 3 s per kilometer. → thunder-delay-seed330
 - [ ] Why a bike stays up when moving — steering geometry and gyroscopic effects (label: still studied).
@@ -150,4 +150,4 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] How a camera autofocus finds focus — phase detection compares two views from opposite sides of the lens.
 - [ ] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape.
 - [ ] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC.
-- [ ] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle.
+- [x] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle. → explainer-spray-bottle-pump
