@@ -1652,6 +1652,21 @@
       },
       "publishedAt": "2026-12-20T14:24:07.544Z",
       "instagramMediaId": "18188197837435273"
+    },
+    {
+      "id": "explainer-thermos-vacuum-flask",
+      "channel": "explainer",
+      "title": "How a Thermos Keeps Coffee Hot With No Heater",
+      "videoId": "Yjgc0w0rCjI",
+      "url": "https://youtube.com/shorts/Yjgc0w0rCjI",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-20T16:48:59.789Z",
+      "instagramMediaId": "18480712417140365"
     }
   ],
   "removedVideoIds": [
