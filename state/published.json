@@ -1667,6 +1667,21 @@
       },
       "publishedAt": "2026-12-20T16:48:59.789Z",
       "instagramMediaId": "18480712417140365"
+    },
+    {
+      "id": "tablecloth-yank-seed333",
+      "channel": "physics",
+      "title": "Why the Tablecloth Trick Leaves the Plate Behind",
+      "videoId": "yfnMMsUvP3Y",
+      "url": "https://youtube.com/shorts/yfnMMsUvP3Y",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-20T18:22:59.285Z",
+      "instagramMediaId": "18130206085902878"
     }
   ],
   "removedVideoIds": [
