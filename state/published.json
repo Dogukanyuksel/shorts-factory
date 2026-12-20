@@ -1712,6 +1712,21 @@
       },
       "publishedAt": "2026-12-20T22:23:34.116Z",
       "instagramMediaId": "18052906283822170"
+    },
+    {
+      "id": "explainer-ballpoint-pen-ball",
+      "channel": "explainer",
+      "title": "How a Ballpoint Pen Writes Without Leaking",
+      "videoId": "59W3vNRq_us",
+      "url": "https://youtube.com/shorts/59W3vNRq_us",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-20T22:59:28.457Z",
+      "instagramMediaId": "18102537476443422"
     }
   ],
   "removedVideoIds": [
