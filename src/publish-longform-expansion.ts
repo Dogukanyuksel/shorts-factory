@@ -16,6 +16,7 @@ import {
   getMyChannel,
   postYouTubeTopLevelComment,
   refreshAccessToken,
+  uploadMultilingualLongformCaptions,
   uploadVideoToYouTube,
   uploadYouTubeThumbnail,
   type PrivacyStatus,
@@ -163,6 +164,9 @@ async function main() {
       await uploadYouTubeThumbnail(uploaded.videoId, rendered.thumbnailPath, token).catch((thErr) => {
         console.warn("[longform-expansion] Kapak görseli uyarısı:", thErr);
       });
+    }
+    if (rendered.srtPath && existsSync(rendered.srtPath)) {
+      await uploadMultilingualLongformCaptions(uploaded.videoId, rendered.srtPath, token);
     }
     const comment = `🎬 Which part changed how you think about this? Drop the timestamp below — and subscribe to ${meta.brandName} for the next deep dive.`;
     await postYouTubeTopLevelComment(uploaded.videoId, comment, token);

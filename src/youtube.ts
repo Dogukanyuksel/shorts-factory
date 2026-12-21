@@ -1,5 +1,6 @@
 import { open, readFile, stat } from "node:fs/promises";
 import { fetchWithRetry } from "./devops.js";
+import { buildVideoLocalizations, LONGFORM_CAPTION_LANGS, translateSrtContent } from "./i18n-youtube.js";
 import { detectQuotaReason, YouTubeAuthError, YouTubeQuotaError } from "./youtube-quota.js";
 
 export type PrivacyStatus = "public" | "private" | "unlisted";
@@ -225,7 +226,26 @@ export async function uploadVideoToYouTube(
 ): Promise<YouTubeUploadResult> {
   const accessToken = await refreshAccessToken(creds);
   const fileStat = await stat(filePath);
-  const payload = buildYouTubeVideoPayload(meta);
+  let enrichedMeta = meta;
+  if (process.env.DISABLE_AUTO_I18N !== "1" && Object.keys(meta.localizations || {}).length < 10) {
+    try {
+      const autoLoc = await buildVideoLocalizations({
+        title: meta.title,
+        description: meta.description,
+        isShort: /#shorts\b/i.test(meta.title) || /#shorts\b/i.test(meta.description),
+      });
+      if (Object.keys(autoLoc).length > 0) {
+        enrichedMeta = {
+          ...meta,
+          localizations: { ...autoLoc, ...(meta.localizations || {}) },
+        };
+        console.log(`🌍 [youtube] ${Object.keys(enrichedMeta.localizations!).length} ek dil yerelleştirmesi eklendi.`);
+      }
+    } catch (err) {
+      console.warn(`[youtube] Otomatik yerelleştirme atlandı: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  const payload = buildYouTubeVideoPayload(enrichedMeta);
 
   const initRes = await fetchWithRetry(
     `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=${payload.localizations ? "snippet,status,localizations" : "snippet,status"}`,
@@ -550,3 +570,173 @@ export async function updateVideoSnippetStatus(
     status: { privacyStatus: "private", ...(meta.publishAt ? { publishAt: meta.publishAt } : {}), selfDeclaredMadeForKids: false, embeddable: true, publicStatsViewable: true },
   });
 }
+
+/**
+ * Mevcut bir YouTube videosuna çok dilli `localizations` ekler/günceller (50 birim).
+ * Videoda `defaultLanguage` eksikse otomatik olarak `snippet.defaultLanguage = "en"` ile birlikte günceller.
+ */
+export async function updateVideoLocalizations(
+  videoId: string,
+  localizations: Record<string, { title: string; description: string }>,
+  token: string,
+): Promise<void> {
+  const sanitized = Object.fromEntries(
+    Object.entries(localizations)
+      .filter(([, v]) => v?.title?.trim())
+      .map(([lang, v]) => [lang, { title: v.title.trim().slice(0, 100), description: (v.description || "").trim().slice(0, 5000) }]),
+  );
+  if (!Object.keys(sanitized).length) return;
+
+  try {
+    await ytApi("PUT", "videos?part=localizations", token, {
+      id: videoId,
+      localizations: sanitized,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!/defaultLanguage|invalidVideoMetadata|snippet/i.test(msg)) throw err;
+    const current = await ytApi<{
+      items?: Array<{ snippet?: { title?: string; description?: string; categoryId?: string; tags?: string[] } }>;
+    }>("GET", `videos?part=snippet&id=${encodeURIComponent(videoId)}`, token);
+    const sn = current.items?.[0]?.snippet;
+    if (!sn?.title || !sn?.categoryId) throw err;
+    await ytApi("PUT", "videos?part=snippet,localizations", token, {
+      id: videoId,
+      snippet: {
+        title: sn.title.slice(0, 100),
+        description: (sn.description || "").slice(0, 5000),
+        categoryId: sn.categoryId,
+        ...(sn.tags?.length ? { tags: sn.tags } : {}),
+        defaultLanguage: "en",
+        defaultAudioLanguage: "en",
+      },
+      localizations: sanitized,
+    });
+  }
+}
+
+/**
+ * YouTube kanalının kendisini 2 adımda çok dilli yapar (API kuralı: brandingSettings ve localizations ayrı istekte gönderilir).
+ */
+export async function updateChannelLocalizations(
+  defaultDescription: string,
+  localizations: Record<string, { title: string; description: string }>,
+  token: string,
+): Promise<string> {
+  const ch = await ytApi<{
+    items?: Array<{
+      id: string;
+      brandingSettings?: { channel?: Record<string, unknown> };
+    }>;
+  }>("GET", "channels?part=brandingSettings&mine=true", token);
+  const item = ch.items?.[0];
+  if (!item?.id) throw new Error("YouTube kanalı bulunamadı.");
+
+  const channelSettings = { ...(item.brandingSettings?.channel || {}) };
+  channelSettings.defaultLanguage = "en";
+  if (!channelSettings.description && defaultDescription) {
+    channelSettings.description = defaultDescription.slice(0, 1000);
+  }
+  await ytApi("PUT", "channels?part=brandingSettings", token, {
+    id: item.id,
+    brandingSettings: { channel: channelSettings },
+  });
+
+  const sanitized = Object.fromEntries(
+    Object.entries(localizations).map(([lang, v]) => [
+      lang,
+      { title: v.title.trim().slice(0, 100), description: v.description.trim().slice(0, 1000) },
+    ]),
+  );
+  await ytApi("PUT", "channels?part=localizations", token, {
+    id: item.id,
+    localizations: sanitized,
+  });
+  return item.id;
+}
+
+/**
+ * Bir YouTube videosuna `.srt` altyazı kanalı yükler (`captions.insert`, 400 birim).
+ */
+export async function uploadYouTubeCaption(
+  videoId: string,
+  language: string,
+  name: string,
+  srtContent: string,
+  token: string,
+): Promise<void> {
+  const boundary = `ylabs_caption_${Date.now()}`;
+  const metadata = JSON.stringify({
+    snippet: { videoId, language, name, isDraft: false },
+  });
+  const body = [
+    `--${boundary}`,
+    "Content-Type: application/json; charset=UTF-8",
+    "",
+    metadata,
+    `--${boundary}`,
+    "Content-Type: application/x-subrip; charset=UTF-8",
+    "",
+    srtContent,
+    `--${boundary}--`,
+    "",
+  ].join("\r\n");
+
+  const res = await fetchWithRetry(
+    "https://www.googleapis.com/upload/youtube/v3/captions?part=snippet&uploadType=multipart",
+    {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": `multipart/related; boundary=${boundary}`,
+      },
+      body,
+    },
+    { retries: 2, timeoutMs: 30_000 },
+  );
+  const text = await res.text();
+  if (!res.ok) {
+    const quotaReason = detectQuotaReason(res.status, text);
+    if (quotaReason) throw new YouTubeQuotaError(quotaReason, `YouTube altyazı kotası doldu (${quotaReason}).`);
+    throw new Error(`YouTube altyazı yükleme hatası (${res.status}): ${text.slice(0, 300)}`);
+  }
+}
+
+/**
+ * 8-10 dk Long-Form videolar için kota-güvenli çok dilli `.srt` altyazı yükler (en yüksek ROI 3 dil: es, de, pt).
+ * Kota/hata durumunda videoyu engellemeden sessizce atlar.
+ */
+export async function uploadMultilingualLongformCaptions(
+  videoId: string,
+  srtPath: string | undefined,
+  token: string,
+): Promise<number> {
+  if (!srtPath || process.env.DISABLE_AUTO_I18N === "1") return 0;
+  let enSrt = "";
+  try {
+    enSrt = await readFile(srtPath, "utf8");
+  } catch {
+    return 0;
+  }
+  if (!enSrt.trim()) return 0;
+
+  let uploaded = 0;
+  for (const { code, name } of LONGFORM_CAPTION_LANGS) {
+    try {
+      const translated = await translateSrtContent(enSrt, code);
+      if (!translated) continue;
+      await uploadYouTubeCaption(videoId, code, name, translated, token);
+      uploaded++;
+      console.log(`🌐 [captions] ${videoId} → ${code} (${name}) altyazı yüklendi.`);
+    } catch (err) {
+      if (err instanceof YouTubeQuotaError) {
+        console.warn(`[captions] Kota sınırı nedeniyle kalan altyazılar atlandı: ${err.reason}`);
+        break;
+      }
+      console.warn(`[captions] ${code} altyazı uyarısı: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  return uploaded;
+}
+
+

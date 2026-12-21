@@ -29,6 +29,7 @@ export interface NarrativeLongformRenderResult {
   channel: NarrativeLongformSpec["channel"];
   mp4Path: string;
   thumbnailPath: string;
+  srtPath?: string;
   jsonPath: string;
   title: string;
   durationSec: number;
@@ -458,6 +459,7 @@ export async function renderNarrativeLongformVideo(
       channel: spec.channel,
       mp4Path,
       thumbnailPath,
+      srtPath,
       jsonPath,
       title: spec.title,
       durationSec: Math.round(outTotalSec),

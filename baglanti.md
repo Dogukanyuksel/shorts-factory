@@ -76,6 +76,7 @@
 ## 4. Opsiyonel Secret ve Repo Değişkenleri (Şu An Tanımlı Değil)
 
 - **Opsiyonel Secrets:**
+  - `GEMINI_API_KEY`: 28 dil YouTube çevirisi ve Long-Form `.srt` altyazı çevirisi için Gemini Flash (tanımlı değilse 28 dil başlık/açıklama anahtarsız Google Translate ile otomatik çalışır).
   - `OPENAI_API_KEY`: Opsiyonel TTS override (tanımlı değil; yerel ücretsiz **Kokoro-82M** kullanılıyor).
   - `TELEGRAM_CHAT_ID_YOUTUBE` / `TELEGRAM_CHAT_ID_INSTAGRAM`: YT ve IG bildirimlerini ayrı sohbetlere bölmek için (boşsa `TELEGRAM_CHAT_ID` kullanılır).
   - `META_ACCESS_TOKEN_PHYSICS`, `META_ACCESS_TOKEN_EXPLAINER`, `META_ACCESS_TOKEN_BIO`: Kanal bazlı Meta token override.

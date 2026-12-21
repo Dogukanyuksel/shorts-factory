@@ -19,6 +19,7 @@
     "holiday:render": "tsx src/render-holiday.ts",
     "holiday:preview": "tsx src/holiday/preview.ts",
     "holiday:publish": "tsx src/publish-holiday.ts",
+    "youtube:localize": "tsx src/localize-backfill.ts",
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },

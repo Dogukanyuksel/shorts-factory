@@ -61,6 +61,7 @@ jobs:
         continue-on-error: true
         env:
           YOUTUBE_CLIENT_ID_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_ID_EXPANSION }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_CLIENT_SECRET_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_SECRET_EXPANSION }}
           YOUTUBE_CLIENT_ID_BIO: ${{ secrets.YOUTUBE_CLIENT_ID_BIO }}
           YOUTUBE_CLIENT_SECRET_BIO: ${{ secrets.YOUTUBE_CLIENT_SECRET_BIO }}
@@ -81,6 +82,7 @@ jobs:
         if: steps.holiday.outputs.handled != 'true'
         env:
           YOUTUBE_CLIENT_ID_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_ID_EXPANSION }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_CLIENT_SECRET_EXPANSION: ${{ secrets.YOUTUBE_CLIENT_SECRET_EXPANSION }}
           YOUTUBE_CLIENT_ID_BIO: ${{ secrets.YOUTUBE_CLIENT_ID_BIO }}
           YOUTUBE_CLIENT_SECRET_BIO: ${{ secrets.YOUTUBE_CLIENT_SECRET_BIO }}

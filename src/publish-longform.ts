@@ -23,7 +23,7 @@ import {
   writePublishNotice,
   YouTubeQuotaError,
 } from "./youtube-quota.js";
-import { refreshAccessToken, uploadVideoToYouTube, uploadYouTubeThumbnail } from "./youtube.js";
+import { refreshAccessToken, uploadMultilingualLongformCaptions, uploadVideoToYouTube, uploadYouTubeThumbnail } from "./youtube.js";
 
 interface PublishedRecord {
   id: string;
@@ -230,13 +230,19 @@ async function main() {
   console.log(`\n✅ [publish-longform] YOUTUBE 16:9 UZUN VİDEO YAYINLANDI: ${watchUrl}`);
 
   const thumbPath = "thumbnailPath" in rendered ? rendered.thumbnailPath : "";
-  if (thumbPath && existsSync(thumbPath)) {
+  const srtPath = "srtPath" in rendered ? rendered.srtPath : undefined;
+  if ((thumbPath && existsSync(thumbPath)) || (srtPath && existsSync(srtPath))) {
     try {
       const tok = await refreshAccessToken({ clientId, clientSecret, refreshToken });
-      await uploadYouTubeThumbnail(uploaded.videoId, thumbPath, tok);
-      console.log(`🖼️ [publish-longform] Özel 1280x720 yüksek-CTR kapak yüklendi!`);
+      if (thumbPath && existsSync(thumbPath)) {
+        await uploadYouTubeThumbnail(uploaded.videoId, thumbPath, tok);
+        console.log(`🖼️ [publish-longform] Özel 1280x720 yüksek-CTR kapak yüklendi!`);
+      }
+      if (srtPath && existsSync(srtPath)) {
+        await uploadMultilingualLongformCaptions(uploaded.videoId, srtPath, tok);
+      }
     } catch (thErr) {
-      console.warn("[publish-longform] Kapak görseli yükleme uyarısı:", thErr);
+      console.warn("[publish-longform] Kapak/altyazı yükleme uyarısı:", thErr);
     }
   }
 
