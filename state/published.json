@@ -1727,6 +1727,21 @@
       },
       "publishedAt": "2026-12-20T22:59:28.457Z",
       "instagramMediaId": "18102537476443422"
+    },
+    {
+      "id": "magnus-curve-seed335",
+      "channel": "physics",
+      "title": "Why a Spinning Ball Curves in the Air",
+      "videoId": "IKHdolVDZTU",
+      "url": "https://youtube.com/shorts/IKHdolVDZTU",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-21T15:58:06.901Z",
+      "instagramMediaId": "17876627454646633"
     }
   ],
   "removedVideoIds": [
