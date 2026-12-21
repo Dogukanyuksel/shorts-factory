@@ -1742,6 +1742,21 @@
       },
       "publishedAt": "2026-12-21T15:58:06.901Z",
       "instagramMediaId": "17876627454646633"
+    },
+    {
+      "id": "explainer-scissor-jack-lift",
+      "channel": "explainer",
+      "title": "How a Little Scissor Jack Lifts a Whole Car",
+      "videoId": "EpG_gP3wSoM",
+      "url": "https://youtube.com/shorts/EpG_gP3wSoM",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-21T16:01:19.209Z",
+      "instagramMediaId": "17958815736303246"
     }
   ],
   "removedVideoIds": [
