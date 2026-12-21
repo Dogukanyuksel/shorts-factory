@@ -1,0 +1,231 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": astronauts float because the station is falling, not because gravity is gone.
+  Earth radius 6,371 km, ISS altitude ~400 km: g ratio = (6371/6771)² ≈ 0.885 → ≈ 89% of surface gravity.
+  Circular speed v = √(GM/r) = √(3.986e14 / 6.771e6) ≈ 7.67 km/s; period 2πr/v ≈ 92 min.
+  Newton's-cannon thought experiment (no air): horizontal launches at 0.4×, 0.75× and 1.0× circular speed from orbit
+  height, integrated numerically (GM = 1, Earth radius = 1). Orbit height drawn TO SCALE; station size exaggerated.
+  Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 27, HOOK = 'STILL 89% GRAVITY?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, weaker: 5.36, falling: 10.24, sideways: 13.77, miss: 17.97, verdict: 21.01 };
+const R0 = 6771 / 6371, VC = Math.sqrt(1 / R0);
+const SHOTS = [
+  { f: 0.6, t0: B.falling + 0.6, dur: 1.8, color: 0xff3b30 },
+  { f: 0.9, t0: B.sideways + 0.3, dur: 2.6, color: 0xffd60a },
+  { f: 1.0, t0: B.miss + 0.2, dur: 4.2, color: 0x00f0ff },
+];
+const CAPS = [
+  [B.hook, 'STILL ≈ 89% GRAVITY'],
+  [B.weaker, '400 KM UP: ONLY 11% WEAKER'],
+  [B.falling, 'IT IS FALLING'],
+  [B.sideways, 'SIDEWAYS ≈ 7.7 KM/S'],
+  [B.miss, 'FALLS… AND MISSES EARTH'],
+  [B.verdict, 'ALL FALL TOGETHER = FLOAT'],
+  [B.verdict + 2.8, "COMMENT 'ORBIT'"],
+];
+let iss = null, gArrow = null, shots = [];
+
+window.getEvents = () => cachedEvents;
+function integrate(f) {
+  // leapfrog, GM = 1; launch from (-R0, 0) moving +y (clockwise)
+  let x = -R0, y = 0, vx = 0, vy = VC * f;
+  const dt = 0.0008, pts = [new THREE.Vector3(x, y, 0)];
+  const period = 2 * Math.PI * Math.pow(R0, 1.5);
+  let hit = false;
+  for (let i = 0, tt = 0; tt < period * 1.001; i++, tt += dt) {
+    let r = Math.hypot(x, y);
+    vx -= 0.5 * dt * x / (r * r * r); vy -= 0.5 * dt * y / (r * r * r);
+    x += dt * vx; y += dt * vy;
+    r = Math.hypot(x, y);
+    vx -= 0.5 * dt * x / (r * r * r); vy -= 0.5 * dt * y / (r * r * r);
+    if (r < 1.0) { const k = 1.0 / r; pts.push(new THREE.Vector3(x * k, y * k, 0)); hit = true; break; }
+    if (i % 25 === 0) pts.push(new THREE.Vector3(x, y, 0));
+  }
+  return { pts, hit };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.0, floorY: -3 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.6, emissive: 0x0a1f5c, emissiveIntensity: 0.6 }));
+  scene.add(earth);
+  const grid = addXrayEdges(new THREE.SphereGeometry(1.002, 24, 16), 0x7dd3fc, 0.12);
+  scene.add(grid);
+  const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.015, 48, 32), mats.glass(0x7dd3fc, 0.12));
+  atmo.material.depthWrite = false;
+  scene.add(atmo);
+  // the orbit-height ring (to scale)
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(R0, 0.0025, 6, 200), mats.glow(0xffffff, 0.35));
+  scene.add(ring);
+  // cannon on a thin thought-experiment tower at orbit height (left side)
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, R0 - 1, 8).rotateZ(Math.PI / 2), mats.steel);
+  tower.position.set(-(1 + R0) / 2, 0, 0);
+  scene.add(tower);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.07, 16), mats.darkMetal);
+  barrel.position.set(-R0, 0.03, 0);
+  scene.add(barrel);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.04), mats.steel);
+  base.position.set(-R0 - 0.01, -0.005, 0);
+  scene.add(base);
+  SHOTS.forEach((s) => {
+    const { pts, hit } = integrate(s.f);
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const segs = Math.max(40, pts.length * 2);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.013, 6, false), mats.glow(s.color, 1.4));
+    tube.geometry.setDrawRange(0, 0);
+    scene.add(tube);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.028, 14, 12), mats.glow(s.color, 2.0));
+    scene.add(ball);
+    shots.push({ ...s, curve, tube, ball, segs, hit });
+  });
+  // the station (size exaggerated)
+  iss = new THREE.Group();
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.008, 0.008), mats.steel);
+  iss.add(truss);
+  for (const x of [-0.05, -0.03, 0.03, 0.05]) {
+    const pnl = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.05, 0.002), mats.gold);
+    pnl.position.set(x, 0, 0);
+    iss.add(pnl);
+  }
+  const mod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 12), mats.steel);
+  iss.add(mod);
+  scene.add(iss);
+  gArrow = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 8), mats.glow(0xff3b30, 1.6));
+  sh.position.y = -0.045;
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.03, 12).rotateZ(Math.PI), mats.glow(0xff3b30, 1.6));
+  hd.position.y = -0.1;
+  gArrow.add(sh, hd);
+  scene.add(gArrow);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 27;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: SHOTS[0].t0, type: 'bounce', pitchIndex: 2, intensity: 0.5 },
+    { t: SHOTS[0].t0 + SHOTS[0].dur, type: 'break', pitchIndex: 1, intensity: 0.6 },
+    { t: SHOTS[1].t0 + SHOTS[1].dur, type: 'break', pitchIndex: 3, intensity: 0.5 },
+    { t: SHOTS[2].t0 + SHOTS[2].dur, type: 'win', pitchIndex: 5, intensity: 0.8 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  // station: clockwise along the orbit, starting a little above the cannon
+  const phi = Math.PI * 0.72 - t * 0.12;
+  const ix = R0 * Math.cos(phi), iy = R0 * Math.sin(phi);
+  iss.position.set(ix, iy, 0.01);
+  iss.rotation.z = phi;
+  gArrow.position.set(ix, iy, 0.02);
+  gArrow.rotation.z = phi - Math.PI / 2;
+  gArrow.visible = t < B.falling;
+  shots.forEach((s) => {
+    const u = clamp((t - s.t0) / s.dur, 0, 1);
+    s.tube.geometry.setDrawRange(0, Math.floor(u * s.segs) * 6 * 6);
+    s.ball.visible = t >= s.t0;
+    s.ball.position.copy(s.curve.getPoint(u));
+    s.ball.position.z = 0.02;
+  });
+  const shake = microShake(t, SHOTS[0].t0 + SHOTS[0].dur, 0.2, 0.01);
+  // camera: close on the station, then pull back to the whole Earth
+  const wide = smooth(B.weaker + 0.5, B.falling, t);
+  const target = V(lerp(ix, -0.02, wide), lerp(iy, 0.04, wide), 0);
+  const dist = lerp(1.3, 6.1, wide);
+  stage.camera.position.set(target.x + shake, target.y - 0.05 * dist, dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+  if (t < B.falling) label('GRAVITY HERE ≈ 89%', V(ix, iy - 0.17, 0.05), '#FF3B30', 20);
+  if (t > B.hook + 0.4 && t < B.weaker + 0.4) label('SPACE STATION (SIZE EXAGGERATED)', V(ix, iy + 0.1, 0.05), '#FFFFFF', 16);
+  if (t > B.weaker + 1.6 && t < B.sideways) label('400 KM UP · DRAWN TO SCALE', V(0.55, 1.2, 0), '#FFFFFF', 17);
+  if (t > SHOTS[0].t0 + SHOTS[0].dur - 0.2 && t < B.miss) label('4.6 KM/S → HITS EARTH', V(-0.42, 0.28, 0.3), '#FF3B30', 18);
+  if (t > SHOTS[1].t0 + SHOTS[1].dur - 0.2 && t < B.miss + 1) label('6.9 KM/S → LANDS FARTHER', V(-0.2, 0.6, 0.3), '#FFD60A', 17);
+  if (t > SHOTS[2].t0 + 1.2) label('7.7 KM/S → FALLS AROUND', V(0, -0.6, 0.3), '#00F0FF', 20);
+  if (t > B.verdict + 0.6) label('≈ 92 MIN PER LAP', V(0, 0.05, 0.3), '#FFFFFF', 18);
+  if (t > SHOTS[0].t0 - 0.5 && t < B.verdict) label("NEWTON'S CANNON · NO AIR", V(-0.5, -0.1, 0.3), '#CBD5E1', 15);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY ASTRONAUTS FLOAT', subtitle: 'ISS ≈ 400 KM · g × (6371 ÷ 6771)² ≈ 0.89', progress: p,
+    metrics: [
+      { label: 'GRAVITY', value: '≈ 89%', color: '#FF3B30' },
+      { label: 'SIDEWAYS', value: '7.7 KM/S', color: '#00F0FF' },
+      { label: 'STATE', value: t < B.falling ? '—' : 'FREE FALL', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

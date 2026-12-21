@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-21) — kuyruğun başında.
+  {
+    id: "wealth-family-size-unit-price",
+    channel: "wealth",
+    episode: "wealth-family-size-unit-price",
+    title: "When the Family Size Box Costs More per Ounce",
+    description:
+      "Example prices, not a specific store or brand: a 32 oz \"family size\" box costs $6.99, which works out to about 21.8¢ per ounce. A 16 oz box costs $3.29 — about 20.6¢ per ounce. Two small boxes give you the same 32 oz for $6.58, which is $0.41 less than the big box. Bigger packages are often cheaper per ounce, but not always — the unit price printed on many shelf tags lets you compare. Real prices, sales and package sizes vary.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #unitprice #groceries #budgeting #personalfinance",
+    tags: ["unit price", "family size vs regular size", "price per ounce", "grocery budgeting math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-20, tur 3) — kuyruğun başında.
   {
     id: "wealth-credit-utilization",
@@ -449,6 +460,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-21) — kuyruğun başında.
+  {
+    id: "bio-hair-turns-gray",
+    channel: "bio",
+    episode: "bio-hair-turns-gray",
+    title: "Why Your Hair Turns Gray",
+    description:
+      "Each hair grows from a follicle, a small pocket in your skin. At its base, pigment cells called melanocytes pass melanin — the pigment that gives hair its color — into the cells that become the growing hair. Over the years the supply of working pigment cells, which is renewed from stem cells in the follicle, slowly runs down or stops working. New hair then grows with less melanin, so it looks gray, and with none, it looks white — while the older part of the hair keeps its color. When it starts is mostly down to your genes. One hair shown as a simplified cutaway, time hugely sped up, stem cells not shown. Sudden, patchy hair or color changes are a reason to see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #hair #grayhair #biology #science",
+    tags: ["why does hair turn gray", "gray hair science", "melanin hair", "hair follicle biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-20, tur 3) — kuyruğun başında.
   {
     id: "bio-runny-nose-cold",

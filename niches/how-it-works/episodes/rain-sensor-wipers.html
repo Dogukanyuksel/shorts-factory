@@ -1,0 +1,232 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how an automatic rain sensor knows to start the wipers.
+  An LED behind the mirror sends infrared light into the windshield at a steep angle (≈ 50° from the normal here,
+  ILLUSTRATIVE). Glass n ≈ 1.5: critical angle to air = asin(1/1.5) ≈ 42°, so on dry glass the beam is totally
+  internally reflected back to a photodiode. Water n ≈ 1.33: critical angle to water = asin(1.33/1.5) ≈ 62°, so where a
+  drop sits the beam is no longer trapped and part of it escapes into the drop (refracted ≈ 60°). Less light returns →
+  the controller starts the wipers, faster for more rain. Glass thickness and drop size exaggerated; glass shown flat;
+  infrared drawn in red; returned-light levels qualitative.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "How does your car know it's raining before you touch the wipers?", caption: 'HOW DOES IT KNOW?' },
+  { id: 'setup', text: "Behind the mirror, a sensor shines invisible infrared light into the windshield.", caption: 'INFRARED INTO THE GLASS' },
+  { id: 'dry', text: "On dry glass, the light bounces off the outer surface and comes right back.", caption: 'DRY: LIGHT BOUNCES BACK' },
+  { id: 'wet', text: "But raindrops on the outside let some of that light escape.", caption: 'WET: LIGHT ESCAPES' },
+  { id: 'signal', text: "Less light comes back, so the sensor switches the wipers on.", caption: 'LESS LIGHT → WIPERS ON' },
+  { id: 'verdict', text: "More rain, less light, faster wipers. Comment RAIN.", caption: "COMMENT 'RAIN'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const GT = 0.1, GB = -0.1, DX = Math.tan(50 * Math.PI / 180) * (GT - GB);
+const HIT = V(0, GT, 0), IN = V(-DX, GB, 0), OUT = V(DX, GB, 0), LED = V(-DX - 0.12, GB - 0.12, 0), PD = V(DX + 0.12, GB - 0.12, 0);
+const PIV = V(-1.15, GT + 0.03, 0.7), BL = 1.75, TMAX = 1.25, ND = 34;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let beams = [], escape = null, blade = null, drops = [], bigDrop = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+const up = V(0, 1, 0);
+function bar(a, b, r, mat) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.scale.y = a.distanceTo(b);
+  m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+  return m;
+}
+function wiperAngle(t) {
+  const on = getLine('signal', 4).start + 0.9;
+  if (t < on) return 0;
+  const per = t > getLine('verdict', 5).start + 0.5 ? 1.1 : 1.8;
+  const u = ((t - on) % per) / per;
+  return TMAX * 0.5 * (1 - Math.cos(u * Math.PI * 2));
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -0.7 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.4, GT - GB, 1.4), mats.glass(0x9ad7ff, 0.16));
+  glass.material.depthWrite = false;
+  scene.add(glass);
+  scene.add(addXrayEdges(new THREE.BoxGeometry(2.4, GT - GB, 1.4), 0xffffff, 0.3));
+  // sensor body under the glass: dark housing with LED and photodiode
+  const house = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.3), mats.glass(0x222222, 0.55));
+  house.material.depthWrite = false;
+  house.position.set(0, GB - 0.08, 0);
+  scene.add(house);
+  const hed = addXrayEdges(new THREE.BoxGeometry(0.9, 0.16, 0.3), 0xff9500, 0.5);
+  hed.position.set(0, GB - 0.08, 0);
+  scene.add(hed);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.025, 16, 12), mats.glow(0xff3b30, 2.2));
+  led.position.copy(LED);
+  const pd = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.05), mats.glow(0x38bdf8, 1.0));
+  pd.position.copy(PD);
+  scene.add(led, pd);
+  const pts = [LED, IN, HIT, OUT, PD];
+  for (let i = 0; i < 4; i++) {
+    const m = bar(pts[i], pts[i + 1], 0.009, mats.glow(0xff3b30, 2.0));
+    m.material = m.material.clone();
+    m.material.transparent = true;
+    scene.add(m);
+    beams.push(m);
+  }
+  // refracted escape into the drop (≈ 60° from the normal)
+  const a = 59.8 * Math.PI / 180;
+  escape = bar(HIT, HIT.clone().add(V(Math.sin(a), Math.cos(a), 0).multiplyScalar(0.11)), 0.008, mats.glow(0xff3b30, 2.0));
+  escape.material = escape.material.clone();
+  escape.material.transparent = true;
+  scene.add(escape);
+  const dropMat = new THREE.MeshPhysicalMaterial({ color: 0xcdeeff, roughness: 0.05, transmission: 0.6, transparent: true, opacity: 0.7, emissive: 0x16384a, emissiveIntensity: 0.4 });
+  const dg = new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+  bigDrop = new THREE.Mesh(dg, dropMat);
+  bigDrop.position.copy(HIT);
+  scene.add(bigDrop);
+  for (let i = 0; i < ND; i++) {
+    const d = new THREE.Mesh(dg, dropMat);
+    const x = -1.05 + 2.1 * rnd(i), z = -0.6 + 1.2 * rnd(i + 50);
+    if (Math.abs(x) < 0.18 && Math.abs(z) < 0.1) continue;
+    d.position.set(x, GT, z);
+    const r = 0.025 + 0.03 * rnd(i + 90);
+    d.userData = { r, t0: rnd(i + 30), ang: Math.atan2(-(z - PIV.z), x - PIV.x), dist: Math.hypot(x - PIV.x, z - PIV.z) };
+    scene.add(d);
+    drops.push(d);
+  }
+  const bg = new THREE.BoxGeometry(BL, 0.02, 0.03);
+  bg.translate(BL / 2, 0, 0);
+  blade = new THREE.Mesh(bg, mats.darkMetal);
+  blade.add(addXrayEdges(bg, 0xff9500, 0.6));
+  blade.position.copy(PIV);
+  scene.add(blade);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('wet', 3).start + 0.6), type: 'bounce', pitchIndex: 6, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('signal', 4).start + 0.9), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('setup', 1), lD = getLine('dry', 2), lW = getLine('wet', 3), lG = getLine('signal', 4), lV = getLine('verdict', 5);
+  // beam grows along its path in 'setup', always on afterwards (and a quick flash in the hook)
+  const grow = t < lS.start ? smooth(0.3, 1.5, t) : 1;
+  const rain = smooth(lW.start + 0.2, lW.start + 1.6, t);
+  bigDrop.visible = rain > 0.02;
+  bigDrop.scale.set(0.07 * rain, 0.045 * rain, 0.07 * rain);
+  const ret = 1 - 0.6 * rain;
+  beams.forEach((b, i) => {
+    const u = clamp(grow * 4 - i, 0, 1);
+    b.visible = u > 0.01;
+    b.material.opacity = (i < 2 ? 1 : ret) * (0.6 + 0.4 * Math.sin(t * 8) ** 2);
+  });
+  escape.visible = rain > 0.3;
+  escape.material.opacity = rain;
+  const wa = wiperAngle(t);
+  blade.rotation.y = wa;
+  blade.visible = t > lG.start + 0.3;
+  drops.forEach((d) => {
+    const u = d.userData;
+    const appear = lW.start + 0.3 + u.t0 * 1.8;
+    let vis = t > appear;
+    if (vis && t > lG.start + 0.9 && u.dist < BL && u.ang > 0 && u.ang < TMAX) {
+      // wiped if the blade swept past this drop within its regrow time
+      let last = -1;
+      for (let k = 0; k < 90; k++) {
+        const tk = t - k * 0.02;
+        if (Math.abs(wiperAngle(tk) - u.ang) < 0.04) { last = k * 0.02; break; }
+      }
+      if (last >= 0 && last < 0.5 + 1.2 * u.t0) vis = false;
+    }
+    d.visible = vis;
+    d.scale.set(u.r, u.r * 0.6, u.r);
+  });
+  // camera: close on the beam in the glass, wide when the wipers run
+  const zoom = smooth(lS.start - 0.2, lS.start + 0.9, t) * (1 - smooth(lG.start + 0.2, lG.start + 1.2, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(lerp(-0.05, 0.0, zoom), lerp(0.0, 0.06, zoom), 0);
+  const dist = lerp(3.4, 2.0, zoom);
+  const ang = lerp(0.35, 0.12, zoom) + 0.04 * Math.sin(t * 0.35);
+  const el = lerp(0.42, 0.28, zoom);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + el * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lS.start + 0.6 && t < lD.start) {
+    label('IR LED', V(LED.x - 0.05, LED.y - 0.1, 0), '#FF3B30', 17);
+    label('LIGHT SENSOR', V(PD.x + 0.05, PD.y - 0.1, 0), '#38BDF8', 17);
+    label('WINDSHIELD GLASS', V(0, GT + 0.12, 0), '#FFFFFF', 17);
+  }
+  if (t > lD.start + 0.5 && t < lW.start) {
+    label('DRY: ≈ 50° > 42° → ALL REFLECTED', V(0, GT + 0.13, 0), '#FF9500', 16);
+    label('STRONG SIGNAL BACK', V(PD.x, PD.y - 0.1, 0), '#38BDF8', 16);
+  }
+  if (t > lW.start + 1.2 && t < lG.start + 0.4) {
+    label('WET: 50° < 62° → SOME ESCAPES', V(0, GT + 0.17, 0), '#FF9500', 16);
+    label('WEAKER SIGNAL', V(PD.x, PD.y - 0.1, 0), '#38BDF8', 16);
+  }
+  if (t > lG.start + 1.2) label(t > lV.start + 0.5 ? 'MORE RAIN → FASTER WIPES' : 'WIPERS ON', V(0, -0.45, 0.3), '#FF9500', 20);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'RAIN-SENSING WIPERS', subtitle: 'GLASS & DROPS ENLARGED · INFRARED SHOWN RED · ANGLES ILLUSTRATIVE', progress: p,
+    metrics: [
+      { label: 'GLASS', value: rain > 0.3 ? 'WET' : 'DRY', color: rain > 0.3 ? '#38BDF8' : '#FFFFFF' },
+      { label: 'LIGHT BACK', value: rain > 0.3 ? 'WEAK' : grow > 0.99 ? 'STRONG' : '—', color: '#FF3B30' },
+      { label: 'WIPERS', value: t > lG.start + 0.9 ? (t > lV.start + 0.5 ? 'FAST' : 'ON') : 'OFF', color: '#FF9500' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

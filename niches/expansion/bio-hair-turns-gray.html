@@ -1,0 +1,201 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR cutaway: why hair turns gray.
+  Each hair grows from a follicle; pigment cells (melanocytes) in the hair bulb hand melanin to the cells that become
+  the hair shaft. With age the pigment-cell supply (renewed from melanocyte stem cells) dwindles or stops working,
+  so newly grown hair carries less melanin (gray) and then none (white). Timing is largely genetic. Time is hugely
+  sped up; one hair, simplified, not to scale; stem-cell niche NOT SHOWN; pigment levels qualitative.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your hair turns gray because tiny pigment cells in each root wear out.", caption: 'WHY HAIR TURNS GRAY' },
+  { id: 'root', text: "Each hair grows from a follicle, a little pocket under your skin.", caption: 'THE HAIR FOLLICLE' },
+  { id: 'color', text: "At its base, pigment cells pass color, called melanin, into the growing hair.", caption: 'MELANIN = HAIR COLOR' },
+  { id: 'age', text: "Over the years, those pigment cells slowly run out or stop working.", caption: 'PIGMENT CELLS FADE' },
+  { id: 'gray', text: "New hair grows with less color, so it looks gray, then white.", caption: 'LESS MELANIN → GRAY' },
+  { id: 'verdict', text: "Timing is mostly in your genes. Sudden patchy changes? See a doctor.", caption: 'SEE A DOCTOR' },
+];
+const BULB_Y = -0.9, TOP_Y = 1.05, SEG = 0.05, DT = 0.42, VS = SEG / DT, NSEG = Math.ceil((TOP_Y - BULB_Y) / SEG) + 2, NMEL = 7;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let segs = [], mels = [], granules = [];
+const dark = new THREE.Color(0x3b2416), grey = new THREE.Color(0x9ca3af), white = new THREE.Color(0xf3f4f6), tmpC = new THREE.Color();
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+// pigment level handed to the hair when a segment is made at time tm
+function pigment(tm) {
+  const lA = getLine('age', 3), lG = getLine('gray', 4);
+  return 1 - 0.55 * smooth(lA.start + 0.3, lA.end, tm) - 0.45 * smooth(lG.start, lG.end - 0.6, tm);
+}
+function hairColor(pg, out) {
+  if (pg > 0.45) return out.copy(grey).lerp(dark, (pg - 0.45) / 0.55);
+  return out.copy(white).lerp(grey, pg / 0.45);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.006, floorY: -1.3 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // skin block, front face cut: epidermis + dermis
+  const derm = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.98, 0.7), new THREE.MeshStandardMaterial({ color: 0xe9a98f, roughness: 0.7, emissive: 0x3a160c, emissiveIntensity: 0.35 }));
+  derm.position.set(0, -0.61, -0.35);
+  scene.add(derm);
+  const epi = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 0.7), new THREE.MeshStandardMaterial({ color: 0xd38b6e, roughness: 0.6, emissive: 0x2a0e06, emissiveIntensity: 0.35 }));
+  epi.position.set(0, -0.06, -0.35);
+  scene.add(epi);
+  // follicle pocket drawn on the cut face (slightly in front of it) + bulb
+  const fol = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.78, 28, 1, true, -Math.PI / 2, Math.PI), mats.glass(0xff9db0, 0.35));
+  fol.material.side = THREE.DoubleSide;
+  fol.position.set(0, -0.39, 0.0);
+  scene.add(fol);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 32, 20, -Math.PI / 2, Math.PI), mats.glass(0xff6b8a, 0.45));
+  bulb.material.side = THREE.DoubleSide;
+  bulb.position.set(0, BULB_Y, 0.0);
+  scene.add(bulb);
+  const papilla = new THREE.Mesh(new THREE.SphereGeometry(0.06, 20, 14), mats.glow(0xff2d55, 0.8));
+  papilla.position.set(0, BULB_Y - 0.06, 0.02);
+  scene.add(papilla);
+  for (let i = 0; i < NMEL; i++) {
+    const a = Math.PI * (0.15 + 0.7 * i / (NMEL - 1));
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 10), new THREE.MeshStandardMaterial({ color: 0x8b5a2b, emissive: 0x8b5a2b, emissiveIntensity: 1.0, roughness: 0.5 }));
+    m.position.set(0.11 * Math.cos(a), BULB_Y + 0.11 * Math.sin(a) - 0.02, 0.04);
+    scene.add(m);
+    mels.push(m);
+  }
+  for (let i = 0; i < 18; i++) {
+    const g = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), mats.glow(0x6b3a1a, 1.0));
+    scene.add(g);
+    granules.push(g);
+  }
+  const sg = new THREE.CylinderGeometry(0.034, 0.034, SEG * 1.02, 18);
+  for (let i = 0; i < NSEG; i++) {
+    const s = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x3b2416, roughness: 0.4 }));
+    scene.add(s);
+    segs.push(s);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('color', 2).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('age', 3).start + 1.0), type: 'break', intensity: 0.4 },
+    { t: Math.max(0.3, getLine('gray', 4).start + 1.2), type: 'bounce', pitchIndex: 2, intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lR = getLine('root', 1), lC = getLine('color', 2), lA = getLine('age', 3), lG = getLine('gray', 4), lV = getLine('verdict', 5);
+  // the shaft: segment k was made at time tm = (floor(t/DT) - k)·DT and has risen VS·(t - tm) from the bulb
+  const k0 = Math.floor(t / DT);
+  segs.forEach((s, k) => {
+    const tm = (k0 - k) * DT;
+    const y = BULB_Y + 0.04 + VS * (t - tm);
+    s.visible = y < TOP_Y;
+    s.position.set(0, y, 0.0);
+    hairColor(pigment(tm), tmpC);
+    s.material.color.copy(tmpC);
+  });
+  const pg = pigment(t);
+  const active = Math.round(NMEL * clamp((pg - 0.05) / 0.95, 0, 1));
+  mels.forEach((m, i) => {
+    const on = i < active;
+    m.material.color.setHex(on ? 0x8b5a2b : 0x4b5563);
+    m.material.emissive.setHex(on ? 0x8b5a2b : 0x111111);
+    m.material.emissiveIntensity = on ? 0.8 + 0.4 * Math.sin(t * 5 + i) : 0.2;
+  });
+  granules.forEach((g, i) => {
+    const src = mels[i % NMEL];
+    const u = (t * 0.8 + rnd(i)) % 1;
+    g.visible = t > lC.start + 0.3 && (i % NMEL) < active;
+    g.position.copy(src.position).lerp(V(0, BULB_Y + 0.08, 0.03), u);
+  });
+  // camera: whole hair, then close on the bulb, then whole hair for the colour change
+  const zoom = smooth(lC.start - 0.3, lC.start + 0.8, t) * (1 - smooth(lG.start - 0.2, lG.start + 0.9, t));
+  const target = V(0, lerp(0.02, BULB_Y + 0.05, zoom), 0);
+  const dist = lerp(4.8, 2.0, zoom);
+  const ang = 0.3 + 0.04 * Math.sin(t * 0.35);
+  stage.camera.position.set(Math.sin(ang) * dist, target.y + 0.12 * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lR.start + 0.4 && t < lC.start) {
+    label('HAIR', V(0.3, 0.7, 0), '#FFFFFF', 18);
+    label('SKIN', V(-0.65, 0.12, 0.1), '#FFFFFF', 17);
+    label('FOLLICLE', V(0.42, -0.45, 0.1), '#FF9DB0', 18);
+  }
+  if (t > lC.start + 0.6 && t < lA.start) {
+    label('PIGMENT CELLS', V(0.0, BULB_Y + 0.27, 0.1), '#E0A060', 18);
+    label('MELANIN → HAIR', V(0.0, BULB_Y - 0.25, 0.1), '#E0A060', 18);
+  }
+  if (t > lA.start + 0.6 && t < lG.start) label(`WORKING PIGMENT CELLS: ${active} OF ${NMEL}`, V(0.0, BULB_Y + 0.27, 0.1), '#FFFFFF', 17);
+  if (t > lG.start + 0.6) {
+    label('OLDER HAIR: DARK', V(0.4, 0.85, 0), '#C08A5A', 17);
+    label('NEW HAIR: LESS PIGMENT', V(0.45, -0.2, 0.1), '#E5E7EB', 17);
+  }
+  if (t > lV.start + 0.8) label('TIMING: MOSTLY GENETIC', V(0, -1.2, 0.3), '#34C759', 18);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY HAIR GOES GRAY', subtitle: 'SIMPLIFIED · TIME HUGELY SPED UP · STEM CELLS NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'PIGMENT CELLS', value: `${active} / ${NMEL}`, color: '#E0A060' },
+      { label: 'MELANIN', value: pg > 0.8 ? 'HIGH' : pg > 0.3 ? 'LOW' : 'NONE', color: '#FFFFFF' },
+      { label: 'NEW HAIR', value: pg > 0.8 ? 'DARK' : pg > 0.3 ? 'GRAY' : 'WHITE', color: '#E5E7EB' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

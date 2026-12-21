@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: the "family size" box that costs more per ounce (example prices).
+  32 oz for $6.99 = 21.8¢/oz; 16 oz for $3.29 = 20.6¢/oz; two 16 oz boxes = $6.58 → $0.41 cheaper for the same 32 oz.
+  Example prices only; real prices, sales and sizes vary. Not a product or store recommendation.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "The big family size box isn't always the cheaper deal.", caption: 'BIGGER = CHEAPER?' },
+  { id: 'big', text: "Example: a thirty two ounce box costs six ninety nine.", caption: '32 OZ · $6.99' },
+  { id: 'small', text: "A sixteen ounce box costs three twenty nine. Buy two of them.", caption: '2 × 16 OZ · $3.29 EACH' },
+  { id: 'unit', text: "Per ounce, that's about twenty two cents versus twenty one.", caption: '21.8¢ VS 20.6¢ PER OZ' },
+  { id: 'gap', text: "Two small boxes cost forty one cents less for the same amount.", caption: 'SAME 32 OZ · $0.41 LESS' },
+  { id: 'verdict', text: "The unit price on the shelf tag tells you. Comment UNIT.", caption: "COMMENT 'UNIT'" },
+];
+const FLOOR = -0.95, BW = 0.5, BD = 0.26, BH = 1.0, XL = -0.42, XR = 0.42;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let bigBox = null, smallA = null, smallB = null, sliceL = null, sliceR = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function mkBox(h, mat, edge) {
+  const g = new THREE.BoxGeometry(BW, h, BD);
+  g.translate(0, h / 2, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.add(addXrayEdges(g, edge, 0.5));
+  // a front "label" band
+  const band = new THREE.Mesh(new THREE.BoxGeometry(BW * 0.8, h * 0.22, 0.004), mats.glow(0xffffff, 0.15));
+  band.position.set(0, h * 0.6, BD / 2 + 0.003);
+  m.add(band);
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 0.6), mats.darkMetal);
+  shelf.position.set(0, FLOOR - 0.03, 0);
+  scene.add(shelf);
+  bigBox = mkBox(BH, mats.gold, 0xffffff);
+  bigBox.position.set(XL, FLOOR, 0);
+  scene.add(bigBox);
+  smallA = mkBox(BH / 2 - 0.025, mats.emerald, 0xffffff);
+  smallB = mkBox(BH / 2 - 0.025, mats.emerald, 0xffffff);
+  scene.add(smallA, smallB);
+  const sg = new THREE.BoxGeometry(BW * 0.9, BH / 32, BD * 0.9);
+  sliceL = new THREE.Mesh(sg, mats.glow(0xffd60a, 1.2));
+  sliceR = new THREE.Mesh(sg, mats.glow(0x30d158, 1.2));
+  scene.add(sliceL, sliceR);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('small', 2).start + 1.0), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('unit', 3).start + 0.6), type: 'bounce', pitchIndex: 6, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('gap', 4).start + 0.6), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lB = getLine('big', 1), lS = getLine('small', 2), lU = getLine('unit', 3), lG = getLine('gap', 4), lV = getLine('verdict', 5);
+  // big box rises from the shelf in the hook; small boxes drop in one after the other
+  bigBox.scale.y = Math.max(0.001, smooth(0.1, 1.2, t));
+  const a = smooth(lS.start + 0.2, lS.start + 0.8, t), b = smooth(lS.start + 1.0, lS.start + 1.6, t);
+  smallA.visible = a > 0;
+  smallB.visible = b > 0;
+  smallA.position.set(XR, FLOOR + (1 - a) * 0.4, 0);
+  smallB.position.set(XR, FLOOR + BH / 2 + (1 - b) * 0.4, 0);
+  // one-ounce slices slide out in front during 'unit'
+  const sl = smooth(lU.start + 0.2, lU.start + 1.0, t) * (1 - smooth(lV.start + 0.4, lV.start + 1.0, t));
+  sliceL.visible = sliceR.visible = sl > 0.01;
+  sliceL.position.set(XL, FLOOR + BH * 0.5, lerp(0, 0.42, sl));
+  sliceR.position.set(XR, FLOOR + BH * 0.25, lerp(0, 0.42, sl));
+  const sh = microShake(t, lG.start + 0.6, 0.2, 0.012);
+  const target = V(0, FLOOR + 0.6, 0);
+  const dist = lerp(3.3, 3.8, smooth(0.2, lB.start + 1, t));
+  const ang = 0.18 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.6, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('"FAMILY SIZE"', V(XL, FLOOR - 0.13, 0.3), '#FFD60A', 18);
+  if (t > lB.start + 0.4) label('32 OZ · $6.99', V(XL, FLOOR + BH + 0.12, 0), '#FFD60A', 21);
+  if (t > lS.start + 1.6) {
+    label('2 × 16 OZ', V(XR, FLOOR - 0.13, 0.3), '#30D158', 18);
+    label('$3.29 + $3.29 = $6.58', V(XR, FLOOR + BH + 0.12, 0), '#30D158', 19);
+  }
+  if (sl > 0.6) {
+    label('1 OZ ≈ 21.8¢', V(XL, FLOOR + BH * 0.5 - 0.09, 0.5), '#FFD60A', 20);
+    label('1 OZ ≈ 20.6¢', V(XR, FLOOR + BH * 0.25 - 0.09, 0.5), '#30D158', 20);
+  }
+  if (t > lG.start + 0.5) label('SAME 32 OZ · +$0.41 FOR THE BIG BOX', V(0, FLOOR + BH + 0.32, 0), '#FF3B30', 18);
+  if (t > lV.start + 0.6) label('CHECK THE UNIT PRICE ON THE TAG', V(0, FLOOR + 0.5, 0.45), '#FFFFFF', 18);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'THE FAMILY-SIZE TRAP', subtitle: 'EXAMPLE PRICES · REAL PRICES AND SALES VARY', progress: p,
+    metrics: [
+      { label: 'BIG · PER OZ', value: t > lU.start + 0.6 ? '21.8¢' : '—', color: '#FFD60A' },
+      { label: 'SMALL · PER OZ', value: t > lU.start + 0.6 ? '20.6¢' : '—', color: '#30D158' },
+      { label: 'SAME 32 OZ', value: t > lG.start + 0.5 ? '+$0.41' : '—', color: '#FF3B30' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
