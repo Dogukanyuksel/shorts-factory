@@ -1,0 +1,319 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": the car alternator.
+  Belt-driven rotor = electromagnet (4 poles shown; real claw-pole rotors have 12–16) fed through brushes and slip rings.
+  Stator: 12 coils in 3 phases. Coil EMF ∝ ω·Φ·sin(2(θ − φ)) (2 pole pairs) → three AC phases 120° apart.
+  Full-wave bridge of 6 diodes: top diode of the highest phase and bottom diode of the lowest phase conduct, so the
+  output = max − min of the phases (one-way DC with small ripple). Regulator: output ∝ speed × field, so when engine
+  speed rises the regulator weakens the field to hold the system near 14 V (typical 13.5–14.5 V). Rotation slowed
+  down; sizes and wiring simplified; housing, fan, brushes and regulator electronics not shown; scope traces qualitative.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Without this spinning part, your car battery would run flat while you drive.", caption: 'WHAT CHARGES IT?' },
+  { id: 'setup', text: "The engine's belt spins an electromagnet inside rings of copper wire.", caption: 'BELT SPINS A MAGNET' },
+  { id: 'ac', text: "Each passing pole pushes current one way, then back. That's alternating current.", caption: 'PASSING POLES → AC' },
+  { id: 'diodes', text: "A set of diodes works like one-way valves, turning it into direct current.", caption: 'DIODES → ONE WAY (DC)' },
+  { id: 'reg', text: "A regulator adjusts the magnet's strength to hold about fourteen volts.", caption: 'HELD NEAR 14 VOLTS' },
+  { id: 'verdict', text: "That current runs the car and recharges the battery. Comment VOLTS.", caption: "COMMENT 'VOLTS'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const NC = 12, W0 = 2.4, PY = -2.1, COLX = [-0.4, 0, 0.4];
+const PH = [0xff9500, 0xffffff, 0x38bdf8];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let altG = null, altMats = [], rotor = null, poles = [], coils = [], diodes = [], phaseDots = [], outDots = [], pulley = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const up = V(0, 1, 0);
+function bar(a, b, r, mat) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 10), mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.scale.y = a.distanceTo(b);
+  m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+  return m;
+}
+// engine speed multiplier and its integral (speed-up during the regulator line)
+function tR() { return getLine('reg', 4).start + 0.4; }
+function speed(t) { return 1 + smooth(tR(), tR() + 2, t); }
+function theta(t) {
+  const a = tR();
+  let I = 0;
+  if (t > a + 2) I = 1 + (t - a - 2);
+  else if (t > a) { const u = (t - a) / 2; I = 2 * (u * u * u - 0.5 * u * u * u * u); }
+  return W0 * (t + I);
+}
+// regulator: field follows 1/speed with a short lag, so output bumps then settles
+function field(t) { return 1 / speed(t - 0.5); }
+function phaseV(t, k) { return speed(t) * field(t) * Math.sin(2 * theta(t) - k * 2 * Math.PI / 3); }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -2.3 });
+  mats = createMaterials('explainer');
+  const scene = new THREE.Group();
+  altG = scene;
+  stage.scene.add(altG);
+  // stator back iron (open shell) + 12 coils with steel tooth tips, 3 phases
+  const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 0.98, 0.5, 64, 1, true).rotateX(Math.PI / 2), mats.darkMetal);
+  shell.material = shell.material.clone();
+  shell.material.side = THREE.DoubleSide;
+  scene.add(shell);
+  const se = addXrayEdges(new THREE.TorusGeometry(0.98, 0.004, 4, 64), 0xff9500, 0.5);
+  se.position.z = 0.25;
+  scene.add(se);
+  for (let i = 0; i < NC; i++) {
+    const phi = (i / NC) * Math.PI * 2;
+    const g = new THREE.Group();
+    g.rotation.z = phi;
+    const m = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.7, roughness: 0.35, emissive: 0x000000 });
+    const coil = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.44), m);
+    coil.position.x = 0.8;
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.48), mats.steel);
+    tip.position.x = 0.62;
+    g.add(coil, tip);
+    scene.add(g);
+    coils.push({ mesh: coil, phi, k: i % 3, w: Math.floor(i / 3) % 2 ? -1 : 1 });
+  }
+  // rotor: electromagnet with 4 poles + field winding + shaft + belt pulley at the back
+  rotor = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.44, 32).rotateX(Math.PI / 2), mats.darkMetal);
+  const wind = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.05, 10, 32), new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 0.7, roughness: 0.35 }));
+  wind.position.z = 0.23;
+  rotor.add(core, wind);
+  for (let j = 0; j < 4; j++) {
+    const a = (j / 4) * Math.PI * 2;
+    const m = new THREE.MeshStandardMaterial({ color: j % 2 ? 0x94a3b8 : 0x991b1b, roughness: 0.4, metalness: 0.4, emissive: j % 2 ? 0xe2e8f0 : 0xff3b30, emissiveIntensity: 0.6 });
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 0.44), m);
+    p.position.set(Math.cos(a) * 0.42, Math.sin(a) * 0.42, 0);
+    p.rotation.z = a;
+    rotor.add(p);
+    poles.push({ mesh: p, a, n: j % 2 === 0 });
+  }
+  scene.add(rotor);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.3, 16).rotateX(Math.PI / 2), mats.steel);
+  shaft.position.z = -0.35;
+  scene.add(shaft);
+  pulley = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.14, 32).rotateX(Math.PI / 2), mats.steel);
+  pulley.position.z = -0.9;
+  scene.add(pulley);
+  const pe = addXrayEdges(new THREE.CylinderGeometry(0.26, 0.26, 0.14, 24).rotateX(Math.PI / 2), 0xff9500, 0.5);
+  pe.position.z = -0.9;
+  scene.add(pe);
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.6, 0.1), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.9 }));
+  belt.position.set(0, 0.8, -0.9);
+  belt.add(addXrayEdges(new THREE.BoxGeometry(0.52, 1.6, 0.1), 0x64748b, 0.4));
+  scene.add(belt);
+  altG.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; altMats.push(o.material); } });
+  const root = stage.scene;
+  // rectifier plate below with 6 diodes (top row = + side, bottom row = − side)
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 0.06), mats.darkMetal);
+  plate.position.set(0, PY, -0.05);
+  plate.add(addXrayEdges(new THREE.BoxGeometry(1.3, 0.7, 0.06), 0xff9500, 0.5));
+  root.add(plate);
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+    const m = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, emissive: PH[c], emissiveIntensity: 0 });
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 16).rotateX(Math.PI / 2), m);
+    d.position.set(COLX[c] - 0.12, PY + (r ? -0.17 : 0.17), 0.06);
+    root.add(d);
+    diodes.push({ m, r, c });
+  }
+  // phase leads from the stator down to the plate, B+ out to the right, ground to the left
+  for (let c = 0; c < 3; c++) {
+    const a = V(COLX[c], -0.98, 0.15), b = V(COLX[c], PY, 0.15);
+    root.add(bar(a, b, 0.018, mats.glow(PH[c], 0.8)));
+    for (let j = 0; j < 4; j++) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mats.glow(PH[c], 2.0));
+      root.add(d);
+      phaseDots.push({ d, c, j });
+    }
+  }
+  root.add(bar(V(0.55, PY + 0.17, 0.06), V(1.2, PY + 0.17, 0.06), 0.03, mats.glow(0xff3b30, 1.0)));
+  root.add(bar(V(-0.55, PY - 0.17, 0.06), V(-1.0, PY - 0.17, 0.06), 0.03, mats.glow(0x64748b, 0.8)));
+  for (let j = 0; j < 6; j++) {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), mats.glow(0xff3b30, 2.2));
+    root.add(d);
+    outDots.push(d);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('setup', 1).start + 0.4), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('diodes', 3).start + 0.8), type: 'bounce', pitchIndex: 7, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 0.4), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+// 2D scope: last 2.5 s of the phase voltages and / or the rectified output
+function scope(t, mode, alpha) {
+  const S = W / 720, x0 = 0.08 * W, x1 = 0.92 * W, y0 = 0.64 * H, y1 = 0.755 * H, ym = (y0 + y1) / 2, N = 140;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgba(10,10,10,0.82)';
+  ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.strokeStyle = 'rgba(255,149,0,0.6)';
+  ctx.lineWidth = 2 * S;
+  ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.beginPath(); ctx.moveTo(x0, ym); ctx.lineTo(x1, ym); ctx.stroke();
+  const amp = (y1 - y0) * 0.21;
+  for (let k = 0; k < 3; k++) {
+    if (mode === 'ac' && k > 0) continue;
+    ctx.strokeStyle = hex(PH[k]);
+    ctx.globalAlpha = alpha * (mode === 'ac' ? 1 : 0.35);
+    ctx.lineWidth = (mode === 'ac' ? 3.5 : 2) * S;
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const tt = t - 2.5 + (2.5 * i) / N, x = lerp(x0, x1, i / N), y = ym - amp * phaseV(tt, k);
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+  if (mode !== 'ac') {
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = '#ff3b30';
+    ctx.lineWidth = 4 * S;
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const tt = t - 2.5 + (2.5 * i) / N, x = lerp(x0, x1, i / N);
+      const v = [0, 1, 2].map((k) => phaseV(tt, k));
+      const y = ym - amp * 0.62 * (Math.max(...v) - Math.min(...v));
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = alpha;
+  ctx.font = `900 ${Math.round(14 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.fillStyle = mode === 'ac' ? '#FF9500' : '#FF3B30';
+  ctx.textAlign = 'left';
+  ctx.fillText(mode === 'ac' ? 'ONE COIL SET: + / − / + / −' : mode === 'dc' ? 'OUTPUT: ALWAYS ONE WAY' : speed(t) > 1.5 ? 'ENGINE FASTER → FIELD WEAKER' : 'OUTPUT HELD STEADY', x0 + 10 * S, y0 + 20 * S);
+  ctx.fillStyle = '#9AA4B2';
+  ctx.textAlign = 'right';
+  ctx.fillText('SHAPE ONLY', x1 - 10 * S, y0 + 20 * S);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('setup', 1), lA = getLine('ac', 2), lD = getLine('diodes', 3), lR = getLine('reg', 4), lV = getLine('verdict', 5);
+  const th = theta(t), f = field(t);
+  rotor.rotation.z = th;
+  pulley.rotation.z = th;
+  poles.forEach((o) => { o.mesh.material.emissiveIntensity = 0.25 + 0.75 * f; });
+  // coils: glow with their EMF; phase A only during the AC line, all three after
+  coils.forEach((o) => {
+    const e = o.w * phaseV(t, o.k);
+    const on = t < lA.start ? 0 : t < lD.start ? (o.k === 0 ? 1 : 0.15) : 1;
+    o.mesh.material.emissive.setHex(e > 0 ? 0xff9500 : 0x38bdf8);
+    o.mesh.material.emissiveIntensity = on * Math.abs(e) * 0.9;
+  });
+  // bridge: top diode of the highest phase, bottom diode of the lowest phase conduct
+  const v = [0, 1, 2].map((k) => phaseV(t, k));
+  const hi = v.indexOf(Math.max(...v)), lo = v.indexOf(Math.min(...v));
+  const dOn = smooth(lD.start - 0.3, lD.start + 0.5, t);
+  diodes.forEach((o) => { o.m.emissiveIntensity = dOn * ((o.r === 0 && o.c === hi) || (o.r === 1 && o.c === lo) ? 2.2 : 0.05); });
+  phaseDots.forEach((o) => {
+    const vv = v[o.c];
+    const s = ((o.j / 4 + t * 0.9 * Math.sign(vv)) % 1 + 1) % 1;
+    o.d.position.set(COLX[o.c], lerp(-0.98, PY, s), 0.15);
+    o.d.visible = t > lA.start && Math.abs(vv) > 0.2;
+  });
+  outDots.forEach((d, j) => {
+    const s = (j / 6 + t * 0.6) % 1;
+    d.position.set(lerp(0.55, 1.2, s), PY + 0.17, 0.06);
+    d.visible = dOn > 0.5;
+  });
+  // camera: alternator → rectifier plate (zoom) → wide
+  const zoom = smooth(lD.start - 0.3, lD.start + 0.8, t) * (1 - smooth(lR.start - 0.2, lR.start + 0.8, t));
+  globalThis.__ylabsZoom = zoom;
+  const fade = 1 - smooth(0.3, 0.8, zoom);
+  altMats.forEach((m) => { m.opacity = fade; });
+  altG.visible = fade > 0.01;
+  const intro = smooth(0, lS.start + 0.8, t);
+  const wideEnd = smooth(lV.start - 0.2, lV.start + 1.0, t);
+  const target = V(0, lerp(lerp(-0.3, -0.85, wideEnd), PY + 0.05, zoom), 0);
+  const dist = lerp(lerp(lerp(6.0, 8.0, intro), 10.0, wideEnd), 4.4, zoom);
+  const ang = 0.42 + 0.05 * Math.sin(t * 0.4) + microShake(t, lS.start + 0.4, 0.02, 0.2);
+  const el = lerp(0.25, 0.12, zoom);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + el * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lS.start + 0.5 && t < lA.start) {
+    label('ELECTROMAGNET (ROTOR)', V(0, 0.02, 0.4), '#FF9500', 17);
+    label('COPPER COILS (STATOR)', V(0.8, -0.95, 0.3), '#FFFFFF', 17);
+    label('← BELT FROM ENGINE', V(0.75, 0.8, -0.9), '#9AA4B2', 15);
+  }
+  if (t > lS.start + 0.5 && t < lD.start - 0.3) poles.forEach((o) => label(o.n ? 'N' : 'S', V(Math.cos(o.a + th) * 0.42, Math.sin(o.a + th) * 0.42 - 0.03, 0.3), o.n ? '#FF3B30' : '#FFFFFF', 22));
+  if (zoom > 0.6) {
+    label('FROM THE COILS ↑', V(0, PY + 1.0, 0.2), '#9AA4B2', 15);
+    label('+ SIDE DIODES', V(-0.95, PY + 0.17, 0.1), '#FFFFFF', 15);
+    label('− SIDE DIODES', V(0.95, PY - 0.17, 0.1), '#FFFFFF', 15);
+    label('B+ → BATTERY & CAR', V(0.75, PY + 0.42, 0.1), '#FF3B30', 16);
+    label('3 PHASES IN', V(0, PY + 0.55, 0.2), '#FF9500', 15);
+  }
+  if (t > lV.start + 1.0) label('RUNS THE CAR + CHARGES THE BATTERY', V(0.3, PY - 0.6, 0.1), '#FF3B30', 17);
+  const sA = smooth(lA.start + 0.2, lA.start + 0.8, t) * (1 - smooth(lV.start - 0.2, lV.start + 0.4, t));
+  if (sA > 0.01) scope(t, t < lD.start ? 'ac' : t < lR.start ? 'dc' : 'reg', sA);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'THE CAR ALTERNATOR', subtitle: 'SLOWED DOWN · 4 POLES · HOUSING, BRUSHES & REGULATOR NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'ENGINE', value: speed(t) > 1.5 ? 'FASTER' : 'IDLE', color: '#FFFFFF' },
+      { label: 'FIELD', value: t < lR.start ? 'ON' : f < 0.7 ? 'WEAKER' : 'ON', color: '#38BDF8' },
+      { label: 'OUTPUT', value: t < lA.start ? '—' : t < lD.start ? 'AC' : t < lR.start ? 'DC' : '≈ 14 V', color: '#FF9500' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

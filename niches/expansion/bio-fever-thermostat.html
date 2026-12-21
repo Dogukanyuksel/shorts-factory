@@ -1,0 +1,222 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why a fever makes you shiver first and sweat later.
+  Infection → immune signals (pyrogens: cytokines, which lead to prostaglandin E2 in the brain) → the hypothalamus
+  raises the body's temperature set point (example 37 °C → 39 °C). Body temperature is now below the new set point,
+  so you feel cold: shivering makes heat, skin vessels narrow to keep it. When the set point drops back, body
+  temperature is above it, so you feel hot and sweat to shed heat. Example numbers; head/brain simplified and not to
+  scale; temperatures qualitative over sped-up time; signalling chain simplified. Bio: "see a doctor" only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "When you get a fever, your body heats itself up on purpose.", caption: 'A FEVER IS ON PURPOSE' },
+  { id: 'signal', text: "Germs set off immune signals that reach a spot in your brain, the hypothalamus.", caption: 'SIGNALS → HYPOTHALAMUS' },
+  { id: 'set', text: "It turns up your body's thermostat, for example from thirty seven to thirty nine.", caption: 'THERMOSTAT TURNED UP' },
+  { id: 'cold', text: "Now your normal temperature feels too cold, so you shiver and get chills.", caption: 'FEELS COLD → SHIVERS' },
+  { id: 'brk', text: "When the setting drops back, you feel hot and sweat the extra heat away.", caption: 'SETTING DROPS → SWEAT' },
+  { id: 'verdict', text: "Very high or long lasting fever? See a doctor. Comment FEVER.", caption: 'SEE A DOCTOR' },
+];
+const HX = -0.42, HY = 0.38, TX = 0.42, TY0 = -0.62, TY1 = 0.86, T0 = 35.5, T1 = 40.5, NSIG = 16, NSW = 9;
+const tY = (c) => lerp(TY0, TY1, (c - T0) / (T1 - T0));
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let body = null, hypo = null, sigs = [], sweat = [], fill = null, marker = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function setPoint(t) {
+  const lS = getLine('set', 2), lB = getLine('brk', 4);
+  return 37 + 2 * smooth(lS.start + 0.5, lS.start + 1.8, t) - 2 * smooth(lB.start + 0.3, lB.start + 1.3, t);
+}
+function bodyT(t) {
+  const lC = getLine('cold', 3), lB = getLine('brk', 4);
+  return 37 + 2 * smooth(lC.start + 0.6, lC.end - 0.2, t) - 2 * smooth(lB.start + 1.4, lB.end - 0.1, t);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.01, floorY: -1.3 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // simplified head + neck + shoulders (glass), brain inside, hypothalamus at its base
+  body = new THREE.Group();
+  const skin = mats.glass(0x9ae6b4, 0.14);
+  skin.depthWrite = false;
+  skin.side = THREE.DoubleSide;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 40, 28), skin);
+  head.scale.set(1, 1.18, 1);
+  head.position.set(HX, HY, 0);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.32, 24, 1, true), skin);
+  neck.position.set(HX, HY - 0.6, 0);
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, 0.55, 32, 1, true), skin);
+  torso.position.set(HX, HY - 1.03, 0);
+  body.add(head, neck, torso);
+  const he = addXrayEdges(new THREE.SphereGeometry(0.42, 16, 10), 0x34c759, 0.18);
+  he.scale.set(1, 1.18, 1);
+  he.position.set(HX, HY, 0);
+  body.add(he);
+  const brain = new THREE.Mesh(new THREE.SphereGeometry(0.27, 32, 20), mats.glass(0xff8fab, 0.22));
+  brain.material.depthWrite = false;
+  brain.scale.set(1.1, 0.85, 1);
+  brain.position.set(HX, HY + 0.12, 0);
+  body.add(brain);
+  hypo = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), mats.glow(0x34c759, 0.6));
+  hypo.position.set(HX, HY - 0.07, 0.02);
+  body.add(hypo);
+  for (let i = 0; i < NSIG; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mats.glow(0xff2d55, 1.6));
+    s.userData = { off: rnd(i), dx: (rnd(i + 40) - 0.5) * 0.18 };
+    body.add(s);
+    sigs.push(s);
+  }
+  for (let i = 0; i < NSW; i++) {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 8), new THREE.MeshPhysicalMaterial({ color: 0xcdeeff, roughness: 0.05, transmission: 0.5, transparent: true, opacity: 0.85, emissive: 0x38bdf8, emissiveIntensity: 0.5 }));
+    d.scale.set(1, 1.4, 1);
+    d.userData = { a: -0.9 + 1.8 * rnd(i + 7), ph: rnd(i + 70) };
+    body.add(d);
+    sweat.push(d);
+  }
+  scene.add(body);
+  // thermometer: glass tube + bulb, red fill = body temperature, green ring = set point
+  const tubeM = mats.glass(0xffffff, 0.16);
+  tubeM.depthWrite = false;
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, TY1 - TY0 + 0.1, 24, 1, true), tubeM);
+  tube.position.set(TX, (TY0 + TY1) / 2, 0);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), mats.glow(0xff2d55, 0.8));
+  bulb.position.set(TX, TY0 - 0.12, 0);
+  scene.add(tube, bulb);
+  const fg = new THREE.CylinderGeometry(0.05, 0.05, 1, 16);
+  fg.translate(0, 0.5, 0);
+  fill = new THREE.Mesh(fg, mats.glow(0xff2d55, 1.0));
+  fill.position.set(TX, TY0 - 0.05, 0);
+  scene.add(fill);
+  for (const c of [36, 37, 38, 39, 40]) {
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.008, 0.008), mats.glow(0xffffff, 0.5));
+    tk.position.set(TX - 0.11, tY(c), 0.03);
+    scene.add(tk);
+  }
+  marker = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.014, 10, 32).rotateX(Math.PI / 2), mats.glow(0x34c759, 1.6));
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 12).rotateZ(Math.PI / 2), mats.glow(0x34c759, 1.6));
+  arrow.position.x = 0.2;
+  marker.add(ring, arrow);
+  marker.position.x = TX;
+  scene.add(marker);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('signal', 1).start + 2.2), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('set', 2).start + 1.8), type: 'bounce', pitchIndex: 7, intensity: 0.5 },
+    { t: Math.max(0.3, getLine('brk', 4).start + 1.3), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lG = getLine('signal', 1), lS = getLine('set', 2), lC = getLine('cold', 3), lB = getLine('brk', 4), lV = getLine('verdict', 5);
+  const sp = setPoint(t), bt = bodyT(t);
+  const feelsCold = sp - bt > 0.4, feelsHot = bt - sp > 0.4;
+  // the hook previews the rise: fill climbs briefly, then the story starts at 37
+  const hook = t < lG.start ? 1.2 * Math.sin(Math.PI * smooth(0.2, lG.start - 0.2, t)) : 0;
+  fill.scale.y = tY(bt + hook) - TY0 + 0.05;
+  marker.position.y = tY(sp);
+  marker.visible = t > lS.start - 0.4;
+  // immune signals climb from the body to the hypothalamus during 'signal'
+  const sg = smooth(lG.start + 0.2, lG.start + 0.6, t) * (1 - smooth(lS.start + 0.6, lS.start + 1.4, t));
+  sigs.forEach((s) => {
+    const u = ((t - lG.start) * 0.45 + s.userData.off) % 1;
+    s.position.set(HX + s.userData.dx * (1 - u), lerp(HY - 1.15, HY - 0.07, u), 0.04);
+    s.visible = sg > 0.05 && t > lG.start;
+    s.scale.setScalar(sg);
+  });
+  hypo.material.emissiveIntensity = 0.6 + 2.4 * smooth(lG.start + 1.4, lG.start + 2.4, t) * (1 - smooth(lB.start + 0.3, lB.start + 1.3, t));
+  // shivering while body temp is below the set point; sweat while above
+  body.position.x = feelsCold ? 0.012 * Math.sin(t * 70) : 0;
+  sweat.forEach((d) => {
+    const u = d.userData, k = ((t * 0.35 + u.ph) % 1);
+    const a = u.a, yy = HY + 0.32 - k * 0.55;
+    d.position.set(HX + Math.sin(a) * 0.43 * Math.sqrt(Math.max(0, 1 - ((yy - HY) / 0.5) ** 2)), yy, Math.cos(a) * 0.42 * Math.sqrt(Math.max(0, 1 - ((yy - HY) / 0.5) ** 2)) + 0.01);
+    d.visible = feelsHot;
+  });
+  const sh = microShake(t, lS.start + 1.8, 0.03, 0.2);
+  const target = V(0.0, 0.0, 0);
+  const dist = lerp(4.1, 4.4, smooth(0.2, lG.start + 1, t));
+  const ang = 0.12 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.35, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('BODY TEMP', V(TX + 0.36, TY0 - 0.12, 0.1), '#FF2D55', 17);
+  for (const c of [37, 39]) label(`${c}°C`, V(TX - 0.32, tY(c) - 0.03, 0.05), '#FFFFFF', 15);
+  if (marker.visible) label('SET POINT', V(TX + 0.2, tY(sp) + 0.09, 0.05), '#34C759', 16);
+  if (t > lG.start + 0.6 && t < lS.start + 0.6) label('IMMUNE SIGNALS', V(HX, HY - 1.0, 0.3), '#FF2D55', 17);
+  if (t > lG.start + 2.0 && t < lC.start) label('HYPOTHALAMUS', V(HX, HY - 0.2, 0.5), '#34C759', 18);
+  if (feelsCold && t > lC.start) label('BELOW SET POINT → FEELS COLD', V(-0.1, HY - 1.22, 0.3), '#38BDF8', 17);
+  if (feelsCold && t > lC.start + 0.6) label('SHIVERING · CHILLS', V(HX, HY - 1.0, 0.3), '#38BDF8', 17);
+  if (feelsHot) label('ABOVE SET POINT → FEELS HOT', V(-0.1, HY - 1.22, 0.3), '#FF9500', 17);
+  if (feelsHot) label('SWEATING', V(HX, HY - 1.0, 0.3), '#FF9500', 17);
+  if (t > lV.start + 0.5) label('VERY HIGH OR LASTING FEVER → SEE A DOCTOR', V(-0.1, HY - 1.22, 0.3), '#FFFFFF', 16);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY A FEVER GIVES YOU CHILLS', subtitle: 'EXAMPLE NUMBERS · SIMPLIFIED · NOT TO SCALE · TIME SPED UP', progress: p,
+    metrics: [
+      { label: 'SET POINT', value: t > lS.start - 0.4 ? `${sp.toFixed(1)}°C` : '—', color: '#34C759' },
+      { label: 'BODY', value: `${(bt + hook).toFixed(1)}°C`, color: '#FF2D55' },
+      { label: 'FEELS', value: feelsCold ? 'COLD' : feelsHot ? 'HOT' : 'NORMAL', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

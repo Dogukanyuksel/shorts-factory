@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-21, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-tip-math",
+    channel: "wealth",
+    episode: "wealth-tip-math",
+    title: "Tip Math You Can Do Without Your Phone",
+    description:
+      "Example bill of $60. For 10%, move the decimal one place: $60.00 becomes $6.00. Double it for 20%: $12. Add half of the 10% for 15%: $6 + $3 = $9. 25% is $15. On this bill every 5 percentage points is $3 — so if you ate out like this once a week, a 5-point difference adds up to $3 × 52 = $156 over a year. How much to tip is your choice and depends on where you are and the service; this only shows the arithmetic.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #tipping #mentalmath #budgeting #personalfinance",
+    tags: ["how to calculate a tip", "tip math", "15 vs 20 percent tip", "mental math percentages", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-21) — kuyruğun başında.
   {
     id: "wealth-family-size-unit-price",
@@ -460,6 +471,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-21, tur 2) — kuyruğun başında.
+  {
+    id: "bio-fever-thermostat",
+    channel: "bio",
+    episode: "bio-fever-thermostat",
+    title: "Why a Fever Gives You Chills First",
+    description:
+      "When you have an infection, your immune system releases signalling molecules (pyrogens) that act on the hypothalamus, the part of the brain that works like the body's thermostat. It raises the temperature set point — in this example from 37 °C (98.6 °F) to 39 °C (102.2 °F). Your actual temperature is now below the new setting, so you feel cold: you shiver to make heat, get chills, and blood vessels in the skin narrow to hold heat in. When the set point drops back, your temperature is above it, so you feel hot and sweat to shed the extra heat. Example numbers; head and brain simplified and not to scale; time sped up; signalling chain simplified. A very high fever, or one that lasts, is a reason to see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #fever #biology #immunesystem #science",
+    tags: ["why do you get chills with a fever", "how fever works", "hypothalamus set point", "fever biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-21) — kuyruğun başında.
   {
     id: "bio-hair-turns-gray",
