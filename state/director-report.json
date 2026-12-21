@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-20T21:47:09.771Z",
+  "generatedAt": "2026-12-21T05:55:58.931Z",
   "healthy": true,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 74,
-      "shortsCount": 64,
+      "totalPublished": 75,
+      "shortsCount": 65,
       "longformCount": 8,
-      "hoursSinceLastShort": 3.4,
-      "hoursSinceLastLongform": 336.7,
+      "hoursSinceLastShort": 7.5,
+      "hoursSinceLastLongform": 344.9,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 3,
-      "totalYtViews": 56879,
+      "totalYtViews": 57458,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 555.3,
+          "ageHours": 563.4,
           "ytViews": 2803,
           "ytLikes": 7,
           "ytComments": 1,
@@ -36,33 +36,13 @@
           "viralScore": 358.4
         },
         {
-          "id": "siren-doppler-seed332",
-          "channel": "physics",
-          "nicheOrEpisode": "siren-doppler",
-          "title": "Why a Siren's Pitch Drops as It Passes You",
-          "url": "https://youtube.com/shorts/75l3M0HvN4c",
-          "publishedAt": "2026-12-20T14:24:07.544Z",
-          "ageHours": 7.4,
-          "ytViews": 883,
-          "ytLikes": 7,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 4,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 883,
-          "viewsPerHour": 119.3,
-          "viralScore": 305.4
-        },
-        {
           "id": "pi-collisions-seed113",
           "channel": "physics",
           "nicheOrEpisode": "pi-collisions",
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 577.6,
+          "ageHours": 585.8,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -72,8 +52,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1892,
-          "viewsPerHour": 3.3,
-          "viralScore": 279.5
+          "viewsPerHour": 3.2,
+          "viralScore": 279.3
         },
         {
           "id": "spin-illusion-seed1",
@@ -82,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 583.3,
+          "ageHours": 591.5,
           "ytViews": 1844,
           "ytLikes": 4,
           "ytComments": 5,
@@ -92,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1844,
-          "viewsPerHour": 3.2,
-          "viralScore": 252.1
+          "viewsPerHour": 3.1,
+          "viralScore": 251.9
         },
         {
           "id": "duel-balls-seed102",
@@ -102,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 610.6,
+          "ageHours": 618.8,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -114,10 +94,30 @@
           "totalViews": 1781,
           "viewsPerHour": 2.9,
           "viralScore": 248.1
+        },
+        {
+          "id": "ames-window-illusion-seed127",
+          "channel": "physics",
+          "nicheOrEpisode": "ames-window-illusion",
+          "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
+          "url": "https://youtube.com/shorts/_V6uH-K_mVA",
+          "publishedAt": "2026-11-29T14:13:39.812Z",
+          "ageHours": 519.7,
+          "ytViews": 1509,
+          "ytLikes": 12,
+          "ytComments": 5,
+          "igViews": 0,
+          "igLikes": 0,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 1509,
+          "viewsPerHour": 2.9,
+          "viralScore": 223.4
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 336.7 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 344.9 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -125,35 +125,35 @@
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 64,
-      "shortsCount": 54,
+      "totalPublished": 65,
+      "shortsCount": 55,
       "longformCount": 8,
-      "hoursSinceLastShort": 2,
-      "hoursSinceLastLongform": 270,
+      "hoursSinceLastShort": 6.9,
+      "hoursSinceLastLongform": 278.1,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 5,
-      "totalYtViews": 40571,
+      "totalYtViews": 41835,
       "totalIgViews": 0,
       "topPerformers": [
         {
-          "id": "explainer-thermos-vacuum-flask",
+          "id": "explainer-ballpoint-pen-ball",
           "channel": "explainer",
-          "nicheOrEpisode": "thermos-vacuum-flask",
-          "title": "How a Thermos Keeps Coffee Hot With No Heater",
-          "url": "https://youtube.com/shorts/Yjgc0w0rCjI",
-          "publishedAt": "2026-12-20T16:48:59.789Z",
-          "ageHours": 5,
-          "ytViews": 831,
-          "ytLikes": 3,
+          "nicheOrEpisode": "ballpoint-pen-ball",
+          "title": "How a Ballpoint Pen Writes Without Leaking",
+          "url": "https://youtube.com/shorts/59W3vNRq_us",
+          "publishedAt": "2026-12-20T22:59:28.457Z",
+          "ageHours": 6.9,
+          "ytViews": 883,
+          "ytLikes": 2,
           "ytComments": 1,
           "igViews": 0,
           "igLikes": 3,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 831,
-          "viewsPerHour": 138.5,
-          "viralScore": 320.5
+          "totalViews": 883,
+          "viewsPerHour": 128,
+          "viralScore": 309.5
         },
         {
           "id": "explainer-bike-freewheel-click",
@@ -162,18 +162,18 @@
           "title": "Why Your Bike Clicks When You Stop Pedaling",
           "url": "https://youtube.com/shorts/vEMK8JTGSkA",
           "publishedAt": "2026-12-20T19:48:36.478Z",
-          "ageHours": 2,
-          "ytViews": 738,
-          "ytLikes": 9,
+          "ageHours": 10.1,
+          "ytViews": 970,
+          "ytLikes": 7,
           "ytComments": 1,
           "igViews": 0,
           "igLikes": 2,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 738,
-          "viewsPerHour": 123,
-          "viralScore": 293.6
+          "totalViews": 970,
+          "viewsPerHour": 96,
+          "viralScore": 277.9
         },
         {
           "id": "explainer-sun-black-hole",
@@ -182,7 +182,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 562.1,
+          "ageHours": 570.3,
           "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
@@ -202,7 +202,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 558.8,
+          "ageHours": 567,
           "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
@@ -216,28 +216,28 @@
           "viralScore": 221.1
         },
         {
-          "id": "explainer-earth-to-marble",
+          "id": "explainer-thermos-vacuum-flask",
           "channel": "explainer",
-          "nicheOrEpisode": "earth-to-marble",
-          "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
-          "url": "https://youtube.com/shorts/4hWKnZfXP0I",
-          "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 589.2,
-          "ytViews": 1344,
-          "ytLikes": 23,
-          "ytComments": 2,
+          "nicheOrEpisode": "thermos-vacuum-flask",
+          "title": "How a Thermos Keeps Coffee Hot With No Heater",
+          "url": "https://youtube.com/shorts/Yjgc0w0rCjI",
+          "publishedAt": "2026-12-20T16:48:59.789Z",
+          "ageHours": 13.1,
+          "ytViews": 847,
+          "ytLikes": 3,
+          "ytComments": 1,
           "igViews": 0,
-          "igLikes": 0,
+          "igLikes": 3,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1344,
-          "viewsPerHour": 2.3,
-          "viralScore": 207.2
+          "totalViews": 847,
+          "viewsPerHour": 64.7,
+          "viralScore": 211.7
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 270 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 278.1 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "5 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -247,25 +247,25 @@
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 51,
+      "totalPublished": 52,
       "remainingStock": 4,
-      "totalYtViews": 6094,
+      "totalYtViews": 6223,
       "totalIgViews": 0,
       "topTitle": "$1M at 4% vs 6% a Year: How Long It Lasts",
-      "topViews": 621
+      "topViews": 642
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 52,
+      "totalPublished": 53,
       "remainingStock": 4,
-      "totalYtViews": 32070,
+      "totalYtViews": 33095,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1274
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-20T21:47:09.771Z",
+    "updatedAt": "2026-12-21T05:55:58.931Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -278,13 +278,13 @@
       ],
       "topWinningTitles": [
         "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
-        "Why a Siren's Pitch Drops as It Passes You",
-        "These Two Blocks Calculate Pi Just By Colliding #shorts"
+        "These Two Blocks Calculate Pi Just By Colliding #shorts",
+        "Your Mind Can Reverse This Spinning Cylinder #shorts"
       ]
     },
     "explainer": {
       "topWinningTitles": [
-        "How a Thermos Keeps Coffee Hot With No Heater",
+        "How a Ballpoint Pen Writes Without Leaking",
         "Why Your Bike Clicks When You Stop Pedaling",
         "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts"
       ],
