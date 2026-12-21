@@ -1757,6 +1757,21 @@
       },
       "publishedAt": "2026-12-21T16:01:19.209Z",
       "instagramMediaId": "17958815736303246"
+    },
+    {
+      "id": "explainer-stove-piezo-click",
+      "channel": "explainer",
+      "title": "How One Click Lights a Gas Stove",
+      "videoId": "R5C1zNbQz2c",
+      "url": "https://youtube.com/shorts/R5C1zNbQz2c",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-21T20:44:18.606Z",
+      "instagramMediaId": "18356149270267498"
     }
   ],
   "removedVideoIds": [
