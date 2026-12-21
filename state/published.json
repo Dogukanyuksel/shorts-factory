@@ -1772,6 +1772,21 @@
       },
       "publishedAt": "2026-12-21T20:44:18.606Z",
       "instagramMediaId": "18356149270267498"
+    },
+    {
+      "id": "orbit-falling-seed334",
+      "channel": "physics",
+      "title": "Why Astronauts Float With 89% of Earth's Gravity",
+      "videoId": "ymeQRRcGZ-I",
+      "url": "https://youtube.com/shorts/ymeQRRcGZ-I",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-21T20:48:41.451Z",
+      "instagramMediaId": "18060584471609993"
     }
   ],
   "removedVideoIds": [
