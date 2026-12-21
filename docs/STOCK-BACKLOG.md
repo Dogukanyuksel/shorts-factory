@@ -45,8 +45,8 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Gym membership — $50/month used 4 times vs 20 times a month: cost per visit. → wealth-gym-cost-per-visit
 - [ ] Bulk buying — a $20 pack that lasts 3× longer vs a $9 pack, and the waste if half spoils.
 - [x] Paying $1,200 a year upfront vs $110 a month — what the "monthly convenience" costs as an annual rate. → wealth-yearly-vs-monthly
-- [ ] Price-per-unit traps — a "family size" box that costs more per ounce than the regular size (example prices).
-- [ ] Inflation and your cash raise — a 5% savings rate with 3% inflation: the real return (Fisher approximation).
+- [x] Price-per-unit traps — a "family size" box that costs more per ounce than the regular size (example prices). → wealth-family-size-unit-price
+- [x] Inflation and your cash raise — a 5% savings rate with 3% inflation: the real return (Fisher approximation). → atlandı (yayınlanan "Why a 2% Raise Can Leave You Poorer" ile aynı kavram)
 - [x] Credit utilization — same $1,000 balance on a $2,000 limit vs a $10,000 limit (50% vs 10%); what lenders see. → wealth-credit-utilization
 - [ ] Opportunity cost of a $40,000 car vs a $25,000 car — invest the $15,000 difference for 10 years at an assumed 7%.
 
@@ -81,7 +81,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why your nose runs in the cold — cold air triggers extra mucus, and breath moisture condenses in the nose. → bio-runny-nose-cold
 - [x] Why you can't tickle yourself — the brain predicts your own movement and dampens the feeling (cerebellum). → bio-cant-tickle-yourself
 - [x] Why your teeth hurt with ice cream — exposed dentin tubes let cold reach the tooth nerve (sensitivity). → bio-ice-cream-teeth
-- [ ] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color.
+- [x] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color. → bio-hair-turns-gray
 - [ ] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it.
 - [ ] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate).
 
@@ -99,7 +99,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A wine glass vs its resonant frequency — amplitude builds until the glass shatters. → wine-glass-resonance-seed322
 - [x] A ball thrown up in a moving train — it lands back in your hand (same horizontal speed; no air). → train-ball-toss-seed324
 - [x] Spinning a coin vs a ring down a ramp — the solid disc wins (rolling: I = ½mr² vs mr²). → disc-vs-ring-ramp-seed323
-- [ ] A satellite at 400 km is still in ~90% of surface gravity — it's falling sideways fast enough to miss (ISS ~7.7 km/s).
+- [x] A satellite at 400 km is still in ~90% of surface gravity — it's falling sideways fast enough to miss (ISS ~7.7 km/s). → orbit-falling-seed334
 - [ ] Why a ladder slips — friction at the floor vs the angle (static friction limit).
 - [x] Doubling a spring's stretch doubles its force, but stores 4× the energy (½kx²). → spring-stretch-energy-seed325
 - [ ] A bowling ball and a beach ball dropped from 50 m — air drag makes the difference (label drag model).
@@ -148,6 +148,6 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a car jack lifts a car — a long screw/scissor trades distance for force (mechanical advantage). → explainer-scissor-jack-lift
 - [x] How a thermos keeps coffee hot — a vacuum gap stops conduction and convection; a silver coating cuts radiation. → explainer-thermos-vacuum-flask
 - [ ] How a camera autofocus finds focus — phase detection compares two views from opposite sides of the lens.
-- [ ] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape.
+- [x] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape. → explainer-rain-sensor-wipers
 - [ ] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC.
 - [x] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle. → explainer-spray-bottle-pump

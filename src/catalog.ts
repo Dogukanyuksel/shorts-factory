@@ -56,7 +56,8 @@ export type PhysicsNiche =
   | "thunder-delay"
   | "crumple-zone"
   | "siren-doppler"
-  | "tablecloth-yank";
+  | "tablecloth-yank"
+  | "orbit-falling";
 
 export type PhysicsJob = {
   id: string;
@@ -185,6 +186,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "orbit-falling-seed334",
+    channel: "physics",
+    niche: "orbit-falling",
+    seed: 334,
+    seconds: 27,
+    hook: "STILL 89% GRAVITY?",
+    narration:
+      "Astronauts on the space station still feel almost ninety percent of Earth gravity. Four hundred kilometers up, gravity is only about eleven percent weaker. So why do they float? The station is falling, nonstop. It also races sideways at almost eight kilometers per second. So it keeps falling toward Earth, and keeps missing it. Everything inside falls together, so it all floats. Comment ORBIT.",
+    title: "Why Astronauts Float With 89% of Earth's Gravity",
+    description:
+      "The space station orbits about 400 km up. Earth's radius is about 6,371 km, so gravity there is (6,371 ÷ 6,771)² ≈ 0.89 of what you feel on the ground — only about 11% weaker. Astronauts float because the station is in free fall. Newton's cannon thought experiment (no air): fire sideways at 4.6 km/s from that height and the ball hits Earth; at 6.9 km/s it lands much farther around; at about 7.7 km/s the ground curves away as fast as the ball falls, so it keeps falling and keeps missing — an orbit of about 92 minutes. The station, the astronauts and everything inside fall together, so nothing presses on anything: they float. Orbit height drawn to scale; station size exaggerated; trajectories computed numerically.\n\n#shorts #physics #space #orbit #science",
+    tags: ["why do astronauts float", "orbit explained", "newton's cannon", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -698,6 +714,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A trigger spray bottle has a tiny pump in its head: a piston in a small chamber, a spring, and two one-way valves. Squeeze the trigger and the piston pushes in; the pressure opens the outlet valve and forces liquid through a tiny nozzle hole, where the fast jet breaks up into droplets. Let go and the spring pushes the piston back out; the pressure drops, the outlet valve shuts, and the inlet valve opens to pull fresh liquid up the dip tube. Every squeeze repeats the cycle, and the valves keep the flow going one way. Real nozzles add a small swirl chamber to make a finer mist, and a vent lets air into the bottle to replace the liquid — neither is shown. Cross-section, not to scale. Simplified educational model.\n\n#shorts #spraybottle #pump #engineering #howitworks",
     tags: ["how a spray bottle works", "trigger sprayer mechanism", "one way valve", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-rain-sensor-wipers",
+    channel: "explainer",
+    episode: "rain-sensor-wipers",
+    title: "How Your Car Knows It's Raining",
+    description:
+      "Behind the rear-view mirror, a rain sensor shines invisible infrared light into the windshield at a steep angle — about 50° in this illustration. Glass bends light more than air, so on dry glass any ray steeper than about 42° is trapped and reflects off the outer surface straight back to a light sensor. Water is much closer to glass, so where a raindrop sits the trapping angle rises to about 62° and part of the beam escapes into the drop. Less light comes back, and the controller switches the wipers on — faster when more rain keeps the signal low. Glass thickness and drops enlarged, glass shown flat, infrared drawn in red. Simplified educational model.\n\n#shorts #rainsensor #cars #engineering #howitworks",
+    tags: ["how rain sensing wipers work", "car rain sensor", "total internal reflection", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -2062,6 +2088,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "orbit-falling": {
+    hooks: ["STILL 89% GRAVITY?", "WHY ASTRONAUTS FLOAT", "THE STATION IS FALLING"],
+    narrations: [
+      "At 400 kilometers up gravity is still about 89 percent as strong; the station floats because it is falling around Earth at 7.7 kilometers per second.",
+      "Fire a cannonball sideways fast enough and the ground curves away as fast as it falls: that is an orbit.",
+    ],
+    titlePrefix: "Orbit",
+    topic: "orbits, free fall and gravity",
+  },
   "tablecloth-yank": {
     hooks: ["CAN YOU YANK IT?", "SLOW PULL VS FAST PULL", "WHY THE PLATE STAYS"],
     narrations: [
@@ -2384,6 +2419,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "crumple-zone": "Crumple Zone",
   "siren-doppler": "Siren Doppler",
   "tablecloth-yank": "Tablecloth Yank",
+  "orbit-falling": "Orbit Falling",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2443,6 +2479,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "crumple-zone": "GUESS THE FORCE",
   "siren-doppler": "GUESS THE PITCH",
   "tablecloth-yank": "GUESS THE SLIDE",
+  "orbit-falling": "GUESS THE SPEED",
 };
 
 function formatEpisodeLabel(slug: string): string {
