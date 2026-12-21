@@ -57,7 +57,8 @@ export type PhysicsNiche =
   | "crumple-zone"
   | "siren-doppler"
   | "tablecloth-yank"
-  | "orbit-falling";
+  | "orbit-falling"
+  | "magnus-curve";
 
 export type PhysicsJob = {
   id: string;
@@ -186,6 +187,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "magnus-curve-seed335",
+    channel: "physics",
+    niche: "magnus-curve",
+    seed: 335,
+    seconds: 25,
+    hook: "WHY DOES IT CURVE?",
+    narration:
+      "Why does a spinning ball curve instead of flying straight? As it spins, it drags a thin layer of air around with it. On one side, the spin moves with the passing air, so the air speeds up. On the other side, it fights the air, so the air slows down. Faster air means lower pressure, so the ball gets pushed toward that side. That is the Magnus effect. Comment CURVE.",
+    title: "Why a Spinning Ball Curves in the Air",
+    description:
+      "A spinning ball drags a thin boundary layer of air around with it. Seen from the ball, air streams past. On the side where the surface spins along with that stream, the air is sped up; on the other side the surface works against it and the air is slowed. Faster-moving air has lower pressure (Bernoulli), so the pressure is lower on the fast side and the ball is pushed sideways toward it — the Magnus effect behind curving free kicks, topspin and curveballs. The close-up uses a simplified 2D ideal-flow model (flow around a spinning cylinder with circulation); real balls also shed an asymmetric wake that adds to the push, and seams and speed change the size of the effect. The top-view path is illustrative; no wind; values qualitative.\n\n#shorts #physics #magnuseffect #soccer #science",
+    tags: ["magnus effect", "why does a spinning ball curve", "free kick physics", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -724,6 +740,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Behind the rear-view mirror, a rain sensor shines invisible infrared light into the windshield at a steep angle — about 50° in this illustration. Glass bends light more than air, so on dry glass any ray steeper than about 42° is trapped and reflects off the outer surface straight back to a light sensor. Water is much closer to glass, so where a raindrop sits the trapping angle rises to about 62° and part of the beam escapes into the drop. Less light comes back, and the controller switches the wipers on — faster when more rain keeps the signal low. Glass thickness and drops enlarged, glass shown flat, infrared drawn in red. Simplified educational model.\n\n#shorts #rainsensor #cars #engineering #howitworks",
     tags: ["how rain sensing wipers work", "car rain sensor", "total internal reflection", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-car-alternator",
+    channel: "explainer",
+    episode: "car-alternator",
+    title: "How Your Car Charges Its Own Battery",
+    description:
+      "The alternator is driven by the engine's belt. Inside, the rotor is an electromagnet (fed a small current through brushes) spinning inside a ring of copper coils called the stator. Each time a north and then a south pole sweeps past a coil, the current in that coil pushes one way and then the other — alternating current, in three sets of coils (three phases). A bridge of six diodes acts like one-way valves: at every instant the most positive phase feeds the output and the most negative returns to ground, so what leaves the alternator flows one way (DC). A voltage regulator raises or lowers the rotor's magnet strength so the system stays near 14 volts (typically about 13.5–14.5 V) whether the engine idles or revs. That current runs the car's electrics and recharges the battery. Rotation slowed down; 4 poles shown (real rotors have more); housing, fan, brushes and regulator electronics not shown; scope traces show shape only. Simplified educational model.\n\n#shorts #alternator #cars #engineering #howitworks",
+    tags: ["how an alternator works", "car alternator", "car battery charging", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -2088,6 +2114,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "magnus-curve": {
+    hooks: ["WHY DOES IT CURVE?", "THE INVISIBLE PUSH", "SPIN BENDS THE PATH"],
+    narrations: [
+      "A spinning ball speeds up the air on one side and slows it on the other; lower pressure on the fast side pushes the ball sideways.",
+      "Topspin, curveballs and free kicks all bend for the same reason: the Magnus effect.",
+    ],
+    titlePrefix: "Magnus",
+    topic: "spin, airflow and the Magnus effect",
+  },
   "orbit-falling": {
     hooks: ["STILL 89% GRAVITY?", "WHY ASTRONAUTS FLOAT", "THE STATION IS FALLING"],
     narrations: [
@@ -2420,6 +2455,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "siren-doppler": "Siren Doppler",
   "tablecloth-yank": "Tablecloth Yank",
   "orbit-falling": "Orbit Falling",
+  "magnus-curve": "Magnus Curve",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2480,6 +2516,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "siren-doppler": "GUESS THE PITCH",
   "tablecloth-yank": "GUESS THE SLIDE",
   "orbit-falling": "GUESS THE SPEED",
+  "magnus-curve": "GUESS THE SIDE",
 };
 
 function formatEpisodeLabel(slug: string): string {

@@ -25,9 +25,9 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] 5% vs 20% down on a $350K home — loan size, monthly payment and PMI (PMI ~0.5–1%/yr is an estimate; label it). → wealth-5-vs-20-down
 - [x] "0% for 12 months" deferred-interest promo — miss the payoff by $1 and back interest hits the whole balance (CFPB explainer). → wealth-deferred-interest-promo
 - [x] Packing lunch saves $10 a workday — 250 days a year invested for 20 years at an assumed 7%. → atlandı (wealth-coffee-30-years ile aynı şablon)
-- [ ] Waiting one year to start investing $500/month — 30 vs 29 years at an assumed 7%: the cost of one year.
+- [x] Waiting one year to start investing $500/month — 30 vs 29 years at an assumed 7%: the cost of one year. → atlandı (yayınlanmış "Start Investing at 25 or 35" ile aynı kavram)
 - [x] A $35 overdraft fee on a $5 coffee — the equivalent APR if repaid in 3 days (CFPB: typical fee ~$35). → wealth-overdraft-coffee
-- [ ] $100 extra a month on a $250K, 6.5%, 30-year mortgage — years and interest saved.
+- [x] $100 extra a month on a $250K, 6.5%, 30-year mortgage — years and interest saved. → atlandı (yayınlanmış biweekly ipotek videosuyla aynı kavram)
 - [x] A 2% raise during 4% inflation — your real pay after 5 years (purchasing power math). → wealth-raise-vs-inflation
 - [x] Buy now, pay later — four $50 payments; what one missed payment's late fee does to the real cost (use a labeled example fee). → wealth-bnpl-late-fee
 - [x] Balance transfer at 0% with a 3% fee — $5,000 moved from an assumed 24% card: fee vs interest saved over 12 months. → wealth-balance-transfer
@@ -39,7 +39,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] 529 plan growth — $100/month from birth to 18 at an assumed 6%; how much is growth. → atlandı (yayındaki "Saving $1 a Day From Birth to 18" ile neredeyse aynı)
 - [x] Credit card rewards vs carrying a balance — 2% cash back vs an assumed 22% APR on the same $1,000. → wealth-rewards-vs-interest
 - [x] Dollar-cost averaging — $500/month buying through a dip; average price paid vs the average market price. → wealth-dca-through-dip
-- [ ] Tipping math — 15% vs 20% vs 25% on a $60 bill, and what 5 extra points add up to over a year of weekly dinners.
+- [x] Tipping math — 15% vs 20% vs 25% on a $60 bill, and what 5 extra points add up to over a year of weekly dinners. → `wealth-tip-math`
 - [x] Emergency fund math — $10,000 in a 0.01% account vs an assumed 4% high-yield savings rate for 5 years (label assumed rates). → atlandı (yayınlanan "Same $10,000, Two Banks: 0.5% vs 4.5%" ile aynı kavram)
 - [ ] Lease vs buy a car — 3-year lease payments vs a loan you pay off and keep (example numbers, label assumptions).
 - [x] Gym membership — $50/month used 4 times vs 20 times a month: cost per visit. → wealth-gym-cost-per-visit
@@ -82,7 +82,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why you can't tickle yourself — the brain predicts your own movement and dampens the feeling (cerebellum). → bio-cant-tickle-yourself
 - [x] Why your teeth hurt with ice cream — exposed dentin tubes let cold reach the tooth nerve (sensitivity). → bio-ice-cream-teeth
 - [x] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color. → bio-hair-turns-gray
-- [ ] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it.
+- [x] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it. → `bio-fever-thermostat`
 - [ ] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate).
 
 ## Kinetic Lab (physics)
@@ -114,7 +114,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why a bike stays up when moving — steering geometry and gyroscopic effects (label: still studied).
 - [ ] Ice skater vs a car on ice — the same friction coefficient means the same stopping distance from the same speed.
 - [ ] Why the sky's water doesn't fall all at once — cloud droplets fall at ~1 cm/s; raindrops at ~9 m/s (drag vs size).
-- [ ] Why a spinning ball curves — the Magnus effect: spin drags air so pressure differs on each side.
+- [x] Why a spinning ball curves — the Magnus effect: spin drags air so pressure differs on each side. → `magnus-curve-seed335`
 - [ ] Why a car turning too fast slides out — needed sideways force mv²/r grows with speed squared.
 - [x] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up). → siren-doppler-seed332
 
@@ -149,5 +149,5 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a thermos keeps coffee hot — a vacuum gap stops conduction and convection; a silver coating cuts radiation. → explainer-thermos-vacuum-flask
 - [ ] How a camera autofocus finds focus — phase detection compares two views from opposite sides of the lens.
 - [x] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape. → explainer-rain-sensor-wipers
-- [ ] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC.
+- [x] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC. → `explainer-car-alternator`
 - [x] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle. → explainer-spray-bottle-pump
