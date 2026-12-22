@@ -1832,6 +1832,21 @@
       },
       "publishedAt": "2026-12-22T20:23:35.927Z",
       "instagramMediaId": "17883256395564753"
+    },
+    {
+      "id": "explainer-rain-sensor-wipers",
+      "channel": "explainer",
+      "title": "How Your Car Knows It's Raining",
+      "videoId": "CnFC3nfpbT8",
+      "url": "https://youtube.com/shorts/CnFC3nfpbT8",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-22T20:35:25.448Z",
+      "instagramMediaId": "17959368537304205"
     }
   ],
   "removedVideoIds": [
