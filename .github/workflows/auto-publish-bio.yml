@@ -68,7 +68,6 @@ jobs:
           YOUTUBE_REFRESH_TOKEN_BIO: ${{ secrets.YOUTUBE_REFRESH_TOKEN_BIO }}
           IG_USER_ID_BIO: ${{ secrets.IG_USER_ID_BIO }}
           META_ACCESS_TOKEN_BIO: ${{ secrets.META_ACCESS_TOKEN_BIO || secrets.ETA_ACCESS_TOKEN_BIO || secrets.META_ACCESS_TOKEN_WEALTH }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
           YOUTUBE_PRIVACY: ${{ inputs.privacy || 'public' }}
           # Zamanlayıcı + gecikmiş cron aynı slotta 2 short yayınlamasın
@@ -89,7 +88,6 @@ jobs:
           YOUTUBE_REFRESH_TOKEN_BIO: ${{ secrets.YOUTUBE_REFRESH_TOKEN_BIO }}
           IG_USER_ID_BIO: ${{ secrets.IG_USER_ID_BIO }}
           META_ACCESS_TOKEN_BIO: ${{ secrets.META_ACCESS_TOKEN_BIO || secrets.ETA_ACCESS_TOKEN_BIO || secrets.META_ACCESS_TOKEN_WEALTH }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
           YOUTUBE_PRIVACY: ${{ inputs.privacy || 'public' }}
           # Zamanlayıcı + gecikmiş cron aynı slotta 2 short yayınlamasın
@@ -117,7 +115,6 @@ jobs:
       - name: Hata durumunda Telegram bildirimi
         if: failure()
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
         run: |
           if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then

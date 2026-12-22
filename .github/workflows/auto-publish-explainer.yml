@@ -103,7 +103,6 @@ jobs:
           # Gecikmiş cron + watchdog tetiklemesi aynı slotta 2. videoyu yayınlamasın
           MIN_PUBLISH_GAP_HOURS: "2"
           FORCE_PUBLISH: ${{ inputs.force == true && 'true' || 'false' }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
           HOLIDAY_MODE: ${{ vars.HOLIDAY_MODE || 'auto' }}
           HOLIDAY_SHORTS_PER_DAY: ${{ vars.HOLIDAY_SHORTS_PER_DAY || '0' }}
@@ -130,7 +129,6 @@ jobs:
           # Gecikmiş cron + watchdog tetiklemesi aynı slotta 2. videoyu yayınlamasın
           MIN_PUBLISH_GAP_HOURS: "2"
           FORCE_PUBLISH: ${{ inputs.force == true && 'true' || 'false' }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
           HOLIDAY_MODE: ${{ vars.HOLIDAY_MODE || 'auto' }}
           HOLIDAY_SHORTS_PER_DAY: ${{ vars.HOLIDAY_SHORTS_PER_DAY || '0' }}
@@ -158,7 +156,6 @@ jobs:
           # Gecikmiş cron + watchdog tetiklemesi aynı slotta 2. videoyu yayınlamasın
           MIN_PUBLISH_GAP_HOURS: "2"
           FORCE_PUBLISH: ${{ inputs.force == true && 'true' || 'false' }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
         run: npm run publish:explainer
 
@@ -190,7 +187,6 @@ jobs:
       - name: Bilgi notu (ör. kota doldu) varsa Telegram'a ilet
         if: always()
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
         run: |
           if [ -f out/publish-notice.txt ] && [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
@@ -203,7 +199,6 @@ jobs:
       - name: Hata durumunda Telegram uyarısı (sebebiyle)
         if: failure()
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID || secrets.TELEGRAM_CHAT_ID_YOUTUBE }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

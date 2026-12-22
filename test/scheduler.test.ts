@@ -42,7 +42,7 @@ test("nextOccurrenceAll: en yakın gelecek slotu bulur (gün geçişi dahil)", a
   assert.equal(a.at.toISOString(), "2026-11-26T19:37:00.000Z");
   assert.equal(a.slot.key, "explainer-shorts");
   const b = nextOccurrenceAll(SLOTS, new Date("2026-11-26T23:40:00Z"))!;
-  assert.equal(b.at.toISOString(), "2026-11-27T00:15:00.000Z");
+  assert.equal(b.at.toISOString(), "2026-11-27T00:23:00.000Z"); // telegram-monitor slot removed (Telegram off)
 });
 
 test("4 kanal: Wealth/Bio zamanlayıcıda; uzun videolar tek/çift günlere göre", async () => {
