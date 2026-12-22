@@ -1802,6 +1802,21 @@
       },
       "publishedAt": "2026-12-22T16:09:07.262Z",
       "instagramMediaId": "18082617503780494"
+    },
+    {
+      "id": "explainer-spray-bottle-pump",
+      "channel": "explainer",
+      "title": "How a Spray Bottle Turns Water Into Mist",
+      "videoId": "G6sl3_FCQL0",
+      "url": "https://youtube.com/shorts/G6sl3_FCQL0",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-22T16:11:09.013Z",
+      "instagramMediaId": "18362159698170283"
     }
   ],
   "removedVideoIds": [
