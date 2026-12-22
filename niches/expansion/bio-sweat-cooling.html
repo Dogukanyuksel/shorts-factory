@@ -1,0 +1,212 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR cutaway: how sweating cools you.
+  Eccrine sweat glands (estimates of the total range roughly 2–4 million) are coiled tubes in the dermis with a duct
+  to a skin pore. They push mostly water onto the skin; cooling comes from EVAPORATION — each molecule that escapes as
+  vapor carries heat (latent heat ≈ 2.4 kJ per gram) away from the skin. In humid air evaporation is slower, so sweat
+  drips off and cools less. Skin block simplified, not to scale; 3 glands shown; heat levels qualitative; nerves,
+  blood vessels and hair NOT SHOWN. Bio: "see a doctor" only.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your skin is packed with millions of tiny cooling pumps.", caption: 'MILLIONS OF COOLERS' },
+  { id: 'glands', text: "Sweat glands, roughly two to four million of them, push water onto your skin.", caption: 'SWEAT GLANDS' },
+  { id: 'evap', text: "But the cooling only happens when that water evaporates into the air.", caption: 'EVAPORATION COOLS' },
+  { id: 'heat', text: "Each water molecule that escapes carries heat away from your skin.", caption: 'HEAT LEAVES WITH IT' },
+  { id: 'humid', text: "In humid air, sweat evaporates slowly, so you drip but stay hot.", caption: 'HUMID AIR → LESS COOLING' },
+  { id: 'verdict', text: "Dizzy or confused in the heat? Get cool and see a doctor.", caption: 'SEE A DOCTOR' },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const TOP = 0.12, GX = [-0.5, 0, 0.5], GY = -0.55, NFLOW = 8, NVAP = 30, NAIR = 70;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let dermis = null, drops = [], flows = [], vapor = [], air = [], ducts = [], dripper = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.01, floorY: -0.95 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  // skin block: epidermis on top of dermis (cutaway, glass so the glands show)
+  const eg = new THREE.BoxGeometry(1.7, 0.12, 0.8);
+  const epi = new THREE.Mesh(eg, mats.glass(0xf4c7a1, 0.4));
+  epi.material.depthWrite = false;
+  epi.position.y = TOP - 0.06;
+  epi.add(addXrayEdges(eg, 0xffffff, 0.35));
+  const dg = new THREE.BoxGeometry(1.7, 0.8, 0.8);
+  dermis = new THREE.Mesh(dg, mats.glass(0xff8fab, 0.18));
+  dermis.material.depthWrite = false;
+  dermis.material.emissive = new THREE.Color(0xff2d55);
+  dermis.position.y = -0.4;
+  dermis.add(addXrayEdges(dg, 0x34c759, 0.3));
+  scene.add(epi, dermis);
+  // three coiled glands + ducts to pores
+  GX.forEach((x, gi) => {
+    const hp = [];
+    for (let i = 0; i <= 120; i++) { const a = (i / 120) * Math.PI * 2 * 4; hp.push(V(x + 0.08 * Math.cos(a), GY - 0.12 + 0.24 * (i / 120), 0.08 * Math.sin(a))); }
+    const coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 240, 0.018, 8, false), mats.glow(0x34c759, 0.6));
+    scene.add(coil);
+    const dp = [];
+    for (let i = 0; i <= 20; i++) { const u = i / 20; dp.push(V(x + 0.03 * Math.sin(u * 9 + gi), lerp(GY + 0.12, TOP, u), 0)); }
+    const curve = new THREE.CatmullRomCurve3(dp);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.014, 8, false), mats.glass(0x9ae6b4, 0.6)));
+    ducts.push(curve);
+    for (let j = 0; j < NFLOW; j++) {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), mats.glow(0x38bdf8, 1.6));
+      f.userData = { g: gi, off: j / NFLOW };
+      scene.add(f);
+      flows.push(f);
+    }
+    const dm = new THREE.MeshPhysicalMaterial({ color: 0xcdeeff, roughness: 0.05, transmission: 0.5, transparent: true, opacity: 0.8, emissive: 0x38bdf8, emissiveIntensity: 0.35 });
+    const d = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), dm);
+    d.position.set(x, TOP, 0);
+    scene.add(d);
+    drops.push(d);
+  });
+  dripper = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), drops[0].material);
+  scene.add(dripper);
+  // vapor molecules leaving the drops (warm = carrying heat) and humid air already full of vapor
+  for (let i = 0; i < NVAP; i++) {
+    const v = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), mats.glow(0xff9500, 1.8));
+    v.userData = { g: i % 3, off: rnd(i), dx: (rnd(i + 9) - 0.5) * 0.5, dz: (rnd(i + 19) - 0.5) * 0.4 };
+    scene.add(v);
+    vapor.push(v);
+  }
+  for (let i = 0; i < NAIR; i++) {
+    const a = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mats.glow(0x38bdf8, 0.9));
+    a.userData = { x: -0.8 + 1.6 * rnd(i + 100), y: TOP + 0.12 + 0.62 * rnd(i + 200), z: -0.35 + 0.7 * rnd(i + 300), ph: rnd(i + 400) * 6 };
+    scene.add(a);
+    air.push(a);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('glands', 1).start + 1.2), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('evap', 2).start + 1.0), type: 'bounce', pitchIndex: 7, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('humid', 4).start + 2.2), type: 'bounce', pitchIndex: 2, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lG = getLine('glands', 1), lE = getLine('evap', 2), lH = getLine('heat', 3), lU = getLine('humid', 4), lV = getLine('verdict', 5);
+  const pump = t < lG.start ? smooth(0.2, 1.2, t) : 1;
+  const humid = smooth(lU.start + 0.2, lU.start + 1.2, t);
+  const evap = smooth(lE.start + 0.4, lE.start + 1.4, t) * (1 - 0.8 * humid);
+  // flow up the ducts
+  flows.forEach((f) => {
+    const u = ((t * 0.5 + f.userData.off) % 1);
+    f.position.copy(ducts[f.userData.g].getPoint(u));
+    f.visible = pump > 0.3;
+  });
+  // drops: grow while sweating; shrink a bit while evaporating; swell in humid air
+  const size = 0.035 + 0.035 * smooth(lG.start + 0.6, lG.start + 2.0, t) - 0.02 * evap + 0.04 * humid;
+  drops.forEach((d) => { d.visible = pump > 0.4; d.scale.set(size * 1.3, size * 0.75, size * 1.3); });
+  // a big drop rolls off and falls in humid air
+  const dr = smooth(lU.start + 1.4, lU.start + 3.2, t);
+  dripper.visible = dr > 0.02 && dr < 0.99;
+  dripper.position.set(lerp(GX[2], 0.88, smooth(0, 0.5, dr)), TOP + 0.02 - 1.0 * smooth(0.5, 1, dr) ** 2, 0.25);
+  // vapor: rate follows evaporation; warm molecules carry heat away
+  const nV = Math.round(NVAP * evap);
+  vapor.forEach((v, i) => {
+    const u = ((t * 0.35 + v.userData.off) % 1);
+    v.position.set(GX[v.userData.g] + v.userData.dx * u, TOP + 0.04 + 0.7 * u, v.userData.dz * u);
+    v.visible = i < nV && t > lE.start + 0.4;
+    v.material.emissiveIntensity = t > lH.start ? 2.2 : 1.2;
+  });
+  air.forEach((a) => {
+    const u = a.userData;
+    a.position.set(u.x + 0.03 * Math.sin(t + u.ph), u.y + 0.03 * Math.cos(t * 0.8 + u.ph), u.z);
+    a.visible = humid > 0.05;
+    a.scale.setScalar(humid);
+  });
+  // skin heat glow: high at start, falls with good evaporation, rises again in humid air
+  const heat = 1 - 0.65 * smooth(lE.start + 1.0, lH.end - 0.5, t) + 0.55 * humid - 0.4 * smooth(lV.start + 0.6, lV.start + 2.0, t);
+  dermis.material.emissiveIntensity = 0.12 + 0.45 * clamp(heat, 0, 1);
+  const sh = microShake(t, lU.start + 3.2, 0.02, 0.2);
+  const zoom = smooth(lG.start + 0.2, lG.start + 1.2, t) * (1 - smooth(lE.start - 0.2, lE.start + 0.8, t));
+  const target = V(0, lerp(-0.02, -0.3, zoom), 0);
+  const dist = lerp(4.0, 3.0, zoom);
+  const ang = 0.35 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.32 * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lG.start + 0.6 && t < lE.start) {
+    label('SWEAT GLAND (COILED TUBE)', V(0, GY - 0.3, 0.45), '#34C759', 16);
+    label('DUCT TO A PORE', V(0.5, GY + 0.38, 0.45), '#9AE6B4', 15);
+    label('3 OF ~2–4 MILLION SHOWN', V(0, TOP + 0.08, 0.45), '#9AA4B2', 14);
+  }
+  if (t > lE.start + 0.8 && t < lU.start) label(t > lH.start ? 'EACH ESCAPING MOLECULE TAKES HEAT' : 'WATER → VAPOR', V(0, TOP + 0.5, 0.4), '#FF9500', 17);
+  if (t > lE.start + 1.4 && t < lU.start) label('SKIN COOLS', V(0, -0.88, 0.45), '#38BDF8', 18);
+  if (humid > 0.6 && t < lV.start) {
+    label('AIR ALREADY FULL OF VAPOR', V(0, TOP + 0.5, 0.4), '#38BDF8', 17);
+    label('DRIPS · STAYS HOT', V(0, -0.88, 0.45), '#FF2D55', 18);
+  }
+  if (t > lV.start + 0.4) label('DIZZY OR CONFUSED IN HEAT → SEE A DOCTOR', V(0, -0.88, 0.45), '#FFFFFF', 15);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'HOW SWEAT COOLS YOU', subtitle: 'SKIN CUTAWAY · SIMPLIFIED · NOT TO SCALE · VESSELS & NERVES NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'SWEAT', value: pump > 0.5 ? 'FLOWING' : '—', color: '#38BDF8' },
+      { label: 'EVAPORATION', value: t < lE.start + 0.4 ? '—' : humid > 0.5 ? 'SLOW' : 'FAST', color: '#FF9500' },
+      { label: 'SKIN', value: heat > 0.7 ? 'HOT' : 'COOLING', color: '#FF2D55' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

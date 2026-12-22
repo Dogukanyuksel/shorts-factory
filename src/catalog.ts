@@ -58,7 +58,8 @@ export type PhysicsNiche =
   | "siren-doppler"
   | "tablecloth-yank"
   | "orbit-falling"
-  | "magnus-curve";
+  | "magnus-curve"
+  | "ladder-slip";
 
 export type PhysicsJob = {
   id: string;
@@ -187,6 +188,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "ladder-slip-seed336",
+    channel: "physics",
+    niche: "ladder-slip",
+    seed: 336,
+    seconds: 22,
+    hook: "WHY LADDERS SLIP",
+    narration:
+      "Why does a ladder suddenly slide out from under you? The wall pushes the top of the ladder outward. Only friction at the floor holds the feet in place. The flatter the ladder, the harder that outward push gets. Past a critical angle, friction cannot keep up, and the feet slip. Keep it steep, about seventy five degrees. Comment LADDER.",
+    title: "Why a Ladder Suddenly Slips Out at the Bottom",
+    description:
+      "A ladder leaning on a wall is held by three things: its weight, the wall pushing on its top, and the floor under its feet. Taking torques about the feet, the wall's push is half the weight times the cotangent of the angle — so the flatter the ladder, the harder the wall pushes the top outward. Only floor friction keeps the feet from sliding, and friction has a maximum: the friction coefficient times the weight. In this example (friction coefficient 0.4, smooth wall, uniform ladder, no one climbing) the friction needed passes that limit below about 51°, and the feet slip. At about 75° — the common 4-to-1 setup rule — it needs only 0.13 of the weight. Idealized model; real floors, feet, wall friction and a climber's position change the numbers. Fall motion illustrative.\n\n#shorts #physics #friction #ladder #science",
+    tags: ["why do ladders slip", "ladder angle physics", "static friction", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -750,6 +766,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "The alternator is driven by the engine's belt. Inside, the rotor is an electromagnet (fed a small current through brushes) spinning inside a ring of copper coils called the stator. Each time a north and then a south pole sweeps past a coil, the current in that coil pushes one way and then the other — alternating current, in three sets of coils (three phases). A bridge of six diodes acts like one-way valves: at every instant the most positive phase feeds the output and the most negative returns to ground, so what leaves the alternator flows one way (DC). A voltage regulator raises or lowers the rotor's magnet strength so the system stays near 14 volts (typically about 13.5–14.5 V) whether the engine idles or revs. That current runs the car's electrics and recharges the battery. Rotation slowed down; 4 poles shown (real rotors have more); housing, fan, brushes and regulator electronics not shown; scope traces show shape only. Simplified educational model.\n\n#shorts #alternator #cars #engineering #howitworks",
     tags: ["how an alternator works", "car alternator", "car battery charging", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-bike-derailleur",
+    channel: "explainer",
+    episode: "bike-derailleur",
+    title: "How a Bike Shifts Gears With One Cable",
+    description:
+      "The rear derailleur hangs under a stack of sprockets (the cassette). A spring inside its parallelogram always pushes the cage toward the smallest sprocket; the shift cable pulls it the other way. Click the shifter and the cable pulls the cage inboard toward a bigger sprocket. The cage steers the chain sideways, and as you pedal, the chain climbs onto the next sprocket's teeth. Click the other way, the cable lets go, and the spring pushes the cage back down to smaller sprockets. A bigger rear sprocket is a lower gear: each pedal turn moves the wheel less, so pedaling is easier. This shows the common layout; some derailleurs work the other way round. Frame, wheel, front chainring and shifter not shown; parallelogram and spring simplified. Simplified educational model.\n\n#shorts #bike #cycling #engineering #howitworks",
+    tags: ["how a derailleur works", "bike gears explained", "how bike shifting works", "engineering explained", "shorts"],
     categoryId: "27",
   },
 ];
@@ -2114,6 +2140,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "ladder-slip": {
+    hooks: ["WHY LADDERS SLIP", "THE 51° LIMIT", "THE WALL PUSHES BACK"],
+    narrations: [
+      "A wall pushes a leaning ladder outward, harder the flatter it leans; past a critical angle floor friction cannot hold the feet.",
+      "Friction has a ceiling: the friction coefficient times the weight.",
+    ],
+    titlePrefix: "Ladder",
+    topic: "friction, torque and static equilibrium",
+  },
   "magnus-curve": {
     hooks: ["WHY DOES IT CURVE?", "THE INVISIBLE PUSH", "SPIN BENDS THE PATH"],
     narrations: [
@@ -2456,6 +2491,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "tablecloth-yank": "Tablecloth Yank",
   "orbit-falling": "Orbit Falling",
   "magnus-curve": "Magnus Curve",
+  "ladder-slip": "Ladder Slip",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2517,6 +2553,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "tablecloth-yank": "GUESS THE SLIDE",
   "orbit-falling": "GUESS THE SPEED",
   "magnus-curve": "GUESS THE SIDE",
+  "ladder-slip": "GUESS THE ANGLE",
 };
 
 function formatEpisodeLabel(slug: string): string {
