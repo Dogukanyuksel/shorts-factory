@@ -76,7 +76,6 @@ export const SLOTS: SlotDef[] = [
     titleFilter: /Long-Form Expansion bio/,
   },
   { key: "engagement", workflow: "engagement.yml", times: everyTwoHours, lookbackMin: 110 },
-  { key: "telegram-monitor", workflow: "telegram-monitor.yml", times: [[0, 15], [6, 15], [12, 15], [18, 15]], lookbackMin: 300 },
 ];
 
 /** Slotun `now` anından önceki EN SON gerçekleşme zamanı (lookback içinde değilse null). */
