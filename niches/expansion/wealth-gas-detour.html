@@ -1,0 +1,168 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: is driving across town for gas that's 10¢/gal cheaper worth it? (EXAMPLE numbers)
+  Fill 12 gal × $0.10 = $1.20 saved. Cheaper station 5 miles away → 10-mile round trip extra; at 25 mpg that's 0.4 gal;
+  at ~$3.50/gal ≈ $1.40 of extra gas → about $0.20 behind, plus time. Wear on the car not counted. Rule shown: the
+  detour pays only if it's short or on your way. Example numbers only; no brand, station or product implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Driving across town to save ten cents a gallon can actually cost you money.", caption: '10¢ CHEAPER GAS?' },
+  { id: 'fill', text: "Example: you fill up twelve gallons. Ten cents off saves one dollar twenty.", caption: 'SAVE $1.20' },
+  { id: 'trip', text: "But that station is five miles away. That's ten extra miles round trip.", caption: '+10 MILES' },
+  { id: 'burn', text: "At twenty five miles per gallon, that burns almost half a gallon. About a dollar forty.", caption: 'COSTS ~$1.40' },
+  { id: 'net', text: "You end up about twenty cents behind, plus twenty minutes of your time.", caption: '20¢ BEHIND' },
+  { id: 'verdict', text: "Cheaper gas only pays if it's on your way. Comment GAS.", caption: "COMMENT 'GAS'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FLOOR = -0.55, HU = 0.4, BW = 0.4, SX = -0.25, CXB = 0.45, RY = -0.95, RA = -0.95, RB = 0.95;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let save = null, cost = null, cans = [], burnCans = [], car = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function bar(mat) {
+  const g = new THREE.BoxGeometry(BW, 1, 0.3);
+  g.translate(0, 0.5, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.add(addXrayEdges(g, 0xffffff, 0.45));
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: RY - 0.06 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.6), mats.darkMetal);
+  base.position.set(0.1, FLOOR - 0.025, 0);
+  scene.add(base);
+  save = bar(mats.emerald);
+  save.position.set(SX, FLOOR, 0);
+  cost = bar(mats.glow(0xff3b30, 0.6));
+  cost.position.set(CXB, FLOOR, 0);
+  scene.add(save, cost);
+  // 12 gallons as small cans (left of the bars, above the road)
+  for (let i = 0; i < 12; i++) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.1, 16), mats.gold);
+    c.position.set(-1.05 + (i % 4) * 0.12, FLOOR + 0.05 + Math.floor(i / 4) * 0.12, 0.1);
+    scene.add(c);
+    cans.push(c);
+  }
+  // road with two stations; the extra trip is driven A → B → A
+  const road = new THREE.Mesh(new THREE.BoxGeometry(RB - RA + 0.3, 0.02, 0.22), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.9 }));
+  road.position.set((RA + RB) / 2, RY, 0.15);
+  scene.add(road);
+  for (const [x, c] of [[RA, 0xffd60a], [RB, 0x30d158]]) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.12), mats.glow(c, 0.7));
+    st.position.set(x, RY + 0.11, -0.05);
+    scene.add(st);
+  }
+  car = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.1), mats.steel);
+  car.add(addXrayEdges(new THREE.BoxGeometry(0.16, 0.07, 0.1), 0xffd60a, 0.6));
+  scene.add(car);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('fill', 1).start + 1.6), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('burn', 3).start + 1.4), type: 'break', pitchIndex: 3, intensity: 0.5 },
+    { t: Math.max(0.3, getLine('net', 4).start + 0.6), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lF = getLine('fill', 1), lT = getLine('trip', 2), lB = getLine('burn', 3), lN = getLine('net', 4), lV = getLine('verdict', 5);
+  // 12 cans pop in during 'fill' (hook previews a few), savings bar rises with them
+  const nC = t < lF.start ? 4 * smooth(0.2, 1.4, t) : 4 + 8 * smooth(lF.start + 0.2, lF.start + 1.6, t);
+  cans.forEach((c, i) => { const s = clamp(nC - i, 0, 1); c.visible = s > 0.01; c.scale.setScalar(Math.max(0.01, s)); });
+  const saved = 0.1 * Math.round(nC);
+  save.scale.y = Math.max(0.001, saved * HU);
+  // trip: car drives A → B → A along the road
+  const tr = smooth(lT.start + 0.3, lB.start + 1.2, t);
+  const x = tr < 0.5 ? lerp(RA, RB, smooth(0, 0.5, tr)) : lerp(RB, RA, smooth(0.5, 1, tr));
+  car.position.set(x, RY + 0.05, 0.15);
+  car.rotation.y = tr < 0.5 ? 0 : Math.PI;
+  const miles = 10 * (tr < 0.5 ? smooth(0, 0.5, tr) * 0.5 : 0.5 + smooth(0.5, 1, tr) * 0.5);
+  const burned = miles / 25, spent = burned * 3.5;
+  cost.scale.y = Math.max(0.001, spent * HU);
+  cost.visible = spent > 0.02;
+  const sh = microShake(t, lN.start + 0.6, 0.03, 0.2);
+  const target = V(0.0, -0.25, 0);
+  const dist = 4.5;
+  const ang = 0.15 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.55, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label(`${Math.round(nC)} GAL × 10¢`, V(-0.87, FLOOR + 0.5, 0.1), '#FFD60A', 15);
+  if (saved > 0.05) label(`SAVED $${saved.toFixed(2)}`, V(SX, FLOOR + saved * HU + 0.12, 0), '#30D158', 19);
+  if (spent > 0.02) label(`EXTRA GAS $${spent.toFixed(2)}`, V(CXB, FLOOR + spent * HU + 0.12, 0), '#FF3B30', 19);
+  label('USUAL STATION', V(RA + 0.08, RY - 0.17, 0.3), '#FFD60A', 13);
+  label('10¢ CHEAPER · 5 mi', V(RB - 0.1, RY - 0.17, 0.3), '#30D158', 13);
+  if (t > lB.start + 0.3 && t < lN.start) label(`${miles.toFixed(1)} mi ÷ 25 mpg = ${burned.toFixed(2)} gal`, V(0.1, RY + 0.27, 0.2), '#FFFFFF', 15);
+  if (t > lN.start + 0.4) label('NET ≈ −$0.20 + 20 MIN', V(0.1, FLOOR + 0.95, 0), '#FF3B30', 21);
+  if (t > lV.start + 0.6) label('WORTH IT ONLY IF IT\'S ON YOUR WAY', V(0.1, RY + 0.3, 0.2), '#30D158', 16);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'IS CHEAPER GAS WORTH THE DRIVE?', subtitle: 'EXAMPLE: 12 GAL · 25 MPG · ~$3.50/GAL · CAR WEAR NOT COUNTED', progress: p,
+    metrics: [
+      { label: 'SAVED AT PUMP', value: `$${saved.toFixed(2)}`, color: '#30D158' },
+      { label: 'EXTRA MILES', value: `${miles.toFixed(1)}`, color: '#FFFFFF' },
+      { label: 'NET', value: t > lN.start + 0.4 ? '−$0.20' : '—', color: '#FF3B30' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

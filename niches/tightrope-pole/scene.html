@@ -1,0 +1,211 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a tightrope walker carries a long pole.
+  Inverted-pendulum model about the feet on the rope (EXAMPLE numbers): walker 70 kg, centre of mass 1.0 m above the
+  rope, treated as a point mass → I = 70 kg·m². Pole 8 m, 14 kg, held 1.0 m above the rope:
+  I_pole = m(L²/12 + h²) = 14 × (5.33 + 1) ≈ 89 kg·m² → total ≈ 159 kg·m² (≈ 2.3×).
+  Small-angle tipping θ(t) = θ0·cosh(λt), λ = √(g·Σm·h / I): no pole λ ≈ 3.13 /s, with pole λ ≈ 2.28 /s.
+  From 2° to 25°: about 1.0 s without the pole vs 1.4 s with it. Real walkers also let the pole droop (lower mass) and
+  twist it to push back — not modelled. Replays shown at half speed. Beat times match the narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 23, HOOK = 'WHY THE LONG POLE?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, lean: 3.48, pole: 7.01, slow: 10.02, rec: 13.94, verdict: 17.54 };
+const DEG = Math.PI / 180, TH0 = 2 * DEG, THMAX = 25 * DEG, L0 = 3.13, L1 = 2.28, SLOW = 0.5;
+const T0 = Math.acosh(THMAX / TH0) / L0, T1 = Math.acosh(THMAX / TH0) / L1;
+const CAPS = [
+  [B.hook, 'WHY THE LONG POLE?'],
+  [B.lean, 'LEANING SPEEDS UP'],
+  [B.pole, 'MASS FAR OUT'],
+  [B.slow, 'HARDER TO ROTATE'],
+  [B.rec, 'TIME TO RECOVER'],
+  [B.verdict, 'SAME LEAN, MORE TIME'],
+  [B.verdict + 2.6, "COMMENT 'BALANCE'"],
+];
+const tA = () => B.lean + 0.6, tB = () => B.slow + 0.3, tR = () => B.rec + 0.4;
+let walker = null, pole = null, rope = null;
+
+window.getEvents = () => cachedEvents;
+const tiltNo = (tau) => Math.min(THMAX, TH0 * Math.cosh(L0 * tau));
+const tiltPole = (tau) => Math.min(THMAX, TH0 * Math.cosh(L1 * tau));
+function state(t) {
+  if (t < B.lean) return { th: 1.5 * DEG * Math.sin(t * 2.2), pole: 1 };
+  if (t < B.pole) { const tau = Math.max(0, (t - tA()) * SLOW); return { th: t < tA() ? 0 : tiltNo(tau), pole: 0, tau, trial: 'A' }; }
+  if (t < B.slow) return { th: 0, pole: smooth(B.pole + 0.2, B.pole + 1.2, t) };
+  if (t < B.rec) { const tau = Math.max(0, (t - tB()) * SLOW); return { th: t < tB() ? 0 : tiltPole(tau), pole: 1, tau, trial: 'B' }; }
+  if (t < B.verdict) {
+    const tau = Math.max(0, (t - tR()) * SLOW), up = tiltPole(Math.min(tau, 0.45));
+    return { th: t < tR() ? 0 : up * (1 - smooth(tR() + 1.0, tR() + 2.4, t)), pole: 1, recover: t > tR() + 1.0 };
+  }
+  return { th: 1.0 * DEG * Math.sin(t * 2.0), pole: 1 };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.0, floorY: -6 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 30, 10).rotateX(Math.PI / 2), mats.glow(0xffffff, 0.4));
+  rope.position.z = -15;
+  scene.add(rope);
+  walker = new THREE.Group();
+  const skin = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5, emissive: 0x00f0ff, emissiveIntensity: 0.08 });
+  const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.75, 6, 12), skin);
+  legs.position.y = 0.5;
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.5, 6, 12), skin);
+  torso.position.y = 1.22;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 20, 14), skin);
+  head.position.y = 1.68;
+  const arms = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.7, 6, 10).rotateZ(Math.PI / 2), skin);
+  arms.position.y = 1.02;
+  const com = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), mats.glow(0xffd60a, 1.8));
+  com.position.set(0, 1.0, 0.2);
+  walker.add(legs, torso, head, arms, com);
+  pole = new THREE.Mesh(new THREE.BoxGeometry(8, 0.05, 0.05), mats.steel);
+  pole.position.y = 1.0;
+  pole.add(addXrayEdges(new THREE.BoxGeometry(8, 0.05, 0.05), 0x00f0ff, 0.6));
+  walker.add(pole);
+  scene.add(walker);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 23;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: tA() + T0 / SLOW, type: 'break', pitchIndex: 2, intensity: 0.5 },
+    { t: B.pole + 1.0, type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: tB() + T1 / SLOW, type: 'break', pitchIndex: 3, intensity: 0.4 },
+    { t: tR() + 2.4, type: 'win', pitchIndex: 4, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+// tilt-vs-time chart (real time, not the slowed replay)
+function chart(t, alpha) {
+  const S = W / 720, x0 = 0.1 * W, x1 = 0.9 * W, y0 = 0.6 * H, y1 = 0.74 * H, TM = 1.6;
+  const X = (s) => lerp(x0, x1, s / TM), Y = (a) => lerp(y1, y0, a / THMAX);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgba(11,15,25,0.85)'; ctx.fillRect(x0 - 8 * S, y0 - 26 * S, x1 - x0 + 16 * S, y1 - y0 + 46 * S);
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2 * S;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.lineTo(x1, y1); ctx.stroke();
+  ctx.font = `900 ${Math.round(13 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.fillStyle = '#9AA4B2'; ctx.textAlign = 'left';
+  ctx.fillText('TILT (0–25°) vs TIME (0–1.6 s) · REPLAYS ½ SPEED', x0, y0 - 10 * S);
+  const draw = (lam, upto, col) => {
+    ctx.strokeStyle = col; ctx.lineWidth = 4 * S; ctx.beginPath();
+    for (let i = 0; i <= 80; i++) { const s = (i / 80) * upto; const a = Math.min(THMAX, TH0 * Math.cosh(lam * s)); const px = X(s), py = Y(a); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+    ctx.stroke();
+  };
+  const uA = t < tA() ? 0 : Math.min(T0, (t - tA()) * SLOW), uB = t < tB() ? 0 : Math.min(T1, (t - tB()) * SLOW);
+  if (uA > 0) draw(L0, uA, '#FF3B30');
+  if (uB > 0) draw(L1, uB, '#30D158');
+  ctx.textAlign = 'center';
+  if (uA >= T0) { ctx.fillStyle = '#FF3B30'; ctx.fillText(`NO POLE ${T0.toFixed(1)} s`, X(T0) - 80 * S, Y(THMAX * 0.55)); }
+  if (uB >= T1) { ctx.fillStyle = '#30D158'; ctx.fillText(`WITH POLE ${T1.toFixed(1)} s`, X(T1) - 10 * S, Y(THMAX * 0.25)); }
+  ctx.restore();
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const st = state(t);
+  walker.rotation.z = -st.th;
+  pole.visible = st.pole > 0.01;
+  pole.scale.x = Math.max(0.01, st.pole);
+  const wide = st.pole > 0.5 ? 1 : st.pole * 2;
+  const sh = microShake(t, tA() + T0 / SLOW, 0.06, 0.25);
+  const dist = lerp(10, 17, wide);
+  const ty = lerp(0.55, 0.0, wide);
+  stage.camera.position.set(sh, ty + 0.6, dist);
+  stage.camera.lookAt(V(0, ty, 0));
+  stage.renderTo(ctx, W, H);
+  const deg = Math.round(st.th / DEG);
+  if (st.trial && st.th >= THMAX - 1e-6) label('TOO FAR!', V(0, 2.2, 0), '#FF3B30', 24);
+  if (t > B.pole + 1.2 && t < B.slow) {
+    label('8 m · 14 kg POLE (EXAMPLE)', V(0, 1.55, 0), '#00F0FF', 17);
+    label('MASS FAR FROM THE ROPE', V(-2.6, 0.55, 0), '#FFD60A', 15);
+  }
+  if (t > B.slow && t < B.rec) label('≈ 2.3× HARDER TO ROTATE', V(0, 2.45, 0), '#00F0FF', 17);
+  if (st.recover) label('SHIFT & RECOVER', V(0, 2.45, 0), '#30D158', 20);
+  const showChart = smooth(tA() - 0.2, tA() + 0.3, t) * (1 - smooth(B.rec - 0.3, B.rec + 0.2, t)) + smooth(B.verdict, B.verdict + 0.5, t);
+  if (showChart > 0.02) chart(t >= B.verdict ? 99 : t, clamp(showChart, 0, 1));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY THE LONG POLE?', subtitle: 'INVERTED PENDULUM · EXAMPLE 70 kg WALKER · POLE DROOP NOT MODELLED', progress: p,
+    metrics: [
+      { label: 'POLE', value: st.pole > 0.5 ? '8 m · 14 kg' : 'NONE', color: '#00F0FF' },
+      { label: 'TILT', value: `${deg}°`, color: '#FFD60A' },
+      { label: '2° → 25°', value: t > tB() + T1 / SLOW ? `${T0.toFixed(1)} vs ${T1.toFixed(1)} s` : t > tA() + T0 / SLOW ? `${T0.toFixed(1)} s` : '—', color: '#30D158' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

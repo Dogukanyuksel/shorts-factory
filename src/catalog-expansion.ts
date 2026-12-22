@@ -35,6 +35,28 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-22, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-gas-detour",
+    channel: "wealth",
+    episode: "wealth-gas-detour",
+    title: "Is Driving Across Town for Cheaper Gas Worth It?",
+    description:
+      "Example numbers: you fill up 12 gallons at a station 10 cents a gallon cheaper. That saves $1.20 at the pump. But the station is 5 miles away, so the detour adds 10 miles round trip. At 25 miles per gallon that burns 0.4 gallons — at about $3.50 a gallon, roughly $1.40 of extra gas. You end up about 20 cents behind, plus around 20 minutes of driving, and wear on the car isn't even counted. The fix: compare the savings to the extra miles — cheaper gas pays when it's on your way or the gap per gallon is big. Example numbers only; your fill-up size, MPG and prices change the result.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #gas #personalfinance #math",
+    tags: ["is cheaper gas worth the drive", "gas price math", "saving money on gas", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
+  // Stok (2026-12-22, tur 3) — kuyruğun başında.
+  {
+    id: "bio-why-yawn",
+    channel: "bio",
+    episode: "bio-why-yawn",
+    title: "Why Do We Yawn? The Leading Idea",
+    description:
+      "A yawn is a long, deep inhale with a wide stretch of the jaw, followed by a shorter exhale. Why we do it is still not settled. One leading hypothesis is brain cooling: the rush of air, cooler than the body, and the jaw stretch that boosts blood flow through the head may carry a little heat away from the brain. Some studies find that how often people yawn changes with the air temperature, as this idea predicts — but other explanations exist, and the question is still being researched. Head simplified and not to scale; air and blood particles illustrative; brain temperature shown qualitatively, not measured. If you notice constant, excessive yawning that's new for you, it's worth mentioning to a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #yawn #brain #biology #science",
+    tags: ["why do we yawn", "yawning brain cooling", "why are yawns contagious", "human biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-22, tur 2) — kuyruğun başında.
   {
     id: "wealth-stacked-discounts",

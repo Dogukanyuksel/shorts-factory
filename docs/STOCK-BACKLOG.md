@@ -50,7 +50,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Credit utilization — same $1,000 balance on a $2,000 limit vs a $10,000 limit (50% vs 10%); what lenders see. → wealth-credit-utilization
 - [x] Opportunity cost of a $40,000 car vs a $25,000 car — invest the $15,000 difference for 10 years at an assumed 7%. → `wealth-car-upgrade-cost`
 - [x] Stacked discounts — "20% off, then another 20% off" is 36% off, not 40% ($100 → $80 → $64). → `wealth-stacked-discounts`
-- [ ] Driving across town to save 10¢ a gallon — 12 gallons saves $1.20 vs extra fuel for a 10-mile round trip (example MPG and price).
+- [x] Driving across town to save 10¢ a gallon — 12 gallons saves $1.20 vs extra fuel for a 10-mile round trip (example MPG and price). → `wealth-gas-detour`
 - [ ] Free-shipping threshold — adding a $15 item to save $6 shipping on a $35 order (example numbers).
 - [ ] Cost per wear — a $120 coat worn 150 times vs a $40 coat worn 30 times (example; label assumptions).
 - [ ] Round-up savings — rounding ~2 purchases a day up by an average $0.50 → about $365 a year (example).
@@ -84,7 +84,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Wrinkly fingers in the bath — it's nerve-controlled (blood vessels narrow), not just skin soaking up water. → bio-wrinkly-fingers
 - [ ] A sneeze when you step into bright sunlight — the photic sneeze reflex (affects a sizable minority; label the estimate).
 - [x] Stomach growling — muscle waves push gas and fluid along the gut (it happens when full, too). → bio-stomach-growl
-- [ ] Why you yawn — leading hypothesis: brain cooling (label it as a hypothesis).
+- [x] Why you yawn — leading hypothesis: brain cooling (label it as a hypothesis). → `bio-why-yawn`
 - [x] Why your eyes "see stars" when you rub them — pressure on the retina makes cells fire (pressure phosphenes). → `bio-rub-eyes-stars`
 - [ ] A charley horse at night — a muscle cramp locks a calf muscle in contraction; cause often unclear (label it).
 - [ ] Why you get a "stitch" when running — side pain near the diaphragm; leading ideas, cause not settled (label it).
@@ -95,6 +95,16 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color. → bio-hair-turns-gray
 - [x] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it. → `bio-fever-thermostat`
 - [x] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate). → `bio-sweat-cooling`
+- [ ] Why a bruise changes color — hemoglobin breaks down from red-purple to green to yellow over days.
+- [ ] Why you blush — adrenaline widens blood vessels in the face (cheeks have many near the surface).
+- [ ] Why your eyelid twitches — small involuntary muscle spasms, often linked to fatigue or caffeine (see a doctor if it lasts weeks).
+- [ ] Why salty food makes you thirsty — blood gets saltier and the brain's thirst center responds.
+- [ ] Why your fingernails grow faster than your toenails — nails grow ~3 mm/month vs ~1 mm (sourced estimates).
+- [ ] Why your fingerprints are unique — ridges form in the womb under random pressures and stresses.
+- [ ] Why freckles appear in the sun — melanocytes make more melanin in patches.
+- [ ] Why your hands get cold first — the body narrows blood vessels in the extremities to protect the core.
+- [ ] Why you shiver when cold — rapid muscle contractions produce heat.
+- [ ] Why your legs feel heavy after standing a long time — blood pools in the legs.
 
 ## Kinetic Lab (physics)
 - [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
@@ -113,14 +123,14 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A satellite at 400 km is still in ~90% of surface gravity — it's falling sideways fast enough to miss (ISS ~7.7 km/s). → orbit-falling-seed334
 - [x] Why a ladder slips — friction at the floor vs the angle (static friction limit). → `ladder-slip-seed336`
 - [x] Doubling a spring's stretch doubles its force, but stores 4× the energy (½kx²). → spring-stretch-energy-seed325
-- [ ] A bowling ball and a beach ball dropped from 50 m — air drag makes the difference (label drag model).
+- [x] A bowling ball and a beach ball dropped from 50 m — air drag makes the difference (label drag model). → atlandı (yayınlanmış bowling topu vs tüy videosuna çok yakın)
 - [x] Seesaw balance — a 20 kg child 2 m out balances a 40 kg adult 1 m out (torque = F·d). → seesaw-torque-seed326
 - [x] Why a car crumple zone helps — same momentum change over 10× the time = 1/10 the force. → crumple-zone-seed331
 - [x] Throwing a ball at 45° goes farthest — but only without air (range ∝ sin 2θ). → throw-angle-45-seed328
 - [x] Boat in a pool: drop the anchor overboard and the water level falls (Archimedes). → anchor-pool-level-seed327
 - [ ] Why a spinning top stays up — angular momentum makes it precess instead of falling (until friction slows it).
 - [x] A tablecloth pulled out from under dishes — inertia + short contact time means little friction impulse. → tablecloth-yank-seed333
-- [ ] Why a tightrope walker carries a long pole — a bigger moment of inertia slows any tipping.
+- [x] Why a tightrope walker carries a long pole — a bigger moment of inertia slows any tipping. → `tightrope-pole-seed338`
 - [x] Sound vs light from a lightning strike — 343 m/s vs ~300,000 km/s; about 3 s per kilometer. → thunder-delay-seed330
 - [ ] Why a bike stays up when moving — steering geometry and gyroscopic effects (label: still studied).
 - [ ] Ice skater vs a car on ice — the same friction coefficient means the same stopping distance from the same speed.
@@ -128,6 +138,16 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why a spinning ball curves — the Magnus effect: spin drags air so pressure differs on each side. → `magnus-curve-seed335`
 - [x] Why a car turning too fast slides out — needed sideways force mv²/r grows with speed squared. → `curve-grip-seed337`
 - [x] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up). → siren-doppler-seed332
+- [ ] Why a heavy truck needs far longer to stop — same friction per kg, but stopping distance grows with v² (example speeds).
+- [ ] Why a steel ship floats — it pushes aside water that weighs as much as the ship (Archimedes; example hull).
+- [ ] Why a ball rolls slower than a block slides down a frictionless ramp — part of the energy goes into spinning.
+- [ ] Why a drinking straw works — air pressure on the drink pushes it up; you only lower the pressure inside.
+- [ ] Why a hammer's head does the work — momentum and short impact time make a big force (example numbers, labelled).
+- [ ] Why a parachute slows you to a safe speed — drag grows with v² until it equals weight (terminal velocity; label drag model).
+- [ ] Why a swing goes higher when you pump — adding energy at the right moment (resonance, simplified).
+- [ ] Why a heavy door is easier to push far from the hinges — lever arm and torque.
+- [ ] Why ice floats on water — water expands about 9% when it freezes, so ice is less dense.
+- [ ] Why a skier crouches to go faster — less frontal area means less drag (example drag areas, labelled).
 
 ## Clear Mechanics (explainer)
 - [x] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms. → dup (`explainer-airbag` zaten katalogda)
@@ -166,7 +186,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] How a mechanical watch keeps time — a balance wheel and escapement release the spring's energy in ticks.
 - [ ] How an inkjet printer places dots — tiny heaters (or piezo crystals) fire droplets from nozzles.
 - [x] How car parking sensors measure distance — ultrasonic pulses and echo time (speed of sound ≈ 343 m/s). → `explainer-parking-sensor-echo`
-- [ ] How a car fuel gauge reads the tank — a float on an arm moves a variable resistor.
+- [x] How a car fuel gauge reads the tank — a float on an arm moves a variable resistor. → `explainer-fuel-gauge-float`
 - [ ] How a tire pressure sensor warns you — a sensor in the wheel radios pressure readings to the car.
 - [ ] How a garage door lifts easily — a wound torsion spring balances most of the door's weight.
 - [ ] How a bicycle hub dynamo makes light — magnets spin past coils inside the hub.
