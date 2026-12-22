@@ -62,3 +62,13 @@ test("4 kanal: Wealth/Bio zamanlayıcıda; uzun videolar tek/çift günlere gör
   const n = nextOccurrenceAll(SLOTS.filter((x) => x.key.startsWith("longform-")), new Date("2026-11-28T18:00:00Z"))!;
   assert.equal(n.at.toISOString(), "2026-11-29T14:15:00.000Z");
 });
+
+test("disabled-workflow 422 is skipped, other errors are not", async () => {
+  const { isDisabledWorkflowError } = await import("../src/scheduler.js");
+  assert.equal(
+    isDisabledWorkflowError(new Error(`GitHub API actions/workflows/telegram-monitor.yml/dispatches (422): {"message":"Cannot trigger a 'workflow_dispatch' on a disabled workflow"}`)),
+    true,
+  );
+  assert.equal(isDisabledWorkflowError(new Error("GitHub API x (500): boom")), false);
+  assert.equal(isDisabledWorkflowError(new Error("GitHub API x (422): Unexpected inputs provided")), false);
+});
