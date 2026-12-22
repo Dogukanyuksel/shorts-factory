@@ -1,0 +1,178 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why fingernails grow faster than toenails. Nails grow from the matrix under the cuticle.
+  Typical adult averages (Yaemsiri et al., J Eur Acad Dermatol Venereol 2010): fingernails ≈ 3.5 mm/month,
+  toenails ≈ 1.6 mm/month. A full fingernail regrows in ≈ 6 months; a big toenail can take 12–18 months. Commonly
+  cited reasons: more blood flow and everyday use/minor impacts at the fingertips; toes are cooler and farther from
+  the heart. Rates vary person to person. Simplified nail cross-section (enlarged), growth sped up, not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your fingernails grow about twice as fast as your toenails.", caption: 'FINGERS vs TOES' },
+  { id: 'matrix', text: "Both grow from a hidden root under the skin, pushing new nail forward.", caption: 'GROWS FROM THE ROOT' },
+  { id: 'rates', text: "On average, fingernails grow about three and a half millimeters a month. Toenails, about one and a half.", caption: '≈ 3.5 vs 1.6 mm/MONTH' },
+  { id: 'why', text: "Fingertips get more blood flow and more daily use, and toes stay cooler.", caption: 'MORE BLOOD · MORE USE' },
+  { id: 'regrow', text: "So a lost fingernail regrows in about six months. A big toenail can take over a year.", caption: '≈ 6 MONTHS vs 12–18' },
+  { id: 'verdict', text: "If a nail changes color or shape, see a doctor. Comment NAIL.", caption: "COMMENT 'NAIL'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FX = -0.5, TX = 0.5, BASE = -0.55, NLEN = 1.0, SC = 1 / 12;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let digits = [], nails = [], roots = [], grid = null, blood = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// months shown on the clock: 0 → 6 across 'rates'..'why' (sped up), 6 → 12 during 'regrow'
+function months(t) {
+  const lR = getLine('rates', 2), lW = getLine('why', 3), lG = getLine('regrow', 4);
+  return 6 * smooth(lR.start + 0.5, lW.end - 0.3, t) + 6 * smooth(lG.start + 0.3, lG.end - 0.6, t);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: BASE - 0.05 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const skin = new THREE.MeshPhysicalMaterial({ color: 0xf0b49a, roughness: 0.55, transparent: true, opacity: 0.55, depthWrite: false });
+  for (const x of [FX, TX]) {
+    const g = new THREE.BoxGeometry(0.5, 1.2, 0.36);
+    g.translate(0, 0.6, 0);
+    const d = new THREE.Mesh(g, skin);
+    d.position.set(x, BASE, -0.2);
+    d.add(addXrayEdges(g, 0x34c759, 0.3));
+    scene.add(d);
+    digits.push(d);
+    const ng = new THREE.BoxGeometry(0.34, 1, 0.04);
+    ng.translate(0, 0.5, 0);
+    const n = new THREE.Mesh(ng, new THREE.MeshPhysicalMaterial({ color: 0xffe4e1, roughness: 0.2, clearcoat: 1, transparent: true, opacity: 0.92 }));
+    n.add(addXrayEdges(ng, 0xffffff, 0.6));
+    scene.add(n);
+    nails.push(n);
+    const r = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.06), mats.glow(0x34c759, 1.0));
+    r.position.set(x, BASE + 0.05, 0.0);
+    scene.add(r);
+    roots.push(r);
+  }
+  for (let i = 0; i < 10; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 8), mats.glow(0xff2d55, 1.6)); b.userData = { k: i }; scene.add(b); blood.push(b); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('matrix', 1).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('rates', 2).start + 1.0), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('regrow', 4).end - 0.8), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lM = getLine('matrix', 1), lR = getLine('rates', 2), lW = getLine('why', 3), lG = getLine('regrow', 4), lV = getLine('verdict', 5);
+  const mo = months(t);
+  // regrowth from zero after the hook: fingernail 3.5 mm/mo (full ≈ 6 mo here), toenail 1.6 mm/mo
+  const reset = t > lR.start + 0.3;
+  const fLen = reset ? Math.min(21, 3.5 * mo) : 21, tLen = reset ? Math.min(21, 1.6 * mo) : 21;
+  const hookPulse = 1 - smooth(0.4, 1.6, t);
+  [fLen, tLen].forEach((L, i) => {
+    const n = nails[i], x = i ? TX : FX;
+    n.scale.set(1, Math.max(0.001, L * SC * 1.0 / 1.75 * NLEN), 1);
+    n.position.set(x, BASE + 0.1, 0.0);
+    n.visible = L > 0.05;
+    roots[i].material.emissiveIntensity = t > lM.start + 0.3 ? 1.2 + 0.6 * Math.sin(t * 4 + i) : 0.4 + hookPulse;
+  });
+  blood.forEach((b) => {
+    const k = b.userData.k, u = ((t * 0.5) + k / 10) % 1;
+    b.visible = t > lW.start + 0.2 && t < lG.start + 0.5 && (k < 7 || false);
+    const x = k < 7 ? FX : TX;
+    b.position.set(x + 0.18 * Math.sin(k * 2.3), BASE + 0.15 + u * 0.9, -0.24);
+    if (k >= 7) b.visible = b.visible && k < 9;
+  });
+  const target = V(0, 0.2, 0);
+  const dist = 4.3;
+  const ang = 0.12 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist, target.y + 0.55, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('FINGERNAIL', V(FX, BASE - 0.16, 0.3), '#FFFFFF', 17);
+  label('BIG TOENAIL', V(TX, BASE - 0.16, 0.3), '#FFFFFF', 17);
+  if (t > lM.start + 0.4 && t < lR.start + 0.3) label('ROOT (MATRIX) UNDER THE SKIN', V(0, BASE + 0.05, 0.3), '#34C759', 15);
+  if (reset) {
+    label(`${fLen.toFixed(1)} mm`, V(FX, BASE + 0.1 + fLen * SC / 1.75 + 0.1, 0.1), '#FF2D55', 17);
+    label(`${tLen.toFixed(1)} mm`, V(TX, BASE + 0.1 + tLen * SC / 1.75 + 0.1, 0.1), '#FF2D55', 17);
+    if (t < lV.start + 0.4) label('REGROWING FROM ZERO', V(0, 0.15, 0.1), '#FFFFFF', 13);
+  }
+  if (t > lR.start + 0.6 && t < lW.start + 0.3) {
+    label('≈ 3.5 mm / MONTH', V(FX, BASE - 0.36, 0.3), '#34C759', 15);
+    label('≈ 1.6 mm / MONTH', V(TX, BASE - 0.36, 0.3), '#34C759', 15);
+  }
+  if (t > lW.start + 0.3 && t < lG.start + 0.5) {
+    label('MORE BLOOD FLOW · MORE USE', V(FX, BASE - 0.36, 0.3), '#FF2D55', 14);
+    label('COOLER · FARTHER FROM HEART', V(TX, BASE - 0.36, 0.3), '#38BDF8', 14);
+  }
+  if (t > lG.start + 0.5) {
+    label('FULL ≈ 6 MONTHS', V(FX, BASE - 0.36, 0.3), '#34C759', 15);
+    label('12–18 MONTHS', V(TX, BASE - 0.36, 0.3), '#FF9500', 15);
+  }
+  if (t > lV.start + 0.4) { label('NAIL CHANGES COLOR OR SHAPE?', V(0, 0.25, 0.1), '#FFFFFF', 15); label('SEE A DOCTOR', V(0, 0.08, 0.1), '#FF2D55', 17); }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY FINGERNAILS GROW FASTER', subtitle: 'TYPICAL ADULT AVERAGES · RATES VARY · GROWTH SPED UP · NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'TIME', value: reset ? `${mo.toFixed(0)} MO` : '—', color: '#FFFFFF' },
+      { label: 'FINGERNAIL', value: '3.5 mm/mo', color: '#34C759' },
+      { label: 'TOENAIL', value: '1.6 mm/mo', color: '#FF9500' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

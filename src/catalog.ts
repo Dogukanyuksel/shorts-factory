@@ -63,7 +63,9 @@ export type PhysicsNiche =
   | "curve-grip"
   | "tightrope-pole"
   | "ship-float"
-  | "straw-pressure";
+  | "straw-pressure"
+  | "door-torque"
+  | "ice-floats";
 
 export type PhysicsJob = {
   id: string;
@@ -192,6 +194,36 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "ice-floats-seed342",
+    channel: "physics",
+    niche: "ice-floats",
+    seed: 342,
+    seconds: 29,
+    hook: "WHY DOES ICE FLOAT?",
+    narration:
+      "Almost every solid sinks in its own liquid, but ice floats. When water freezes, its molecules lock into an open, hexagonal pattern. That pattern takes up about nine percent more space than liquid water. Same mass, more volume, so ice is less dense than the water around it. That is why about nine tenths of an iceberg hides below the surface. Lakes freeze from the top down, not the bottom up. Comment ICE.",
+    title: "Why Ice Floats When Most Frozen Solids Sink",
+    description:
+      "Most substances get denser when they freeze, so their solid sinks in their own liquid. Water is a famous exception. As it freezes, hydrogen bonds lock the molecules into an open, hexagonal lattice that takes up about 9% more space than liquid water. The same mass in more volume means ice is less dense (about 0.92 g/cm³ vs 1.00 g/cm³), so it floats, with roughly 92% below the surface in fresh water and about nine tenths for an iceberg in seawater. Because the ice stays on top, lakes freeze from the top down and the water underneath stays liquid. Molecules drawn schematically (only a few shown, not to scale); cube bobbing eased.\n\n#shorts #physics #water #ice #science",
+    tags: ["why does ice float", "water density", "hydrogen bonds", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "door-torque-seed341",
+    channel: "physics",
+    niche: "door-torque",
+    seed: 341,
+    seconds: 26,
+    hook: "WHY IS THIS SO HARD?",
+    narration:
+      "Why is a door so hard to push near the hinges? Turning a door takes torque: force times distance from the hinge. Push at the handle, eighty centimeters out, and a small force is enough. Push ten centimeters from the hinge, and you need eight times the force. Same door, same turning effect, but a much shorter lever arm. That is why handles sit far from the hinges. Comment HINGE.",
+    title: "Why Pushing a Door Near the Hinges Is So Hard",
+    description:
+      "Turning a door takes torque: the force you push with multiplied by how far from the hinge you push (the lever arm). In this example the door needs about 8 newton-meters to start swinging. Push at the handle, 0.8 m from the hinge, and 10 N is enough. Push just 0.1 m from the hinge, and you need 80 N, eight times the force, for exactly the same turning effect. That's why door handles sit on the side far from the hinges. Example door and torque; push shown at right angles to the door; swing motion eased.\n\n#shorts #physics #torque #levers #science",
+    tags: ["why is a door hard to push near the hinge", "torque explained", "lever arm", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -880,6 +912,26 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Nail clippers are a compound lever: two levers working in series. The top handle pivots near the front, so your thumb pushes far from the pivot while the pin sits very close to it. In this example the thumb is 7 times farther from the pivot than the pin, so the pin gets about 7 times your push. The pin pulls the two spring-steel jaw arms together; they form a second lever, hinged at the back, that passes most of that force (about 0.8 times in this example) to the cutting edges. Overall: an example 20 N squeeze becomes roughly 110 N at the edges. Ideal levers; friction and the arms' spring stiffness are ignored, and jaw motion is exaggerated so you can see it. Example dimensions; not to scale. Simplified educational model.\n\n#shorts #engineering #levers #howitworks #physics",
     tags: ["how nail clippers work", "compound lever", "lever mechanical advantage", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-tire-pressure-sensor",
+    channel: "explainer",
+    episode: "tire-pressure-sensor",
+    title: "What Turns On the Low Tire Pressure Light?",
+    description:
+      "Most modern cars use direct tire-pressure monitoring. Inside each wheel, usually on the back of the valve stem, sits a small battery-powered sensor that measures the air pressure in the tire. Every so often it radios the reading to a receiver in the car (315 MHz is common in the US). In the US, the system has to warn you when a tire is about 25% below its recommended cold pressure: for an example 35 psi tire, the light comes on around 26 psi. When it does, check and adjust the pressure while the tires are cold. Tire cutaway simplified; leak and radio timing sped up; reporting interval and battery life vary by sensor. Simplified educational model.\n\n#shorts #cars #tirepressure #engineering #howitworks",
+    tags: ["how tire pressure sensors work", "tpms explained", "tire pressure warning light", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-inkjet-printer-drops",
+    channel: "explainer",
+    episode: "inkjet-printer-drops",
+    title: "How an Inkjet Printer Fires Ink Drops",
+    description:
+      "In a thermal inkjet print head, every nozzle sits under a tiny chamber of ink with a thin heater inside. A pulse of current heats it for a few millionths of a second, flash-boiling a thin layer of ink into a vapor bubble. The growing bubble pushes a drop out of the nozzle, just a few picoliters (trillionths of a liter). Then the bubble collapses, fresh ink flows back in, and the nozzle is ready to fire again, thousands of times per second. Rows of nozzles sweep across the page, and thousands of these dots make every letter. Some printers use piezo crystals instead of heaters (not shown). One nozzle shown hugely enlarged and slowed; head and dot grid simplified. Simplified educational model.\n\n#shorts #printer #engineering #howitworks #tech",
+    tags: ["how inkjet printers work", "thermal inkjet", "how printers print", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2245,6 +2297,24 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "ice-floats": {
+    hooks: ["WHY DOES ICE FLOAT?", "FROZEN WATER EXPANDS", "ICE IS LESS DENSE"],
+    narrations: [
+      "Freezing locks water into open hexagons, so ice takes about nine percent more space and floats.",
+      "Ice is about 0.92 grams per cubic centimeter, lighter than the water it floats in.",
+    ],
+    titlePrefix: "Density",
+    topic: "why ice floats on water",
+  },
+  "door-torque": {
+    hooks: ["WHY IS THIS SO HARD?", "TORQUE = FORCE × DISTANCE", "PUSH FAR FROM THE HINGE"],
+    narrations: [
+      "Pushing a door near the hinge needs far more force because the lever arm is short.",
+      "Ten newtons at the handle does what eighty newtons does near the hinge.",
+    ],
+    titlePrefix: "Torque",
+    topic: "torque and lever arms",
+  },
   "straw-pressure": {
     hooks: ["HOW DOES A STRAW WORK?", "YOU DON'T PULL IT", "AIR DOES THE PUSHING"],
     narrations: [
@@ -2637,6 +2707,8 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "tightrope-pole": "Tightrope Pole",
   "ship-float": "Ship Float",
   "straw-pressure": "Straw Pressure",
+  "door-torque": "Door Torque",
+  "ice-floats": "Ice Floats",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2703,6 +2775,8 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "tightrope-pole": "GUESS THE TIME",
   "ship-float": "GUESS IF IT FLOATS",
   "straw-pressure": "GUESS THE MAX HEIGHT",
+  "door-torque": "GUESS THE FORCE",
+  "ice-floats": "GUESS HOW MUCH IS HIDDEN",
 };
 
 function formatEpisodeLabel(slug: string): string {

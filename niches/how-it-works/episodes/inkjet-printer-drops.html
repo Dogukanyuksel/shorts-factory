@@ -1,0 +1,191 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": a thermal inkjet nozzle. Each nozzle has a tiny ink chamber with a thin-film
+  heater; a microsecond pulse flash-boils a thin layer of ink into a vapor bubble that pushes a drop (a few picoliters,
+  i.e. trillionths of a liter) out of the nozzle; the bubble collapses and capillary action refills the chamber, ready to
+  fire again — thousands of times per second. Some printers use piezo crystals instead (NOT SHOWN). One nozzle shown
+  hugely enlarged and slowed; the wide view's head, nozzle count and dot grid are simplified; not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your inkjet printer fires thousands of tiny drops every second.", caption: 'THOUSANDS OF DROPS' },
+  { id: 'nozzle', text: "Each nozzle sits under a tiny chamber of ink with a heater inside.", caption: 'A HEATER IN EACH NOZZLE' },
+  { id: 'boil', text: "A pulse of heat boils a thin layer of ink into a bubble.", caption: 'HEAT → BUBBLE' },
+  { id: 'drop', text: "The bubble shoves out a drop just a few trillionths of a liter in size.", caption: 'A PICOLITER DROP' },
+  { id: 'refill', text: "The bubble collapses, fresh ink flows in, and it fires again.", caption: 'REFILL, FIRE AGAIN' },
+  { id: 'verdict', text: "Thousands of dots make every letter. Comment INK.", caption: "COMMENT 'INK'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const CY = 0.6, NY = 0.38, PY = -0.6, HTY = 0.71;
+// 5×7 bitmap for "HI"
+const GLYPHS = ['10001 01110', '10001 00100', '10001 00100', '11111 00100', '10001 00100', '10001 00100', '10001 01110'];
+const DOTS = [];
+GLYPHS.forEach((row, r) => { const cols = row.replace(' ', '0'); for (let c = 0; c < cols.length; c++) if (cols[c] === '1') DOTS.push([c, r]); });
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let head = null, heater = null, bubble = null, drop = null, ink = null, dots = [], spot = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// one slowed firing cycle (0..1): heat 0–0.1, bubble 0.1–0.4, drop out 0.3–0.7, collapse+refill 0.5–1
+function cycle(t) {
+  const lB = getLine('boil', 2), lR = getLine('refill', 4);
+  if (t < lB.start) return -1;
+  if (t < lR.end) return clamp((t - lB.start - 0.3) / (lR.end - lB.start - 0.8), 0, 1);
+  return -1;
+}
+const dotX = (c) => -0.75 + c * 0.13, dotZ = (r) => -0.35 + r * 0.1;
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: PY - 0.03 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const paper = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.02, 1.2), new THREE.MeshStandardMaterial({ color: 0xf5f5f4, roughness: 0.9 }));
+  paper.position.set(0, PY - 0.01, 0);
+  scene.add(paper);
+  head = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.5), new THREE.MeshPhysicalMaterial({ color: 0x334155, roughness: 0.5, transparent: true, opacity: 0.25, depthWrite: false }));
+  shell.position.set(0, CY + 0.04, 0);
+  shell.add(addXrayEdges(new THREE.BoxGeometry(0.9, 0.55, 0.5), 0xff9500, 0.5));
+  head.add(shell);
+  ink = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.36, 0.3), new THREE.MeshPhysicalMaterial({ color: 0x06b6d4, roughness: 0.1, transparent: true, opacity: 0.55, depthWrite: false, emissive: 0x0891b2, emissiveIntensity: 0.3 }));
+  ink.position.set(0, CY, 0);
+  head.add(ink);
+  heater = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.2), mats.glow(0xff3b30, 0.3));
+  heater.position.set(0, HTY, 0);
+  head.add(heater);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.04, 0.5), mats.darkMetal);
+  plate.position.set(0, NY, 0);
+  head.add(plate);
+  const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 20), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+  hole.position.set(0, NY, 0.0);
+  head.add(hole);
+  bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.6, emissive: 0xffffff, emissiveIntensity: 0.2 }));
+  head.add(bubble);
+  drop = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.1, emissive: 0x0891b2, emissiveIntensity: 0.6 }));
+  scene.add(head, drop);
+  spot = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.004, 20), new THREE.MeshBasicMaterial({ color: 0x0e7490 }));
+  spot.position.set(0, PY + 0.003, 0);
+  scene.add(spot);
+  for (const [c, r] of DOTS) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.004, 16), new THREE.MeshBasicMaterial({ color: 0x0e7490 }));
+    d.position.set(dotX(c), PY + 0.004, dotZ(r));
+    d.userData = { c, r };
+    scene.add(d);
+    dots.push(d);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const lB = getLine('boil', 2), lR = getLine('refill', 4), span = lR.end - lB.start - 0.8;
+  EVENTS = [
+    { t: lB.start + 0.3 + 0.1 * span, type: 'bounce', pitchIndex: 6, intensity: 0.35 },
+    { t: lB.start + 0.3 + 0.7 * span, type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('verdict', 5).end - 1.2), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lN = getLine('nozzle', 1), lB = getLine('boil', 2), lD = getLine('drop', 3), lR = getLine('refill', 4), lV = getLine('verdict', 5);
+  const u = cycle(t);
+  // wide printing pass: hook (preview) and verdict — the head sweeps across and the "HI" dots appear behind it
+  const sweep = Math.max(0.5 * smooth(0.2, lN.start, t) * (1 - smooth(lN.start, lN.start + 0.6, t)), smooth(lV.start + 0.2, lV.end - 1.0, t));
+  const printing = t < lN.start || t > lV.start + 0.2;
+  const hx = printing ? lerp(-0.95, 0.95, sweep) : 0;
+  head.position.set(hx, 0, 0);
+  dots.forEach((d) => { d.visible = printing && dotX(d.userData.c) < hx - 0.02 && (t > lV.start || dotX(d.userData.c) < -0.1); });
+  heater.material.emissiveIntensity = u >= 0 && u < 0.12 ? 3.2 : 0.3;
+  const bs = u < 0 ? 0 : u < 0.4 ? smooth(0.08, 0.4, u) : 1 - smooth(0.45, 0.65, u);
+  bubble.visible = bs > 0.02;
+  bubble.scale.set(0.22 * bs, 0.12 * bs, 0.12 * bs);
+  bubble.position.set(0, HTY - 0.03 - 0.1 * bs, 0);
+  // drop leaves the nozzle and lands on the paper
+  const du = u < 0 ? -1 : clamp((u - 0.3) / 0.4, 0, 1);
+  drop.visible = du > 0 && du < 1;
+  drop.position.set(hx, lerp(NY - 0.03, PY + 0.04, du * du), 0);
+  drop.scale.set(1, 1 + 0.6 * (1 - du), 1);
+  spot.visible = !printing && u > 0.7;
+  if (printing) drop.visible = false;
+  // wide-pass drops: little streaks under the head while sweeping
+  const zoom = smooth(lN.start + 0.2, lN.start + 1.0, t) * (1 - smooth(lV.start - 0.2, lV.start + 0.4, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(lerp(0, 0.05, zoom), lerp(0.0, 0.12, zoom), 0);
+  const dist = lerp(4.6, 3.3, zoom);
+  const ang = lerp(0.35, 0.2, zoom) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + lerp(1.4, 0.3, zoom), Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (zoom > 0.6) {
+    if (t < lB.start + 0.4) {
+      label('INK CHAMBER', V(0.2, CY - 0.05, 0.3), '#38BDF8', 17);
+      label('HEATER', V(-0.3, HTY + 0.06, 0.3), '#FF3B30', 17);
+      label('NOZZLE', V(0.25, NY - 0.12, 0.3), '#FFFFFF', 17);
+    }
+    if (u >= 0 && u < 0.45 && t < lD.start + 0.5) label('VAPOR BUBBLE', V(0.0, CY - 0.05, 0.3), '#FFFFFF', 17);
+    if (du > 0.1 && du < 1) label('DROP ≈ A FEW PICOLITERS', V(0.3, (NY + PY) / 2, 0.3), '#38BDF8', 15);
+    if (u > 0.6) label('BUBBLE COLLAPSES · INK REFILLS', V(0.0, CY - 0.05, 0.3), '#38BDF8', 15);
+  }
+  if (t > lV.start + 0.5) label('THOUSANDS OF DOTS PER LETTER', V(0, -0.15, 0.4), '#FF9500', 18);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW AN INKJET PRINTER WORKS', subtitle: 'THERMAL INKJET · ONE NOZZLE, SLOWED · PIEZO TYPE NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'HEATER', value: heater.material.emissiveIntensity > 1 ? 'PULSE' : 'OFF', color: '#FF3B30' },
+      { label: 'BUBBLE', value: bs > 0.5 ? 'GROWN' : bs > 0.02 ? 'GROWING' : '—', color: '#FFFFFF' },
+      { label: 'DROP', value: du > 0 && du < 1 ? 'IN FLIGHT' : u > 0.7 ? 'LANDED' : '—', color: '#38BDF8' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

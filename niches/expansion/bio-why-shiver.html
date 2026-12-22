@@ -1,0 +1,180 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why we shiver. When core temperature drops, the hypothalamus (the brain's thermostat) drives
+  skeletal muscles to contract and relax rapidly and involuntarily; the contractions do no outward work, so the energy
+  becomes heat. Shivering can raise heat production to several times the resting level. Simplified muscle bundle
+  (fibers enlarged, twitch shown slowed), heat particles illustrative, temperature shown qualitatively; brain NOT SHOWN.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "When you get cold, your body starts shaking all on its own.", caption: 'WHY DO WE SHIVER?' },
+  { id: 'sense', text: "Your brain's thermostat notices your core temperature starting to drop.", caption: 'BRAIN SENSES COLD' },
+  { id: 'twitch', text: "It sends signals that make your muscles tighten and relax, very fast.", caption: 'MUSCLES TWITCH FAST' },
+  { id: 'heat', text: "Those quick contractions don't move you anywhere. They make heat.", caption: 'MOTION → HEAT' },
+  { id: 'more', text: "Shivering can make several times more heat than your muscles make at rest.", caption: 'SEVERAL TIMES MORE HEAT' },
+  { id: 'verdict', text: "Once you warm back up, the shaking stops. Comment BRR.", caption: "COMMENT 'BRR'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const NF = 7, NH = 14, MC = V(0.15, 0.2, 0);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let sheath = null, fibers = [], heat = [], sig = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// shiver intensity: short preview in the hook, on from 'twitch', stronger in 'more', fades in 'verdict'
+function shiver(t) {
+  const lT = getLine('twitch', 2), lM = getLine('more', 4), lV = getLine('verdict', 5);
+  const pre = 0.6 * Math.sin(Math.PI * clamp((t - 0.3) / 2.4, 0, 1));
+  return Math.max(pre, (0.7 * smooth(lT.start + 0.3, lT.start + 1.2, t) + 0.3 * smooth(lM.start, lM.start + 1, t)) * (1 - smooth(lV.start + 0.8, lV.start + 2.4, t)));
+}
+function core(t) {
+  const lS = getLine('sense', 1), lT = getLine('twitch', 2), lV = getLine('verdict', 5);
+  return 0.62 - 0.22 * smooth(0.2, lS.end, t) + 0.12 * smooth(lT.end, getLine('more', 4).end, t) + 0.1 * smooth(lV.start, lV.start + 2, t);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.0 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  sheath = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.5, 8, 32).rotateZ(Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xffb4a8, roughness: 0.5, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+  sheath.position.copy(MC);
+  sheath.add(addXrayEdges(new THREE.CapsuleGeometry(0.42, 1.5, 4, 16).rotateZ(Math.PI / 2), 0x34c759, 0.25));
+  scene.add(sheath);
+  for (let i = 0; i < NF; i++) {
+    const a = (i / NF) * Math.PI * 2, r = i === 0 ? 0 : 0.22;
+    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 1.4, 6, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45, emissive: 0xff2d55, emissiveIntensity: 0.2 }));
+    f.userData = { y: Math.cos(a) * r, z: Math.sin(a) * r, ph: i * 1.7 };
+    scene.add(f);
+    fibers.push(f);
+  }
+  for (let i = 0; i < NH; i++) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.01, 6, 16, Math.PI), mats.glow(0xff9500, 1.8)); h.userData = { k: i }; scene.add(h); heat.push(h); }
+  sig = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), mats.glow(0xffd60a, 2.4));
+  scene.add(sig);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('sense', 1).start + 0.8), type: 'bounce', pitchIndex: 6, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('twitch', 2).start + 0.8), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('more', 4).start + 0.6), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// qualitative core-temperature bar (no numbers)
+function tempBar(level) {
+  const S = W / 720, x0 = 0.12 * W, x1 = 0.88 * W, y = 0.715 * H;
+  ctx.save();
+  const g = ctx.createLinearGradient(x0, 0, x1, 0);
+  g.addColorStop(0, '#38bdf8'); g.addColorStop(1, '#ff9500');
+  ctx.fillStyle = g;
+  ctx.fillRect(x0, y, x1 - x0, 12 * S);
+  const mx = lerp(x0, x1, level);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.moveTo(mx, y - 4 * S); ctx.lineTo(mx - 9 * S, y - 18 * S); ctx.lineTo(mx + 9 * S, y - 18 * S); ctx.fill();
+  ctx.font = `900 ${Math.round(14 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'left'; ctx.fillStyle = '#7DD3FC'; ctx.fillText('COLDER', x0, y + 32 * S);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#FF9500'; ctx.fillText('WARMER', x1, y + 32 * S);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.fillText('CORE TEMP (QUALITATIVE)', (x0 + x1) / 2, y + 32 * S);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('sense', 1), lT = getLine('twitch', 2), lH = getLine('heat', 3), lM = getLine('more', 4), lV = getLine('verdict', 5);
+  const s = shiver(t);
+  fibers.forEach((f) => {
+    const d = f.userData, w = Math.sin(t * 22 + d.ph) * s;
+    f.scale.set(1 - 0.06 * Math.max(0, w), 1 + 0.12 * Math.max(0, w), 1 + 0.12 * Math.max(0, w));
+    f.position.set(MC.x + 0.02 * w, MC.y + d.y, MC.z + d.z);
+    f.material.emissiveIntensity = 0.2 + 0.8 * s * (0.5 + 0.5 * Math.sin(t * 22 + d.ph));
+  });
+  sheath.position.set(MC.x + 0.012 * s * Math.sin(t * 19), MC.y, MC.z);
+  const hOn = t > lH.start + 0.2 && s > 0.3;
+  heat.forEach((h) => {
+    const k = h.userData.k, u = ((t * (0.35 + 0.3 * s)) + k / NH) % 1;
+    h.visible = hOn && k < NH * (t > lM.start ? 1 : 0.5);
+    h.position.set(lerp(-0.7, 1.0, (k * 0.37) % 1), MC.y + 0.5 + u * 0.7, lerp(-0.2, 0.2, (k * 0.61) % 1));
+    h.scale.setScalar(1 - 0.5 * u);
+  });
+  // nerve signal arriving from the top (brain NOT SHOWN)
+  const sOn = t > lS.start + 0.6 && t < lH.start;
+  sig.visible = sOn;
+  if (sOn) { const u = ((t - lS.start) * 0.9) % 1; sig.position.set(lerp(-0.9, MC.x - 0.4, u), lerp(1.4, MC.y + 0.45, u), 0.3); }
+  const sh = microShake(t, lM.start + 0.6, 0.02, 0.2);
+  const target = V(0.15, 0.45, 0);
+  const dist = 4.4;
+  const ang = 0.45 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + sh, target.y + 0.8, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t < getLine('twitch', 2).start + 0.3 || t > lV.start + 3.5) label('MUSCLE (FIBERS ENLARGED)', V(MC.x, MC.y + 0.75, 0), '#34C759', 16);
+  if (sOn) label('SIGNAL FROM THE BRAIN', V(-0.5, 1.15, 0.3), '#FFD60A', 16);
+  if (t > lT.start + 0.4 && t < lH.start + 0.4) label('TIGHTEN · RELAX · REPEAT', V(MC.x, MC.y + 0.75, 0), '#FFFFFF', 17);
+  if (hOn && t < lM.start) label('NO MOVEMENT → HEAT', V(MC.x, MC.y + 1.0, 0), '#FF9500', 19);
+  if (t > lM.start + 0.3 && t < lV.start) label('SEVERAL TIMES RESTING HEAT', V(MC.x, MC.y + 1.0, 0), '#FF9500', 18);
+  if (t > lV.start + 1.0 && t < lV.start + 3.5) label('WARM AGAIN → SHAKING STOPS', V(MC.x, MC.y + 0.75, 0), '#34C759', 17);
+  tempBar(core(t));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY DO WE SHIVER?', subtitle: 'SIMPLIFIED MUSCLE · TWITCH SLOWED · BRAIN NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'CORE TEMP', value: core(t) < 0.45 ? 'DROPPING' : 'HOLDING', color: '#38BDF8' },
+      { label: 'MUSCLES', value: s > 0.5 ? 'SHIVERING' : s > 0.1 ? 'STARTING' : 'RELAXED', color: '#34C759' },
+      { label: 'HEAT', value: t > lM.start + 0.3 && s > 0.5 ? 'SEVERAL ×' : hOn ? 'RISING' : 'RESTING', color: '#FF9500' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

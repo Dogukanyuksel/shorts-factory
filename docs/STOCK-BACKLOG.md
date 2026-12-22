@@ -54,8 +54,8 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Free-shipping threshold — adding a $15 item to save $6 shipping on a $35 order (example numbers). → `wealth-free-shipping`
 - [ ] Cost per wear — a $120 coat worn 150 times vs a $40 coat worn 30 times (example; label assumptions).
 - [ ] Round-up savings — rounding ~2 purchases a day up by an average $0.50 → about $365 a year (example).
-- [ ] Out-of-network ATM fees — $4.50 total per withdrawal, twice a week → about $468 a year (example fee; cite typical range).
-- [ ] Phone upgrade every 2 years vs every 4 — $1,000 phone, example resale values, cost per year.
+- [x] Out-of-network ATM fees — $4.50 total per withdrawal, twice a week → about $468 a year (example fee; cite typical range). → `wealth-atm-fees`
+- [x] Phone upgrade every 2 years vs every 4 — $1,000 phone, example resale values, cost per year. → `wealth-phone-upgrade`
 - [ ] Credit card rewards points — 60,000 points worth $600 at 1¢ each vs $420 at 0.7¢ (example redemption values).
 - [ ] A 5% raise vs a $2,000 bonus on a $50,000 salary over 3 years (example; raise compounds into later years).
 - [x] Paying a $1,200 annual insurance premium yearly vs monthly at $108 — the implied extra cost (example numbers). → `wealth-monthly-premium`
@@ -99,11 +99,11 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why you blush — adrenaline widens blood vessels in the face (cheeks have many near the surface). → `bio-why-blush`
 - [ ] Why your eyelid twitches — small involuntary muscle spasms, often linked to fatigue or caffeine (see a doctor if it lasts weeks).
 - [x] Why salty food makes you thirsty — blood gets saltier and the brain's thirst center responds. → `bio-salty-thirst`
-- [ ] Why your fingernails grow faster than your toenails — nails grow ~3 mm/month vs ~1 mm (sourced estimates).
+- [x] Why your fingernails grow faster than your toenails — nails grow ~3 mm/month vs ~1 mm (sourced estimates). → `bio-nail-growth`
 - [ ] Why your fingerprints are unique — ridges form in the womb under random pressures and stresses.
 - [ ] Why freckles appear in the sun — melanocytes make more melanin in patches.
 - [ ] Why your hands get cold first — the body narrows blood vessels in the extremities to protect the core.
-- [ ] Why you shiver when cold — rapid muscle contractions produce heat.
+- [x] Why you shiver when cold — rapid muscle contractions produce heat. → `bio-why-shiver`
 - [ ] Why your legs feel heavy after standing a long time — blood pools in the legs.
 
 ## Kinetic Lab (physics)
@@ -145,8 +145,8 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why a hammer's head does the work — momentum and short impact time make a big force (example numbers, labelled).
 - [ ] Why a parachute slows you to a safe speed — drag grows with v² until it equals weight (terminal velocity; label drag model).
 - [ ] Why a swing goes higher when you pump — adding energy at the right moment (resonance, simplified).
-- [ ] Why a heavy door is easier to push far from the hinges — lever arm and torque.
-- [ ] Why ice floats on water — water expands about 9% when it freezes, so ice is less dense.
+- [x] Why a heavy door is easier to push far from the hinges — lever arm and torque. → `door-torque-seed341`
+- [x] Why ice floats on water — water expands about 9% when it freezes, so ice is less dense. → `ice-floats-seed342`
 - [ ] Why a skier crouches to go faster — less frontal area means less drag (example drag areas, labelled).
 
 ## Clear Mechanics (explainer)
@@ -184,10 +184,10 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle. → explainer-spray-bottle-pump
 - [x] How noise-canceling headphones cancel sound — a mic hears the noise and the speaker plays the opposite wave. → atlandı (yayınlanmış "Noise-Canceling Headphones Don't Block Sound — They Erase It" ile aynı kavram)
 - [ ] How a mechanical watch keeps time — a balance wheel and escapement release the spring's energy in ticks.
-- [ ] How an inkjet printer places dots — tiny heaters (or piezo crystals) fire droplets from nozzles.
+- [x] How an inkjet printer places dots — tiny heaters (or piezo crystals) fire droplets from nozzles. → `explainer-inkjet-printer-drops`
 - [x] How car parking sensors measure distance — ultrasonic pulses and echo time (speed of sound ≈ 343 m/s). → `explainer-parking-sensor-echo`
 - [x] How a car fuel gauge reads the tank — a float on an arm moves a variable resistor. → `explainer-fuel-gauge-float`
-- [ ] How a tire pressure sensor warns you — a sensor in the wheel radios pressure readings to the car.
+- [x] How a tire pressure sensor warns you — a sensor in the wheel radios pressure readings to the car. → `explainer-tire-pressure-sensor`
 - [x] How a garage door lifts easily — a wound torsion spring balances most of the door's weight. → `explainer-garage-door-spring`
 - [ ] How a bicycle hub dynamo makes light — magnets spin past coils inside the hub.
 - [x] How nail clippers multiply your force — two levers working together (compound lever). → `explainer-nail-clipper-levers`
