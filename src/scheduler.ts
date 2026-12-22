@@ -116,6 +116,12 @@ export type RunInfo = {
   event: string;
 };
 
+/** GitHub 422 "Cannot trigger a 'workflow_dispatch' on a disabled workflow" → slot atlanır, hata sayılmaz. */
+export function isDisabledWorkflowError(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  return /\(422\)/.test(msg) && /disabled workflow/i.test(msg);
+}
+
 export type Decision = { action: "ok" | "dispatch" | "retry" | "wait"; reason: string };
 
 /**
@@ -172,10 +178,19 @@ async function checkAll(dryRun: boolean): Promise<string[]> {
     const label = `${slot.key} @ ${occ.toISOString().slice(11, 16)} UTC`;
     console.log(`[scheduler] ${label}: ${d.action} — ${d.reason}`);
     if ((d.action === "dispatch" || d.action === "retry") && !dryRun) {
-      await gh(`actions/workflows/${slot.workflow}/dispatches`, {
-        method: "POST",
-        body: JSON.stringify({ ref: "main", ...(slot.inputs ? { inputs: slot.inputs } : {}) }),
-      });
+      try {
+        await gh(`actions/workflows/${slot.workflow}/dispatches`, {
+          method: "POST",
+          body: JSON.stringify({ ref: "main", ...(slot.inputs ? { inputs: slot.inputs } : {}) }),
+        });
+      } catch (e) {
+        // Elle kapatılmış bir workflow (ör. telegram-monitor) tüm zamanlayıcıyı ve ZİNCİR beklemesini düşürmesin.
+        if (isDisabledWorkflowError(e)) {
+          console.log(`[scheduler] ${label}: workflow elle kapatılmış, atlanıyor.`);
+          continue;
+        }
+        throw e;
+      }
       actions.push(`${d.action === "retry" ? "↻ yeniden denendi" : "▶ başlatıldı"}: ${label}`);
     }
   }
