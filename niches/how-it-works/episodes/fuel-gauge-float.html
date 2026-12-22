@@ -1,0 +1,201 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a car's fuel gauge reads the tank.
+  The sending unit: a float on a hinged arm rides the fuel surface; the arm sweeps a wiper along a resistor strip, so
+  the resistance follows the fuel level (EXAMPLE scale ≈ 10 Ω full → 73 Ω empty, one common standard; others run the
+  other way). The gauge (or the car's computer) converts that into needle position, usually damped so sloshing doesn't
+  make it jump. Tank, float and strip simplified and not to scale; pump, filter and lines NOT SHOWN.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your fuel gauge is basically a fishing float on a stick.", caption: 'A FLOAT ON A STICK' },
+  { id: 'float', text: "Inside the tank, a hollow float rides on top of the fuel.", caption: 'FLOAT RIDES THE FUEL' },
+  { id: 'arm', text: "It sits on an arm that slides a contact along a resistor strip.", caption: 'ARM MOVES A CONTACT' },
+  { id: 'res', text: "As the fuel drops, the float sinks and the resistance changes.", caption: 'LEVEL → RESISTANCE' },
+  { id: 'needle', text: "The dashboard reads that change and swings the needle toward empty.", caption: 'NEEDLE FOLLOWS' },
+  { id: 'verdict', text: "Low fuel light? The float just sank. Comment FUEL.", caption: "COMMENT 'FUEL'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const TB = -0.9, TT = -0.2, P = V(0.55, -0.27, 0), LA = 0.75, RR = 0.15, GC = V(0, 0.55, 0), GR = 0.36, EA = 1.0;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let gauge = null, fuel = null, arm = null, flt = null, wiper = null, needle = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function level(t) {
+  const lR = getLine('res', 3), lV = getLine('verdict', 5);
+  return 0.95 - 0.3 * smooth(0.3, 2.6, t) - 0.45 * smooth(lR.start + 0.3, getLine('needle', 4).end - 0.3, t) - 0.07 * smooth(lV.start, lV.start + 1.5, t);
+}
+const fuelTop = (f) => TB + 0.02 + (TT - TB - 0.06) * f;
+function armAngle(f) { return Math.asin(clamp((fuelTop(f) + 0.03 - P.y) / LA, -0.99, 0.99)); }
+const ohms = (f) => lerp(73, 10, clamp(f, 0, 1));
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -1.0 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const tg = new THREE.BoxGeometry(1.8, TT - TB, 0.8);
+  const tank = new THREE.Mesh(tg, mats.glass(0xdbeafe, 0.12));
+  tank.material.depthWrite = false;
+  tank.position.set(0, (TT + TB) / 2, 0);
+  tank.add(addXrayEdges(tg, 0xff9500, 0.6));
+  scene.add(tank);
+  const fg = new THREE.BoxGeometry(1.76, 1, 0.76);
+  fg.translate(0, 0.5, 0);
+  fuel = new THREE.Mesh(fg, new THREE.MeshPhysicalMaterial({ color: 0xffb020, roughness: 0.1, transmission: 0.3, transparent: true, opacity: 0.45, emissive: 0xff9500, emissiveIntensity: 0.25 }));
+  fuel.material.depthWrite = false;
+  fuel.position.set(0, TB + 0.02, 0);
+  scene.add(fuel);
+  // sender: mount, arm, float; resistor strip (arc) with a wiper at the pivot
+  const mount = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 20), mats.darkMetal);
+  mount.position.set(P.x, TT + 0.02, 0);
+  scene.add(mount);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, TT - P.y + 0.02, 10), mats.steel);
+  post.position.set(P.x, (TT + P.y) / 2, 0);
+  scene.add(post);
+  const strip = new THREE.Mesh(new THREE.TorusGeometry(RR, 0.018, 8, 30, 1.15), new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.6, emissive: 0xff3b30, emissiveIntensity: 0.25 }));
+  strip.rotation.z = Math.PI - 0.08;
+  strip.position.set(P.x, P.y, 0.06);
+  scene.add(strip);
+  arm = new THREE.Group();
+  arm.position.copy(P);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, LA, 8).rotateZ(Math.PI / 2), mats.steel);
+  rod.position.x = -LA / 2;
+  wiper = new THREE.Mesh(new THREE.BoxGeometry(0.03, RR + 0.03, 0.02), mats.glow(0x38bdf8, 1.6));
+  wiper.geometry.translate(0, (RR + 0.03) / 2, 0);
+  wiper.rotation.z = Math.PI / 2;
+  wiper.position.z = 0.08;
+  arm.add(rod, wiper);
+  scene.add(arm);
+  flt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 24).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, emissive: 0x38bdf8, emissiveIntensity: 0.2 }));
+  scene.add(flt);
+  // wire up to the dash gauge (gauge parts grouped so the close-up can hide them)
+  gauge = new THREE.Group();
+  scene.add(gauge);
+  const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), mats.glow(0x38bdf8, 0.6));
+  const a = V(P.x, TT + 0.08, 0), b = V(GC.x + GR * 0.6, GC.y - GR * 0.8, -0.05);
+  wire.position.copy(a).add(b).multiplyScalar(0.5);
+  wire.scale.y = a.distanceTo(b);
+  wire.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+  gauge.add(wire);
+  // dashboard gauge
+  const face = new THREE.Mesh(new THREE.CircleGeometry(GR, 48), new THREE.MeshStandardMaterial({ color: 0x0b0f19, roughness: 0.6 }));
+  face.position.copy(GC);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(GR, 0.02, 8, 48), mats.steel);
+  rim.position.copy(GC);
+  gauge.add(face, rim);
+  for (let i = 0; i <= 4; i++) {
+    const ang = lerp(EA, -EA, i / 4);
+    const tk = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.07, 0.01), mats.glow(i === 0 ? 0xff3b30 : 0xffffff, 0.9));
+    tk.position.set(GC.x + Math.sin(-ang) * GR * 0.82, GC.y + Math.cos(ang) * GR * 0.82, 0.01);
+    tk.rotation.z = ang;
+    gauge.add(tk);
+  }
+  needle = new THREE.Mesh(new THREE.BoxGeometry(0.02, GR * 0.8, 0.01), mats.glow(0xff9500, 1.8));
+  needle.geometry.translate(0, GR * 0.4, 0);
+  needle.position.set(GC.x, GC.y, 0.02);
+  gauge.add(needle);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('arm', 2).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('needle', 4).start + 0.8), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 1.2), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lF = getLine('float', 1), lA = getLine('arm', 2), lR = getLine('res', 3), lN = getLine('needle', 4), lV = getLine('verdict', 5);
+  const f = level(t), slosh = 0.008 * Math.sin(t * 3.1);
+  fuel.scale.y = Math.max(0.001, fuelTop(f) - TB - 0.02 + slosh);
+  const a = armAngle(f + slosh * 2);
+  arm.rotation.z = -a;
+  flt.position.set(P.x - Math.cos(a) * LA, P.y + Math.sin(a) * LA, 0);
+  // damped needle: follows a slightly delayed level
+  const fd = level(Math.max(0, t - 0.6));
+  needle.rotation.z = lerp(EA, -EA, clamp(fd, 0, 1));
+  const lowLamp = fd < 0.2;
+  const zoom = smooth(lF.start + 0.2, lF.start + 1.0, t) * (1 - smooth(lN.start - 0.2, lN.start + 0.6, t));
+  globalThis.__ylabsZoom = zoom;
+  gauge.visible = zoom < 0.5;
+  const target = V(lerp(0.0, 0.25, zoom), lerp(0.05, -0.42, zoom), 0);
+  const dist = lerp(4.2, 2.7, zoom);
+  const ang = 0.35 + 0.04 * Math.sin(t * 0.35);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + 0.22 * dist, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (gauge.visible) label('E', V(GC.x - GR * 0.62, GC.y + GR * 0.2, 0.05), '#FF3B30', 18);
+  if (gauge.visible) label('F', V(GC.x + GR * 0.62, GC.y + GR * 0.2, 0.05), '#FFFFFF', 18);
+  if (zoom < 0.4) label('FUEL TANK (CUTAWAY)', V(-0.45, TB - 0.14, 0.4), '#FF9500', 16);
+  if (t > lF.start + 0.6 && t < lA.start) label('HOLLOW FLOAT', V(flt.position.x, flt.position.y + 0.17, 0.2), '#FFFFFF', 17);
+  if (t > lA.start + 0.4 && t < lN.start) {
+    label('RESISTOR STRIP', V(P.x + 0.05, P.y + 0.25, 0.2), '#FF3B30', 16);
+    label('SLIDING CONTACT', V(P.x - 0.12, P.y - 0.28, 0.2), '#38BDF8', 16);
+  }
+  if (t > lR.start + 0.4 && t < lN.start + 0.6) label(`≈ ${Math.round(ohms(f))} Ω (EXAMPLE SCALE)`, V(-0.3, TT + 0.14, 0.2), '#38BDF8', 17);
+  if (lowLamp && t > lV.start) label('LOW FUEL', V(GC.x, GC.y - GR - 0.12, 0.1), '#FF3B30', 20);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW YOUR FUEL GAUGE WORKS', subtitle: 'FLOAT-TYPE SENDER · SIMPLIFIED · PUMP & LINES NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'FUEL LEVEL', value: `${Math.round(f * 100)}%`, color: '#FF9500' },
+      { label: 'SENDER (EX.)', value: `${Math.round(ohms(f))} Ω`, color: '#38BDF8' },
+      { label: 'NEEDLE', value: fd > 0.75 ? 'FULL' : fd > 0.4 ? 'HALF' : fd > 0.2 ? 'LOW' : 'EMPTY-ISH', color: '#FFFFFF' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

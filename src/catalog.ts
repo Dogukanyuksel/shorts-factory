@@ -60,7 +60,8 @@ export type PhysicsNiche =
   | "orbit-falling"
   | "magnus-curve"
   | "ladder-slip"
-  | "curve-grip";
+  | "curve-grip"
+  | "tightrope-pole";
 
 export type PhysicsJob = {
   id: string;
@@ -189,6 +190,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "tightrope-pole-seed338",
+    channel: "physics",
+    niche: "tightrope-pole",
+    seed: 338,
+    seconds: 23,
+    hook: "WHY THE LONG POLE?",
+    narration:
+      "Why do tightrope walkers carry a long, heavy pole? When you lean, gravity tips you over faster and faster. A long pole spreads mass far out to the sides. That makes you much harder to rotate, so the tipping slows down. Slower tipping buys time to shift your weight and recover. Same lean, more time to fix it. Comment BALANCE.",
+    title: "Why Tightrope Walkers Carry a Long Pole",
+    description:
+      "A walker on a rope balances like an upside-down pendulum: once you lean, gravity pulls you over faster and faster. A long pole puts mass far out to the sides, which greatly raises your moment of inertia — your resistance to being rotated — while adding little extra tipping force. Example numbers: a 70 kg walker with the center of mass 1 m above the rope, and an 8 m, 14 kg pole held at the same height, which makes the walker about 2.3 times harder to rotate. Starting from a 2° lean, reaching 25° takes about 1.0 s without the pole and about 1.4 s with it — extra time to shift weight and recover. Simple inverted-pendulum model; real walkers also let the pole droop and twist it to push back, which helps even more. Replays shown at half speed.\n\n#shorts #physics #balance #inertia #science",
+    tags: ["why tightrope walkers carry a pole", "moment of inertia", "balance physics", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -802,6 +818,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Small round sensors in the bumper are ultrasonic transducers. They send out short bursts of sound at around 40 kHz — far too high for people to hear — and listen for the echo bouncing back off whatever is behind the car. Sound travels about 343 meters per second in air, so the controller turns the echo delay into distance: distance = speed of sound × delay ÷ 2. At 1.2 m the round trip takes about 7 milliseconds; at 0.3 m, under 2 milliseconds. The shorter the delay, the faster the beeps, until a solid tone tells you to stop (the exact steps vary by car). Sound shown slowed down enormously; one sensor shown; controller and wiring not shown. Simplified educational model.\n\n#shorts #cars #parkingsensor #engineering #howitworks",
     tags: ["how parking sensors work", "ultrasonic parking sensor", "echo distance", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-fuel-gauge-float",
+    channel: "explainer",
+    episode: "fuel-gauge-float",
+    title: "How Your Fuel Gauge Knows What's Left in the Tank",
+    description:
+      "Inside the fuel tank sits a sending unit: a hollow float on a hinged arm that rides the surface of the fuel. The arm's pivot slides a contact along a resistor strip, so the electrical resistance changes with the fuel level. In one common example scale it reads about 10 ohms full and about 73 ohms empty (other cars use different ranges). The gauge, or the car's computer, reads that resistance and moves the needle, usually damped so sloshing fuel doesn't make it jump. When the float sinks low enough, the low-fuel light comes on. Tank and parts simplified, not to scale; pump and fuel lines not shown. Simplified educational model.\n\n#shorts #cars #fuelgauge #engineering #howitworks",
+    tags: ["how a fuel gauge works", "fuel sending unit", "fuel float", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2167,6 +2193,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "tightrope-pole": {
+    hooks: ["WHY THE LONG POLE?", "HARDER TO TIP", "MORE TIME TO RECOVER"],
+    narrations: [
+      "A long pole puts mass far from the rope, raising the moment of inertia so a lean grows more slowly.",
+      "The same lean takes longer to become a fall when you carry a long pole.",
+    ],
+    titlePrefix: "Balance",
+    topic: "moment of inertia and balance",
+  },
   "curve-grip": {
     hooks: ["2× SPEED = 4× GRIP", "WHY CARS SLIDE WIDE", "THE CURVE SPEED LIMIT"],
     narrations: [
@@ -2529,6 +2564,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "magnus-curve": "Magnus Curve",
   "ladder-slip": "Ladder Slip",
   "curve-grip": "Curve Grip",
+  "tightrope-pole": "Tightrope Pole",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2592,6 +2628,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "magnus-curve": "GUESS THE SIDE",
   "ladder-slip": "GUESS THE ANGLE",
   "curve-grip": "GUESS THE SPEED",
+  "tightrope-pole": "GUESS THE TIME",
 };
 
 function formatEpisodeLabel(slug: string): string {
