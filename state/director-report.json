@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-21T15:50:26.649Z",
-  "healthy": false,
+  "generatedAt": "2026-12-22T00:50:38.499Z",
+  "healthy": true,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 75,
-      "shortsCount": 65,
+      "totalPublished": 77,
+      "shortsCount": 67,
       "longformCount": 8,
-      "hoursSinceLastShort": 17.4,
-      "hoursSinceLastLongform": 354.8,
+      "hoursSinceLastShort": 4,
+      "hoursSinceLastLongform": 363.8,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 3,
-      "totalYtViews": 57661,
+      "totalYtViews": 58351,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 573.3,
+          "ageHours": 582.3,
           "ytViews": 2803,
           "ytLikes": 7,
           "ytComments": 1,
@@ -32,8 +32,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 2803,
-          "viewsPerHour": 4.9,
-          "viralScore": 358.2
+          "viewsPerHour": 4.8,
+          "viralScore": 358.1
         },
         {
           "id": "pi-collisions-seed113",
@@ -42,7 +42,7 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 595.7,
+          "ageHours": 604.7,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -52,8 +52,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1892,
-          "viewsPerHour": 3.2,
-          "viralScore": 279.3
+          "viewsPerHour": 3.1,
+          "viralScore": 279.2
         },
         {
           "id": "spin-illusion-seed1",
@@ -62,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 601.4,
+          "ageHours": 610.4,
           "ytViews": 1844,
           "ytLikes": 4,
           "ytComments": 5,
@@ -72,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1844,
-          "viewsPerHour": 3.1,
-          "viralScore": 251.9
+          "viewsPerHour": 3,
+          "viralScore": 251.8
         },
         {
           "id": "duel-balls-seed102",
@@ -82,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 628.7,
+          "ageHours": 637.7,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -102,8 +102,8 @@
           "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
           "url": "https://youtube.com/shorts/_V6uH-K_mVA",
           "publishedAt": "2026-11-29T14:13:39.812Z",
-          "ageHours": 529.6,
-          "ytViews": 1513,
+          "ageHours": 538.6,
+          "ytViews": 1518,
           "ytLikes": 12,
           "ytComments": 5,
           "igViews": 0,
@@ -111,14 +111,13 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1513,
-          "viewsPerHour": 2.9,
-          "viralScore": 223.9
+          "totalViews": 1518,
+          "viewsPerHour": 2.8,
+          "viralScore": 224.4
         }
       ],
       "issues": [
-        "Son Short yayını 17.4 saat önce (12s eşiği aşıldı)",
-        "Son 16:9 uzun video 354.8 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 363.8 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -126,14 +125,14 @@
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 65,
-      "shortsCount": 55,
+      "totalPublished": 67,
+      "shortsCount": 57,
       "longformCount": 8,
-      "hoursSinceLastShort": 16.8,
-      "hoursSinceLastLongform": 288,
+      "hoursSinceLastShort": 4.1,
+      "hoursSinceLastLongform": 297,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 5,
-      "totalYtViews": 42013,
+      "totalYtViews": 42618,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -143,7 +142,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 580.2,
+          "ageHours": 589.2,
           "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
@@ -163,7 +162,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 576.9,
+          "ageHours": 585.9,
           "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
@@ -177,33 +176,13 @@
           "viralScore": 221
         },
         {
-          "id": "explainer-bike-freewheel-click",
-          "channel": "explainer",
-          "nicheOrEpisode": "bike-freewheel-click",
-          "title": "Why Your Bike Clicks When You Stop Pedaling",
-          "url": "https://youtube.com/shorts/vEMK8JTGSkA",
-          "publishedAt": "2026-12-20T19:48:36.478Z",
-          "ageHours": 20,
-          "ytViews": 977,
-          "ytLikes": 7,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 2,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 977,
-          "viewsPerHour": 48.9,
-          "viralScore": 208.1
-        },
-        {
           "id": "explainer-earth-to-marble",
           "channel": "explainer",
           "nicheOrEpisode": "earth-to-marble",
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 607.3,
+          "ageHours": 616.3,
           "ytViews": 1344,
           "ytLikes": 23,
           "ytComments": 2,
@@ -217,29 +196,48 @@
           "viralScore": 207.1
         },
         {
-          "id": "explainer-ballpoint-pen-ball",
+          "id": "explainer-car-differential-3d",
           "channel": "explainer",
-          "nicheOrEpisode": "ballpoint-pen-ball",
-          "title": "How a Ballpoint Pen Writes Without Leaking",
-          "url": "https://youtube.com/shorts/59W3vNRq_us",
-          "publishedAt": "2026-12-20T22:59:28.457Z",
-          "ageHours": 16.8,
-          "ytViews": 892,
-          "ytLikes": 2,
+          "nicheOrEpisode": "car-differential-3d",
+          "title": "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
+          "url": "https://youtube.com/shorts/qdabM4YFU20",
+          "publishedAt": "2026-11-29T20:50:06.879Z",
+          "ageHours": 532,
+          "ytViews": 1314,
+          "ytLikes": 21,
           "ytComments": 1,
           "igViews": 0,
-          "igLikes": 5,
+          "igLikes": 0,
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 892,
-          "viewsPerHour": 53.1,
-          "viralScore": 201.2
+          "totalViews": 1314,
+          "viewsPerHour": 2.5,
+          "viralScore": 196.9
+        },
+        {
+          "id": "explainer-countersteering-3d",
+          "channel": "explainer",
+          "nicheOrEpisode": "countersteering-3d",
+          "title": "To Turn Left on a Motorcycle, You Must Steer RIGHT First (3D) #shorts",
+          "url": "https://youtube.com/shorts/PdztJTz6WxM",
+          "publishedAt": "2026-11-29T17:10:29.860Z",
+          "ageHours": 535.7,
+          "ytViews": 1353,
+          "ytLikes": 17,
+          "ytComments": 1,
+          "igViews": 0,
+          "igLikes": 0,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 1353,
+          "viewsPerHour": 2.5,
+          "viralScore": 195.6
         }
       ],
       "issues": [
-        "Son Short yayını 16.8 saat önce (12s eşiği aşıldı)",
-        "Son 16:9 uzun video 288 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 297 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "5 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -249,25 +247,25 @@
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 52,
-      "remainingStock": 5,
-      "totalYtViews": 6286,
+      "totalPublished": 54,
+      "remainingStock": 4,
+      "totalYtViews": 6424,
       "totalIgViews": 0,
       "topTitle": "$1M at 4% vs 6% a Year: How Long It Lasts",
-      "topViews": 658
+      "topViews": 659
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 53,
-      "remainingStock": 5,
-      "totalYtViews": 33246,
+      "totalPublished": 55,
+      "remainingStock": 4,
+      "totalYtViews": 33749,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1274
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-21T15:50:26.649Z",
+    "updatedAt": "2026-12-22T00:50:38.499Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -288,14 +286,11 @@
       "topWinningTitles": [
         "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
         "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
-        "Why Your Bike Clicks When You Stop Pedaling"
+        "What If Earth Were Compressed to the Size of a Marble? #shorts"
       ],
       "highSaveTopics": []
     }
   },
-  "criticalAlerts": [
-    "physics: Son Short 17.4 saat önce yayınlandı — yayın aksamış olabilir.",
-    "explainer: Son Short 16.8 saat önce yayınlandı — yayın aksamış olabilir."
-  ],
+  "criticalAlerts": [],
   "breakoutAlerts": []
 }
