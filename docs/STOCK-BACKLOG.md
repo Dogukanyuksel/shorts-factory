@@ -49,7 +49,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Inflation and your cash raise — a 5% savings rate with 3% inflation: the real return (Fisher approximation). → atlandı (yayınlanan "Why a 2% Raise Can Leave You Poorer" ile aynı kavram)
 - [x] Credit utilization — same $1,000 balance on a $2,000 limit vs a $10,000 limit (50% vs 10%); what lenders see. → wealth-credit-utilization
 - [x] Opportunity cost of a $40,000 car vs a $25,000 car — invest the $15,000 difference for 10 years at an assumed 7%. → `wealth-car-upgrade-cost`
-- [ ] Stacked discounts — "20% off, then another 20% off" is 36% off, not 40% ($100 → $80 → $64).
+- [x] Stacked discounts — "20% off, then another 20% off" is 36% off, not 40% ($100 → $80 → $64). → `wealth-stacked-discounts`
 - [ ] Driving across town to save 10¢ a gallon — 12 gallons saves $1.20 vs extra fuel for a 10-mile round trip (example MPG and price).
 - [ ] Free-shipping threshold — adding a $15 item to save $6 shipping on a $35 order (example numbers).
 - [ ] Cost per wear — a $120 coat worn 150 times vs a $40 coat worn 30 times (example; label assumptions).
@@ -85,7 +85,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] A sneeze when you step into bright sunlight — the photic sneeze reflex (affects a sizable minority; label the estimate).
 - [x] Stomach growling — muscle waves push gas and fluid along the gut (it happens when full, too). → bio-stomach-growl
 - [ ] Why you yawn — leading hypothesis: brain cooling (label it as a hypothesis).
-- [ ] Why your eyes "see stars" when you rub them — pressure on the retina makes cells fire (pressure phosphenes).
+- [x] Why your eyes "see stars" when you rub them — pressure on the retina makes cells fire (pressure phosphenes). → `bio-rub-eyes-stars`
 - [ ] A charley horse at night — a muscle cramp locks a calf muscle in contraction; cause often unclear (label it).
 - [ ] Why you get a "stitch" when running — side pain near the diaphragm; leading ideas, cause not settled (label it).
 - [x] Why cuts scab — platelets plug the hole and fibrin threads knit a clot that dries into a scab. → bio-cut-scab
@@ -126,7 +126,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Ice skater vs a car on ice — the same friction coefficient means the same stopping distance from the same speed.
 - [ ] Why the sky's water doesn't fall all at once — cloud droplets fall at ~1 cm/s; raindrops at ~9 m/s (drag vs size).
 - [x] Why a spinning ball curves — the Magnus effect: spin drags air so pressure differs on each side. → `magnus-curve-seed335`
-- [ ] Why a car turning too fast slides out — needed sideways force mv²/r grows with speed squared.
+- [x] Why a car turning too fast slides out — needed sideways force mv²/r grows with speed squared. → `curve-grip-seed337`
 - [x] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up). → siren-doppler-seed332
 
 ## Clear Mechanics (explainer)
@@ -162,10 +162,10 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape. → explainer-rain-sensor-wipers
 - [x] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC. → `explainer-car-alternator`
 - [x] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle. → explainer-spray-bottle-pump
-- [ ] How noise-canceling headphones cancel sound — a mic hears the noise and the speaker plays the opposite wave.
+- [x] How noise-canceling headphones cancel sound — a mic hears the noise and the speaker plays the opposite wave. → atlandı (yayınlanmış "Noise-Canceling Headphones Don't Block Sound — They Erase It" ile aynı kavram)
 - [ ] How a mechanical watch keeps time — a balance wheel and escapement release the spring's energy in ticks.
 - [ ] How an inkjet printer places dots — tiny heaters (or piezo crystals) fire droplets from nozzles.
-- [ ] How car parking sensors measure distance — ultrasonic pulses and echo time (speed of sound ≈ 343 m/s).
+- [x] How car parking sensors measure distance — ultrasonic pulses and echo time (speed of sound ≈ 343 m/s). → `explainer-parking-sensor-echo`
 - [ ] How a car fuel gauge reads the tank — a float on an arm moves a variable resistor.
 - [ ] How a tire pressure sensor warns you — a sensor in the wheel radios pressure readings to the car.
 - [ ] How a garage door lifts easily — a wound torsion spring balances most of the door's weight.

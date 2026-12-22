@@ -59,7 +59,8 @@ export type PhysicsNiche =
   | "tablecloth-yank"
   | "orbit-falling"
   | "magnus-curve"
-  | "ladder-slip";
+  | "ladder-slip"
+  | "curve-grip";
 
 export type PhysicsJob = {
   id: string;
@@ -188,6 +189,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "curve-grip-seed337",
+    channel: "physics",
+    niche: "curve-grip",
+    seed: 337,
+    seconds: 23,
+    hook: "2× SPEED = 4× GRIP",
+    narration:
+      "Take a curve twice as fast, and your tires need four times the grip. To turn, the tires must push the car sideways, toward the inside. That push grows with your speed squared. But tire grip has a limit set by friction. Go past it, and the car slides wide, off the curve. Slow down before the curve, not in it. Comment GRIP.",
+    title: "Why Your Car Slides Wide in a Fast Curve",
+    description:
+      "To follow a curve, a car needs a sideways push toward the inside of the turn, and only the tires' grip on the road can supply it. That push equals speed squared divided by the curve's radius — so double the speed and you need four times the grip. Example curve: 164 ft (50 m) radius on a dry road with a grip limit of about 0.8 g. At 25 mph the car needs about 0.26 g; at 40 mph, 0.65 g; at 50 mph, 1.02 g — more than the tires can give, so the car follows a wider arc and runs off the road. The top speed for this example curve is about 44 mph. Simplified model: no braking, weight transfer or detailed tire behavior; wet or icy roads have far less grip. Top view, car enlarged.\n\n#shorts #physics #driving #friction #science",
+    tags: ["why cars slide in curves", "centripetal force driving", "tire grip physics", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -778,6 +794,17 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     tags: ["how a derailleur works", "bike gears explained", "how bike shifting works", "engineering explained", "shorts"],
     categoryId: "27",
   },
+  {
+    id: "explainer-parking-sensor-echo",
+    channel: "explainer",
+    episode: "parking-sensor-echo",
+    title: "How Parking Sensors Know How Close You Are",
+    description:
+      "Small round sensors in the bumper are ultrasonic transducers. They send out short bursts of sound at around 40 kHz — far too high for people to hear — and listen for the echo bouncing back off whatever is behind the car. Sound travels about 343 meters per second in air, so the controller turns the echo delay into distance: distance = speed of sound × delay ÷ 2. At 1.2 m the round trip takes about 7 milliseconds; at 0.3 m, under 2 milliseconds. The shorter the delay, the faster the beeps, until a solid tone tells you to stop (the exact steps vary by car). Sound shown slowed down enormously; one sensor shown; controller and wiring not shown. Simplified educational model.\n\n#shorts #cars #parkingsensor #engineering #howitworks",
+    tags: ["how parking sensors work", "ultrasonic parking sensor", "echo distance", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+
 ];
 
 /** Sabitlenmiş ve henüz yayınlanmamış ilk işi döndürür (yoksa null). */
@@ -2140,6 +2167,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "curve-grip": {
+    hooks: ["2× SPEED = 4× GRIP", "WHY CARS SLIDE WIDE", "THE CURVE SPEED LIMIT"],
+    narrations: [
+      "The sideways push a car needs in a curve grows with speed squared; past the tires' grip limit it slides wide.",
+      "Double the speed through a curve and the tires need four times the grip.",
+    ],
+    titlePrefix: "Curve",
+    topic: "centripetal force, friction and driving",
+  },
   "ladder-slip": {
     hooks: ["WHY LADDERS SLIP", "THE 51° LIMIT", "THE WALL PUSHES BACK"],
     narrations: [
@@ -2492,6 +2528,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "orbit-falling": "Orbit Falling",
   "magnus-curve": "Magnus Curve",
   "ladder-slip": "Ladder Slip",
+  "curve-grip": "Curve Grip",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2554,6 +2591,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "orbit-falling": "GUESS THE SPEED",
   "magnus-curve": "GUESS THE SIDE",
   "ladder-slip": "GUESS THE ANGLE",
+  "curve-grip": "GUESS THE SPEED",
 };
 
 function formatEpisodeLabel(slug: string): string {
