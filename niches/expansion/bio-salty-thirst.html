@@ -1,0 +1,189 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why salty food makes you thirsty. Absorbed salt raises the blood's salt concentration;
+  water moves out of cells by osmosis, so they shrink. Osmoreceptor cells in the hypothalamus sense this and trigger
+  thirst plus antidiuretic hormone (ADH), which tells the kidneys to keep more water. Drinking water restores the
+  balance. Simplified: one sensor cell shown, particles illustrative (not real counts), no numbers; brain and kidneys
+  shown as labelled indicators only (anatomy NOT SHOWN); not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Salty snacks make you thirsty, and your brain is doing the math.", caption: 'WHY SALT = THIRST' },
+  { id: 'salt', text: "Salt from food gets into your blood and makes it saltier.", caption: 'SALTIER BLOOD' },
+  { id: 'shrink', text: "Water moves out of nearby cells toward the salt, so they shrink.", caption: 'CELLS SHRINK' },
+  { id: 'sense', text: "Special sensor cells in your brain notice that shrinking.", caption: 'BRAIN SENSORS NOTICE' },
+  { id: 'act', text: "They switch on thirst and tell your kidneys to hold on to water.", caption: 'THIRST + SAVE WATER' },
+  { id: 'verdict', text: "Drink some water, and the balance comes back. Comment SALT.", caption: "COMMENT 'SALT'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const C = V(0, 0.05, 0), R0 = 0.42, R1 = 0.3, NS = 40, NW = 36, NO = 16, BOX = { x: 1.0, y: 0.75, z: 0.55 };
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let cell = null, nucleus = null, salts = [], waters = [], outs = [], lampT = null, lampK = null, sig = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+function saltLevel(t) {
+  const lS = getLine('salt', 1), lV = getLine('verdict', 5);
+  return Math.max(0.35 * smooth(0.2, 1.6, t), smooth(lS.start + 0.3, lS.end - 0.3, t)) * (1 - 0.0 * t);
+}
+function waterIn(t) { const lV = getLine('verdict', 5); return smooth(lV.start + 0.3, lV.start + 2.5, t); }
+function shrink(t) {
+  const lSh = getLine('shrink', 2);
+  return smooth(lSh.start + 0.2, lSh.end - 0.3, t) * (1 - waterIn(t));
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.0 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const bg = new THREE.BoxGeometry(BOX.x * 2, BOX.y * 2, BOX.z * 2);
+  const blood = new THREE.Mesh(bg, new THREE.MeshPhysicalMaterial({ color: 0xff2d55, roughness: 0.3, transparent: true, opacity: 0.08, depthWrite: false }));
+  blood.position.copy(C);
+  blood.add(addXrayEdges(bg, 0xff2d55, 0.4));
+  scene.add(blood);
+  cell = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshPhysicalMaterial({ color: 0x34c759, roughness: 0.3, transparent: true, opacity: 0.35, depthWrite: false, emissive: 0x34c759, emissiveIntensity: 0.2 }));
+  cell.position.copy(C);
+  cell.add(addXrayEdges(new THREE.IcosahedronGeometry(1, 2), 0x34c759, 0.35));
+  scene.add(cell);
+  nucleus = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), new THREE.MeshStandardMaterial({ color: 0x1f7a3a, roughness: 0.5 }));
+  nucleus.position.copy(C);
+  scene.add(nucleus);
+  for (let i = 0; i < NS; i++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.03), mats.glow(0xffffff, 1.0)); scene.add(s); salts.push(s); }
+  for (let i = 0; i < NW; i++) { const w = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mats.glow(0x0ea5e9, 2.6)); scene.add(w); waters.push(w); }
+  for (let i = 0; i < NO; i++) { const w = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), mats.glow(0x0ea5e9, 2.8)); scene.add(w); outs.push(w); }
+  lampT = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), mats.glow(0xff9500, 0.3));
+  lampT.position.set(-0.55, 1.15, 0);
+  lampK = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), mats.glow(0x38bdf8, 0.3));
+  lampK.position.set(0.55, 1.15, 0);
+  scene.add(lampT, lampK);
+  sig = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), mats.glow(0xffd60a, 2.4));
+  scene.add(sig);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('salt', 1).start + 0.8), type: 'bounce', pitchIndex: 6, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('sense', 3).start + 0.8), type: 'bounce', pitchIndex: 4, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('act', 4).start + 0.6), type: 'win', intensity: 0.45 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 2.5), type: 'win', intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+// random point in the blood box but outside the cell (radius r)
+function outside(i, k, r, t) {
+  for (let j = 0; j < 8; j++) {
+    const x = lerp(-BOX.x + 0.05, BOX.x - 0.05, hash(i, k + j * 3)), y = lerp(-BOX.y + 0.05, BOX.y - 0.05, hash(i, k + j * 3 + 1)), z = lerp(-BOX.z + 0.05, BOX.z - 0.05, hash(i, k + j * 3 + 2));
+    if (x * x + y * y + z * z > (r + 0.06) * (r + 0.06)) return V(x + 0.02 * Math.sin(t * 1.3 + i), y + 0.02 * Math.cos(t * 1.1 + i), z).add(C);
+  }
+  return V(BOX.x - 0.08, BOX.y - 0.08, 0).add(C);
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('salt', 1), lSh = getLine('shrink', 2), lSe = getLine('sense', 3), lA = getLine('act', 4), lV = getLine('verdict', 5);
+  const sl = saltLevel(t), sk = shrink(t), wi = waterIn(t);
+  const r = lerp(R0, R1, sk);
+  cell.scale.setScalar(r);
+  const nS = Math.round(NS * (0.2 + 0.8 * sl));
+  salts.forEach((s, i) => { s.visible = i < nS; s.position.copy(outside(i, 1, r, t)); s.rotation.set(t + i, t * 0.7, 0); });
+  const nW = Math.round(NW * (0.5 + 0.5 * wi));
+  waters.forEach((w, i) => { w.visible = i < nW; w.position.copy(outside(i, 40, r, t)); });
+  // water leaving the cell while it shrinks
+  const flowOn = t > lSh.start + 0.2 && t < lSh.end;
+  outs.forEach((w, i) => {
+    const u = ((t - lSh.start) * 0.5 + i / NO) % 1, th = hash(i, 90) * 6.28, ph = hash(i, 91) * 3.14;
+    const dir = V(Math.cos(th) * Math.sin(ph), Math.cos(ph) * 0.8, Math.sin(th) * Math.sin(ph) * 0.6).normalize();
+    w.visible = flowOn;
+    w.position.copy(C).addScaledVector(dir, lerp(r * 0.6, r + 0.35, u));
+  });
+  // signal from the cell up to the two indicators
+  const sOn = t > lSe.start + 0.3 && t < lV.start;
+  sig.visible = sOn;
+  if (sOn) {
+    const u = ((t - lSe.start) * 0.7) % 1, side = Math.floor((t - lSe.start) * 0.7) % 2 ? lampK.position : lampT.position;
+    sig.position.copy(C).add(V(0, r, 0)).lerp(side, u);
+  }
+  const lit = smooth(lA.start + 0.2, lA.start + 0.8, t) * (1 - smooth(lV.start + 1.5, lV.start + 2.8, t));
+  lampT.material.emissiveIntensity = 0.3 + 2.5 * lit;
+  lampK.material.emissiveIntensity = 0.3 + 2.5 * lit;
+  const sh = microShake(t, lA.start + 0.6, 0.02, 0.2);
+  const target = V(0, 0.42, 0);
+  const dist = 4.6;
+  const ang = 0.4 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.7, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('BLOOD (WHITE = SALT, BLUE = WATER)', V(0, C.y - BOX.y + 0.12, BOX.z), '#FF2D55', 14);
+  if (t > 0.5 && t < lSe.start + 0.4) label('SENSOR CELL', V(C.x, C.y - r - 0.12, 0.4), '#34C759', 16);
+  if (t > lS.start + 0.4 && t < lSh.start + 0.4) label('MORE SALT', V(0.6, C.y + BOX.y + 0.1, 0), '#FFFFFF', 17);
+  if (flowOn) label('WATER LEAVES → CELL SHRINKS', V(0, C.y + BOX.y + 0.1, 0), '#38BDF8', 16);
+  if (t > lSe.start + 0.3 && t < lV.start + 2.8) {
+    label('THIRST', V(lampT.position.x, lampT.position.y + 0.17, 0), '#FF9500', 17);
+    label('KIDNEYS: KEEP WATER', V(lampK.position.x, lampK.position.y + 0.17, 0), '#38BDF8', 15);
+  }
+  if (t > lSe.start + 0.4 && t < lA.start) label('BRAIN SENSES THE SHRINK', V(0, C.y + BOX.y + 0.1, 0), '#FFD60A', 16);
+  if (t > lV.start + 0.4) label('WATER IN → CELL REFILLS', V(0, C.y + BOX.y + 0.1, 0), '#34C759', 17);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY SALT MAKES YOU THIRSTY', subtitle: 'OSMOSIS · ONE CELL SHOWN · BRAIN & KIDNEYS NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'BLOOD SALT', value: sl > 0.7 && wi < 0.5 ? 'HIGHER' : wi > 0.5 ? 'BALANCED' : 'NORMAL', color: '#FFFFFF' },
+      { label: 'SENSOR CELL', value: sk > 0.6 ? 'SHRUNK' : sk > 0.1 ? 'SHRINKING' : 'NORMAL', color: '#34C759' },
+      { label: 'RESPONSE', value: lit > 0.5 ? 'THIRST + ADH' : '—', color: '#FF9500' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

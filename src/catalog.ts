@@ -61,7 +61,9 @@ export type PhysicsNiche =
   | "magnus-curve"
   | "ladder-slip"
   | "curve-grip"
-  | "tightrope-pole";
+  | "tightrope-pole"
+  | "ship-float"
+  | "straw-pressure";
 
 export type PhysicsJob = {
   id: string;
@@ -190,6 +192,36 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "straw-pressure-seed340",
+    channel: "physics",
+    niche: "straw-pressure",
+    seed: 340,
+    seconds: 23,
+    hook: "HOW DOES A STRAW WORK?",
+    narration:
+      "Why can you drink through a straw? You do not actually pull the drink up. When you sip, you lower the air pressure inside the straw. The air outside keeps pressing down on the drink with about one hundred kilopascals. That outside push shoves the drink up the straw toward your mouth. No outside air, no straw trick. Comment SIP.",
+    title: "You Don't Suck a Drink Up a Straw — Air Pushes It",
+    description:
+      "When you sip, you don't pull the drink up — you lower the air pressure inside the straw a little. The air outside still presses on the open surface of the drink with about 101 kilopascals at sea level, and that pressure difference pushes the drink up the straw. The lift is height = pressure difference ÷ (density × g): about 1 kilopascal raises water about 10 centimeters. That's also why there's a limit: even a perfect vacuum could only lift water about 10.3 meters, and on the Moon, with no air pressing on the drink, a straw wouldn't work. Water-like drink assumed; air particles illustrative, not to scale.\n\n#shorts #physics #airpressure #science #straw",
+    tags: ["how does a straw work", "air pressure explained", "atmospheric pressure", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "ship-float-seed339",
+    channel: "physics",
+    niche: "ship-float",
+    seed: 339,
+    seconds: 27,
+    hook: "HOW DOES STEEL FLOAT?",
+    narration:
+      "How does a steel ship weighing thousands of tons float? Steel is about eight times denser than water, so a solid block sinks. But a hull is mostly air, shaped like a giant bowl. It sinks until it pushes aside water that weighs as much as the whole ship. Then the water pushes up with exactly that much force, and it floats. Pierce the hull, water fills the air space, and it sinks. Comment FLOAT.",
+    title: "Why a Steel Ship Floats but a Steel Block Sinks",
+    description:
+      "Steel is about 7.85 times denser than water, so a solid steel block sinks: a 6-tonne block is only 0.76 cubic meters and can push aside at most 0.76 tonnes of water. Shape the same 6 tonnes of steel into a hull, and most of its volume is air. Archimedes' principle: water pushes up on an object with a force equal to the weight of the water it pushes aside. The example hull (3 m × 2 m) sinks until it has pushed aside 6 cubic meters — 6 tonnes — of fresh water, about 1 meter deep, and then buoyancy equals weight and it floats. Flood the hull and the air space fills with water, so it sinks. Example numbers; fresh water; rise in water level, sloshing and drag not shown; not to scale.\n\n#shorts #physics #buoyancy #archimedes #science",
+    tags: ["why do ships float", "archimedes principle", "buoyancy explained", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -828,6 +860,26 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Inside the fuel tank sits a sending unit: a hollow float on a hinged arm that rides the surface of the fuel. The arm's pivot slides a contact along a resistor strip, so the electrical resistance changes with the fuel level. In one common example scale it reads about 10 ohms full and about 73 ohms empty (other cars use different ranges). The gauge, or the car's computer, reads that resistance and moves the needle, usually damped so sloshing fuel doesn't make it jump. When the float sinks low enough, the low-fuel light comes on. Tank and parts simplified, not to scale; pump and fuel lines not shown. Simplified educational model.\n\n#shorts #cars #fuelgauge #engineering #howitworks",
     tags: ["how a fuel gauge works", "fuel sending unit", "fuel float", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-garage-door-spring",
+    channel: "explainer",
+    episode: "garage-door-spring",
+    title: "Why a Heavy Garage Door Lifts So Easily",
+    description:
+      "A garage door can weigh 150 pounds or more (this example uses 150 lb; real doors vary). The trick is the torsion spring on the bar above the door. When the door is closed, the spring is twisted tight and stores energy. Cables run from the bottom corners of the door to drums on that bar. As the door opens, the spring unwinds, turning the drums and reeling in the cables. As more panels roll onto the horizontal tracks, less weight hangs on the cables, and the unwinding spring gives less help at the same time, so the door stays nearly balanced the whole way. On a well-adjusted door you only supply the small difference. Broken spring? Don't touch it; the stored energy is dangerous, so call a pro. Opener and hardware simplified; not to scale. Simplified educational model.\n\n#shorts #garage #engineering #howitworks #springs",
+    tags: ["how a garage door spring works", "torsion spring", "garage door explained", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-nail-clipper-levers",
+    channel: "explainer",
+    episode: "nail-clipper-levers",
+    title: "Nail Clippers Are Two Levers in One",
+    description:
+      "Nail clippers are a compound lever: two levers working in series. The top handle pivots near the front, so your thumb pushes far from the pivot while the pin sits very close to it. In this example the thumb is 7 times farther from the pivot than the pin, so the pin gets about 7 times your push. The pin pulls the two spring-steel jaw arms together; they form a second lever, hinged at the back, that passes most of that force (about 0.8 times in this example) to the cutting edges. Overall: an example 20 N squeeze becomes roughly 110 N at the edges. Ideal levers; friction and the arms' spring stiffness are ignored, and jaw motion is exaggerated so you can see it. Example dimensions; not to scale. Simplified educational model.\n\n#shorts #engineering #levers #howitworks #physics",
+    tags: ["how nail clippers work", "compound lever", "lever mechanical advantage", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2193,6 +2245,24 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "straw-pressure": {
+    hooks: ["HOW DOES A STRAW WORK?", "YOU DON'T PULL IT", "AIR DOES THE PUSHING"],
+    narrations: [
+      "Sipping lowers the pressure in the straw; the air outside pushes the drink up.",
+      "About one kilopascal of pressure difference lifts water about ten centimeters.",
+    ],
+    titlePrefix: "Air Pressure",
+    topic: "air pressure and drinking straws",
+  },
+  "ship-float": {
+    hooks: ["HOW DOES STEEL FLOAT?", "SOLID STEEL SINKS", "A HULL IS MOSTLY AIR"],
+    narrations: [
+      "A steel hull floats because it pushes aside its own weight in water before it runs out of hull.",
+      "The same steel as a solid block can only push aside a fraction of its weight in water, so it sinks.",
+    ],
+    titlePrefix: "Buoyancy",
+    topic: "Archimedes principle and buoyancy",
+  },
   "tightrope-pole": {
     hooks: ["WHY THE LONG POLE?", "HARDER TO TIP", "MORE TIME TO RECOVER"],
     narrations: [
@@ -2565,6 +2635,8 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "ladder-slip": "Ladder Slip",
   "curve-grip": "Curve Grip",
   "tightrope-pole": "Tightrope Pole",
+  "ship-float": "Ship Float",
+  "straw-pressure": "Straw Pressure",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2629,6 +2701,8 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "ladder-slip": "GUESS THE ANGLE",
   "curve-grip": "GUESS THE SPEED",
   "tightrope-pole": "GUESS THE TIME",
+  "ship-float": "GUESS IF IT FLOATS",
+  "straw-pressure": "GUESS THE MAX HEIGHT",
 };
 
 function formatEpisodeLabel(slug: string): string {

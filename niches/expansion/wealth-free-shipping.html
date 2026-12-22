@@ -1,0 +1,152 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: the free-shipping threshold trap (EXAMPLE numbers).
+  Cart $35, shipping $6, free shipping from $50. Option A: pay shipping → $41. Option B: add a $15 item to reach $50 →
+  $50, i.e. $9 more out of pocket. B only wins if you'd buy that $15 item soon anyway (then you save the $6).
+  Example numbers only; no store, retailer or product implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "That free shipping deal can cost you more than the shipping.", caption: 'FREE SHIPPING TRAP?' },
+  { id: 'cart', text: "Example: your cart is thirty five dollars, and shipping is six.", caption: '$35 + $6 SHIPPING' },
+  { id: 'add', text: "Free shipping starts at fifty, so you add a fifteen dollar item.", caption: '+$15 TO GET FREE SHIPPING' },
+  { id: 'cmp', text: "Now you pay fifty instead of forty one. That's nine dollars more.", caption: '$50 vs $41' },
+  { id: 'only', text: "It only wins if you'd buy that item soon anyway.", caption: 'ONLY IF YOU NEED IT' },
+  { id: 'verdict', text: "Otherwise, pay the shipping or wait and bundle. Comment CART.", caption: "COMMENT 'CART'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FLOOR = -0.85, HU = 0.018, AX = -0.42, BX = 0.42, BW = 0.44;
+const yOf = (usd) => FLOOR + usd * HU;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let a1 = null, a2 = null, b1 = null, b2 = null, line = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function slab(mat) {
+  const g = new THREE.BoxGeometry(BW, 1, 0.3);
+  g.translate(0, 0.5, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.add(addXrayEdges(g, 0xffffff, 0.45));
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.6), mats.darkMetal);
+  base.position.set(0, FLOOR - 0.025, 0);
+  scene.add(base);
+  a1 = slab(mats.gold); a2 = slab(mats.glow(0xff3b30, 0.6));
+  b1 = slab(mats.gold); b2 = slab(mats.emerald);
+  a1.position.set(AX, FLOOR, 0); b1.position.set(BX, FLOOR, 0);
+  scene.add(a1, a2, b1, b2);
+  const pts = [];
+  for (let i = 0; i < 20; i += 2) pts.push(V(-0.8 + (i / 20) * 1.6, yOf(50), 0.17), V(-0.8 + ((i + 1) / 20) * 1.6, yOf(50), 0.17));
+  line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x30d158, transparent: true }));
+  scene.add(line);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('cart', 1).start + 1.4), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('add', 2).start + 1.4), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('cmp', 3).start + 0.8), type: 'break', pitchIndex: 2, intensity: 0.5 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.6), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lC = getLine('cart', 1), lA = getLine('add', 2), lM = getLine('cmp', 3), lO = getLine('only', 4), lV = getLine('verdict', 5);
+  const rise = smooth(0.1, 1.2, t);
+  const s1 = smooth(lC.start + 0.6, lC.start + 1.4, t), s2 = smooth(lA.start + 0.6, lA.start + 1.4, t);
+  a1.scale.y = b1.scale.y = Math.max(0.001, 35 * HU * rise);
+  a2.visible = s1 > 0.01; a2.scale.y = 6 * HU; a2.position.set(AX, lerp(yOf(35) + 0.5, yOf(35), s1), 0);
+  b2.visible = s2 > 0.01; b2.scale.y = 15 * HU; b2.position.set(BX, lerp(yOf(35) + 0.6, yOf(35), s2), 0);
+  line.visible = t > lA.start + 0.2;
+  const sh = microShake(t, lM.start + 0.8, 0.03, 0.2);
+  const target = V(0.0, FLOOR + 0.78, 0);
+  const dist = 4.0;
+  const ang = 0.16 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.45, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const totA = 35 + (s1 > 0.5 ? 6 : 0), totB = 35 + (s2 > 0.5 ? 15 : 0);
+  label('PAY SHIPPING', V(AX, FLOOR - 0.14, 0.3), '#FFD60A', 15);
+  label('ADD AN ITEM', V(BX, FLOOR - 0.14, 0.3), '#FFD60A', 15);
+  if (t > 0.6) label('CART $35', V(AX, yOf(17), 0.2), '#FFFFFF', 15);
+  if (t > 0.6) label('CART $35', V(BX, yOf(17), 0.2), '#FFFFFF', 15);
+  if (s1 > 0.6) label('SHIPPING $6', V(AX, yOf(38), 0.2), '#FFFFFF', 14);
+  if (s2 > 0.6) label('+$15 ITEM', V(BX, yOf(42.5), 0.2), '#FFFFFF', 15);
+  if (line.visible) label('FREE SHIPPING AT $50', V(-0.05, yOf(50) + 0.08, 0.2), '#30D158', 15);
+  if (t > lM.start + 0.3) {
+    label(`$${totA}`, V(AX, yOf(totA) + 0.12, 0.2), '#FFD60A', 24);
+    label(`$${totB}`, V(BX, yOf(totB) + 0.12, 0.2), '#FFD60A', 24);
+  }
+  if (t > lM.start + 0.8 && t < lO.start) label('+$9 OUT OF POCKET', V(0, yOf(50) + 0.42, 0.2), '#FF3B30', 19);
+  if (t > lO.start + 0.3) label("WINS ONLY IF YOU'D BUY IT ANYWAY", V(0, yOf(50) + 0.42, 0.2), '#30D158', 17);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'THE FREE SHIPPING MATH', subtitle: 'EXAMPLE NUMBERS · NO STORE OR PRODUCT IMPLIED', progress: p,
+    metrics: [
+      { label: 'PAY SHIPPING', value: `$${totA}`, color: '#FFD60A' },
+      { label: 'ADD AN ITEM', value: `$${totB}`, color: '#30D158' },
+      { label: 'DIFFERENCE', value: t > lM.start + 0.8 ? '+$9' : '—', color: '#FF3B30' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

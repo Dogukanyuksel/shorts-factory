@@ -51,14 +51,14 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Opportunity cost of a $40,000 car vs a $25,000 car — invest the $15,000 difference for 10 years at an assumed 7%. → `wealth-car-upgrade-cost`
 - [x] Stacked discounts — "20% off, then another 20% off" is 36% off, not 40% ($100 → $80 → $64). → `wealth-stacked-discounts`
 - [x] Driving across town to save 10¢ a gallon — 12 gallons saves $1.20 vs extra fuel for a 10-mile round trip (example MPG and price). → `wealth-gas-detour`
-- [ ] Free-shipping threshold — adding a $15 item to save $6 shipping on a $35 order (example numbers).
+- [x] Free-shipping threshold — adding a $15 item to save $6 shipping on a $35 order (example numbers). → `wealth-free-shipping`
 - [ ] Cost per wear — a $120 coat worn 150 times vs a $40 coat worn 30 times (example; label assumptions).
 - [ ] Round-up savings — rounding ~2 purchases a day up by an average $0.50 → about $365 a year (example).
 - [ ] Out-of-network ATM fees — $4.50 total per withdrawal, twice a week → about $468 a year (example fee; cite typical range).
 - [ ] Phone upgrade every 2 years vs every 4 — $1,000 phone, example resale values, cost per year.
 - [ ] Credit card rewards points — 60,000 points worth $600 at 1¢ each vs $420 at 0.7¢ (example redemption values).
 - [ ] A 5% raise vs a $2,000 bonus on a $50,000 salary over 3 years (example; raise compounds into later years).
-- [ ] Paying a $1,200 annual insurance premium yearly vs monthly at $108 — the implied extra cost (example numbers).
+- [x] Paying a $1,200 annual insurance premium yearly vs monthly at $108 — the implied extra cost (example numbers). → `wealth-monthly-premium`
 
 
 ## Bio Mechanics (bio)
@@ -96,9 +96,9 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it. → `bio-fever-thermostat`
 - [x] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate). → `bio-sweat-cooling`
 - [ ] Why a bruise changes color — hemoglobin breaks down from red-purple to green to yellow over days.
-- [ ] Why you blush — adrenaline widens blood vessels in the face (cheeks have many near the surface).
+- [x] Why you blush — adrenaline widens blood vessels in the face (cheeks have many near the surface). → `bio-why-blush`
 - [ ] Why your eyelid twitches — small involuntary muscle spasms, often linked to fatigue or caffeine (see a doctor if it lasts weeks).
-- [ ] Why salty food makes you thirsty — blood gets saltier and the brain's thirst center responds.
+- [x] Why salty food makes you thirsty — blood gets saltier and the brain's thirst center responds. → `bio-salty-thirst`
 - [ ] Why your fingernails grow faster than your toenails — nails grow ~3 mm/month vs ~1 mm (sourced estimates).
 - [ ] Why your fingerprints are unique — ridges form in the womb under random pressures and stresses.
 - [ ] Why freckles appear in the sun — melanocytes make more melanin in patches.
@@ -139,9 +139,9 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why a car turning too fast slides out — needed sideways force mv²/r grows with speed squared. → `curve-grip-seed337`
 - [x] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up). → siren-doppler-seed332
 - [ ] Why a heavy truck needs far longer to stop — same friction per kg, but stopping distance grows with v² (example speeds).
-- [ ] Why a steel ship floats — it pushes aside water that weighs as much as the ship (Archimedes; example hull).
+- [x] Why a steel ship floats — it pushes aside water that weighs as much as the ship (Archimedes; example hull). → `ship-float-seed339`
 - [ ] Why a ball rolls slower than a block slides down a frictionless ramp — part of the energy goes into spinning.
-- [ ] Why a drinking straw works — air pressure on the drink pushes it up; you only lower the pressure inside.
+- [x] Why a drinking straw works — air pressure on the drink pushes it up; you only lower the pressure inside. → `straw-pressure-seed340`
 - [ ] Why a hammer's head does the work — momentum and short impact time make a big force (example numbers, labelled).
 - [ ] Why a parachute slows you to a safe speed — drag grows with v² until it equals weight (terminal velocity; label drag model).
 - [ ] Why a swing goes higher when you pump — adding energy at the right moment (resonance, simplified).
@@ -188,7 +188,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How car parking sensors measure distance — ultrasonic pulses and echo time (speed of sound ≈ 343 m/s). → `explainer-parking-sensor-echo`
 - [x] How a car fuel gauge reads the tank — a float on an arm moves a variable resistor. → `explainer-fuel-gauge-float`
 - [ ] How a tire pressure sensor warns you — a sensor in the wheel radios pressure readings to the car.
-- [ ] How a garage door lifts easily — a wound torsion spring balances most of the door's weight.
+- [x] How a garage door lifts easily — a wound torsion spring balances most of the door's weight. → `explainer-garage-door-spring`
 - [ ] How a bicycle hub dynamo makes light — magnets spin past coils inside the hub.
-- [ ] How nail clippers multiply your force — two levers working together (compound lever).
+- [x] How nail clippers multiply your force — two levers working together (compound lever). → `explainer-nail-clipper-levers`
 - [ ] How a sonic electric toothbrush moves — an oscillating motor shakes the head hundreds of times per second.

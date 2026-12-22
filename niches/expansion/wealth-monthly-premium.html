@@ -1,0 +1,154 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: paying an insurance premium monthly vs yearly (EXAMPLE numbers).
+  $1,200 once a year vs $108 a month = $1,296 → $96 extra (8%). Treating the monthly plan as a loan of the yearly price
+  repaid in 12 payments made at the start of each month: monthly rate ≈ 1.43% → ≈ 17% APR (nominal, ≈ 19% effective).
+  Installment fees vary by insurer; example numbers only; no insurer or product implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Paying your insurance monthly can quietly cost you extra.", caption: 'MONTHLY COSTS MORE?' },
+  { id: 'year', text: "Example: a policy costs twelve hundred dollars, paid once a year.", caption: '$1,200 ONCE A YEAR' },
+  { id: 'month', text: "Or one hundred eight dollars a month. That adds up to twelve ninety six.", caption: '$108 × 12 = $1,296' },
+  { id: 'extra', text: "The extra ninety six dollars is the price of spreading it out.", caption: '+$96 TO SPREAD IT OUT' },
+  { id: 'apr', text: "That works out like borrowing at about seventeen percent interest.", caption: 'LIKE ~17% INTEREST' },
+  { id: 'verdict', text: "If you can pay upfront, compare the yearly price. Comment PREMIUM.", caption: "COMMENT 'PREMIUM'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FLOOR = -0.85, HU = 0.00075, AX = -0.42, BX = 0.42, BW = 0.44;
+const yOf = (usd) => FLOOR + usd * HU;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let yearB = null, months = [], extra = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function slab(mat, h) {
+  const g = new THREE.BoxGeometry(BW, h, 0.3);
+  g.translate(0, h / 2, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.add(addXrayEdges(g, 0xffffff, 0.45));
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.6), mats.darkMetal);
+  base.position.set(0, FLOOR - 0.025, 0);
+  scene.add(base);
+  yearB = slab(mats.gold, 1);
+  yearB.position.set(AX, FLOOR, 0);
+  scene.add(yearB);
+  for (let i = 0; i < 12; i++) {
+    const m = slab(mats.emerald, 108 * HU - 0.008);
+    scene.add(m);
+    months.push(m);
+  }
+  // the $96 part above the $1,200 level, highlighted
+  extra = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.04, 96 * HU, 0.34), new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.35, depthWrite: false }));
+  extra.position.set(BX, yOf(1200 + 48), 0);
+  extra.add(addXrayEdges(new THREE.BoxGeometry(BW + 0.04, 96 * HU, 0.34), 0xff3b30, 1.0));
+  scene.add(extra);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const lM = getLine('month', 2);
+  EVENTS = [];
+  for (let i = 0; i < 12; i += 3) EVENTS.push({ t: lM.start + 0.4 + i * 0.28, type: 'bounce', pitchIndex: 3 + i / 3, intensity: 0.3 });
+  EVENTS.push({ t: getLine('extra', 3).start + 0.6, type: 'break', pitchIndex: 2, intensity: 0.5 });
+  EVENTS.push({ t: getLine('apr', 4).start + 0.8, type: 'win', intensity: 0.5 });
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lY = getLine('year', 1), lM = getLine('month', 2), lE = getLine('extra', 3), lA = getLine('apr', 4), lV = getLine('verdict', 5);
+  // hook: a few monthly slabs drop in as a teaser; full year block rises in 'year'; 12 months stack in 'month'
+  const yr = Math.max(0.35 * smooth(0.2, 1.2, t), smooth(lY.start + 0.3, lY.start + 1.4, t));
+  yearB.scale.y = Math.max(0.001, 1200 * HU * yr);
+  const nM = t < lM.start ? 3 * smooth(0.4, 2.0, t) : 12 * smooth(lM.start + 0.3, lM.start + 3.6, t);
+  months.forEach((m, i) => {
+    const s = clamp(nM - i, 0, 1);
+    m.visible = s > 0.01;
+    m.position.set(BX, yOf(i * 108) + (1 - s) * 0.4, 0);
+  });
+  const paidM = Math.round(nM) * 108;
+  extra.visible = t > lE.start + 0.3;
+  const sh = microShake(t, lE.start + 0.6, 0.03, 0.2);
+  const target = V(0.0, FLOOR + 0.62, 0);
+  const dist = 4.3;
+  const ang = 0.16 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.45, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('YEARLY', V(AX, FLOOR - 0.14, 0.3), '#FFD60A', 15);
+  label('MONTHLY', V(BX, FLOOR - 0.14, 0.3), '#30D158', 15);
+  if (t > lY.start + 0.8) label('$1,200', V(AX, yOf(1200) + 0.12, 0.2), '#FFD60A', 22);
+  if (t > lM.start + 0.4) label(`${Math.round(nM)} × $108 = $${paidM.toLocaleString('en-US')}`, V(BX, yOf(Math.max(paidM, 400)) + 0.12, 0.2), '#30D158', 17);
+  if (extra.visible) label('+$96 (8%)', V(BX + 0.42, yOf(1248), 0.4), '#FF3B30', 17);
+  if (t > lA.start + 0.4) label('≈ 17% APR IF YOU CALL IT A LOAN', V(0, yOf(1296) + 0.4, 0.2), '#FF3B30', 17);
+  if (t > lV.start + 0.4) label('INSTALLMENT FEES VARY BY INSURER', V(0, FLOOR - 0.36, 0.3), '#FFFFFF', 14);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'MONTHLY vs YEARLY PREMIUM', subtitle: 'EXAMPLE POLICY · NO INSURER OR PRODUCT IMPLIED', progress: p,
+    metrics: [
+      { label: 'YEARLY', value: '$1,200', color: '#FFD60A' },
+      { label: 'MONTHLY TOTAL', value: t > lM.start + 0.4 ? `$${paidM.toLocaleString('en-US')}` : '—', color: '#30D158' },
+      { label: 'IMPLIED RATE', value: t > lA.start + 0.4 ? '≈ 17% APR' : '—', color: '#FF3B30' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

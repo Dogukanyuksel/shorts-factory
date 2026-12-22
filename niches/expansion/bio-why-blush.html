@@ -1,0 +1,180 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why we blush. Embarrassment activates the sympathetic ("fight-or-flight") nervous system;
+  adrenaline is released, and in the face small blood vessels widen. Cheeks have many vessels close to the surface, so
+  more blood near the skin makes it look red and feel warm; it fades as the signal settles. Exact mechanism still studied.
+  Shown as a simplified skin cross-section: layers, vessel count and particles illustrative; not to scale; no numbers.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your cheeks turn red when you're embarrassed, and you can't stop it.", caption: 'WHY DO WE BLUSH?' },
+  { id: 'adr', text: "Embarrassment switches on your fight-or-flight system and releases adrenaline.", caption: 'ADRENALINE RELEASED' },
+  { id: 'wide', text: "In your face, that signal makes small blood vessels widen.", caption: 'VESSELS WIDEN' },
+  { id: 'close', text: "Your cheeks have lots of these vessels close to the surface.", caption: 'CLOSE TO THE SURFACE' },
+  { id: 'red', text: "More blood flows near the skin, so it looks red and feels warm.", caption: 'RED AND WARM' },
+  { id: 'verdict', text: "It fades in minutes as the signal settles. Comment BLUSH.", caption: "COMMENT 'BLUSH'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const TOP = 0.3, SKIN = 0.14, NV = 5, NPV = 14, NA = 18;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let skin = null, vessels = [], cells = [], adr = [], heat = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// blush level 0..1: brief preview in the hook, builds in 'wide', holds, fades in 'verdict'
+function blush(t) {
+  const lW = getLine('wide', 2), lV = getLine('verdict', 5);
+  const pre = 0.5 * Math.sin(Math.PI * clamp((t - 0.3) / 2.4, 0, 1));
+  return Math.max(pre, smooth(lW.start + 0.3, lW.end, t) * (1 - smooth(lV.start + 0.5, lV.end - 0.8, t)));
+}
+const VY = (i) => TOP - SKIN - 0.1 - (i % 2) * 0.12 - Math.floor(i / 2) * 0.05;
+const VZ = (i) => lerp(-0.3, 0.3, i / (NV - 1));
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -0.9 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const dg = new THREE.BoxGeometry(2.0, 0.9, 0.8);
+  const derm = new THREE.Mesh(dg, new THREE.MeshPhysicalMaterial({ color: 0xf2c4b0, roughness: 0.7, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
+  derm.position.set(0, TOP - SKIN - 0.45, 0);
+  derm.add(addXrayEdges(dg, 0x34c759, 0.4));
+  scene.add(derm);
+  const sg = new THREE.BoxGeometry(2.0, SKIN, 0.8);
+  skin = new THREE.Mesh(sg, new THREE.MeshPhysicalMaterial({ color: 0xe8b9a0, roughness: 0.55, transparent: true, opacity: 0.55, depthWrite: false, emissive: 0xff2d55, emissiveIntensity: 0.0 }));
+  skin.position.set(0, TOP - SKIN / 2, 0);
+  skin.add(addXrayEdges(sg, 0xffffff, 0.4));
+  scene.add(skin);
+  for (let i = 0; i < NV; i++) {
+    const v = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1.9, 20, 1, true).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.4, emissive: 0xff2d55, emissiveIntensity: 0.25, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+    v.position.set(0, VY(i), VZ(i));
+    scene.add(v);
+    vessels.push(v);
+    for (let k = 0; k < NPV; k++) {
+      const c = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mats.glow(0xff2d55, 1.6));
+      c.userData = { v: i, u: k / NPV, a: k * 2.4 };
+      scene.add(c);
+      cells.push(c);
+    }
+  }
+  for (let i = 0; i < NA; i++) { const a = new THREE.Mesh(new THREE.OctahedronGeometry(0.025), mats.glow(0xffd60a, 2.0)); a.userData = { k: i }; scene.add(a); adr.push(a); }
+  for (let i = 0; i < 8; i++) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 6, 16, Math.PI), mats.glow(0xff9500, 1.6)); h.userData = { k: i }; scene.add(h); heat.push(h); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('adr', 1).start + 0.6), type: 'bounce', pitchIndex: 6, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('wide', 2).start + 1.2), type: 'bounce', pitchIndex: 4, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('red', 4).start + 0.6), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lA = getLine('adr', 1), lW = getLine('wide', 2), lC = getLine('close', 3), lR = getLine('red', 4), lV = getLine('verdict', 5);
+  const b = blush(t);
+  const r = lerp(0.028, 0.055, b);
+  vessels.forEach((v) => { v.scale.set(1, r, r); v.material.emissiveIntensity = 0.25 + 0.6 * b; });
+  const speed = 0.12 + 0.25 * b;
+  cells.forEach((c) => {
+    const d = c.userData, u = (d.u + t * speed) % 1;
+    c.position.set(lerp(-0.93, 0.93, u), VY(d.v) + Math.cos(d.a + t) * r * 0.5, VZ(d.v) + Math.sin(d.a + t) * r * 0.5);
+    c.visible = d.u < 0.45 + 0.55 * b;
+  });
+  skin.material.color.setHex(0xe8b9a0).lerp(new THREE.Color(0xff6b7d), 0.75 * b);
+  skin.material.emissiveIntensity = 0.45 * b;
+  // adrenaline drifts in from the left during 'adr' and 'wide'
+  const aOn = t > lA.start + 0.2 && t < lC.start + 0.5;
+  adr.forEach((a) => {
+    const k = a.userData.k, u = ((t - lA.start) * 0.22 + k / NA) % 1;
+    a.visible = aOn;
+    a.position.set(lerp(-1.25, 0.9, u), VY(k % NV) + 0.08 * Math.sin(k * 3 + t * 2), VZ(k % NV) + 0.05);
+    a.rotation.set(t * 2 + k, t * 1.5, 0);
+  });
+  const hOn = t > lR.start + 0.3 && b > 0.3;
+  heat.forEach((h) => {
+    const k = h.userData.k, u = ((t * 0.4) + k / 8) % 1;
+    h.visible = hOn;
+    h.position.set(lerp(-0.8, 0.8, (k * 0.37) % 1), TOP + 0.05 + u * 0.5, lerp(-0.25, 0.25, (k * 0.61) % 1));
+    h.scale.setScalar(1 - u * 0.5);
+  });
+  const sh = microShake(t, lR.start + 0.6, 0.02, 0.2);
+  const zoom = smooth(lC.start + 0.2, lC.start + 1.0, t) * (1 - smooth(lR.end - 0.4, lR.end + 0.4, t));
+  const target = V(0, lerp(0.3, 0.3, zoom), 0);
+  const dist = lerp(4.4, 3.9, zoom);
+  const ang = 0.55 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 1.1, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t < lA.start + 0.5) label('CHEEK SKIN (CROSS-SECTION)', V(0, TOP + 0.45, 0), '#FFFFFF', 17);
+  if (t > lA.start + 0.6 && t < lW.end) label('ADRENALINE', V(-0.7, TOP + 0.35, 0.3), '#FFD60A', 18);
+  if (t > lW.start + 0.6 && t < lC.start + 0.4) label('VESSELS WIDEN', V(0.3, VY(4) - 0.38, 0.4), '#FF2D55', 18);
+  if (t > lC.start + 0.4 && t < lR.start + 0.4) {
+    label('THIN SKIN LAYER', V(0.6, TOP + 0.32, 0.4), '#FFFFFF', 16);
+    label('VESSELS CLOSE TO THE SURFACE', V(0.0, VY(4) - 0.38, 0.4), '#FF2D55', 16);
+  }
+  if (hOn) label('RED + WARM', V(0, TOP + 0.45, 0.2), '#FF9500', 20);
+  if (t > lV.start + 1.0) label('FADES AS THE SIGNAL SETTLES', V(0, VY(4) - 0.38, 0.4), '#34C759', 17);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY DO WE BLUSH?', subtitle: 'SIMPLIFIED SKIN CROSS-SECTION · NOT TO SCALE · MECHANISM STILL STUDIED', progress: p,
+    metrics: [
+      { label: 'SIGNAL', value: aOn ? 'ADRENALINE' : t > lV.start + 1 ? 'SETTLING' : '—', color: '#FFD60A' },
+      { label: 'VESSELS', value: b > 0.6 ? 'WIDENED' : b > 0.15 ? 'WIDENING' : 'NORMAL', color: '#FF2D55' },
+      { label: 'SKIN', value: b > 0.6 ? 'RED, WARM' : b > 0.15 ? 'PINKER' : 'NORMAL', color: '#34C759' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
