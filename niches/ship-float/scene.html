@@ -1,0 +1,230 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a steel ship floats (Archimedes' principle).
+  EXAMPLE numbers: a 6-tonne steel hull, 3 m × 2 m footprint, 1.6 m tall; fresh water 1,000 kg/m³ → it settles when it
+  has pushed aside 6 m³ (= 6 t) of water → draft 1.0 m. The same 6 t as a solid steel block (7,850 kg/m³ ≈ 7.85× water)
+  is only 0.76 m³, so it can push aside at most 0.76 t of water and sinks. Flooded hull: the air space fills, average
+  density exceeds water → sinks. Scale 1 m = 0.3 units. Motion eased (water drag and sloshing not modelled).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 27, HOOK = 'HOW DOES STEEL FLOAT?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, dense: 3.45, hull: 8.24, sink: 11.8, push: 16.48, verdict: 20.72 };
+const U = 0.3, FLOORY = -1.25, BS = 0.913 * U, HL = 3 * U, HWD = 2 * U, HH = 1.6 * U, DRAFT = 1.0 * U;
+const BX = -0.85, HX = 0.55;
+const CAPS = [
+  [B.hook, 'HOW DOES STEEL FLOAT?'],
+  [B.dense, 'SOLID STEEL SINKS'],
+  [B.hull, 'A HULL IS MOSTLY AIR'],
+  [B.sink, 'IT PUSHES WATER ASIDE'],
+  [B.push, 'WATER PUSHES BACK UP'],
+  [B.verdict, 'FLOODED = SINKS'],
+  [B.verdict + 3.0, "COMMENT 'FLOAT'"],
+];
+let block = null, hull = null, disp = null, flood = null, wUp = null, wDn = null, water = null;
+
+window.getEvents = () => cachedEvents;
+const blockY = (t) => t < B.dense + 0.5 ? 0.42 : lerp(0.42, FLOORY + BS / 2, smooth(B.dense + 0.5, B.dense + 2.6, t));
+function hullY(t) {
+  const hold = 0.45 + 0.02 * Math.sin(t * 1.6);
+  if (t < B.sink + 0.3) return hold;
+  const settled = -DRAFT + HH / 2 + 0.006 * Math.sin(t * 1.3);
+  if (t < B.verdict + 1.2) return lerp(hold, settled, smooth(B.sink + 0.3, B.sink + 2.4, t));
+  return lerp(settled, FLOORY + HH / 2, smooth(B.verdict + 1.6, B.verdict + 4.2, t));
+}
+const floodF = (t) => smooth(B.verdict + 0.6, B.verdict + 2.6, t);
+
+function plate(w, h, d, x, y, z) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(g, mats.steel);
+  m.position.set(x, y, z);
+  m.add(addXrayEdges(g, 0x00f0ff, 0.5));
+  return m;
+}
+function arrow(color) {
+  const g = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 10), mats.glow(color, 1.8));
+  sh.position.y = 0.5;
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 16), mats.glow(color, 1.8));
+  hd.name = 'head';
+  g.add(sh, hd);
+  g.userData.sh = sh;
+  return g;
+}
+function setArrow(a, base, dir, len) {
+  a.position.copy(base);
+  a.rotation.z = dir > 0 ? 0 : Math.PI;
+  a.userData.sh.scale.y = len;
+  a.userData.sh.position.y = len / 2;
+  a.getObjectByName('head').position.y = len + 0.06;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.0, floorY: FLOORY - 0.03 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const tg = new THREE.BoxGeometry(2.6, -FLOORY, 1.0);
+  water = new THREE.Mesh(tg, new THREE.MeshPhysicalMaterial({ color: 0x1e6fff, roughness: 0.1, transparent: true, opacity: 0.28, depthWrite: false, emissive: 0x0040a0, emissiveIntensity: 0.25 }));
+  water.position.set(-0.15, FLOORY / 2, 0);
+  water.renderOrder = 2;
+  water.add(addXrayEdges(tg, 0x00f0ff, 0.35));
+  scene.add(water);
+  block = new THREE.Mesh(new THREE.BoxGeometry(BS, BS, BS), mats.darkMetal);
+  block.add(addXrayEdges(new THREE.BoxGeometry(BS, BS, BS), 0xff3b30, 0.8));
+  scene.add(block);
+  hull = new THREE.Group();
+  const t = 0.012;
+  hull.add(plate(HL, t, HWD, 0, -HH / 2 + t / 2, 0));
+  hull.add(plate(t, HH, HWD, -HL / 2, 0, 0), plate(t, HH, HWD, HL / 2, 0, 0));
+  hull.add(plate(HL, HH, t, 0, 0, -HWD / 2), plate(HL, HH, t, 0, 0, HWD / 2));
+  hull.children.forEach((m) => { m.material = m.material.clone(); m.material.side = THREE.DoubleSide; });
+  flood = new THREE.Mesh(new THREE.BoxGeometry(HL - 0.03, 1, HWD - 0.03), new THREE.MeshStandardMaterial({ color: 0x1e6fff, transparent: true, opacity: 0.55, emissive: 0x0050c0, emissiveIntensity: 0.4, depthWrite: false }));
+  flood.geometry.translate(0, 0.5, 0);
+  hull.add(flood);
+  scene.add(hull);
+  disp = new THREE.Mesh(new THREE.BoxGeometry(HL + 0.02, 1, HWD + 0.02), new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.22, depthWrite: false }));
+  disp.geometry.translate(0, 0.5, 0);
+  disp.add(addXrayEdges(new THREE.BoxGeometry(HL + 0.02, 1, HWD + 0.02).translate(0, 0.5, 0), 0x00f0ff, 1.0));
+  scene.add(disp);
+  wUp = arrow(0x00f0ff);
+  wDn = arrow(0xff3b30);
+  scene.add(wUp, wDn);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 27;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: B.dense + 0.9, type: 'bounce', pitchIndex: 2, intensity: 0.4 },
+    { t: B.dense + 2.6, type: 'break', pitchIndex: 1, intensity: 0.5 },
+    { t: B.sink + 0.9, type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: B.push + 0.5, type: 'win', pitchIndex: 4, intensity: 0.5 },
+    { t: B.verdict + 4.2, type: 'break', pitchIndex: 1, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  block.position.set(BX, blockY(t), 0);
+  block.rotation.y = 0.3;
+  const hy = hullY(t);
+  hull.position.set(HX, hy, 0);
+  const ff = floodF(t);
+  flood.visible = ff > 0.01;
+  flood.position.y = -HH / 2 + 0.012;
+  flood.scale.y = Math.max(0.001, (HH - 0.03) * ff);
+  // submerged part of the hull = water pushed aside (outer volume below the surface, capped at hull height)
+  const bottom = hy - HH / 2, sub = clamp(-bottom, 0, HH);
+  const showD = t > B.sink + 0.6 && t < B.verdict + 0.8;
+  disp.visible = showD && sub > 0.005;
+  disp.position.set(HX, bottom, 0);
+  disp.scale.y = Math.max(0.001, sub);
+  const tonnes = Math.min(6, (sub / U) * 6);
+  const showF = t > B.push && t < B.verdict + 0.5;
+  wUp.visible = wDn.visible = showF;
+  if (showF) {
+    const L = 0.38 * smooth(B.push, B.push + 0.8, t);
+    setArrow(wUp, V(HX - 0.12, bottom - 0.02 - L - 0.14, 0.4), 1, L);
+    setArrow(wDn, V(HX + 0.12, hy + HH / 2 + 0.02 + L + 0.14, 0.4), -1, L);
+  }
+  const sh = microShake(t, B.dense + 2.6, 0.05, 0.25) + microShake(t, B.verdict + 4.2, 0.05, 0.25);
+  const target = V(-0.12, -0.05, 0);
+  const ang = 0.12 + 0.05 * Math.sin(t * 0.3);
+  const dist = 6.0;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + sh, target.y + 0.75, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('6 t SOLID STEEL', V(BX, blockY(t) + BS / 2 + 0.12, 0.2), '#FF3B30', 16);
+  label('6 t STEEL HULL', V(HX, hy + HH / 2 + 0.12, 0.2), '#00F0FF', 16);
+  if (t > B.dense + 1.6 && t < B.hull + 0.5) label('≈ 7.85× DENSER THAN WATER', V(BX, 0.25, 0.5), '#FF3B30', 15);
+  if (t > B.dense + 2.4 && t < B.verdict) label('MAX PUSH-UP 0.76 t < 6 t', V(BX, 0.08, 0.5), '#FF3B30', 14);
+  if (t > B.hull + 0.3 && t < B.sink + 0.5) label('3 m × 2 m · MOSTLY AIR', V(HX, hy - HH / 2 - 0.15, 0.4), '#FFFFFF', 15);
+  if (showD) label(`WATER PUSHED ASIDE: ${tonnes.toFixed(1)} t`, V(HX, bottom - 0.2, 0.5), '#00F0FF', 16);
+  if (showF) {
+    label('WEIGHT 6 t', V(HX + 0.12, hy + HH / 2 + 0.72, 0.4), '#FF3B30', 15);
+    label('BUOYANCY 6 t', V(HX - 0.12, bottom - 0.78, 0.4), '#00F0FF', 15);
+  }
+  if (t > B.verdict + 0.4) label('HOLE → AIR SPACE FILLS', V(HX, 0.55, 0.2), '#FF3B30', 17);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY A STEEL SHIP FLOATS', subtitle: "ARCHIMEDES' PRINCIPLE · EXAMPLE 6 t HULL · FRESH WATER · NOT TO SCALE", progress: p,
+    metrics: [
+      { label: 'SHIP WEIGHT', value: '6 t', color: '#FF3B30' },
+      { label: 'WATER PUSHED ASIDE', value: t > B.sink + 0.3 ? `${tonnes.toFixed(1)} t` : '—', color: '#00F0FF' },
+      { label: 'DRAFT', value: t > B.sink + 2.4 && t < B.verdict + 1.2 ? '1.0 m' : '—', color: '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

@@ -1,0 +1,214 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": nail clippers as a compound lever (two levers in series).
+  EXAMPLE dimensions (simplified, side view): handle lever — thumb 2.1 units from its fulcrum, pin 0.3 units → ×7.
+  Jaw arms (spring-steel, hinged at the back) — pin 1.85 units from the hinge, cutting edges 2.3 units → ×0.8.
+  Overall ≈ ×5.6: an example 20 N squeeze gives ≈ 110 N at the edges (ideal levers, friction and spring stiffness
+  ignored). Jaw motion exaggerated for visibility; shapes simplified; not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your nail clippers turn a light squeeze into enough force to cut a nail.", caption: 'LIGHT SQUEEZE → BIG FORCE' },
+  { id: 'two', text: "They're really two levers working together.", caption: 'TWO LEVERS' },
+  { id: 'l1', text: "The top handle pivots near the front, so your thumb is far away and the pin is close.", caption: 'LEVER 1: LONG vs SHORT' },
+  { id: 'pin', text: "That multiplies your push about seven times, and the pin pulls the jaws together.", caption: 'ABOUT ×7 AT THE PIN' },
+  { id: 'l2', text: "The jaws are a second lever that hands most of that force to the sharp edges.", caption: 'LEVER 2 → THE EDGES' },
+  { id: 'verdict', text: "Twenty newtons in, over a hundred at the edges. Comment CLIP.", caption: "COMMENT 'CLIP'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const HX = -1.3, FX = 0.85, PX = 0.55, TX = -1.25, EX = 1.0, TH0 = 0.16, PIN_ARM = FX - PX, THUMB_ARM = FX - TX;
+const R1 = THUMB_ARM / PIN_ARM, R2 = (PX - HX) / (EX - HX), FIN = 20;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let lower = null, upper = null, handle = null, pin = null, nail = null, aIn = null, aPin = null, aOut = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// squeeze 0 (open) → 1 (closed): one quick clip in the hook, slow squeeze across 'pin', a final clip in 'verdict'
+function squeeze(t) {
+  const lP = getLine('pin', 3), lV = getLine('verdict', 5);
+  const clip = (t0) => smooth(t0, t0 + 0.5, t) * (1 - smooth(t0 + 0.9, t0 + 1.4, t));
+  return Math.max(clip(0.6), smooth(lP.start + 0.3, lP.end - 0.4, t) * (1 - smooth(getLine('l2', 4).end - 0.2, getLine('l2', 4).end + 0.3, t)), clip(lV.start + 0.6));
+}
+function arrow(color) {
+  const g = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 10), mats.glow(color, 1.8));
+  sh.position.y = 0.5;
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 16), mats.glow(color, 1.8));
+  hd.name = 'head';
+  g.add(sh, hd);
+  g.userData.sh = sh;
+  return g;
+}
+function setArrow(a, tip, dir, len) {
+  // arrow ends at 'tip', pointing dir (+1 up, −1 down)
+  a.position.copy(tip).add(V(0, -dir * (len + 0.12), 0));
+  a.rotation.z = dir > 0 ? 0 : Math.PI;
+  a.userData.sh.scale.y = Math.max(0.001, len);
+  a.userData.sh.position.y = len / 2;
+  a.getObjectByName('head').position.y = len + 0.06;
+}
+function arm(len, y, mat) {
+  const g = new THREE.Group();
+  const bg = new THREE.BoxGeometry(len, 0.06, 0.32);
+  bg.translate(len / 2, y, 0);
+  const m = new THREE.Mesh(bg, mat);
+  m.add(addXrayEdges(bg, 0xffffff, 0.35));
+  g.add(m);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -0.8 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // jaw arms hinged at the back (HX); edges at EX
+  lower = arm(EX - HX, -0.06, mats.steel);
+  lower.position.set(HX, 0, 0);
+  const lb = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.34), mats.glow(0x38bdf8, 1.0));
+  lb.position.set(EX - HX - 0.04, -0.005, 0);
+  lower.add(lb);
+  upper = arm(EX - HX, 0.18, mats.steel);
+  upper.position.set(HX, 0, 0);
+  const ub = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.34), mats.glow(0x38bdf8, 1.0));
+  ub.position.set(EX - HX - 0.04, 0.165, 0);
+  upper.add(ub);
+  const hingeBlk = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.3, 0.32), mats.darkMetal);
+  hingeBlk.position.set(HX - 0.04, 0.06, 0);
+  scene.add(lower, upper, hingeBlk);
+  // handle (lever 1): pivots on the upper arm at FX, thumb pad at TX
+  handle = new THREE.Group();
+  handle.position.set(FX, 0.27, 0);
+  const hg = new THREE.BoxGeometry(FX - TX + 0.1, 0.05, 0.3);
+  hg.translate(-(FX - TX) / 2 + 0.05, 0.03, 0);
+  const hm = new THREE.Mesh(hg, mats.primary);
+  hm.add(addXrayEdges(hg, 0xffffff, 0.45));
+  handle.add(hm);
+  scene.add(handle);
+  const ful = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), mats.glow(0xff9500, 1.8));
+  ful.position.set(FX, 0.25, 0.17);
+  scene.add(ful);
+  pin = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 12), mats.darkMetal);
+  scene.add(pin);
+  nail = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.26), new THREE.MeshStandardMaterial({ color: 0xf5e6d3, roughness: 0.6 }));
+  nail.position.set(EX + 0.05, 0.06, 0);
+  scene.add(nail);
+  aIn = arrow(0xffffff); aPin = arrow(0xff9500); aOut = arrow(0x38bdf8);
+  scene.add(aIn, aPin, aOut);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: 1.1, type: 'break', pitchIndex: 6, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('pin', 3).end - 0.4), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 1.1), type: 'break', pitchIndex: 6, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lT = getLine('two', 1), l1 = getLine('l1', 2), lP = getLine('pin', 3), l2 = getLine('l2', 4), lV = getLine('verdict', 5);
+  const s = squeeze(t);
+  const th = TH0 * (1 - s);
+  handle.rotation.z = -th;
+  // pin rises with the handle (lever 1) and pulls the lower arm up; the handle pushes the upper arm down (exaggerated)
+  const a = 0.025 * s;
+  lower.rotation.z = a;
+  upper.rotation.z = -a;
+  pin.position.set(PX, 0.08 + 0.3 * Math.sin(a), 0);
+  nail.visible = t < 1.0;
+  const showA = t > lP.start + 0.2 && t < lV.start + 0.4;
+  aIn.visible = aPin.visible = aOut.visible = showA;
+  if (showA) {
+    const g = smooth(lP.start + 0.2, lP.start + 1.0, t);
+    setArrow(aIn, V(TX + 0.05, 0.33 + Math.sin(th) * THUMB_ARM, 0.2), -1, 0.3 * g + 0.01);
+    setArrow(aPin, V(PX, -0.12, 0.25), 1, 0.15 + 0.2 * g);
+    const g2 = smooth(l2.start + 0.2, l2.start + 1.0, t);
+    aOut.visible = showA && g2 > 0.01;
+    setArrow(aOut, V(EX - 0.04, -0.1, 0.3), 1, 0.15 + 0.2 * g2);
+  }
+  const zoom = smooth(l1.start + 0.2, l1.start + 1.0, t) * (1 - smooth(l2.end - 0.4, l2.end + 0.4, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(-0.2, lerp(0.2, 0.0, zoom), 0);
+  const dist = lerp(6.0, 6.2, zoom);
+  const ang = lerp(0.35, 0.12, zoom) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + lerp(1.1, 0.4, zoom), Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lT.start + 0.3 && t < l1.start + 0.6) {
+    label('LEVER 1: HANDLE', V(-0.3, 0.75, 0), '#FF9500', 18);
+    label('LEVER 2: JAW ARMS', V(-0.3, -0.42, 0), '#38BDF8', 18);
+  }
+  if (t > l1.start + 0.6 && t < lV.start) {
+    label('FULCRUM', V(FX + 0.15, 0.62, 0), '#FF9500', 15);
+    label(`THUMB ${THUMB_ARM.toFixed(1)}`, V(TX + 0.15, 0.95, 0), '#FFFFFF', 15);
+    label(`PIN ${PIN_ARM.toFixed(1)}`, V(PX, 0.95, 0), '#FF9500', 15);
+  }
+  if (showA) {
+    label(`${FIN} N`, V(TX + 0.05, 0.25, 0.2), '#FFFFFF', 17);
+    label(`PIN ≈ ${Math.round(FIN * R1)} N`, V(PX - 0.1, -0.7, 0.25), '#FF9500', 17);
+  }
+  if (t > l2.start + 0.6 && t < lV.start + 0.4) label(`EDGES ≈ ${Math.round(FIN * R1 * R2)} N (×${R2.toFixed(1)})`, V(EX - 0.1, -0.95, 0.25), '#38BDF8', 17);
+  if (t > lV.start + 0.4) label(`OVERALL ≈ ×${(R1 * R2).toFixed(1)}`, V(-0.1, 0.9, 0), '#38BDF8', 22);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW NAIL CLIPPERS MULTIPLY FORCE', subtitle: 'COMPOUND LEVER · EXAMPLE DIMENSIONS · JAW MOTION EXAGGERATED', progress: p,
+    metrics: [
+      { label: 'YOUR SQUEEZE', value: `${FIN} N`, color: '#FFFFFF' },
+      { label: 'LEVER 1', value: t > lP.start ? `×${R1.toFixed(0)}` : '—', color: '#FF9500' },
+      { label: 'AT THE EDGES', value: t > l2.start + 0.6 ? `≈ ${Math.round(FIN * R1 * R2)} N` : '—', color: '#38BDF8' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

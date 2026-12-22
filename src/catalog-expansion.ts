@@ -35,6 +35,48 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-22, tur 4) — kuyruğun başında.
+  {
+    id: "wealth-free-shipping",
+    channel: "wealth",
+    episode: "wealth-free-shipping",
+    title: "Is Free Shipping Costing You More?",
+    description:
+      "Example numbers: your cart is $35 and shipping costs $6. Free shipping starts at $50, so you add a $15 item to qualify. Now you pay $50 instead of $41: $9 more out of pocket to avoid a $6 fee. It only works out if that extra item is something you'd buy soon anyway; then you really do save the $6. Otherwise, paying the shipping or waiting and bundling orders costs less. Example numbers only; no store or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #shopping #personalfinance #math",
+    tags: ["is free shipping worth it", "free shipping threshold", "shopping math", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-monthly-premium",
+    channel: "wealth",
+    episode: "wealth-monthly-premium",
+    title: "Paying Insurance Monthly vs Once a Year",
+    description:
+      "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
+    tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
+  // Stok (2026-12-22, tur 4) — kuyruğun başında.
+  {
+    id: "bio-why-blush",
+    channel: "bio",
+    episode: "bio-why-blush",
+    title: "Why Your Face Turns Red When You're Embarrassed",
+    description:
+      "Blushing starts with your fight-or-flight system. When you feel embarrassed, your body releases adrenaline, and in your face that signal makes small blood vessels widen. Your cheeks have lots of these vessels close to the surface, so more blood flowing near the skin makes it look red and feel warm. As the signal settles, the vessels narrow again and the redness fades, usually within minutes. Why humans blush at all is still debated, and the exact mechanism is still studied. Simplified skin cross-section; vessels and particles illustrative; not to scale. Frequent flushing that comes with other symptoms is worth asking a doctor about.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #blushing #body #biology #science",
+    tags: ["why do we blush", "blushing explained", "why your face turns red", "human biology", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-salty-thirst",
+    channel: "bio",
+    episode: "bio-salty-thirst",
+    title: "Why Salty Food Makes You Thirsty",
+    description:
+      "When you eat salty food, the salt is absorbed into your blood and makes it saltier. Water then moves out of nearby cells toward the higher salt concentration (osmosis), so the cells shrink slightly. Special sensor cells in the brain, in an area called the hypothalamus, notice that shrinking. They switch on thirst and trigger a hormone (ADH) that tells your kidneys to hold on to more water. Drink water, and the balance comes back. Simplified: one sensor cell shown, particles illustrative and not real counts, brain and kidneys shown only as labels; not to scale. Extreme or constant thirst can be a reason to see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #salt #thirst #biology #science",
+    tags: ["why does salt make you thirsty", "osmosis explained", "thirst biology", "human biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-22, tur 3) — kuyruğun başında.
   {
     id: "wealth-gas-detour",

@@ -1,0 +1,212 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": how a drinking straw really works.
+  Sipping lowers the air pressure inside the straw a little; the atmosphere (≈ 101 kPa at sea level) keeps pressing on
+  the drink's open surface, and that pressure difference pushes the drink up. Lift height h = Δp / (ρ g):
+  1 kPa → about 10 cm of water (ρ = 1,000 kg/m³, g = 9.8 m/s²). Even a perfect vacuum can lift water only
+  101 kPa / (ρ g) ≈ 10.3 m. Water used for the drink; scale 1 unit = 10 cm; air particles illustrative (not to scale).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 23, HOOK = 'HOW DOES A STRAW WORK?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, not: 2.28, sip: 4.63, out: 8.09, push: 13.41, verdict: 17.36 };
+const GB = -0.6, LV = 0.0, ST = 1.25, SR = 0.07, GR = 0.45, NIN = 16, NOUT = 30, KPA_PER_UNIT = 0.98;
+const CAPS = [
+  [B.hook, 'HOW DOES A STRAW WORK?'],
+  [B.not, "YOU DON'T PULL IT"],
+  [B.sip, 'LESS AIR INSIDE'],
+  [B.out, 'AIR PRESSES ON THE DRINK'],
+  [B.push, 'IT PUSHES THE DRINK UP'],
+  [B.verdict, 'NO AIR, NO STRAW TRICK'],
+  [B.verdict + 2.8, "COMMENT 'SIP'"],
+];
+let col = null, inAir = [], outAir = [], downs = [], upA = null;
+
+window.getEvents = () => cachedEvents;
+// liquid height inside the straw above the drink level (units; 1 unit = 10 cm)
+function rise(t) {
+  const pre = 0.35 * Math.sin(Math.PI * clamp((t - 0.4) / 1.6, 0, 1));
+  return pre + 0.25 * smooth(B.sip + 0.8, B.out, t) + 0.75 * smooth(B.push, B.push + 2.0, t);
+}
+const sipF = (t) => Math.max(clamp(Math.sin(Math.PI * clamp((t - 0.4) / 1.6, 0, 1)), 0, 1), smooth(B.sip + 0.2, B.sip + 1.6, t));
+
+function arrow(color, r) {
+  const g = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 8), mats.glow(color, 1.8));
+  sh.position.y = 0.5;
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(r * 3, r * 7, 12), mats.glow(color, 1.8));
+  hd.name = 'head';
+  g.add(sh, hd);
+  g.userData.sh = sh;
+  return g;
+}
+function setArrow(a, base, dir, len) {
+  a.position.copy(base);
+  a.rotation.z = dir > 0 ? 0 : Math.PI;
+  a.userData.sh.scale.y = Math.max(0.001, len);
+  a.userData.sh.position.y = len / 2;
+  a.getObjectByName('head').position.y = len;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.0, floorY: GB - 0.03 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(GR, GR * 0.85, 1.2, 40, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xdbeafe, roughness: 0.05, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+  glass.position.y = GB + 0.6;
+  glass.add(addXrayEdges(new THREE.CylinderGeometry(GR, GR * 0.85, 1.2, 40, 1, true), 0x00f0ff, 0.25));
+  scene.add(glass);
+  const drink = new THREE.Mesh(new THREE.CylinderGeometry(GR * 0.95 - 0.04 * 0, GR * 0.85 - 0.01, LV - GB, 40), new THREE.MeshPhysicalMaterial({ color: 0xff8a3d, roughness: 0.15, transparent: true, opacity: 0.55, emissive: 0xff3b30, emissiveIntensity: 0.25, depthWrite: false }));
+  drink.scale.set(0.98, 1, 0.98);
+  drink.position.y = (LV + GB) / 2;
+  scene.add(drink);
+  const straw = new THREE.Mesh(new THREE.CylinderGeometry(SR, SR, ST - GB - 0.05, 24, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+  straw.position.set(0, (ST + GB + 0.05) / 2, 0);
+  straw.add(addXrayEdges(new THREE.CylinderGeometry(SR, SR, ST - GB - 0.05, 24, 1, true), 0xffffff, 0.35));
+  scene.add(straw);
+  col = new THREE.Mesh(new THREE.CylinderGeometry(SR * 0.9, SR * 0.9, 1, 20), new THREE.MeshStandardMaterial({ color: 0xff8a3d, roughness: 0.2, emissive: 0xff3b30, emissiveIntensity: 0.4 }));
+  col.geometry.translate(0, 0.5, 0);
+  scene.add(col);
+  for (let i = 0; i < NIN; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mats.glow(0xffffff, 1.6)); scene.add(d); inAir.push(d); }
+  for (let i = 0; i < NOUT; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mats.glow(0x00f0ff, 1.6)); scene.add(d); outAir.push(d); }
+  for (let i = 0; i < 6; i++) { const a = arrow(0x00f0ff, 0.012); scene.add(a); downs.push(a); }
+  upA = arrow(0xffd60a, 0.014);
+  scene.add(upA);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 23;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: B.sip + 0.8, type: 'bounce', pitchIndex: 3, intensity: 0.35 },
+    { t: B.out + 0.6, type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: B.push + 2.0, type: 'win', pitchIndex: 4, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const h = Math.min(ST - LV - 0.02, rise(t));
+  col.position.set(0, GB + 0.03, 0);
+  col.scale.y = LV + h - GB - 0.03;
+  const sf = sipF(t);
+  // air inside the straw above the liquid: thins out while sipping
+  const nIn = Math.round(lerp(NIN, 5, sf));
+  inAir.forEach((d, i) => {
+    const y0 = LV + h + 0.03, y1 = ST - 0.02;
+    d.visible = i < nIn && y1 - y0 > 0.04;
+    const a = hash(i, 1) * 6.28 + t * (1 + hash(i, 2)), r = SR * 0.55 * hash(i, 3);
+    d.position.set(Math.cos(a) * r, lerp(y0, y1, (hash(i, 4) + t * 0.15 * (hash(i, 5) - 0.5) + 10) % 1), Math.sin(a) * r);
+  });
+  // outside air above the drink
+  outAir.forEach((d, i) => {
+    const a = hash(i, 6) * 6.28, r = lerp(SR + 0.06, GR * 0.9, hash(i, 7));
+    d.position.set(Math.cos(a) * r + 0.02 * Math.sin(t * 2 + i), LV + 0.05 + 0.75 * hash(i, 8) + 0.03 * Math.sin(t * 1.7 + i * 2), Math.sin(a) * r);
+  });
+  const showD = t > B.out + 0.2;
+  downs.forEach((a, i) => {
+    a.visible = showD;
+    if (!showD) return;
+    const ang = (i / 6) * 6.28 + 0.3, r = GR * 0.62;
+    const L = 0.22 * smooth(B.out + 0.2, B.out + 0.8, t);
+    setArrow(a, V(Math.cos(ang) * r, LV + 0.02 + L + 0.05, Math.sin(ang) * r), -1, L);
+  });
+  upA.visible = t > B.push && t < B.verdict + 0.5;
+  if (upA.visible) setArrow(upA, V(0.0, LV + 0.05, 0.25), 1, 0.25 + 0.3 * smooth(B.push, B.push + 1, t));
+  const sh = microShake(t, B.push + 2.0, 0.03, 0.2);
+  const target = V(0, 0.62, 0);
+  const ang = 0.4 + 0.08 * Math.sin(t * 0.3);
+  const dist = 5.0;
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.55, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const dp = h * KPA_PER_UNIT, inside = 101.3 - dp;
+  if (t > B.not + 0.3 && t < B.sip) label('SUCTION DOESN\'T PULL', V(0, ST + 0.22, 0), '#FF3B30', 18);
+  if (t > B.sip + 0.3 && t < B.out + 0.4) label('FEWER AIR MOLECULES INSIDE', V(0, ST + 0.22, 0), '#FFFFFF', 17);
+  if (showD && t < B.push) label('AIR PRESSES DOWN ≈ 101 kPa', V(0, LV + 1.0, 0.4), '#00F0FF', 17);
+  if (t > B.push + 0.4 && t < B.verdict) label(`Δp ≈ ${dp.toFixed(1)} kPa → LIFTS ${(h * 10).toFixed(0)} cm`, V(0, ST + 0.22, 0), '#FFD60A', 18);
+  if (t > B.verdict + 0.3) label('PERFECT VACUUM: MAX ≈ 10 m OF WATER', V(0, ST + 0.22, 0), '#FFD60A', 17);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'HOW A STRAW REALLY WORKS', subtitle: 'SEA-LEVEL AIR ≈ 101 kPa · WATER-LIKE DRINK · AIR PARTICLES ILLUSTRATIVE', progress: p,
+    metrics: [
+      { label: 'OUTSIDE AIR', value: '101.3 kPa', color: '#00F0FF' },
+      { label: 'INSIDE STRAW', value: `${inside.toFixed(1)} kPa`, color: '#FFFFFF' },
+      { label: 'LIFT', value: `${(h * 10).toFixed(0)} cm`, color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

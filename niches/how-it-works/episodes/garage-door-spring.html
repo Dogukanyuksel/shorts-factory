@@ -1,0 +1,215 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": why a heavy garage door lifts easily.
+  A torsion spring on the shaft above the door is wound tight when the door is closed. Cables run from the bottom corners
+  to drums on the shaft; as the door opens the spring unwinds, turning the drums and reeling in the cable. As more panels
+  move onto the horizontal track, less weight hangs on the cables — and the spring, unwinding, gives less torque — so the
+  door stays roughly balanced the whole way. EXAMPLE: 150 lb door (real doors vary widely); "you lift ~10 lb" shown as an
+  example of a well-adjusted door. Opener, rollers' friction and track hardware simplified; not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your garage door can weigh over a hundred fifty pounds, yet it lifts easily.", caption: '150 LB DOOR' },
+  { id: 'spring', text: "The secret is the spring on the bar above the door.", caption: 'THE SPRING ABOVE' },
+  { id: 'wind', text: "When the door is closed, that torsion spring is twisted tight, storing energy.", caption: 'TWISTED = STORED ENERGY' },
+  { id: 'lift', text: "As it opens, the spring unwinds and turns drums that reel in the cables.", caption: 'SPRING LIFTS THE DOOR' },
+  { id: 'bal', text: "As more door rests on the tracks, the spring helps less, so it stays balanced.", caption: 'STAYS BALANCED' },
+  { id: 'verdict', text: "Broken spring? Don't touch it, call a pro. Comment SPRING.", caption: "COMMENT 'SPRING'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const NP = 4, PH = 0.5, DW = 2.4, RC = 0.35, VH = 2.0, SY = 2.22, SZ = 0.12, DRUM = 0.1;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let panels = [], coil = null, drums = [], cables = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// track: vertical (z=0) up to VH, quarter circle radius RC, then horizontal toward −z at y = VH + RC
+const ARC = Math.PI * RC / 2;
+function track(s) {
+  if (s <= VH) return { p: V(0, s, 0), a: 0 };
+  if (s <= VH + ARC) { const th = (s - VH) / RC; return { p: V(0, VH + Math.sin(th) * RC, -(1 - Math.cos(th)) * RC), a: th }; }
+  return { p: V(0, VH + RC, -RC - (s - VH - ARC)), a: Math.PI / 2 };
+}
+// door travel (0 closed → 1 open), a short peek in the hook, full open across 'lift'+'bal', closing in 'verdict'
+function open(t) {
+  const lL = getLine('lift', 3), lB = getLine('bal', 4), lV = getLine('verdict', 5);
+  const peek = 0.25 * Math.sin(Math.PI * clamp((t - 0.3) / 2.4, 0, 1));
+  return Math.max(peek, smooth(lL.start + 0.3, lB.end - 0.8, t) * (1 - smooth(lV.start + 0.4, lV.end - 0.6, t)));
+}
+const TRAVEL = NP * PH; // bottom edge travels the door height
+// fraction of door weight still hanging on the cables = vertical part of the door
+function hanging(o) {
+  let v = 0;
+  for (let i = 0; i < NP; i++) { const s0 = o * TRAVEL + i * PH; v += clamp((VH - s0) / PH, 0, 1); }
+  return v / NP;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -0.02 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  for (let i = 0; i < NP; i++) {
+    const g = new THREE.BoxGeometry(DW, PH - 0.02, 0.05);
+    g.translate(0, PH / 2, 0);
+    const m = new THREE.Mesh(g, mats.primary);
+    m.add(addXrayEdges(g, 0xffffff, 0.45));
+    scene.add(m);
+    panels.push(m);
+  }
+  // side tracks
+  for (const x of [-DW / 2 - 0.05, DW / 2 + 0.05]) {
+    const pts = [];
+    for (let s = 0; s <= VH + ARC + 1.6; s += 0.05) pts.push(track(s).p.clone().setX(x));
+    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x9ca3af })));
+  }
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, DW + 0.2, 12).rotateZ(Math.PI / 2), mats.steel);
+  shaft.position.set(0, SY, SZ);
+  scene.add(shaft);
+  // torsion spring = helix tube on the shaft
+  const pts = [];
+  for (let i = 0; i <= 400; i++) { const u = i / 400, a = u * 26 * Math.PI * 2; pts.push(V(lerp(-0.8, 0.8, u), Math.cos(a) * 0.06, Math.sin(a) * 0.06)); }
+  coil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 800, 0.011, 6), new THREE.MeshStandardMaterial({ color: 0xff9500, roughness: 0.35, metalness: 0.6, emissive: 0xff9500, emissiveIntensity: 0.3 }));
+  coil.position.set(0, SY, SZ);
+  scene.add(coil);
+  for (const x of [-DW / 2 - 0.05, DW / 2 + 0.05]) {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(DRUM, DRUM, 0.06, 24).rotateZ(Math.PI / 2), mats.darkMetal);
+    d.position.set(x, SY, SZ);
+    d.add(addXrayEdges(new THREE.CylinderGeometry(DRUM, DRUM, 0.06, 24).rotateZ(Math.PI / 2), 0x38bdf8, 0.6));
+    scene.add(d);
+    drums.push(d);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 6), mats.glow(0x38bdf8, 1.2));
+    c.geometry.translate(0, -0.5, 0);
+    scene.add(c);
+    cables.push(c);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('wind', 2).start + 0.8), type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('bal', 4).end - 0.8), type: 'win', intensity: 0.5 },
+    { t: Math.max(0.3, getLine('verdict', 5).end - 0.6), type: 'bounce', pitchIndex: 2, intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+// two bars: weight hanging on cables vs spring help (they track each other)
+function bars(hang, wind, alpha, you) {
+  const S = W / 720, x0 = 0.14 * W, bw = 0.72 * W, y0 = 0.64 * H, bh = 16 * S;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgba(20,20,20,0.85)'; ctx.fillRect(x0 - 10 * S, y0 - 30 * S, bw + 20 * S, (you ? 122 : 96) * S);
+  ctx.font = `900 ${Math.round(14 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FFFFFF'; ctx.fillText(`WEIGHT ON CABLES ≈ ${Math.round(150 * hang)} lb`, x0, y0 - 8 * S);
+  ctx.fillStyle = '#FF9500'; ctx.fillRect(x0, y0, bw * hang, bh);
+  ctx.fillStyle = '#FFFFFF'; ctx.fillText(`SPRING HELP ≈ ${Math.round(140 * wind)} lb`, x0, y0 + bh + 22 * S);
+  ctx.fillStyle = '#38BDF8'; ctx.fillRect(x0, y0 + bh + 30 * S, bw * wind * 140 / 150, bh);
+  if (you) { ctx.fillStyle = '#38BDF8'; ctx.fillText('YOU SUPPLY THE GAP: AT MOST ≈ 10 lb (WELL-ADJUSTED EXAMPLE)', x0, y0 + 2 * bh + 52 * S); }
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('spring', 1), lW = getLine('wind', 2), lL = getLine('lift', 3), lB = getLine('bal', 4), lV = getLine('verdict', 5);
+  const o = open(t);
+  for (let i = 0; i < NP; i++) {
+    // panel i's bottom edge sits at arc length s = o·TRAVEL + i·PH; orient along the track
+    const tr = track(o * TRAVEL + i * PH);
+    panels[i].position.copy(tr.p);
+    panels[i].rotation.x = -tr.a;
+  }
+  const hang = hanging(o);
+  // spring winding follows the door: tight when closed, ~unwound when open
+  const wind = hang;
+  coil.rotation.x = -o * 9;
+  coil.material.emissiveIntensity = 0.2 + 0.9 * wind;
+  const bottom = panels[0].position;
+  drums.forEach((d, k) => {
+    d.rotation.x = -o * 9;
+    const c = cables[k];
+    const top = V(d.position.x, SY - DRUM * 0.2, SZ + DRUM * 0.95);
+    const bot = V(d.position.x, bottom.y + 0.04, bottom.z + 0.02);
+    c.position.copy(top);
+    c.scale.y = Math.max(0.001, top.distanceTo(bot));
+    c.quaternion.setFromUnitVectors(V(0, -1, 0), bot.clone().sub(top).normalize());
+    c.visible = top.distanceTo(bot) > 0.05;
+  });
+  const zoom = smooth(lS.start + 0.2, lS.start + 1.0, t) * (1 - smooth(lW.end - 0.4, lW.end + 0.4, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(lerp(0, 0.3, zoom), lerp(1.35, 2.15, zoom), lerp(0, 0.1, zoom));
+  const dist = lerp(6.6, 3.4, zoom);
+  const ang = lerp(0.55, 0.35, zoom) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + 0.25 * dist * (1 - zoom * 0.6), Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t < lS.start) label('150 lb (EXAMPLE)', V(0, 0.55 + o * 1.5, 0.3), '#FFFFFF', 22);
+  if (zoom > 0.6) {
+    label('TORSION SPRING', V(0.3, SY + 0.22, SZ), '#FF9500', 18);
+    label('CABLE DRUM', V(DW / 2 + 0.05, SY - 0.2, SZ + 0.1), '#38BDF8', 15);
+    if (t > lW.start + 0.3) label('TWISTED TIGHT · STORED ENERGY', V(0.2, SY - 0.28, SZ), '#FFFFFF', 15);
+  }
+  const showBars = smooth(lL.start + 0.2, lL.start + 0.8, t) * (1 - smooth(lV.start + 0.2, lV.start + 0.8, t));
+  if (showBars > 0.02) bars(hang, wind, showBars, t > lB.start + 0.4);
+  if (t > lV.start + 0.4) label('BROKEN SPRING? DON\'T TOUCH — CALL A PRO', V(0, 0.25, 0.6), '#FF3B30', 17);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'WHY A HEAVY GARAGE DOOR LIFTS EASILY', subtitle: 'TORSION SPRING · EXAMPLE 150 lb DOOR · OPENER NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'DOOR OPEN', value: `${Math.round(o * 100)}%`, color: '#FFFFFF' },
+      { label: 'ON CABLES', value: `${Math.round(150 * hang)} lb`, color: '#FF9500' },
+      { label: 'SPRING', value: wind > 0.66 ? 'TIGHT' : wind > 0.2 ? 'UNWINDING' : 'RELAXED', color: '#38BDF8' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
