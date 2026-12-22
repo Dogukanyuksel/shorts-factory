@@ -35,6 +35,27 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-22, tur 5) — kuyruğun başında.
+  {
+    id: "wealth-atm-fees",
+    channel: "wealth",
+    episode: "wealth-atm-fees",
+    title: "What Out-of-Network ATM Fees Cost a Year",
+    description:
+      "Example numbers: one out-of-network ATM withdrawal costs $4.50 in total fees (your bank's fee plus the ATM owner's fee; US surveys put the typical total around $4–5). On a $40 withdrawal, that's 11.25%. Do it twice a week and that's 104 withdrawals a year: 104 × $4.50 = $468 in fees. Using your own bank's ATMs or getting cash back at checkout can avoid most of it. Example numbers only; no bank or ATM network implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #banking #personalfinance #math",
+    tags: ["atm fees", "out of network atm fee", "bank fees math", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-phone-upgrade",
+    channel: "wealth",
+    episode: "wealth-phone-upgrade",
+    title: "Upgrading Your Phone Every 2 Years vs 4",
+    description:
+      "Example numbers with assumed resale values: a $1,000 phone sold after 2 years for about $400 costs $600 per cycle, about $300 a year. Keep it 4 years and sell it for about $150, and it costs $850 per cycle, about $213 a year. Over 8 years, that's 4 phones for $2,400 versus 2 phones for $1,700: $700 less. Battery replacement, repairs, trade-in deals and financing are not counted, and real resale values vary. No brand or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #phone #personalfinance #math",
+    tags: ["how often to upgrade phone", "phone upgrade cost", "resale value math", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-22, tur 4) — kuyruğun başında.
   {
     id: "wealth-free-shipping",
@@ -55,6 +76,27 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-22, tur 5) — kuyruğun başında.
+  {
+    id: "bio-why-shiver",
+    channel: "bio",
+    episode: "bio-why-shiver",
+    title: "Why Your Body Shakes When You Get Cold",
+    description:
+      "When your core temperature starts to drop, the hypothalamus, your brain's thermostat, sends signals that make your skeletal muscles tighten and relax very fast, on their own. Those quick contractions don't move you anywhere, so their energy turns into heat; shivering can make several times more heat than your muscles make at rest. Once you warm back up, the shaking stops. If you're shivering a lot and can't warm up, or someone seems confused and very cold, see a doctor or get medical help. Simplified muscle model, twitch slowed, temperature shown qualitatively.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #body #science #cold",
+    tags: ["why do we shiver", "shivering explained", "body temperature", "human biology", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-nail-growth",
+    channel: "bio",
+    episode: "bio-nail-growth",
+    title: "Why Fingernails Grow Faster Than Toenails",
+    description:
+      "Nails grow from a hidden root, the matrix, under the skin at the base of the nail. On average, adult fingernails grow about 3.5 mm a month and toenails about 1.6 mm a month (Yaemsiri et al., 2010), so a lost fingernail regrows in about 6 months while a big toenail can take 12 to 18 months. Commonly cited reasons: fingertips get more blood flow and more everyday use, while toes stay cooler and farther from the heart. Rates vary from person to person. If a nail changes color or shape, see a doctor. Simplified nail model, growth sped up, not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #nails #body #science",
+    tags: ["why do fingernails grow faster", "nail growth rate", "toenail growth", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-22, tur 4) — kuyruğun başında.
   {

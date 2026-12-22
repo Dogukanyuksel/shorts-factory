@@ -1,0 +1,190 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": direct tire-pressure monitoring (TPMS).
+  A battery-powered sensor inside each wheel (usually on the back of the valve stem) measures air pressure and
+  periodically radios the reading to a receiver in the car (315 MHz is common in the US). US rules (FMVSS 138) require a
+  warning when a tire is about 25% below the recommended cold pressure. EXAMPLE: 35 psi recommended → warning near
+  26 psi. Tire cutaway simplified; leak shown sped up; reporting interval and battery life vary by sensor; not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your car knows a tire is low without anyone checking it.", caption: 'HOW DOES IT KNOW?' },
+  { id: 'sensor', text: "Inside each wheel, a small sensor sits on the back of the valve stem.", caption: 'SENSOR INSIDE THE WHEEL' },
+  { id: 'measure', text: "It measures the air pressure and runs on a small battery for years.", caption: 'MEASURES PRESSURE' },
+  { id: 'radio', text: "Every so often, it radios the reading to a receiver in the car.", caption: 'RADIOS THE READING' },
+  { id: 'warn', text: "If a tire drops about twenty five percent below its target, the warning light comes on.", caption: '~25% LOW → WARNING' },
+  { id: 'verdict', text: "Light on? Check the pressure while the tires are cold. Comment TIRE.", caption: "COMMENT 'TIRE'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const WC = V(-0.35, 0.0, 0), TR = 0.72, TT = 0.24, RR = 0.46, RX = V(0.85, 1.05, 0), NW = 3;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let wheel = null, sensor = null, tire = null, lamp = null, waves = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function psi(t) {
+  const lW = getLine('warn', 4), lV = getLine('verdict', 5);
+  return 35 - 10 * smooth(lW.start + 0.2, lW.start + 2.6, t) + 10 * smooth(lV.start + 2.4, lV.end - 0.4, t);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: WC.y - TR - TT - 0.02 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  wheel = new THREE.Group();
+  wheel.position.copy(WC);
+  tire = new THREE.Mesh(new THREE.TorusGeometry(TR, TT, 24, 64), new THREE.MeshPhysicalMaterial({ color: 0x1f2937, roughness: 0.8, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+  tire.add(addXrayEdges(new THREE.TorusGeometry(TR, TT, 8, 32), 0xff9500, 0.25));
+  wheel.add(tire);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(RR, RR, 0.32, 48, 1, true).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.3, metalness: 0.8, side: THREE.DoubleSide }));
+  wheel.add(rim);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.34, 24).rotateX(Math.PI / 2), mats.darkMetal);
+  wheel.add(hub);
+  for (let k = 0; k < 5; k++) {
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(0.05, RR - 0.1, 0.05), mats.steel);
+    sp.position.set(Math.cos(k * 1.2566) * (RR / 2 + 0.03), Math.sin(k * 1.2566) * (RR / 2 + 0.03), 0.1);
+    sp.rotation.z = k * 1.2566 - Math.PI / 2;
+    wheel.add(sp);
+  }
+  // sensor on the inside of the rim (on the valve stem), in the air cavity
+  sensor = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.08), mats.glow(0x38bdf8, 1.2));
+  body.position.set(0, RR + 0.04, 0);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 10), mats.steel);
+  stem.position.set(0.0, RR - 0.04, 0.15);
+  sensor.add(body, stem);
+  wheel.add(sensor);
+  scene.add(wheel);
+  // receiver / dash lamp
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.12), mats.darkMetal);
+  box.position.copy(RX);
+  box.add(addXrayEdges(new THREE.BoxGeometry(0.4, 0.22, 0.12), 0xff9500, 0.6));
+  scene.add(box);
+  lamp = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24), mats.glow(0xffb020, 0.2));
+  lamp.position.copy(RX).add(V(0, 0, 0.065));
+  scene.add(lamp);
+  for (let i = 0; i < NW; i++) {
+    const w = new THREE.Mesh(new THREE.TorusGeometry(1, 0.008, 6, 32, Math.PI * 0.6), mats.glow(0x38bdf8, 1.8));
+    w.material = w.material.clone();
+    w.material.transparent = true;
+    scene.add(w);
+    waves.push(w);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const lR = getLine('radio', 3);
+  EVENTS = [
+    { t: Math.max(0.1, getLine('sensor', 1).start + 1.0), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.2, lR.start + 0.8), type: 'bounce', pitchIndex: 7, intensity: 0.3 },
+    { t: Math.max(0.3, getLine('warn', 4).end - 0.8), type: 'break', pitchIndex: 2, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('sensor', 1), lM = getLine('measure', 2), lR = getLine('radio', 3), lW = getLine('warn', 4), lV = getLine('verdict', 5);
+  // wheel turns slowly, but parks the sensor at the top-right during the close-up so it can be seen
+  const zoom = smooth(lS.start + 0.2, lS.start + 1.0, t) * (1 - smooth(lM.end - 0.4, lM.end + 0.4, t));
+  globalThis.__ylabsZoom = zoom;
+  wheel.rotation.z = lerp(-t * 0.6, -0.5, zoom);
+  const P = psi(t);
+  // tire sags a little as pressure drops (illustrative)
+  const sag = clamp((35 - P) / 10, 0, 1);
+  tire.scale.set(1, 1, 1 - 0.0 * sag);
+  tire.material.color.setHex(0x1f2937).lerp(new THREE.Color(0x7c2d12), 0.6 * sag);
+  const warnOn = P <= 26.3;
+  lamp.material.emissiveIntensity = warnOn ? 2.8 + 0.6 * Math.sin(t * 6) : 0.2;
+  // radio pulses: every ~1.2 s from 'radio' on (real sensors report far less often; sped up)
+  const sp = new THREE.Vector3();
+  sensor.children[0].getWorldPosition(sp);
+  const dir = RX.clone().sub(sp), D = dir.length(), ang = Math.atan2(dir.y, dir.x);
+  waves.forEach((w, i) => {
+    const on = t > lR.start + 0.3;
+    const u = (((t - lR.start) / 1.2) + i / NW) % 1;
+    w.visible = on && u * D > 0.05;
+    w.scale.setScalar(Math.max(0.01, u * D));
+    w.position.copy(sp);
+    w.rotation.z = ang - Math.PI * 0.3;
+    w.material.opacity = 1 - u;
+  });
+  const target = V(lerp(0.15, -0.1, zoom), lerp(0.35, 0.3, zoom), 0);
+  const dist = lerp(5.6, 3.8, zoom);
+  const ca = lerp(0.25, 0.15, zoom) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ca) * dist, target.y + 0.25 * dist, Math.cos(ca) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const s3 = new THREE.Vector3();
+  sensor.children[0].getWorldPosition(s3);
+  if (t > lS.start + 0.6 && t < lR.start + 0.5) label('PRESSURE SENSOR', s3.clone().add(V(0, 0.22, 0.2)), '#38BDF8', 17);
+  if (t > lM.start + 0.3 && t < lR.start) {
+    label('ON THE VALVE STEM, INSIDE THE TIRE', s3.clone().add(V(0, -0.28, 0.2)), '#FFFFFF', 14);
+    label('BATTERY LASTS YEARS', s3.clone().add(V(0, -0.45, 0.2)), '#FF9500', 15);
+  }
+  if (zoom < 0.3) label('RECEIVER + DASH LIGHT', RX.clone().add(V(0, 0.24, 0)), '#FF9500', 15);
+  if (t > lR.start + 0.5) label(`${P.toFixed(0)} psi`, RX.clone().add(V(0, -0.22, 0)), warnOn ? '#FF3B30' : '#FFFFFF', 18);
+  if (t > lW.start + 0.3 && t < lV.start + 2) label('TARGET 35 · WARN ≈ 26 psi (−25%)', RX.clone().add(V(-0.25, -0.48, 0)), '#FF9500', 15);
+  if (t > lV.start + 0.6) label('CHECK WHEN TIRES ARE COLD', RX.clone().add(V(-0.25, -0.7, 0)), '#38BDF8', 16);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW YOUR CAR KNOWS A TIRE IS LOW', subtitle: 'DIRECT TPMS · EXAMPLE 35 psi TIRE · LEAK & RADIO SPED UP', progress: p,
+    metrics: [
+      { label: 'PRESSURE', value: `${P.toFixed(0)} psi`, color: warnOn ? '#FF3B30' : '#FFFFFF' },
+      { label: 'SIGNAL', value: t > lR.start + 0.3 ? 'RADIO' : '—', color: '#38BDF8' },
+      { label: 'WARNING', value: warnOn ? 'ON' : 'OFF', color: '#FF9500' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

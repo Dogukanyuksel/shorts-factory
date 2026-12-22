@@ -1,0 +1,145 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: upgrading a phone every 2 years vs every 4 (EXAMPLE numbers, assumptions labelled).
+  $1,000 phone. Assumed resale ≈ $400 after 2 years, ≈ $150 after 4 years. Every 2 years: $600 net per phone →
+  $300/yr; 8 years = 4 phones = $2,400. Every 4 years: $850 net → $212.50/yr; 8 years = 2 phones = $1,700. Gap $700.
+  Battery replacement, trade-in deals, financing and repairs not counted. No brand or product implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Upgrading your phone every two years can cost you hundreds more than you think.", caption: 'EVERY 2 YEARS vs 4' },
+  { id: 'two', text: "Example: a thousand dollar phone, sold after two years for about four hundred.", caption: '$1,000 PHONE · ~$400 RESALE' },
+  { id: 'peryr', text: "That's six hundred dollars every two years, about three hundred a year.", caption: '≈ $300 A YEAR' },
+  { id: 'four', text: "Keep it four years and sell it for about one fifty: eight fifty over four years.", caption: '$850 OVER 4 YEARS' },
+  { id: 'gap', text: "That's about two thirteen a year, and seven hundred less over eight years.", caption: '$700 LESS IN 8 YEARS' },
+  { id: 'verdict', text: "Resale values vary, so check yours before you upgrade. Comment PHONE.", caption: "COMMENT 'PHONE'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FLOOR = -0.85, AX = -0.42, BX = 0.42, BW = 0.42, HU = 0.00055;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let segA = [], segB = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function slab(mat, h) {
+  const g = new THREE.BoxGeometry(BW, h, 0.3);
+  g.translate(0, h / 2, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.add(addXrayEdges(g, 0xffffff, 0.45));
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.6), mats.darkMetal);
+  base.position.set(0, FLOOR - 0.025, 0);
+  scene.add(base);
+  for (let i = 0; i < 4; i++) { const m = slab(i % 2 ? mats.gold : mats.glow(0xffb020, 0.5), 600 * HU - 0.01); scene.add(m); segA.push(m); }
+  for (let i = 0; i < 2; i++) { const m = slab(i % 2 ? mats.emerald : mats.glow(0x30d158, 0.5), 850 * HU - 0.01); scene.add(m); segB.push(m); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('two', 1).start + 1.0), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('four', 3).start + 1.0), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('gap', 4).start + 1.0), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lT = getLine('two', 1), lP = getLine('peryr', 2), lF = getLine('four', 3), lG = getLine('gap', 4), lV = getLine('verdict', 5);
+  // left: phones bought every 2 years (net $600 each); right: every 4 years (net $850 each), over 8 years
+  const nA = t < lT.start ? 1 * smooth(0.2, 1.2, t) : 1 + 3 * smooth(lG.start + 0.2, lG.start + 2.0, t);
+  const nB = t < lF.start ? 0 : 1 + 1 * smooth(lG.start + 0.2, lG.start + 2.0, t);
+  const fA = t < lF.start ? 1 : nA, fB = nB;
+  segA.forEach((m, i) => { const s = clamp(fA - i, 0, 1); m.visible = s > 0.01; m.position.set(AX, FLOOR + i * 600 * HU + (1 - s) * 0.4, 0); });
+  segB.forEach((m, i) => { const s = clamp(fB - i, 0, 1); m.visible = s > 0.01; m.position.set(BX, FLOOR + i * 850 * HU + (1 - s) * 0.4, 0); });
+  const kA = Math.round(Math.min(4, fA)), kB = Math.round(Math.min(2, fB));
+  const sh = microShake(t, lG.start + 1.0, 0.03, 0.2);
+  const target = V(0.0, FLOOR + 0.78, 0);
+  const dist = 4.4;
+  const ang = 0.16 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.45, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('EVERY 2 YEARS', V(AX, FLOOR - 0.14, 0.3), '#FFD60A', 15);
+  label('EVERY 4 YEARS', V(BX, FLOOR - 0.14, 0.3), '#30D158', 15);
+  if (t > lT.start + 0.5 && t < lG.start) label('$1,000 − $400 RESALE = $600', V(AX, FLOOR + 600 * HU + 0.14, 0.2), '#FFFFFF', 14);
+  if (t > lP.start + 0.3 && t < lG.start) label('≈ $300 / YEAR', V(AX, FLOOR + 600 * HU + 0.34, 0.2), '#FFD60A', 19);
+  if (t > lF.start + 0.5 && t < lG.start) {
+    label('$1,000 − $150 = $850', V(BX, FLOOR + 850 * HU + 0.14, 0.2), '#FFFFFF', 14);
+    label('≈ $213 / YEAR', V(BX, FLOOR + 850 * HU + 0.34, 0.2), '#30D158', 19);
+  }
+  if (t > lG.start + 0.4) {
+    label(`${kA} PHONES · $${(kA * 600).toLocaleString('en-US')}`, V(AX, FLOOR + kA * 600 * HU + 0.14, 0.2), '#FFD60A', 16);
+    label(`${kB} PHONES · $${(kB * 850).toLocaleString('en-US')}`, V(BX, FLOOR + kB * 850 * HU + 0.14, 0.2), '#30D158', 16);
+  }
+  if (t > lG.start + 2.0) label('8 YEARS: $700 LESS', V(BX, FLOOR + 1700 * HU + 0.4, 0.2), '#30D158', 20);
+  if (t > lV.start + 0.4) label('RESALE VALUES ARE ASSUMPTIONS', V(0, FLOOR - 0.36, 0.3), '#9AA4B2', 13);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'PHONE EVERY 2 YEARS vs 4', subtitle: 'EXAMPLE $1,000 PHONE · ASSUMED RESALE · NO BRAND IMPLIED', progress: p,
+    metrics: [
+      { label: 'EVERY 2 YRS', value: t > lP.start + 0.3 ? '$300/yr' : '—', color: '#FFD60A' },
+      { label: 'EVERY 4 YRS', value: t > lF.start + 0.5 ? '$213/yr' : '—', color: '#30D158' },
+      { label: '8-YEAR GAP', value: t > lG.start + 2.0 ? '$700' : '—', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
