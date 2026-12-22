@@ -48,7 +48,18 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Price-per-unit traps — a "family size" box that costs more per ounce than the regular size (example prices). → wealth-family-size-unit-price
 - [x] Inflation and your cash raise — a 5% savings rate with 3% inflation: the real return (Fisher approximation). → atlandı (yayınlanan "Why a 2% Raise Can Leave You Poorer" ile aynı kavram)
 - [x] Credit utilization — same $1,000 balance on a $2,000 limit vs a $10,000 limit (50% vs 10%); what lenders see. → wealth-credit-utilization
-- [ ] Opportunity cost of a $40,000 car vs a $25,000 car — invest the $15,000 difference for 10 years at an assumed 7%.
+- [x] Opportunity cost of a $40,000 car vs a $25,000 car — invest the $15,000 difference for 10 years at an assumed 7%. → `wealth-car-upgrade-cost`
+- [ ] Stacked discounts — "20% off, then another 20% off" is 36% off, not 40% ($100 → $80 → $64).
+- [ ] Driving across town to save 10¢ a gallon — 12 gallons saves $1.20 vs extra fuel for a 10-mile round trip (example MPG and price).
+- [ ] Free-shipping threshold — adding a $15 item to save $6 shipping on a $35 order (example numbers).
+- [ ] Cost per wear — a $120 coat worn 150 times vs a $40 coat worn 30 times (example; label assumptions).
+- [ ] Round-up savings — rounding ~2 purchases a day up by an average $0.50 → about $365 a year (example).
+- [ ] Out-of-network ATM fees — $4.50 total per withdrawal, twice a week → about $468 a year (example fee; cite typical range).
+- [ ] Phone upgrade every 2 years vs every 4 — $1,000 phone, example resale values, cost per year.
+- [ ] Credit card rewards points — 60,000 points worth $600 at 1¢ each vs $420 at 0.7¢ (example redemption values).
+- [ ] A 5% raise vs a $2,000 bonus on a $50,000 salary over 3 years (example; raise compounds into later years).
+- [ ] Paying a $1,200 annual insurance premium yearly vs monthly at $108 — the implied extra cost (example numbers).
+
 
 ## Bio Mechanics (bio)
 - [x] Cracking your knuckles — gas bubbles in synovial fluid pop; no proven arthritis link (Unger's 60-year self-test). → bio-cracking-knuckles
@@ -83,7 +94,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why your teeth hurt with ice cream — exposed dentin tubes let cold reach the tooth nerve (sensitivity). → bio-ice-cream-teeth
 - [x] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color. → bio-hair-turns-gray
 - [x] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it. → `bio-fever-thermostat`
-- [ ] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate).
+- [x] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate). → `bio-sweat-cooling`
 
 ## Kinetic Lab (physics)
 - [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
@@ -100,7 +111,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A ball thrown up in a moving train — it lands back in your hand (same horizontal speed; no air). → train-ball-toss-seed324
 - [x] Spinning a coin vs a ring down a ramp — the solid disc wins (rolling: I = ½mr² vs mr²). → disc-vs-ring-ramp-seed323
 - [x] A satellite at 400 km is still in ~90% of surface gravity — it's falling sideways fast enough to miss (ISS ~7.7 km/s). → orbit-falling-seed334
-- [ ] Why a ladder slips — friction at the floor vs the angle (static friction limit).
+- [x] Why a ladder slips — friction at the floor vs the angle (static friction limit). → `ladder-slip-seed336`
 - [x] Doubling a spring's stretch doubles its force, but stores 4× the energy (½kx²). → spring-stretch-energy-seed325
 - [ ] A bowling ball and a beach ball dropped from 50 m — air drag makes the difference (label drag model).
 - [x] Seesaw balance — a 20 kg child 2 m out balances a 40 kg adult 1 m out (torque = F·d). → seesaw-torque-seed326
@@ -138,7 +149,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] What happens when a timing belt snaps — in an "interference" engine the open valves can hit the pistons.
 - [x] How a smoke alarm senses smoke — photoelectric: smoke scatters a light beam onto a sensor. → explainer-smoke-alarm-photo
 - [x] How a toilet flush works — a siphon in the bowl's trapway pulls the water out. → explainer-toilet-siphon-flush
-- [ ] How a bike derailleur shifts — a cable pulls a spring-loaded cage sideways onto the next sprocket.
+- [x] How a bike derailleur shifts — a cable pulls a spring-loaded cage sideways onto the next sprocket. → `explainer-bike-derailleur`
 - [x] How a dishwasher's spray arm spins — the water jets push it around (reaction force), no motor on the arm. → explainer-dishwasher-spray-arm
 - [ ] How electric power steering helps you turn — a torque sensor reads your effort and a motor adds force.
 - [x] How a car's thermostat works — a wax pellet melts near ~90 °C, expands and opens the coolant valve. → explainer-car-thermostat-wax
@@ -151,3 +162,13 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape. → explainer-rain-sensor-wipers
 - [x] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC. → `explainer-car-alternator`
 - [x] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle. → explainer-spray-bottle-pump
+- [ ] How noise-canceling headphones cancel sound — a mic hears the noise and the speaker plays the opposite wave.
+- [ ] How a mechanical watch keeps time — a balance wheel and escapement release the spring's energy in ticks.
+- [ ] How an inkjet printer places dots — tiny heaters (or piezo crystals) fire droplets from nozzles.
+- [ ] How car parking sensors measure distance — ultrasonic pulses and echo time (speed of sound ≈ 343 m/s).
+- [ ] How a car fuel gauge reads the tank — a float on an arm moves a variable resistor.
+- [ ] How a tire pressure sensor warns you — a sensor in the wheel radios pressure readings to the car.
+- [ ] How a garage door lifts easily — a wound torsion spring balances most of the door's weight.
+- [ ] How a bicycle hub dynamo makes light — magnets spin past coils inside the hub.
+- [ ] How nail clippers multiply your force — two levers working together (compound lever).
+- [ ] How a sonic electric toothbrush moves — an oscillating motor shakes the head hundreds of times per second.

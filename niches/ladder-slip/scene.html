@@ -1,0 +1,212 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a ladder slips out at the bottom.
+  Idealized: uniform ladder of weight W, smooth (frictionless) wall, floor friction coefficient μ = 0.4 (EXAMPLE).
+  Torque about the foot: wall force N = (W/2)·cot θ. Horizontal balance: floor friction needed f = N.
+  Floor normal force = W, so max friction = μW. Slips when (1/2)cot θ > μ → θ < atan(1/(2μ)) = 51.3° for μ = 0.4.
+  At 75° (the common 4:1 setup rule ≈ 75.5°) the friction needed is 0.13 W. The falling motion is illustrative.
+  Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 22, HOOK = 'WHY LADDERS SLIP';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, wall: 3.37, fric: 6.13, flat: 9.22, crit: 12.43, verdict: 16.47 };
+const L = 2.4, MU = 0.4, DEG = Math.PI / 180, TC = Math.atan(1 / (2 * MU)), T75 = 75 * DEG, T55 = 55 * DEG, ACC = 1.6;
+const CAPS = [
+  [B.hook, 'WHY LADDERS SLIP'],
+  [B.wall, 'THE WALL PUSHES OUT'],
+  [B.fric, 'ONLY FRICTION HOLDS IT'],
+  [B.flat, 'FLATTER = BIGGER PUSH'],
+  [B.crit, 'PAST THE LIMIT: SLIP'],
+  [B.verdict, 'KEEP IT STEEP ≈ 75°'],
+  [B.verdict + 2.6, "COMMENT 'LADDER'"],
+];
+let ladder = null, aWall = null, aFric = null, aW = null, aN = null;
+
+window.getEvents = () => cachedEvents;
+const slipStart = () => B.crit + 1.3;
+function slide(t, t0, a0) { return Math.max(0, a0 - 0.5 * ACC * Math.max(0, t - t0) ** 2); }
+function angle(t) {
+  if (t < B.wall) return slide(t, 0.35, 53 * DEG);
+  if (t < B.flat + 0.3) return lerp(slide(B.wall, 0.35, 53 * DEG), T75, smooth(B.wall, B.wall + 0.6, t));
+  if (t < B.crit + 0.2) return lerp(T75, T55, smooth(B.flat + 0.3, B.crit - 0.1, t));
+  if (t < slipStart()) return lerp(T55, TC, smooth(B.crit + 0.2, slipStart() - 0.1, t));
+  if (t < B.verdict + 0.2) return slide(t, slipStart(), TC);
+  return lerp(slide(B.verdict + 0.2, slipStart(), TC), T75, smooth(B.verdict + 0.2, B.verdict + 1.0, t));
+}
+function mkArrow(color) {
+  const g = new THREE.Group();
+  const m = mats.glow(color, 1.8);
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 12), m);
+  s.geometry.translate(0, 0.5, 0);
+  const h = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 16), m);
+  g.add(s, h);
+  g.userData = { s, h };
+  return g;
+}
+function setArrow(g, from, dir, len) {
+  g.position.copy(from);
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  const l = Math.max(0.001, len);
+  g.userData.s.scale.y = l;
+  g.userData.h.position.y = l + 0.1;
+  g.visible = len > 0.02;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.0, floorY: -0.01 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.2, 1.6), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 }));
+  wall.position.set(0.12, 1.6, 0);
+  wall.add(addXrayEdges(new THREE.BoxGeometry(0.24, 3.2, 1.6), 0x00f0ff, 0.35));
+  scene.add(wall);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.06, 1.6), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }));
+  floor.position.set(-1.6, -0.03, 0);
+  floor.add(addXrayEdges(new THREE.BoxGeometry(3.6, 0.06, 1.6), 0x00f0ff, 0.25));
+  scene.add(floor);
+  // ladder in local frame: x from the foot (0) to the top (L)
+  ladder = new THREE.Group();
+  const rail = new THREE.BoxGeometry(L, 0.05, 0.05);
+  rail.translate(L / 2, 0.025, 0);
+  for (const z of [-0.22, 0.22]) {
+    const r = new THREE.Mesh(rail, mats.steel);
+    r.position.z = z;
+    r.add(addXrayEdges(rail, 0xffffff, 0.3));
+    ladder.add(r);
+  }
+  for (let i = 1; i < 8; i++) {
+    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.44, 10).rotateX(Math.PI / 2), mats.steel);
+    rung.position.set((i / 8) * L, 0.025, 0);
+    ladder.add(rung);
+  }
+  scene.add(ladder);
+  aWall = mkArrow(0x00f0ff);
+  aFric = mkArrow(0xff3b30);
+  aW = mkArrow(0xffffff);
+  aN = mkArrow(0x94a3b8);
+  scene.add(aWall, aFric, aW, aN);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 22;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: 1.9, type: 'break', pitchIndex: 2, intensity: 0.6 },
+    { t: B.fric + 0.6, type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: slipStart() + 1.5, type: 'break', pitchIndex: 2, intensity: 0.7 },
+    { t: B.verdict + 1.0, type: 'win', pitchIndex: 4, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const th = angle(t);
+  const foot = V(-L * Math.cos(th), 0, 0), top = V(0, L * Math.sin(th), 0);
+  ladder.position.copy(foot);
+  ladder.rotation.z = th;
+  const moving = (t > 0.35 && t < B.wall && th > 0) || (t > slipStart() && t < B.verdict + 0.2 && th > 0);
+  const statics = t > B.wall + 0.6 && !moving && th > 0.2 && !(t > slipStart() && t < B.verdict + 1.0);
+  // static forces (scale: W = 0.9 units); wall push N = (W/2)cot θ; friction needed = N
+  const SW = 0.9, need = 0.5 / Math.tan(Math.max(th, 0.2));
+  setArrow(aWall, V(-0.04, top.y, 0.3), V(-1, 0, 0), statics ? SW * need : 0);
+  setArrow(aFric, V(foot.x, 0.05, 0.3), V(1, 0, 0), statics && t > B.fric + 0.3 ? SW * need : 0);
+  const mid = V(foot.x / 2, top.y / 2, 0.3);
+  setArrow(aW, mid, V(0, -1, 0), statics && t > B.wall + 0.6 ? SW * 0.55 : 0);
+  setArrow(aN, V(foot.x - 0.12, 0.0, 0.3), V(0, 1, 0), statics && t > B.fric + 0.3 ? SW * 0.55 : 0);
+  const sh = microShake(t, slipStart() + 1.5, 0.05, 0.25) + microShake(t, 1.9, 0.05, 0.25);
+  stage.camera.position.set(-1.05 + sh, 1.35, 7.0);
+  stage.camera.lookAt(V(-1.05, 1.05, 0));
+  stage.renderTo(ctx, W, H);
+  const deg = Math.round(th / DEG);
+  if (statics) {
+    label(`${deg}°`, V(foot.x + 0.45, 0.2, 0.3), '#FFD60A', 22);
+    label('WALL PUSH', V(-0.75 - SW * need, top.y - 0.03, 0.3), '#00F0FF', 18);
+    if (t > B.fric + 0.3) label(`FRICTION NEEDED ${need.toFixed(2)} W`, V(foot.x + 0.3, -0.3, 0.3), '#FF3B30', 17);
+  }
+  if (t > B.crit + 0.4 && t < slipStart() + 0.2) label(`MAX FRICTION ${MU.toFixed(2)} W → LIMIT 51°`, V(-1.75, 1.75, 0.3), '#FF3B30', 17);
+  if (moving && t > B.crit) label('SLIP!', V(foot.x - 0.2, 0.55, 0.3), '#FF3B30', 26);
+  if (t > B.verdict + 1.0) label('4 : 1 SETUP ≈ 75° → NEEDS ONLY 0.13 W', V(-1.6, 1.75, 0.3), '#00F0FF', 17);
+  label('EXAMPLE μ = 0.4 · SMOOTH WALL · UNIFORM LADDER', V(-1.6, 2.2, 0.3), '#9AA4B2', 13);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY LADDERS SLIP', subtitle: 'FRICTION NEEDED = ½ · COT(ANGLE) × WEIGHT', progress: p,
+    metrics: [
+      { label: 'ANGLE', value: `${deg}°`, color: '#FFD60A' },
+      { label: 'NEEDED', value: th > 0.2 ? `${need.toFixed(2)} W` : '—', color: '#FF3B30' },
+      { label: 'MAX (μW)', value: '0.40 W', color: '#00F0FF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

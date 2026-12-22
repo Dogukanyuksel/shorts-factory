@@ -1,0 +1,197 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: the opportunity cost of a $15,000 car upgrade (example numbers).
+  $40,000 car vs $25,000 car, both paid in cash (assumption). Investing the $15,000 difference at an ASSUMED 7% a year,
+  compounded yearly: 15,000 × 1.07^n → year 10 ≈ $29,507 (growth ≈ $14,507). Ignores depreciation, insurance, fuel,
+  resale value, taxes and fees; returns are not guaranteed. Neutral: not a recommendation of any car or investment.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "That fifteen thousand dollar car upgrade can really cost you about thirty thousand.", caption: 'A $15K UPGRADE → ≈ $30K?' },
+  { id: 'cars', text: "Example: a forty thousand dollar car versus a twenty five thousand one.", caption: '$40,000 VS $25,000' },
+  { id: 'diff', text: "Buy the cheaper one, and fifteen thousand stays in your pocket.", caption: '$15,000 DIFFERENCE' },
+  { id: 'rate', text: "Invest it at an assumed seven percent a year, and it keeps compounding.", caption: 'ASSUMED 7% A YEAR' },
+  { id: 'ten', text: "After ten years, that's about twenty nine thousand five hundred dollars.", caption: '≈ $29,507 IN 10 YEARS' },
+  { id: 'verdict', text: "Know the real trade off before you choose. Comment CAR.", caption: "COMMENT 'CAR'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const CY = 0.75, BY = -1.25, P0 = 15000, R = 0.07, HMAX = 1.25, FV = (n) => P0 * Math.pow(1 + R, n), bh = (v) => (v / FV(10)) * HMAX;
+const BX = (n) => -0.75 + n * 0.15;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let deck = null, carA = null, carB = null, cash = null, bars = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function mkCar(mat, s) {
+  const g = new THREE.Group();
+  const bg = new THREE.BoxGeometry(0.7, 0.16, 0.32), cg = new THREE.BoxGeometry(0.38, 0.13, 0.28);
+  const b = new THREE.Mesh(bg, mat);
+  b.position.y = 0.14;
+  b.add(addXrayEdges(bg, 0xffffff, 0.45));
+  const c = new THREE.Mesh(cg, mats.glass(0x9ad7ff, 0.35));
+  c.material.depthWrite = false;
+  c.position.set(-0.04, 0.285, 0);
+  c.add(addXrayEdges(cg, 0xffffff, 0.45));
+  g.add(b, c);
+  for (const x of [-0.22, 0.22]) for (const z of [-0.15, 0.15]) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 20).rotateX(Math.PI / 2), mats.darkMetal);
+    w.position.set(x, 0.075, z);
+    g.add(w);
+  }
+  g.scale.setScalar(s);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: BY - 0.05 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  deck = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.05, 0.7), mats.darkMetal);
+  deck.position.set(0, CY - 0.025, 0);
+  scene.add(deck);
+  carA = mkCar(mats.gold, 1.0);
+  carA.position.set(-0.46, CY, 0);
+  carB = mkCar(mats.emerald, 0.86);
+  carB.position.set(0.46, CY, 0);
+  carB.rotation.y = Math.PI;
+  scene.add(carA, carB);
+  const kg = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+  cash = new THREE.Mesh(kg, mats.glow(0x30d158, 1.0));
+  cash.add(addXrayEdges(kg, 0xffffff, 0.6));
+  scene.add(cash);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.04, 0.4), mats.darkMetal);
+  base.position.set(0, BY - 0.02, 0);
+  scene.add(base);
+  const h0 = bh(P0);
+  for (let n = 0; n <= 10; n++) {
+    const pg = new THREE.BoxGeometry(0.11, 1, 0.16);
+    pg.translate(0, 0.5, 0);
+    const lo = new THREE.Mesh(pg, mats.emerald);
+    lo.position.set(BX(n), BY, 0);
+    lo.scale.y = h0;
+    const hi = new THREE.Mesh(pg, mats.gold);
+    hi.position.set(BX(n), BY + h0, 0);
+    hi.scale.y = Math.max(0.001, bh(FV(n)) - h0);
+    scene.add(lo, hi);
+    bars.push({ lo, hi, n });
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('diff', 2).start + 0.8), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('rate', 3).start + 1.0), type: 'bounce', pitchIndex: 6, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('ten', 4).start + 2.4), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lC = getLine('cars', 1), lD = getLine('diff', 2), lR = getLine('rate', 3), lT = getLine('ten', 4), lV = getLine('verdict', 5);
+  // cars roll in during the hook
+  const inA = smooth(0.1, 1.2, t), inB = smooth(0.4, 1.5, t);
+  carA.position.x = lerp(-1.8, -0.46, inA);
+  carB.position.x = lerp(1.8, 0.46, inB);
+  // the $15,000 cube pops out of the pricier car, then drops to the year-0 bar
+  const out = smooth(lD.start + 0.3, lD.start + 1.0, t), drop = smooth(lR.start - 0.2, lR.start + 0.8, t);
+  cash.visible = out > 0.01 && drop < 0.99;
+  cash.scale.setScalar(Math.max(0.01, out * (1 - drop)));
+  cash.position.copy(V(-0.46, CY + 0.55, 0.1)).lerp(V(BX(0), BY + bh(P0) / 2, 0.1), drop);
+  // bars: year 0 appears with the drop, years 1..10 grow one by one across 'rate' and 'ten'
+  const tGrow0 = lR.start + 1.0, tGrow1 = lT.start + 2.4;
+  const yr = clamp(10 * (t - tGrow0) / (tGrow1 - tGrow0), 0, 10);
+  bars.forEach((b) => {
+    const a = b.n === 0 ? drop : clamp(yr - (b.n - 1), 0, 1);
+    b.lo.visible = b.hi.visible = a > 0.01;
+    b.lo.scale.y = Math.max(0.001, bh(P0) * (b.n === 0 ? a : 1) * (b.n === 0 ? 1 : a));
+    b.hi.position.y = BY + b.lo.scale.y;
+    b.hi.scale.y = Math.max(0.001, (bh(FV(b.n)) - bh(P0)) * a);
+    b.hi.visible = b.hi.visible && b.n > 0;
+  });
+  // camera: cars → chart → wide
+  const down = smooth(lR.start - 0.4, lR.start + 0.8, t), wide = smooth(lV.start - 0.1, lV.start + 1.0, t);
+  const sh = microShake(t, tGrow1, 0.03, 0.2);
+  carA.visible = carB.visible = deck.visible = !(down > 0.6 && wide < 0.3);
+  const target = V(0, lerp(lerp(CY + 0.25, BY + 0.7, down), -0.1, wide), 0);
+  const dist = lerp(lerp(3.4, 3.9, down), 5.6, wide);
+  const ang = 0.15 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.35, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lC.start + 0.3 && carA.visible) {
+    label('$40,000', V(-0.46, CY - 0.14, 0.3), '#FFD60A', 20);
+    label('$25,000', V(0.46, CY - 0.14, 0.3), '#30D158', 20);
+  }
+  if (out > 0.6 && drop < 0.5) label('$15,000 KEPT', V(-0.46, CY + 0.8, 0.1), '#30D158', 20);
+  if (drop > 0.9 && wide < 0.5) {
+    label('YEAR 0 · $15,000', V(BX(0) + 0.1, BY - 0.13, 0.25), '#30D158', 15);
+    label(`ASSUMED 7% A YEAR · YEAR ${Math.floor(yr)}`, V(-0.3, BY + HMAX + 0.12, 0), "#FFFFFF", 16);
+    label(usd(FV(yr)), V(BX(Math.min(10, Math.ceil(yr))), BY + bh(FV(yr)) + 0.12, 0.1), '#FFD60A', 20);
+  }
+  if (yr >= 10 && wide < 0.5) label('GROWTH ≈ $14,507', V(0.35, BY + bh(P0) + 0.25, 0.25), '#FFD60A', 16);
+  if (wide > 0.6) label('UPGRADE: $15,000 TODAY ≈ $29,507 IN 10 YEARS', V(0, 0.3, 0.2), '#FFFFFF', 15);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'THE REAL PRICE OF A CAR UPGRADE', subtitle: 'EXAMPLE · CASH PURCHASE · ASSUMED 7% · RETURNS NOT GUARANTEED', progress: p,
+    metrics: [
+      { label: 'DIFFERENCE', value: t > lD.start + 0.5 ? '$15,000' : '—', color: '#30D158' },
+      { label: 'RATE (ASSUMED)', value: t > lR.start + 0.5 ? '7% / YR' : '—', color: '#FFFFFF' },
+      { label: 'IN 10 YEARS', value: yr >= 10 ? '≈ $29,507' : '—', color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

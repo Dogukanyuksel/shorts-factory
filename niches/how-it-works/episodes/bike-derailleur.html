@@ -1,0 +1,241 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a rear bike derailleur shifts.
+  A 7-sprocket cassette (smallest outboard). The derailleur's parallelogram moves the hanging cage sideways; a
+  return spring always pushes it toward the small sprocket, and the shift cable pulls it toward the bigger ones
+  (the common "high-normal" layout; some designs work the other way round). The cage steers the chain sideways and,
+  while you pedal, the chain climbs onto the next sprocket's teeth. Bigger rear sprocket = lower gear = easier pedaling.
+  Frame, wheel, front chainring and shifter NOT SHOWN; parallelogram and spring simplified; sizes illustrative.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your bike shifts gears with just one thin cable and a spring.", caption: 'ONE CABLE, ONE SPRING' },
+  { id: 'parts', text: "In back, a stack of sprockets sits beside a hanging cage, the derailleur.", caption: 'THE REAR DERAILLEUR' },
+  { id: 'pull', text: "Click the shifter, and the cable pulls the cage toward a bigger sprocket.", caption: 'CABLE PULLS → BIGGER COG' },
+  { id: 'climb', text: "It steers the chain sideways, and the chain climbs onto the next teeth as you pedal.", caption: 'CHAIN CLIMBS OVER' },
+  { id: 'spring', text: "Click the other way, the cable lets go, and a spring pushes it back.", caption: 'RELEASE → SPRING RETURNS' },
+  { id: 'verdict', text: "Bigger sprocket, easier pedaling. Comment GEARS.", caption: "COMMENT 'GEARS'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const NK = 7, zK = (k) => 0.25 - 0.09 * k, rK = (k) => 0.26 + 0.06 * k;
+const J = V(0.0, -0.8, 0), T = V(0.12, -1.12, 0), PR = 0.065, C1 = V(-2.8, 0.5, 0), C2 = V(-2.8, -0.6, 0), MNT = V(0.3, -0.4, 0.45);
+const LINK = 0.04, NL = 220;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let cogs = [], links = [], cage = null, jock = null, tens = null, rods = [], cable = null, spring = null, springGeo = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const up = V(0, 1, 0);
+function place(m, a, b) {
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.scale.set(1, Math.max(0.001, a.distanceTo(b)), 1);
+  m.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize());
+}
+// cage position (index) and chain-on-sprocket position (index) over time
+function steps(t, which) {
+  const lP = getLine('pull', 2), lC = getLine('climb', 3), lS = getLine('spring', 4), lV = getLine('verdict', 5);
+  const c = which === 'cage';
+  let g = 1;
+  g += smooth(lP.start + (c ? 0.8 : 1.6), lP.start + (c ? 1.4 : 2.4), t);
+  g += smooth(lC.start + (c ? 0.4 : 1.2), lC.start + (c ? 1.0 : 3.0), t);
+  g -= 2 * smooth(lS.start + (c ? 0.7 : 1.4), lS.start + (c ? 1.5 : 2.4), t);
+  g += 3 * smooth(lV.start + (c ? 0.2 : 0.9), lV.start + (c ? 0.8 : 1.9), t);
+  return g;
+}
+const zAt = (g) => lerp(zK(Math.floor(g)), zK(Math.min(NK - 1, Math.floor(g) + 1)), g - Math.floor(g));
+const rAt = (g) => lerp(rK(Math.floor(g)), rK(Math.min(NK - 1, Math.floor(g) + 1)), g - Math.floor(g));
+function arc(out, c, r, a0, a1, z, n) {
+  for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); out.push(V(c.x + r * Math.cos(a), c.y + r * Math.sin(a), z)); }
+}
+function chainPath(gs, gc) {
+  const zs = zAt(gs), zc = zAt(gc), r = rAt(gs), pts = [];
+  pts.push(V(C1.x, C1.y, 0));
+  arc(pts, V(0, 0, 0), r, Math.PI / 2, -Math.PI / 2, zs, 24);
+  arc(pts, J, PR, Math.PI, 1.5 * Math.PI, zc, 8);
+  arc(pts, T, PR, Math.PI / 2, -Math.PI / 2, zc, 10);
+  pts.push(V(C2.x, C2.y, 0));
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  return { pts, cum };
+}
+function at(path, s) {
+  const { pts, cum } = path;
+  let i = 1;
+  while (i < cum.length - 1 && cum[i] < s) i++;
+  const u = (s - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
+  return pts[i - 1].clone().lerp(pts[i], clamp(u, 0, 1));
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -1.6 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  for (let k = 0; k < NK; k++) {
+    const g = new THREE.CylinderGeometry(rK(k), rK(k), 0.03, 12 + 4 * k).rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, (k % 2 ? mats.steel : mats.darkMetal));
+    m.position.z = zK(k);
+    m.add(addXrayEdges(g, 0xff9500, 0.35));
+    scene.add(m);
+    cogs.push(m);
+  }
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 16).rotateX(Math.PI / 2), mats.steel);
+  axle.position.z = -0.05;
+  scene.add(axle);
+  const lg = new THREE.SphereGeometry(0.016, 8, 6), lm = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.9, roughness: 0.3 });
+  for (let i = 0; i < NL; i++) { const l = new THREE.Mesh(lg, lm); scene.add(l); links.push(l); }
+  // derailleur: fixed mount, two parallelogram rods, moving cage with jockey + tension pulleys
+  const mount = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, 0.07), mats.darkMetal);
+  mount.position.copy(MNT);
+  mount.add(addXrayEdges(new THREE.BoxGeometry(0.08, 0.16, 0.07), 0xff9500, 0.6));
+  scene.add(mount);
+  for (let i = 0; i < 2; i++) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 10), mats.steel);
+    scene.add(r);
+    rods.push(r);
+  }
+  cage = new THREE.Group();
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.012), mats.glass(0xff9500, 0.35));
+  plate.material.depthWrite = false;
+  plate.position.set((J.x + T.x) / 2, (J.y + T.y) / 2, 0.05);
+  plate.rotation.z = Math.atan2(T.x - J.x, J.y - T.y);
+  const pe = addXrayEdges(new THREE.BoxGeometry(0.16, 0.5, 0.012), 0xff9500, 0.8);
+  pe.position.copy(plate.position);
+  pe.rotation.copy(plate.rotation);
+  const pg = new THREE.CylinderGeometry(PR - 0.01, PR - 0.01, 0.03, 12).rotateX(Math.PI / 2);
+  jock = new THREE.Mesh(pg, mats.darkMetal);
+  jock.position.copy(J);
+  jock.add(addXrayEdges(pg, 0xffffff, 0.5));
+  tens = new THREE.Mesh(pg, mats.darkMetal);
+  tens.position.copy(T);
+  tens.add(addXrayEdges(pg, 0xffffff, 0.5));
+  const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.1), mats.darkMetal);
+  knuckle.position.set(0.06, -0.62, 0.02);
+  cage.add(plate, pe, jock, tens, knuckle);
+  scene.add(cage);
+  // shift cable (from the front, into the mount) and the return spring (mount → cage)
+  cable = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 8), mats.glow(0xff3b30, 0.4));
+  scene.add(cable);
+  const hp = [];
+  for (let i = 0; i <= 160; i++) { const a = (i / 160) * Math.PI * 2 * 9; hp.push(V(0.035 * Math.cos(a), i / 160, 0.035 * Math.sin(a))); }
+  springGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 320, 0.006, 6, false);
+  springGeo.translate(0, -0.5, 0);
+  spring = new THREE.Mesh(springGeo, mats.glow(0x38bdf8, 0.5));
+  scene.add(spring);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('pull', 2).start + 2.0), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('climb', 3).start + 2.6), type: 'bounce', pitchIndex: 7, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('spring', 4).start + 2.0), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 1.8), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lA = getLine('parts', 1), lP = getLine('pull', 2), lC = getLine('climb', 3), lS = getLine('spring', 4), lV = getLine('verdict', 5);
+  const gc = steps(t, 'cage'), gs = steps(t, 'chain'), zc = zAt(gc);
+  const spin = t * 1.6;
+  cogs.forEach((m) => { m.rotation.z = -spin; });
+  jock.rotation.z = tens.rotation.z = -spin * 4;
+  cage.position.z = zc;
+  // parallelogram rods: fixed pivots on the mount, moving pivots on the cage knuckle
+  place(rods[0], V(MNT.x - 0.02, MNT.y + 0.06, MNT.z), V(0.06, -0.58, zc + 0.02));
+  place(rods[1], V(MNT.x - 0.02, MNT.y - 0.06, MNT.z), V(0.06, -0.68, zc + 0.02));
+  place(spring, V(MNT.x - 0.06, MNT.y, MNT.z - 0.02), V(0.1, -0.63, zc + 0.03));
+  place(cable, V(-0.9, 0.35, 0.7), V(MNT.x - 0.04, MNT.y + 0.1, MNT.z));
+  const pulling = (t > lP.start + 0.6 && t < lP.start + 1.6) || (t > lC.start + 0.2 && t < lC.start + 1.2) || (t > lV.start && t < lV.start + 1.0);
+  const springing = t > lS.start + 0.5 && t < lS.start + 1.8;
+  cable.material.emissiveIntensity = pulling ? 2.4 : 0.5;
+  spring.material.emissiveIntensity = springing ? 2.6 : 0.6;
+  // chain links flow along the path as you pedal
+  const path = chainPath(gs, gc), tot = path.cum[path.cum.length - 1];
+  links.forEach((l, i) => {
+    const s = (i * LINK + t * 0.5 * rAt(gs) * 3) % tot;
+    if (i * LINK > tot) { l.visible = false; return; }
+    l.visible = true;
+    l.position.copy(at(path, s));
+  });
+  // camera: rear three-quarter view; close in on the climbing chain
+  const zoom = smooth(lC.start + 0.6, lC.start + 1.4, t) * (1 - smooth(lS.start - 0.2, lS.start + 0.6, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(lerp(-0.1, 0.1, zoom), lerp(-0.12, rAt(gs) - 0.5, zoom), lerp(0.0, zAt(gs), zoom));
+  const dist = lerp(4.3, 3.3, zoom) - 0.3 * smooth(0, lA.start + 0.6, t);
+  const ang = lerp(0.95, 1.25, zoom) + 0.05 * Math.sin(t * 0.35);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + lerp(0.3, 0.45, zoom) * dist, target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lA.start + 0.4 && t < lP.start) {
+    label('SPROCKETS (CASSETTE)', V(0, 0.75, 0), '#FF9500', 17);
+    label('DERAILLEUR CAGE', V(0.12, -1.32, zc), '#FFFFFF', 17);
+    label('SHIFT CABLE', V(-0.5, 0.38, 0.7), '#FF3B30', 16);
+  }
+  if (pulling) label('CABLE PULLS →', V(-0.4, 0.42, 0.7), '#FF3B30', 18);
+  if (t > lP.start + 0.4 && t < lC.start) label('CAGE MOVES INBOARD', V(0.12, -1.32, zc), '#FFFFFF', 17);
+  if (zoom > 0.6) label(gs - Math.floor(gs) > 0.05 && gs - Math.floor(gs) < 0.95 ? 'CHAIN CLIMBING ONTO NEXT TEETH' : 'CHAIN ON THE BIGGER SPROCKET', V(0, rAt(gs) + 0.22, zAt(gs)), '#FF9500', 16);
+  if (springing) label('SPRING PUSHES IT BACK', V(MNT.x, MNT.y - 0.3, MNT.z), '#38BDF8', 17);
+  if (t > lV.start + 1.6) label('BIGGER SPROCKET = EASIER PEDALING', V(0, -1.38, 0), '#FF9500', 17);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW A DERAILLEUR SHIFTS', subtitle: 'FRAME, WHEEL & FRONT GEAR NOT SHOWN · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'SPROCKET', value: `${Math.round(gs) + 1} OF ${NK}`, color: '#FF9500' },
+      { label: 'CABLE', value: pulling ? 'PULLING' : springing ? 'RELEASED' : 'HOLDING', color: '#FF3B30' },
+      { label: 'PEDALING', value: gs > 3.5 ? 'EASIER' : gs < 1.5 ? 'HARDER' : 'MEDIUM', color: '#38BDF8' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-22) — kuyruğun başında.
+  {
+    id: "wealth-car-upgrade-cost",
+    channel: "wealth",
+    episode: "wealth-car-upgrade-cost",
+    title: "What a $15,000 Car Upgrade Really Costs",
+    description:
+      "Example numbers, both cars paid in cash: a $40,000 car vs a $25,000 car leaves a $15,000 difference. If that $15,000 were invested at an assumed 7% a year, compounded yearly, it would grow to 15,000 × 1.07¹⁰ ≈ $29,507 after 10 years — about $14,507 of growth. That is the opportunity cost of the upgrade under these assumptions. It leaves out depreciation, resale value, insurance, fuel, repairs, taxes and fees, and real returns vary and are not guaranteed. Which car is right depends on your situation; this only shows the math.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #opportunitycost #cars #compounding #personalfinance",
+    tags: ["opportunity cost of a car", "cheap car vs expensive car", "compound interest example", "car buying math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-21, tur 2) — kuyruğun başında.
   {
     id: "wealth-tip-math",
@@ -471,6 +482,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-22) — kuyruğun başında.
+  {
+    id: "bio-sweat-cooling",
+    channel: "bio",
+    episode: "bio-sweat-cooling",
+    title: "How Sweat Actually Cools You Down",
+    description:
+      "Your skin holds millions of sweat glands — estimates range from roughly 2 to 4 million. Each is a coiled tube deep in the skin with a duct that opens at a pore, and it pushes mostly water onto the surface. The water itself doesn't cool you; evaporation does. Turning liquid water into vapor takes energy, so every molecule that escapes into the air carries heat away from your skin (about 2.4 kJ for each gram that evaporates). In humid air, which already holds a lot of water vapor, sweat evaporates slowly — it drips off instead, and you stay hot. Skin block simplified and not to scale; three glands shown; blood vessels, nerves and hair not shown. Feeling dizzy, confused or faint in the heat is a reason to get somewhere cool and see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #sweat #biology #heat #science",
+    tags: ["how does sweating cool you", "why do we sweat", "evaporative cooling body", "sweat glands", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-21, tur 2) — kuyruğun başında.
   {
     id: "bio-fever-thermostat",
