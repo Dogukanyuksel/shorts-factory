@@ -1787,6 +1787,21 @@
       },
       "publishedAt": "2026-12-21T20:48:41.451Z",
       "instagramMediaId": "18060584471609993"
+    },
+    {
+      "id": "curve-grip-seed337",
+      "channel": "physics",
+      "title": "Why Your Car Slides Wide in a Fast Curve",
+      "videoId": "nY48Q1nuUyw",
+      "url": "https://youtube.com/shorts/nY48Q1nuUyw",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-22T16:09:07.262Z",
+      "instagramMediaId": "18082617503780494"
     }
   ],
   "removedVideoIds": [
