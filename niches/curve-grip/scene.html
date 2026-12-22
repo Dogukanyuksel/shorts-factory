@@ -1,0 +1,246 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a car slides wide when it takes a curve too fast.
+  Turning on a circle of radius r needs a sideways (centripetal) acceleration a = v²/r from tire friction.
+  EXAMPLE curve: r = 50 m (164 ft), dry-road grip limit ≈ 0.8 g (μ ≈ 0.8, label: example).
+  25 mph = 11.2 m/s → 0.26 g · 40 mph → 0.65 g · 50 mph = 22.4 m/s → 1.02 g > 0.8 g → slides.
+  Max speed ≈ √(0.8 · 9.81 · 50) = 19.8 m/s ≈ 44 mph. While sliding the tires still give ≈ 0.8 g, so the car follows a
+  wider circle (r' = v²/(0.8 g) ≈ 64 m) and runs wide off the road. Top view; car enlarged; vehicle dynamics simplified
+  (no load transfer, no braking, no tire model). Beat times match the measured narration (+0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 23, HOOK = '2× SPEED = 4× GRIP';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, push: 4.7, sq: 8.96, limit: 11.33, slide: 14.02, verdict: 17.41 };
+const R = 1.6, RM = 50, LIM = 0.8, GS = 0.85, PHI0 = -110 * Math.PI / 180, SPAN = 220 * Math.PI / 180, PHIS = -35 * Math.PI / 180;
+const CAPS = [
+  [B.hook, '2× SPEED = 4× GRIP'],
+  [B.push, 'TIRES PUSH INWARD'],
+  [B.sq, 'PUSH ∝ SPEED²'],
+  [B.limit, 'GRIP HAS A LIMIT'],
+  [B.slide, 'PAST IT: SLIDE WIDE'],
+  [B.verdict, 'SLOW DOWN BEFORE IT'],
+  [B.verdict + 3.0, "COMMENT 'GRIP'"],
+];
+const needG = (mph) => (mph * 0.44704) ** 2 / RM / 9.81;
+let car = null, arrow = null, ring = null, skid = [];
+
+window.getEvents = () => cachedEvents;
+function seg(t) {
+  if (t < B.push) return { t0: B.hook, mph: () => 50, slide: true };
+  if (t < B.sq) return { t0: B.push, mph: () => 25, slide: false };
+  if (t < B.slide) return { t0: B.sq, mph: (u) => lerp(25, 40, smooth(B.sq + 0.3, B.sq + 2.3, u)), slide: false };
+  if (t < B.verdict) return { t0: B.slide, mph: () => 50, slide: true };
+  return { t0: B.verdict, mph: () => 30, slide: false };
+}
+// car state along the road (angle φ on the curve), or on the wider sliding circle once grip runs out
+function carState(t) {
+  const s = seg(t);
+  let phi = PHI0, sliding = false, sPhi = 0, Rw = R, u = s.t0, dt = 0.01;
+  while (u < t) {
+    const mph = s.mph(u), v = mph / 25;
+    if (!sliding) {
+      phi += v * dt;
+      if (s.slide && phi >= PHIS) { sliding = true; sPhi = PHIS; Rw = R * needG(mph) / LIM; phi = PHIS; }
+      if (!s.slide && phi > PHI0 + SPAN) phi -= SPAN;
+    } else phi += (v * R / Rw) * dt;
+    u += dt;
+  }
+  const mph = s.mph(t);
+  let pos, heading;
+  if (!sliding) { pos = new THREE.Vector3(R * Math.cos(phi), R * Math.sin(phi), 0); heading = phi; }
+  else {
+    const n = new THREE.Vector3(Math.cos(sPhi), Math.sin(sPhi), 0);
+    const c = n.clone().multiplyScalar(R - Rw);
+    pos = c.clone().add(new THREE.Vector3(Math.cos(phi), Math.sin(phi), 0).multiplyScalar(Rw));
+    heading = phi;
+  }
+  return { pos, heading, mph, need: needG(mph), sliding, entering: phi < PHI0 + 0.25 && !sliding };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.0, floorY: -30 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const grass = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshStandardMaterial({ color: 0x0f2a1c, roughness: 1 }));
+  grass.position.set(0.6, 0, -0.05);
+  scene.add(grass);
+  const road = new THREE.Mesh(new THREE.RingGeometry(R - 0.3, R + 0.3, 96, 1, PHI0 - 0.3, SPAN + 0.6), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 }));
+  road.position.z = -0.03;
+  scene.add(road);
+  for (const r of [R - 0.3, R + 0.3]) {
+    const e = new THREE.Mesh(new THREE.RingGeometry(r - 0.012, r + 0.012, 96, 1, PHI0 - 0.3, SPAN + 0.6), mats.glow(0xffffff, 0.5));
+    e.position.z = -0.02;
+    scene.add(e);
+  }
+  for (let i = 0; i < 26; i++) {
+    const a0 = PHI0 - 0.3 + (i / 26) * (SPAN + 0.6);
+    const d = new THREE.Mesh(new THREE.RingGeometry(R - 0.01, R + 0.01, 6, 1, a0, 0.05), mats.glow(0xffd60a, 0.6));
+    d.position.z = -0.02;
+    scene.add(d);
+  }
+  car = new THREE.Group();
+  const bg = new THREE.BoxGeometry(0.2, 0.38, 0.1);
+  const body = new THREE.Mesh(bg, mats.glow(0x00f0ff, 0.5));
+  body.material = new THREE.MeshStandardMaterial({ color: 0x0ea5b7, metalness: 0.4, roughness: 0.35, emissive: 0x00f0ff, emissiveIntensity: 0.25 });
+  body.add(addXrayEdges(bg, 0xffffff, 0.6));
+  const cab = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.06), mats.glass(0x9ad7ff, 0.5));
+  cab.position.set(0, -0.02, 0.07);
+  car.add(body, cab);
+  for (const x of [-0.06, 0.06]) {
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mats.glow(0xffffff, 2.0));
+    hl.position.set(x, 0.19, 0.03);
+    car.add(hl);
+  }
+  car.position.z = 0.05;
+  scene.add(car);
+  arrow = new THREE.Group();
+  const am = mats.glow(0x30d158, 1.8);
+  const as = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 12), am);
+  as.geometry.translate(0, 0.5, 0);
+  const ah = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 16), am);
+  arrow.add(as, ah);
+  arrow.userData = { as, ah, am };
+  arrow.position.z = 0.12;
+  scene.add(arrow);
+  ring = new THREE.Mesh(new THREE.RingGeometry(LIM * GS - 0.012, LIM * GS + 0.012, 64), mats.glow(0xff3b30, 1.2));
+  ring.position.z = 0.1;
+  scene.add(ring);
+  for (let i = 0; i < 40; i++) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(0.03, 8), new THREE.MeshBasicMaterial({ color: 0x0b0f19, transparent: true, opacity: 0.7 }));
+    m.position.z = 0.0;
+    scene.add(m);
+    skid.push(m);
+  }
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 23;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: 1.3, type: 'break', pitchIndex: 2, intensity: 0.6 },
+    { t: B.sq + 2.3, type: 'bounce', pitchIndex: 6, intensity: 0.4 },
+    { t: B.slide + 0.8, type: 'break', pitchIndex: 2, intensity: 0.7 },
+    { t: B.verdict + 1.0, type: 'win', pitchIndex: 4, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const st = carState(t);
+  car.position.set(st.pos.x, st.pos.y, 0.05);
+  car.rotation.z = st.heading + (st.sliding ? 0.25 : 0);
+  // needed inward push (green) — or, while sliding, the most the tires can give (red)
+  const g = st.sliding ? LIM : st.need;
+  const inward = new THREE.Vector3(-Math.cos(st.heading), -Math.sin(st.heading), 0);
+  arrow.position.set(st.pos.x, st.pos.y, 0.12);
+  arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), inward);
+  const L = g * GS;
+  arrow.userData.as.scale.y = Math.max(0.001, L - 0.12);
+  arrow.userData.ah.position.y = L - 0.06;
+  arrow.userData.am.emissive.setHex(st.sliding || st.need > LIM ? 0xff3b30 : 0x30d158);
+  arrow.userData.am.color.setHex(st.sliding || st.need > LIM ? 0xff3b30 : 0x30d158);
+  arrow.visible = t > B.push - 0.2 || st.sliding;
+  ring.position.set(st.pos.x, st.pos.y, 0.1);
+  ring.visible = t > B.limit + 0.3;
+  // skid marks behind a sliding car
+  skid.forEach((m, i) => {
+    const tt = t - i * 0.03;
+    const s2 = tt > seg(t).t0 ? carState(tt) : null;
+    m.visible = !!(st.sliding && s2 && s2.sliding);
+    if (m.visible) m.position.set(s2.pos.x, s2.pos.y, 0.0);
+  });
+  const sh = microShake(t, st.sliding ? B.slide + 0.8 : 1.3, 0.05, 0.25);
+  stage.camera.position.set(0.75 + sh, -0.6, 9.6);
+  stage.camera.lookAt(V(0.75, -0.25, 0));
+  stage.renderTo(ctx, W, H);
+  const ax = st.pos.clone().add(inward.clone().multiplyScalar(-0.36));
+  label(`${Math.round(st.mph)} MPH`, V(ax.x, ax.y + 0.02, 0.2), '#FFFFFF', 19);
+  if (arrow.visible) label(st.sliding ? 'MAX GRIP 0.8 g' : `NEED ${st.need.toFixed(2)} g`, st.pos.clone().add(inward.clone().multiplyScalar(L + 0.22)), st.sliding || st.need > LIM ? '#FF3B30' : '#30D158', 17);
+  if (t > B.sq + 2.3 && t < B.limit) label('SPEED 1.6× → PUSH 2.6×', V(-0.35, 0.1, 0.2), '#FFD60A', 17);
+  if (ring.visible && !st.sliding && t < B.slide) label('RED RING = GRIP LIMIT (EXAMPLE)', V(-0.35, 0.1, 0.2), '#FF3B30', 16);
+  if (st.sliding) label('SLIDES WIDE', V(st.pos.x - 0.1, st.pos.y + 0.45, 0.2), '#FF3B30', 24);
+  if (t > B.verdict + 0.4) label('MAX ≈ 44 MPH ON THIS CURVE', V(-0.35, 0.1, 0.2), '#00F0FF', 17);
+  label('TOP VIEW · 164 FT (50 M) CURVE · CAR ENLARGED', V(0.6, -2.35, 0.2), '#9AA4B2', 13);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: '2× SPEED = 4× GRIP', subtitle: 'SIDEWAYS PUSH = SPEED² ÷ RADIUS · DRY ROAD ≈ 0.8 g (EXAMPLE)', progress: p,
+    metrics: [
+      { label: 'SPEED', value: `${Math.round(st.mph)} MPH`, color: '#FFFFFF' },
+      { label: 'PUSH NEEDED', value: `${st.need.toFixed(2)} g`, color: st.need > LIM ? '#FF3B30' : '#30D158' },
+      { label: 'GRIP LIMIT', value: '≈ 0.80 g', color: '#FF3B30' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

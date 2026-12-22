@@ -1,0 +1,163 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: why "20% off, then another 20% off" is 36% off, not 40% (example $100 price).
+  $100 × 0.8 = $80 (−$20); $80 × 0.8 = $64 (−$16). Total off = $36 = 36%. 40% off would be $60 → $4 difference.
+  Rule: multiply what's left (0.8 × 0.8 = 0.64), don't add the percentages. Example price; neutral, no store or product.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Twenty percent off, then another twenty percent off, isn't forty percent off.", caption: '20% + 20% = 40%?' },
+  { id: 'price', text: "Example: a jacket with a one hundred dollar price tag.", caption: '$100 JACKET' },
+  { id: 'first', text: "The first twenty percent takes off twenty dollars. Now it's eighty.", caption: '−$20 → $80' },
+  { id: 'second', text: "The second twenty percent comes off the eighty: sixteen dollars. Now it's sixty four.", caption: '−$16 → $64' },
+  { id: 'total', text: "That's thirty six percent off in total, not forty.", caption: '36% OFF, NOT 40%' },
+  { id: 'verdict', text: "Multiply what's left instead of adding the discounts. Comment SALE.", caption: "COMMENT 'SALE'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FLOOR = -0.9, HU = 0.016, CX = -0.32, PX = 0.42, BW = 0.42;
+const yOf = (usd) => FLOOR + usd * HU;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let col = null, cut1 = null, cut2 = null, ghost = null, ghostE = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function slab(mat) {
+  const g = new THREE.BoxGeometry(BW, 1, 0.3);
+  g.translate(0, 0.5, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.add(addXrayEdges(g, 0xffffff, 0.45));
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.6), mats.darkMetal);
+  base.position.set(0, FLOOR - 0.025, 0);
+  scene.add(base);
+  col = slab(mats.gold);
+  col.position.set(CX, FLOOR, 0);
+  cut1 = slab(mats.glow(0xff3b30, 0.6));
+  cut2 = slab(mats.glow(0xff3b30, 0.6));
+  scene.add(col, cut1, cut2);
+  // the "40% off = $60" level people expect, as a dashed outline
+  const pts = [];
+  for (let i = 0; i < 12; i += 2) pts.push(V(CX - BW / 2 - 0.08 + (i / 12) * (BW + 0.16), yOf(60), 0.17), V(CX - BW / 2 - 0.08 + ((i + 1) / 12) * (BW + 0.16), yOf(60), 0.17));
+  ghost = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 }));
+  scene.add(ghost);
+  const gg = new THREE.BoxGeometry(BW, 4 * HU, 0.3);
+  ghostE = new THREE.Mesh(gg, mats.glow(0x30d158, 0.8));
+  ghostE.position.set(CX, yOf(62), 0);
+  ghostE.add(addXrayEdges(gg, 0xffffff, 0.6));
+  scene.add(ghostE);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('first', 2).start + 0.9), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('second', 3).start + 1.4), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('total', 4).start + 0.8), type: 'win', intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lP = getLine('price', 1), lF = getLine('first', 2), lS = getLine('second', 3), lT = getLine('total', 4), lV = getLine('verdict', 5);
+  // the price column rises in the hook; slices are cut off its top and slide to the "saved" pile
+  const rise = smooth(0.1, 1.3, t);
+  const c1 = smooth(lF.start + 0.3, lF.start + 1.1, t), c2 = smooth(lS.start + 0.6, lS.start + 1.4, t);
+  const price = 100 - 20 * c1 - 16 * c2;
+  col.scale.y = Math.max(0.001, 100 * HU * rise - (20 * c1 + 16 * c2) * HU);
+  cut1.visible = c1 > 0.01;
+  cut1.scale.y = 20 * HU;
+  cut1.position.set(lerp(CX, PX, c1), lerp(yOf(80), FLOOR, c1), 0);
+  cut2.visible = c2 > 0.01;
+  cut2.scale.y = 16 * HU;
+  cut2.position.set(lerp(CX, PX, c2), lerp(yOf(64), FLOOR + 20 * HU, c2), 0);
+  const gShow = smooth(lT.start + 0.2, lT.start + 0.8, t);
+  ghost.visible = gShow > 0.05;
+  ghost.material.opacity = gShow;
+  ghostE.visible = gShow > 0.5;
+  const sh = microShake(t, lT.start + 0.8, 0.03, 0.2);
+  const target = V(0.05, FLOOR + 0.82, 0);
+  const dist = lerp(3.5, 3.9, smooth(0.2, lP.start + 1, t));
+  const ang = 0.18 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.5, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lP.start + 0.3) label(`$${Math.round(price)}`, V(CX, FLOOR + col.scale.y + 0.12, 0), '#FFD60A', 24);
+  label('PRICE', V(CX, FLOOR - 0.14, 0.3), '#FFD60A', 16);
+  if (c1 > 0.6) label('−$20 (20% OF $100)', V(PX + 0.05, FLOOR + 10 * HU, 0.3), '#FFFFFF', 15);
+  if (c2 > 0.6) label('−$16 (20% OF $80)', V(PX + 0.05, FLOOR + 28 * HU, 0.3), '#FFFFFF', 15);
+  if (c1 > 0.6) label('YOU SAVE', V(PX, FLOOR - 0.14, 0.3), '#FF3B30', 16);
+  if (gShow > 0.5) {
+    label('"40% OFF" WOULD BE $60', V(CX - 0.05, yOf(60) - 0.1, 0.3), '#FFFFFF', 15);
+    label('$4 GAP', V(CX + BW / 2 + 0.16, yOf(62), 0.2), '#30D158', 16);
+    label('TOTAL SAVED $36 = 36%', V(PX, FLOOR + 36 * HU + 0.12, 0), '#FF3B30', 17);
+  }
+  if (t > lV.start + 0.6) label('0.8 × 0.8 = 0.64 → PAY 64%', V(0.05, FLOOR + 1.5, 0), '#30D158', 19);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'DOUBLE DISCOUNT MATH', subtitle: 'EXAMPLE $100 PRICE · NO STORE OR PRODUCT IMPLIED', progress: p,
+    metrics: [
+      { label: 'PRICE NOW', value: t > lP.start + 0.3 ? `$${Math.round(price)}` : '—', color: '#FFD60A' },
+      { label: 'SAVED', value: c1 > 0.5 ? `$${Math.round(100 - price)}` : '—', color: '#FF3B30' },
+      { label: 'REAL DISCOUNT', value: gShow > 0.5 ? '36%' : '—', color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-22, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-stacked-discounts",
+    channel: "wealth",
+    episode: "wealth-stacked-discounts",
+    title: "Why 20% Off Plus 20% Off Isn't 40% Off",
+    description:
+      "Example price: $100. The first 20% off takes off $20, leaving $80. The second 20% is taken from the new price, $80, so it only takes off $16, leaving $64. In total you save $36 — 36% off, not 40%. \"40% off\" would have been $60, so the stacked deal costs $4 more than it sounds. The quick way: multiply what you pay at each step — 0.8 × 0.8 = 0.64, so you pay 64% of the price. Example numbers only; no store or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #discounts #percentages #shopping #personalfinance",
+    tags: ["stacked discounts", "20 percent off twice", "discount math", "percentage math shopping", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-22) — kuyruğun başında.
   {
     id: "wealth-car-upgrade-cost",
@@ -482,6 +493,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
 
   // ── BIO MECHANICS ($8–$14 RPM) ──
   // Curiosity-first episodes (question hook → open loop → mechanism → payoff) publish before the older queue.
+  // Stok (2026-12-22, tur 2) — kuyruğun başında.
+  {
+    id: "bio-rub-eyes-stars",
+    channel: "bio",
+    episode: "bio-rub-eyes-stars",
+    title: "Why You See Stars When You Rub Your Eyes",
+    description:
+      "At the back of your eye, the retina is lined with cells that turn light into nerve signals and send them along the optic nerve to your brain. When you press on or rub your closed eyes, the pressure squeezes and stretches the eyeball and mechanically triggers those retinal cells — so they send signals even though no light is coming in. Your brain treats any signal from the retina as light, so you see colored spots, rings and sparkles called pressure phosphenes. The exact cell-level mechanism is still studied; shown simplified. Eye cutaway not to scale, cells enlarged, \"what you see\" panel illustrative. Seeing flashes of light without pressing on your eyes is a reason to see a doctor.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #eyes #vision #biology #science",
+    tags: ["why do you see stars when you rub your eyes", "pressure phosphenes", "retina explained", "eye biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-22) — kuyruğun başında.
   {
     id: "bio-sweat-cooling",
