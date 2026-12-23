@@ -1,0 +1,143 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: a 5% raise vs a $2,000 bonus (EXAMPLE numbers, assumptions labelled). $50,000 salary:
+  5% raise = $2,500 more every year it stays in your pay → 3 years = $7,500. A one-time $2,000 bonus = $2,000.
+  Pre-tax amounts; taxes, job changes and future raises not counted (future % raises would build on the higher base).
+  No employer or product implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "A raise and a bonus can look similar, but only one keeps paying.", caption: 'RAISE vs BONUS' },
+  { id: 'raise', text: "Example: on a fifty thousand dollar salary, a five percent raise is twenty five hundred a year.", caption: '5% OF $50K = $2,500/YR' },
+  { id: 'bonus', text: "A two thousand dollar bonus is paid just once.", caption: '$2,000 — ONCE' },
+  { id: 'again', text: "The raise stays in your pay, so it comes again next year, and the year after.", caption: 'THE RAISE REPEATS' },
+  { id: 'total', text: "Over three years, that's seventy five hundred versus two thousand.", caption: '$7,500 vs $2,000' },
+  { id: 'verdict', text: "And future percentage raises build on the higher pay. Comment RAISE.", caption: "COMMENT 'RAISE'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FLOOR = -0.85, AX = -0.42, BX = 0.42, BW = 0.42, HU = 0.000185;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let segA = [], segB = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function slab(mat, h) {
+  const g = new THREE.BoxGeometry(BW, h, 0.3);
+  g.translate(0, h / 2, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.add(addXrayEdges(g, 0xffffff, 0.45));
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.6), mats.darkMetal);
+  base.position.set(0, FLOOR - 0.025, 0);
+  scene.add(base);
+  for (let i = 0; i < 3; i++) { const m = slab(i % 2 ? new THREE.MeshStandardMaterial({ color: 0x1f9d4a, roughness: 0.55 }) : new THREE.MeshStandardMaterial({ color: 0x30d158, roughness: 0.55, emissive: 0x166534, emissiveIntensity: 0.4 }), 2500 * HU - 0.01); scene.add(m); segA.push(m); }
+  segB = slab(new THREE.MeshStandardMaterial({ color: 0xffd60a, roughness: 0.55, emissive: 0x7a6300, emissiveIntensity: 0.35 }), 2000 * HU - 0.01);
+  scene.add(segB);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('raise', 1).start + 1.0), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('bonus', 2).start + 0.8), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('total', 3 + 1).start + 0.8), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lR = getLine('raise', 1), lB = getLine('bonus', 2), lA = getLine('again', 3), lT = getLine('total', 4), lV = getLine('verdict', 5);
+  // left: raise, one $2,500 block per year (year 1 in 'raise', years 2–3 in 'again'); right: bonus once
+  const nA = t < 3.2 ? smooth(0.3, 1.1, t) : t < lA.start ? smooth(lR.start + 0.6, lR.start + 1.4, t) : 1 + 2 * smooth(lA.start + 0.4, lA.end - 0.6, t);
+  segA.forEach((m, i) => { const s = clamp(nA - i, 0, 1); m.visible = s > 0.01; m.position.set(AX, FLOOR + i * 2500 * HU + (1 - s) * 0.4, 0); });
+  const sB = t < 3.2 ? smooth(0.6, 1.4, t) : smooth(lB.start + 0.2, lB.start + 1.0, t);
+  segB.visible = sB > 0.01;
+  segB.position.set(BX, FLOOR + (1 - sB) * 0.4, 0);
+  const kA = Math.round(Math.min(3, nA));
+  const sh = microShake(t, lT.start + 0.8, 0.03, 0.2);
+  const target = V(0.0, FLOOR + 0.8, 0);
+  const dist = 4.4;
+  const ang = 0.16 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.45, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('5% RAISE', V(AX, FLOOR - 0.14, 0.3), '#30D158', 15);
+  label('$2,000 BONUS', V(BX, FLOOR - 0.14, 0.3), '#FFD60A', 15);
+  if (t > lR.start + 0.8) for (let i = 0; i < kA; i++) label(`YEAR ${i + 1}: $2,500`, V(AX, FLOOR + (i + 0.5) * 2500 * HU, 0.25), '#FFFFFF', 13);
+  if (t > lB.start + 0.8) label('YEAR 1: $2,000', V(BX, FLOOR + 0.5 * 2000 * HU, 0.25), '#FFFFFF', 13);
+  if (t > lB.start + 1.2 && t < lT.start) label('PAID ONCE', V(BX, FLOOR + 2000 * HU + 0.14, 0.2), '#FFD60A', 16);
+  if (t > lA.start + 0.6) label('NOTHING MORE', V(BX, FLOOR + 2000 * HU + 0.34, 0.2), '#9AA4B2', 14);
+  if (t > lT.start + 0.4) {
+    label(`$${(kA * 2500).toLocaleString('en-US')}`, V(AX, FLOOR + kA * 2500 * HU + 0.16, 0.2), '#30D158', 22);
+    label('$2,000', V(BX, FLOOR + 2000 * HU + 0.14, 0.2), '#FFD60A', 22);
+  }
+  if (t > lV.start + 0.4) label('PRE-TAX · FUTURE RAISES NOT COUNTED', V(0, FLOOR - 0.36, 0.3), '#9AA4B2', 13);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'A RAISE vs A BONUS', subtitle: 'EXAMPLE $50,000 SALARY · 3 YEARS · PRE-TAX · NO EMPLOYER IMPLIED', progress: p,
+    metrics: [
+      { label: 'RAISE', value: t > lR.start + 0.8 ? '$2,500/yr' : '—', color: '#30D158' },
+      { label: 'BONUS', value: t > lB.start + 0.8 ? '$2,000 once' : '—', color: '#FFD60A' },
+      { label: '3 YEARS', value: t > lT.start + 0.4 ? '$7,500 vs $2,000' : '—', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

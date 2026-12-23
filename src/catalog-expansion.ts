@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-23, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-raise-vs-bonus",
+    channel: "wealth",
+    episode: "wealth-raise-vs-bonus",
+    title: "A 5% Raise vs a $2,000 Bonus Over 3 Years",
+    description:
+      "Example numbers: on a $50,000 salary, a 5% raise is $2,500 more a year. A $2,000 bonus is paid just once. Because the raise stays in your pay, it comes again next year and the year after: over three years that's $7,500 versus $2,000. Future percentage raises would also build on the higher pay. Pre-tax amounts; taxes, job changes and future raises are not counted. Example numbers only; no employer implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #salary #personalfinance #math",
+    tags: ["raise vs bonus", "salary raise math", "is a raise better than a bonus", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-23, tur 2) — kuyruğun başında.
   {
     id: "wealth-cost-per-wear",
@@ -98,6 +109,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-23, tur 3) — kuyruğun başında.
+  {
+    id: "bio-sore-muscles",
+    channel: "bio",
+    episode: "bio-sore-muscles",
+    title: "Why Your Muscles Hurt Days After a Workout",
+    description:
+      "Delayed-onset muscle soreness: new or harder exercise causes tiny tears in muscle fibers, especially when muscles lengthen under load, like walking downhill or lowering a weight. As your body repairs them, inflammation makes the nerves in the area more sensitive, so soreness usually starts the next day, peaks around one to three days later, then fades. It isn't caused by lactic acid, which clears within about an hour. If you have severe pain, major swelling or dark urine after exercise, see a doctor. Simplified muscle model; tears and repair shown schematically.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #muscles #fitness #science",
+    tags: ["why are my muscles sore days later", "doms explained", "muscle soreness after workout", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-23, tur 2) — kuyruğun başında.
   {

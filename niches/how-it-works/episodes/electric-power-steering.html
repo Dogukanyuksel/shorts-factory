@@ -1,0 +1,216 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": column-type electric power steering (EPS). A torque sensor (a thin torsion
+  bar in the column whose twist is measured) reads how hard the driver turns the wheel; the control unit combines that
+  with vehicle speed and commands an electric motor that adds torque through a worm gear on the column. More assist at
+  low speed (parking), less at highway speed; the motor draws power only while steering (unlike an engine-driven
+  hydraulic pump). Simplified: rack-mounted EPS variants, sensor electronics and wiring NOT SHOWN; parts not to scale;
+  assist levels qualitative (no numbers).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your steering feels light, even though the front tires are heavy.", caption: 'WHY STEERING FEELS LIGHT' },
+  { id: 'sensor', text: "Inside the column, a torque sensor measures how hard you twist the wheel.", caption: 'TORQUE SENSOR' },
+  { id: 'brain', text: "A computer reads that, plus your speed, and decides how much to help.", caption: 'COMPUTER DECIDES' },
+  { id: 'motor', text: "An electric motor adds force through a worm gear on the column.", caption: 'MOTOR ADDS FORCE' },
+  { id: 'speed', text: "It helps most when parking, and less at highway speed.", caption: 'MORE HELP WHEN SLOW' },
+  { id: 'verdict', text: "And it only uses power while you steer. Comment STEER.", caption: "COMMENT 'STEER'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+// column runs from the wheel (top) down to the pinion at the rack
+const WTOP = V(0, 0.95, 1.1), PIN = V(0, -0.85, 0), RY = -0.95, TS = 0.55, GR = 0.15;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let wheel = null, column = null, tbar = null, motor = null, worm = null, gear = null, rack = null, tires = [], ecu = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// steering input: back-and-forth turns
+function steer(t) { return 0.9 * Math.sin(t * 1.1) * smooth(0.2, 1.0, t); }
+// assist level 0..1 (qualitative): parking (high) during most, drops to low during the highway part of 'speed'
+function assist(t) {
+  const lS = getLine('speed', 4);
+  const hw = smooth(lS.start + 2.0, lS.start + 2.8, t) * (1 - smooth(lS.end - 0.2, lS.end + 0.4, t));
+  return lerp(1.0, 0.3, hw);
+}
+const along = (u) => WTOP.clone().lerp(PIN, u);
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: RY - 0.45 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const dir = PIN.clone().sub(WTOP), L = dir.length();
+  const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.clone().normalize());
+  column = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, L, 16), new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.35, metalness: 0.7 }));
+  column.position.copy(WTOP.clone().lerp(PIN, 0.5));
+  column.quaternion.copy(q);
+  scene.add(column);
+  // torsion-bar window (glowing section)
+  tbar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.22, 16), mats.glow(0x38bdf8, 0.6));
+  tbar.position.copy(along(TS));
+  tbar.quaternion.copy(q);
+  scene.add(tbar);
+  // steering wheel
+  wheel = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.04, 12, 48), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.7 }));
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 20).rotateX(Math.PI / 2), mats.darkMetal);
+  wheel.add(rim, hub);
+  for (let k = 0; k < 3; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.03), mats.darkMetal); s.position.set(Math.cos(k * 2.094 - Math.PI / 2) * 0.2, Math.sin(k * 2.094 - Math.PI / 2) * 0.2, 0); s.rotation.z = k * 2.094 - Math.PI / 2; wheel.add(s); }
+  wheel.position.copy(WTOP);
+  wheel.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir.clone().normalize().negate()));
+  scene.add(wheel);
+  // worm gear + motor beside the column
+  const gp = along(0.68);
+  gear = new THREE.Mesh(new THREE.CylinderGeometry(GR, GR, 0.07, 28), new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.4, metalness: 0.6 }));
+  gear.position.copy(gp);
+  gear.quaternion.copy(q);
+  gear.add(addXrayEdges(new THREE.CylinderGeometry(GR, GR, 0.07, 14), 0xff9500, 0.6));
+  scene.add(gear);
+  worm = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.34, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.7 }));
+  worm.position.copy(gp).add(V(0, 0, GR + 0.045));
+  scene.add(worm);
+  motor = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.34, 24).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.4, emissive: 0xff9500, emissiveIntensity: 0.0 }));
+  motor.position.copy(gp).add(V(0.34, 0, GR + 0.045));
+  motor.add(addXrayEdges(new THREE.CylinderGeometry(0.13, 0.13, 0.34, 12).rotateZ(Math.PI / 2), 0xff9500, 0.5));
+  scene.add(motor);
+  ecu = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.08), mats.darkMetal);
+  ecu.position.set(-0.85, 0.15, 0.3);
+  ecu.add(addXrayEdges(new THREE.BoxGeometry(0.3, 0.2, 0.08), 0x38bdf8, 0.7));
+  scene.add(ecu);
+  // rack + tires
+  rack = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.35, metalness: 0.7 }));
+  rack.position.set(0, RY, 0);
+  scene.add(rack);
+  const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.0, 16, 1, true).rotateZ(Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0x334155, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+  housing.position.set(0, RY, 0);
+  scene.add(housing);
+  for (const s of [-1, 1]) {
+    const tg = new THREE.Group();
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 32).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 }));
+    tg.add(tire);
+    tg.position.set(s * 1.05, RY, 0);
+    scene.add(tg);
+    tires.push(tg);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('sensor', 1).start + 0.8), type: 'bounce', pitchIndex: 6, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('motor', 3).start + 0.8), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('speed', 4).start + 2.2), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function text2D(text, yf, color, size) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, W / 2, yf * H);
+  ctx.fillStyle = color;
+  ctx.fillText(text, W / 2, yf * H);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('sensor', 1), lB = getLine('brain', 2), lM = getLine('motor', 3), lP = getLine('speed', 4), lV = getLine('verdict', 5);
+  const a = steer(t), rate = Math.abs(Math.cos(t * 1.1)) * smooth(0.2, 1.0, t);
+  const as = assist(t);
+  // rotate the wheel about its own (column) axis
+  const dir = PIN.clone().sub(WTOP).normalize();
+  const base = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir.clone().negate());
+  wheel.quaternion.copy(base).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), a * 1.6));
+  gear.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir)).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a * 1.6));
+  worm.rotation.x = a * 12;
+  const effort = rate; // how hard the driver twists (qualitative)
+  tbar.material.emissiveIntensity = 0.5 + 2.2 * effort * (t > lS.start + 0.3 || t < 3.5 ? 1 : 0.3);
+  const mOn = t > lM.start + 0.2 || t < 3.5;
+  motor.material.emissiveIntensity = mOn ? 1.6 * effort * as : 0.0;
+  rack.position.x = a * 0.12;
+  tires.forEach((tg) => { tg.rotation.y = -a * 0.45; });
+  const zoom = smooth(lS.start + 0.2, lS.start + 1.0, t) * (1 - smooth(lP.start - 0.2, lP.start + 0.5, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(lerp(0.0, 0.1, zoom), lerp(0.3, 0.2, zoom), 0);
+  const dist = lerp(5.8, 3.6, zoom);
+  const ca = lerp(0.55, 0.7, zoom) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ca) * dist, target.y + 0.8, Math.cos(ca) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const gp = along(0.68);
+  if (zoom < 0.4 && t < lB.start) label('CONTROL UNIT', ecu.position.clone().add(V(0, 0.22, 0)), '#38BDF8', 13);
+  if (zoom < 0.4) { label('STEERING WHEEL', WTOP.clone().add(V(0.75, 0.0, 0)), '#FFFFFF', 15); label('RACK → FRONT WHEELS', V(0, RY - 0.42, 0.3), '#FF9500', 15); }
+  if (t > lS.start + 0.5 && t < lB.end) label('TORQUE SENSOR (TWIST)', along(TS).add(V(-0.45, 0.05, 0.2)), '#38BDF8', 15);
+  if (t > lB.start + 0.4 && t < lM.start + 0.3) label('CONTROL UNIT: EFFORT + SPEED', ecu.position.clone().add(V(0, 0.22, 0)), '#38BDF8', 14);
+  if (t > lM.start + 0.3 && t < lP.start) {
+    label('ELECTRIC MOTOR', motor.position.clone().add(V(0.1, 0.24, 0)), '#FF9500', 16);
+    label('WORM GEAR', gp.clone().add(V(-0.35, -0.2, 0.2)), '#FFFFFF', 14);
+  }
+  if (t > lP.start + 0.4 && t < lV.start) text2D(as > 0.6 ? 'PARKING: LOTS OF HELP' : 'HIGHWAY: LESS HELP', 0.29, as > 0.6 ? '#FF9500' : '#38BDF8', 20);
+  if (t > lV.start + 0.4) text2D('POWER ONLY WHILE STEERING', 0.29, '#FF9500', 20);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW ELECTRIC POWER STEERING HELPS', subtitle: 'COLUMN-TYPE EPS · SIMPLIFIED · ASSIST SHOWN QUALITATIVELY', progress: p,
+    metrics: [
+      { label: 'DRIVER EFFORT', value: effort > 0.5 ? 'TURNING' : 'HOLDING', color: '#38BDF8' },
+      { label: 'SPEED', value: as > 0.6 ? 'SLOW' : 'HIGHWAY', color: '#FFFFFF' },
+      { label: 'MOTOR ASSIST', value: !mOn ? '—' : as > 0.6 ? 'HIGH' : 'LOW', color: '#FF9500' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

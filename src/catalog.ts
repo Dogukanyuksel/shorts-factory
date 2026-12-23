@@ -67,7 +67,8 @@ export type PhysicsNiche =
   | "door-torque"
   | "ice-floats"
   | "hammer-impact"
-  | "cloud-vs-raindrop";
+  | "cloud-vs-raindrop"
+  | "skier-tuck";
 
 export type PhysicsJob = {
   id: string;
@@ -196,6 +197,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "skier-tuck-seed345",
+    channel: "physics",
+    niche: "skier-tuck",
+    seed: 345,
+    seconds: 26,
+    hook: "WHY DO SKIERS CROUCH?",
+    narration:
+      "Skiers crouch into a tight tuck to go faster downhill. At high speed, air drag is the biggest force holding them back. Drag grows with the area you push through the air. In this example, standing tall has more than twice the drag area of a tuck. Less drag means the skier keeps speeding up, to a higher top speed. That is why racers tuck between turns. Comment TUCK.",
+    title: "Why Skiers Crouch to Go Faster Downhill",
+    description:
+      "Why do ski racers crouch into a tuck? At high speed, air drag is the biggest force holding a skier back, and drag grows with the area you push through the air: F = ½ρ·CdA·v². With example drag areas of about 0.60 m² standing and 0.25 m² in a tuck, at 25 m/s (90 km/h) the drag is about 225 N standing versus 94 N tucked. In an idealized run where drag balances the downhill pull (snow friction ignored), top speed scales with 1/√(drag area), so the tuck tops out about 1.5× faster. Example values; figures simplified and not to scale.\n\n#shorts #physics #skiing #drag #science",
+    tags: ["why do skiers tuck", "air drag skiing", "frontal area drag", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -984,6 +1000,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A sonic electric toothbrush hums because its head is shaking hundreds of times a second. Inside the handle, a rechargeable battery powers a small circuit that keeps flipping the current in an electromagnet coil. That alternating push and pull rocks a magnet fixed to the drive shaft from side to side, and the brush head sweeps a tiny arc. Many sonic brushes do this about 250 times per second, far too fast to see. Simplified internals; head motion slowed and exaggerated; no brand implied. Simplified educational model.\n\n#shorts #toothbrush #engineering #howitworks #tech",
     tags: ["how a sonic toothbrush works", "electric toothbrush inside", "electromagnet explained", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-electric-power-steering",
+    channel: "explainer",
+    episode: "electric-power-steering",
+    title: "Why Your Steering Wheel Feels So Light",
+    description:
+      "Most new cars use electric power steering. Inside the steering column, a torque sensor (a thin torsion bar whose twist is measured) reads how hard you're turning the wheel. A control unit combines that with your speed and tells an electric motor how much to help; the motor adds force through a worm gear on the column. You get lots of help when parking and less at highway speed, and the motor only uses power while you steer. Simplified column-type system; rack-mounted versions, electronics and wiring not shown; assist shown qualitatively. Simplified educational model.\n\n#shorts #cars #steering #engineering #howitworks",
+    tags: ["how electric power steering works", "eps torque sensor", "power steering explained", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2349,6 +2375,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "skier-tuck": {
+    hooks: ["WHY DO SKIERS CROUCH?", "225 N vs 94 N", "THE TUCK ADVANTAGE"],
+    narrations: [
+      "A tuck cuts the area pushing through the air, so drag drops and top speed rises.",
+      "Drag grows with frontal area and speed squared; that is why racers tuck.",
+    ],
+    titlePrefix: "Drag",
+    topic: "why skiers tuck to go faster",
+  },
   "cloud-vs-raindrop": {
     hooks: ["WHY DO CLOUDS FLOAT?", "TONS OF WATER, NOT FALLING", "1 cm/s vs 6.5 m/s"],
     narrations: [
@@ -2781,6 +2816,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "ice-floats": "Ice Floats",
   "hammer-impact": "Hammer Impact",
   "cloud-vs-raindrop": "Cloud vs Raindrop",
+  "skier-tuck": "Skier Tuck",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2851,6 +2887,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "ice-floats": "GUESS HOW MUCH IS HIDDEN",
   "hammer-impact": "GUESS THE FORCE",
   "cloud-vs-raindrop": "GUESS HOW FAST RAIN FALLS",
+  "skier-tuck": "GUESS THE SPEED GAIN",
 };
 
 function formatEpisodeLabel(slug: string): string {
