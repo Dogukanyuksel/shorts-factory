@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-23T06:18:08.232Z",
-  "healthy": true,
+  "generatedAt": "2026-12-23T14:08:01.766Z",
+  "healthy": false,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
@@ -8,11 +8,11 @@
       "totalPublished": 79,
       "shortsCount": 69,
       "longformCount": 8,
-      "hoursSinceLastShort": 9.9,
-      "hoursSinceLastLongform": 393.3,
+      "hoursSinceLastShort": 17.7,
+      "hoursSinceLastLongform": 401.1,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 3,
-      "totalYtViews": 58852,
+      "totalYtViews": 58878,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 611.8,
+          "ageHours": 619.6,
           "ytViews": 2803,
           "ytLikes": 7,
           "ytComments": 1,
@@ -32,8 +32,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 2803,
-          "viewsPerHour": 4.6,
-          "viralScore": 357.8
+          "viewsPerHour": 4.5,
+          "viralScore": 357.6
         },
         {
           "id": "pi-collisions-seed113",
@@ -42,7 +42,7 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 634.2,
+          "ageHours": 642,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -52,8 +52,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1892,
-          "viewsPerHour": 3,
-          "viralScore": 279
+          "viewsPerHour": 2.9,
+          "viralScore": 278.9
         },
         {
           "id": "spin-illusion-seed1",
@@ -62,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 639.8,
+          "ageHours": 647.7,
           "ytViews": 1844,
           "ytLikes": 4,
           "ytComments": 5,
@@ -72,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1844,
-          "viewsPerHour": 2.9,
-          "viralScore": 251.6
+          "viewsPerHour": 2.8,
+          "viralScore": 251.5
         },
         {
           "id": "duel-balls-seed102",
@@ -82,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 667.2,
+          "ageHours": 675,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -92,8 +92,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1781,
-          "viewsPerHour": 2.7,
-          "viralScore": 247.8
+          "viewsPerHour": 2.6,
+          "viralScore": 247.6
         },
         {
           "id": "ames-window-illusion-seed127",
@@ -102,8 +102,8 @@
           "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
           "url": "https://youtube.com/shorts/_V6uH-K_mVA",
           "publishedAt": "2026-11-29T14:13:39.812Z",
-          "ageHours": 568.1,
-          "ytViews": 1525,
+          "ageHours": 575.9,
+          "ytViews": 1527,
           "ytLikes": 12,
           "ytComments": 5,
           "igViews": 0,
@@ -111,13 +111,14 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1525,
+          "totalViews": 1527,
           "viewsPerHour": 2.7,
-          "viralScore": 225.1
+          "viralScore": 225.3
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 393.3 saat önce (36s eşiği aşıldı)"
+        "Son Short yayını 17.7 saat önce (12s eşiği aşıldı)",
+        "Son 16:9 uzun video 401.1 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -128,11 +129,11 @@
       "totalPublished": 69,
       "shortsCount": 59,
       "longformCount": 8,
-      "hoursSinceLastShort": 9.7,
-      "hoursSinceLastLongform": 326.5,
+      "hoursSinceLastShort": 17.5,
+      "hoursSinceLastLongform": 334.3,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 5,
-      "totalYtViews": 43310,
+      "totalYtViews": 43382,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -142,7 +143,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 618.6,
+          "ageHours": 626.5,
           "ytViews": 1472,
           "ytLikes": 22,
           "ytComments": 3,
@@ -152,8 +153,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1472,
-          "viewsPerHour": 2.4,
-          "viralScore": 225.2
+          "viewsPerHour": 2.3,
+          "viralScore": 225.1
         },
         {
           "id": "explainer-four-stroke-3d",
@@ -162,7 +163,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 615.3,
+          "ageHours": 623.2,
           "ytViews": 1513,
           "ytLikes": 21,
           "ytComments": 1,
@@ -172,8 +173,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1513,
-          "viewsPerHour": 2.5,
-          "viralScore": 220.8
+          "viewsPerHour": 2.4,
+          "viralScore": 220.7
         },
         {
           "id": "explainer-earth-to-marble",
@@ -182,7 +183,7 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 645.7,
+          "ageHours": 653.6,
           "ytViews": 1344,
           "ytLikes": 23,
           "ytComments": 2,
@@ -202,7 +203,7 @@
           "title": "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
           "url": "https://youtube.com/shorts/qdabM4YFU20",
           "publishedAt": "2026-11-29T20:50:06.879Z",
-          "ageHours": 561.5,
+          "ageHours": 569.3,
           "ytViews": 1314,
           "ytLikes": 21,
           "ytComments": 1,
@@ -222,7 +223,7 @@
           "title": "To Turn Left on a Motorcycle, You Must Steer RIGHT First (3D) #shorts",
           "url": "https://youtube.com/shorts/PdztJTz6WxM",
           "publishedAt": "2026-11-29T17:10:29.860Z",
-          "ageHours": 565.1,
+          "ageHours": 573,
           "ytViews": 1353,
           "ytLikes": 17,
           "ytComments": 1,
@@ -237,7 +238,8 @@
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 326.5 saat önce (36s eşiği aşıldı)"
+        "Son Short yayını 17.5 saat önce (12s eşiği aşıldı)",
+        "Son 16:9 uzun video 334.3 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "5 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -248,8 +250,8 @@
     "wealth": {
       "channel": "wealth",
       "totalPublished": 56,
-      "remainingStock": 9,
-      "totalYtViews": 6578,
+      "remainingStock": 11,
+      "totalYtViews": 6588,
       "totalIgViews": 0,
       "topTitle": "$1M at 4% vs 6% a Year: How Long It Lasts",
       "topViews": 661
@@ -257,15 +259,15 @@
     "bio": {
       "channel": "bio",
       "totalPublished": 57,
-      "remainingStock": 9,
-      "totalYtViews": 35262,
+      "remainingStock": 11,
+      "totalYtViews": 35282,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1274
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-23T06:18:08.232Z",
+    "updatedAt": "2026-12-23T14:08:01.766Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -291,6 +293,9 @@
       "highSaveTopics": []
     }
   },
-  "criticalAlerts": [],
+  "criticalAlerts": [
+    "physics: Son Short 17.7 saat önce yayınlandı — yayın aksamış olabilir.",
+    "explainer: Son Short 17.5 saat önce yayınlandı — yayın aksamış olabilir."
+  ],
   "breakoutAlerts": []
 }
