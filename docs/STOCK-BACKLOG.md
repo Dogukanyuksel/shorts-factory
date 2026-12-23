@@ -52,7 +52,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Stacked discounts — "20% off, then another 20% off" is 36% off, not 40% ($100 → $80 → $64). → `wealth-stacked-discounts`
 - [x] Driving across town to save 10¢ a gallon — 12 gallons saves $1.20 vs extra fuel for a 10-mile round trip (example MPG and price). → `wealth-gas-detour`
 - [x] Free-shipping threshold — adding a $15 item to save $6 shipping on a $35 order (example numbers). → `wealth-free-shipping`
-- [ ] Cost per wear — a $120 coat worn 150 times vs a $40 coat worn 30 times (example; label assumptions).
+- [x] Cost per wear — a $120 coat worn 150 times vs a $40 coat worn 30 times (example; label assumptions). → `wealth-cost-per-wear`
 - [x] Round-up savings — rounding ~2 purchases a day up by an average $0.50 → about $365 a year (example). → `wealth-round-up`
 - [x] Out-of-network ATM fees — $4.50 total per withdrawal, twice a week → about $468 a year (example fee; cite typical range). → `wealth-atm-fees`
 - [x] Phone upgrade every 2 years vs every 4 — $1,000 phone, example resale values, cost per year. → `wealth-phone-upgrade`
@@ -95,7 +95,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why hair turns gray — hair-follicle pigment cells (melanocytes) run down and stop adding color. → bio-hair-turns-gray
 - [x] Why you get a fever — the brain raises its temperature set point; the body shivers to reach it. → `bio-fever-thermostat`
 - [x] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate). → `bio-sweat-cooling`
-- [ ] Why a bruise changes color — hemoglobin breaks down from red-purple to green to yellow over days.
+- [x] Why a bruise changes color — hemoglobin breaks down from red-purple to green to yellow over days. → `bio-bruise-colors`
 - [x] Why you blush — adrenaline widens blood vessels in the face (cheeks have many near the surface). → `bio-why-blush`
 - [ ] Why your eyelid twitches — small involuntary muscle spasms, often linked to fatigue or caffeine (see a doctor if it lasts weeks).
 - [x] Why salty food makes you thirsty — blood gets saltier and the brain's thirst center responds. → `bio-salty-thirst`
@@ -134,7 +134,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Sound vs light from a lightning strike — 343 m/s vs ~300,000 km/s; about 3 s per kilometer. → thunder-delay-seed330
 - [ ] Why a bike stays up when moving — steering geometry and gyroscopic effects (label: still studied).
 - [ ] Ice skater vs a car on ice — the same friction coefficient means the same stopping distance from the same speed.
-- [ ] Why the sky's water doesn't fall all at once — cloud droplets fall at ~1 cm/s; raindrops at ~9 m/s (drag vs size).
+- [x] Why the sky's water doesn't fall all at once — cloud droplets fall at ~1 cm/s; raindrops at ~9 m/s (drag vs size). → `cloud-vs-raindrop-seed344`
 - [x] Why a spinning ball curves — the Magnus effect: spin drags air so pressure differs on each side. → `magnus-curve-seed335`
 - [x] Why a car turning too fast slides out — needed sideways force mv²/r grows with speed squared. → `curve-grip-seed337`
 - [x] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up). → siren-doppler-seed332
@@ -191,4 +191,4 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a garage door lifts easily — a wound torsion spring balances most of the door's weight. → `explainer-garage-door-spring`
 - [x] How a bicycle hub dynamo makes light — magnets spin past coils inside the hub. → `explainer-bike-hub-dynamo`
 - [x] How nail clippers multiply your force — two levers working together (compound lever). → `explainer-nail-clipper-levers`
-- [ ] How a sonic electric toothbrush moves — an oscillating motor shakes the head hundreds of times per second.
+- [x] How a sonic electric toothbrush moves — an oscillating motor shakes the head hundreds of times per second. → `explainer-sonic-toothbrush`

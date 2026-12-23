@@ -1,0 +1,211 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why a bruise changes color. A knock breaks small blood vessels; blood leaks into the tissue
+  under the skin. Trapped hemoglobin looks red, then blue/purple as it loses oxygen. Macrophages break heme down into
+  biliverdin (green), then bilirubin (yellow), which is cleared; a bruise often fades over about 1–2 weeks, but timing
+  varies a lot by size, depth, age and person (color does not reliably date a bruise). Simplified skin cross-section,
+  layers not to scale; cell clean-up NOT SHOWN in detail; time sped up, colors schematic. Easy/unexplained bruising or a
+  bruise that doesn't fade → see a doctor.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "A bruise changes color as your body cleans it up.", caption: 'WHY BRUISES CHANGE COLOR' },
+  { id: 'leak', text: "A bump breaks tiny blood vessels, and blood leaks under the skin.", caption: 'BLOOD LEAKS OUT' },
+  { id: 'red', text: "At first that trapped blood looks red, then blue or purple.", caption: 'RED → PURPLE' },
+  { id: 'green', text: "Your body breaks the red pigment down into biliverdin, which is green.", caption: 'BILIVERDIN = GREEN' },
+  { id: 'yellow', text: "Then into bilirubin, which is yellow, before it fades, often over one to two weeks.", caption: 'BILIRUBIN = YELLOW' },
+  { id: 'verdict', text: "Bruising easily for no clear reason? See a doctor. Comment BRUISE.", caption: "COMMENT 'BRUISE'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const TOP = 0.35, NBL = 40;
+const C_RED = new THREE.Color(0xb91c1c), C_PUR = new THREE.Color(0x5b21b6), C_GRN = new THREE.Color(0x4d7c0f), C_YEL = new THREE.Color(0xd4b106), C_SKIN = new THREE.Color(0xe8b896);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let pool = null, spot = null, vessels = [], cells = [], knock = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// bruise color over time and how visible it is (0..1)
+function bruise(t) {
+  const lL = getLine('leak', 1), lR = getLine('red', 2), lG = getLine('green', 3), lY = getLine('yellow', 4), lV = getLine('verdict', 5);
+  const c = C_RED.clone();
+  c.lerp(C_PUR, smooth(lR.start + 0.8, lR.end - 0.6, t));
+  c.lerp(C_GRN, smooth(lG.start + 0.2, lG.start + 1.8, t));
+  c.lerp(C_YEL, smooth(lY.start + 0.2, lY.start + 2.4, t));
+  // hook: quick preview of the whole sequence
+  if (t < lL.start) {
+    const u = clamp((t - 0.3) / 3.0, 0, 1);
+    const pc = C_RED.clone().lerp(C_PUR, smooth(0, 0.33, u)).lerp(C_GRN, smooth(0.33, 0.66, u)).lerp(C_YEL, smooth(0.66, 1, u));
+    return { c: pc, v: 0.85 * Math.sin(Math.PI * u) };
+  }
+  const v = smooth(lL.start + 0.8, lL.end - 0.4, t) * (1 - 0.9 * smooth(lY.start + 2.6, lV.start + 0.6, t));
+  return { c, v };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.2 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const layer = (y, h, color, op) => {
+    const g = new THREE.BoxGeometry(2.0, h, 0.9);
+    const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color, roughness: 0.7, transparent: true, opacity: op, depthWrite: false }));
+    m.position.set(0, y - h / 2, 0);
+    m.add(addXrayEdges(g, 0xffffff, 0.18));
+    scene.add(m);
+    return m;
+  };
+  layer(TOP, 0.1, 0xe8b896, 0.75);
+  layer(TOP - 0.1, 0.55, 0xf4a6a6, 0.3);
+  layer(TOP - 0.65, 0.45, 0xfde68a, 0.22);
+  spot = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.8, transparent: true, opacity: 0 }));
+  spot.position.set(0, TOP + 0.003, 0);
+  scene.add(spot);
+  for (let i = 0; i < 3; i++) {
+    const v = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.0, 12).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, emissive: 0xff2d55, emissiveIntensity: 0.3 }));
+    v.position.set(0, TOP - 0.22 - i * 0.13, -0.25 + i * 0.25);
+    scene.add(v);
+    vessels.push(v);
+  }
+  pool = new THREE.Mesh(new THREE.SphereGeometry(0.4, 32, 20), new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.6, transparent: true, opacity: 0.0, depthWrite: false }));
+  pool.scale.set(1.1, 0.32, 0.8);
+  pool.position.set(0, TOP - 0.3, 0);
+  scene.add(pool);
+  for (let i = 0; i < NBL; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mats.glow(0xff2d55, 1.2)); c.userData = { k: i }; scene.add(c); cells.push(c); }
+  knock = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
+  scene.add(knock);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const lL = getLine('leak', 1);
+  EVENTS = [
+    { t: Math.max(0.1, lL.start + 0.6), type: 'break', pitchIndex: 2, intensity: 0.5 },
+    { t: Math.max(0.2, getLine('green', 3).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.3, getLine('yellow', 4).start + 0.8), type: 'bounce', pitchIndex: 6, intensity: 0.35 },
+  ];
+};
+
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// stage strip: red → purple → green → yellow → faded
+function strip(t) {
+  const lR = getLine('red', 2), lV = getLine('verdict', 5);
+  if (t < lR.start + 0.3 || t > lV.start + 0.4) return;
+  const S = W / 720, x0 = 0.12 * W, x1 = 0.88 * W, y = 0.3 * H, h = 20 * S;
+  const cols = ['#B91C1C', '#5B21B6', '#4D7C0F', '#D4B106', '#E8B896'];
+  const names = ['RED', 'PURPLE', 'GREEN', 'YELLOW', 'FADED'];
+  const w = (x1 - x0) / 5;
+  ctx.save();
+  ctx.font = `900 ${Math.round(13 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = cols[i];
+    ctx.fillRect(x0 + i * w + 2 * S, y, w - 4 * S, h);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillText(names[i], x0 + (i + 0.5) * w, y + h + 18 * S);
+  }
+  ctx.fillStyle = '#9AA4B2';
+  ctx.fillText('OFTEN OVER ~1–2 WEEKS · TIMING VARIES', (x0 + x1) / 2, y - 10 * S);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('leak', 1), lR = getLine('red', 2), lG = getLine('green', 3), lY = getLine('yellow', 4), lV = getLine('verdict', 5);
+  // the knock: a padded ball taps the skin at the start of 'leak'
+  const kt = t - lL.start;
+  const kv = kt > -0.2 && kt < 1.2;
+  knock.visible = kv;
+  knock.position.set(0, TOP + 0.22 + (kt < 0.4 ? lerp(0.5, 0.0, smooth(-0.2, 0.4, kt)) : lerp(0.0, 0.5, smooth(0.5, 1.2, kt))), 0);
+  const broke = t > lL.start + 0.4;
+  vessels.forEach((v, i) => { v.scale.y = broke && i === 0 ? 1 : 1; v.material.emissiveIntensity = broke && i === 0 && t < lR.end ? 0.9 + 0.4 * Math.sin(t * 8) : 0.3; });
+  const b = bruise(t);
+  pool.material.color.copy(b.c);
+  pool.material.opacity = 0.85 * b.v;
+  spot.material.color.copy(C_SKIN.clone().lerp(b.c, 0.85));
+  spot.material.opacity = 0.9 * b.v;
+  // leaking cells spread out during 'leak'
+  const spread = smooth(lL.start + 0.4, lL.end - 0.3, t);
+  cells.forEach((c) => {
+    const k = c.userData.k, a = hash(k, 1) * 6.28, r = 0.45 * Math.sqrt(hash(k, 2)) * spread;
+    c.visible = broke && t < lR.start + 1.0;
+    c.position.set(Math.cos(a) * r * 1.1, TOP - 0.22 + (hash(k, 3) - 0.5) * 0.2 * spread, Math.sin(a) * r * 0.7 - 0.25);
+  });
+  const sh = microShake(t, lL.start + 0.4, 0.03, 0.2);
+  const target = V(0, -0.05, 0);
+  const dist = 4.7;
+  const ang = 0.25 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 1.5, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('SKIN', V(-0.95, TOP + 0.05, 0.45), '#E8B896', 14);
+  if (t > lL.start + 0.5 && t < lR.start + 0.4) label('BROKEN VESSEL · BLOOD LEAKS', V(0, TOP - 0.9, 0.45), '#FF2D55', 16);
+  if (t > lR.start + 0.4 && t < lG.start) label('TRAPPED BLOOD: RED → PURPLE', V(0, TOP - 0.9, 0.45), '#C084FC', 16);
+  if (t > lG.start + 0.4 && t < lY.start) label('BILIVERDIN (GREEN)', V(0, TOP - 0.9, 0.45), '#84CC16', 18);
+  if (t > lY.start + 0.3 && t < lV.start) label('BILIRUBIN (YELLOW) → CLEARED', V(0, TOP - 0.9, 0.45), '#FACC15', 17);
+  if (t > lV.start + 0.4) {
+    label('BRUISING EASILY FOR NO CLEAR REASON?', V(0, TOP - 0.9, 0.45), '#FFFFFF', 15);
+    label('SEE A DOCTOR', V(0, TOP - 1.08, 0.45), '#FF2D55', 19);
+  }
+  strip(t);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY A BRUISE CHANGES COLOR', subtitle: 'SIMPLIFIED SKIN · TIME SPED UP · COLORS SCHEMATIC', progress: p,
+    metrics: [
+      { label: 'STAGE', value: t < lL.start ? '—' : t < lR.start ? 'LEAK' : t < lG.start ? 'RED/PURPLE' : t < lY.start ? 'GREEN' : t < lV.start ? 'YELLOW' : 'FADING', color: '#FFFFFF' },
+      { label: 'PIGMENT', value: t < lG.start ? 'HEMOGLOBIN' : t < lY.start ? 'BILIVERDIN' : 'BILIRUBIN', color: '#FF2D55' },
+      { label: 'TYPICAL', value: '~1–2 WEEKS', color: '#34C759' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

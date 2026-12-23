@@ -1,0 +1,190 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": a sonic electric toothbrush. A rechargeable battery feeds a driver circuit
+  that reverses the current in an electromagnet coil many times a second; the alternating push–pull rocks a permanent
+  magnet fixed to a spring-mounted drive shaft, so the brush head oscillates side to side through a small arc. Many sonic
+  brushes run around 250–260 Hz. Simplified internals (battery, board, coil, magnet, shaft; seals, charging coil and
+  gearless resonant spring NOT SHOWN in detail), head motion shown exaggerated and slowed (strobe effect); not to scale.
+  No brand implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your electric toothbrush hums because its head shakes hundreds of times a second.", caption: 'WHY IT HUMS' },
+  { id: 'power', text: "Inside the handle, a battery powers a small circuit.", caption: 'BATTERY + CIRCUIT' },
+  { id: 'coil', text: "The circuit flips the current in a coil, making a magnetic push and pull.", caption: 'COIL: PUSH ↔ PULL' },
+  { id: 'rock', text: "That rocks a magnet on the drive shaft, side to side.", caption: 'MAGNET ROCKS THE SHAFT' },
+  { id: 'fast', text: "Many sonic brushes do this about two hundred fifty times per second.", caption: '≈ 250 TIMES A SECOND' },
+  { id: 'verdict', text: "The bristles sweep a tiny arc, over and over. Comment BRUSH.", caption: "COMMENT 'BRUSH'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const HB = -1.35, HT = 0.65, PIV = 0.0;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let handle = null, battery = null, board = null, coil = null, rocker = null, ghostL = null, ghostR = null, wave = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// rocking angle (display): slowed sine; amplitude exaggerated
+function rock(t) {
+  const lR = getLine('rock', 3), lF = getLine('fast', 4);
+  const on = Math.max(0.6 * Math.sin(Math.PI * clamp((t - 0.3) / 3.2, 0, 1)), smooth(lR.start + 0.2, lR.start + 0.8, t));
+  const f = lerp(1.2, 3.0, smooth(lF.start, lF.start + 1.5, t));
+  return 0.16 * on * Math.sin(t * f * Math.PI * 2);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: HB - 0.05 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const hg = new THREE.CapsuleGeometry(0.2, HT - HB - 0.4, 8, 32);
+  handle = new THREE.Mesh(hg, new THREE.MeshPhysicalMaterial({ color: 0xe5e7eb, roughness: 0.4, transparent: true, opacity: 0.14, depthWrite: false }));
+  handle.position.set(0, (HT + HB) / 2, 0);
+  handle.add(addXrayEdges(new THREE.CapsuleGeometry(0.2, HT - HB - 0.4, 4, 16), 0xff9500, 0.4));
+  scene.add(handle);
+  battery = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.65, 24), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5, emissive: 0x166534, emissiveIntensity: 0.3 }));
+  battery.position.set(0, HB + 0.5, 0);
+  scene.add(battery);
+  board = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.32, 0.03), new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.6, emissive: 0x38bdf8, emissiveIntensity: 0.1 }));
+  board.position.set(0, HB + 1.03, 0.06);
+  scene.add(board);
+  coil = new THREE.Group();
+  for (let i = 0; i < 2; i++) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.16, 20).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc2702b, roughness: 0.35, metalness: 0.8, emissive: 0xff9500, emissiveIntensity: 0.1 }));
+    c.position.set(i ? 0.11 : -0.11, HB + 1.32, 0);
+    coil.add(c);
+  }
+  scene.add(coil);
+  // rocker: magnet + shaft + head pivot at PIV (just above the coil)
+  rocker = new THREE.Group();
+  rocker.position.set(0, HB + 1.32, 0);
+  const mag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.1, 0.06), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, emissive: 0xb91c1c, emissiveIntensity: 0.3 }));
+  rocker.add(mag);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.15, 12), mats.steel);
+  shaft.position.y = 0.6;
+  rocker.add(shaft);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.6, 16), new THREE.MeshPhysicalMaterial({ color: 0xf3f4f6, roughness: 0.4, transparent: true, opacity: 0.5 }));
+  neck.position.y = 1.25;
+  rocker.add(neck);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 0.06), new THREE.MeshStandardMaterial({ color: 0xf3f4f6, roughness: 0.45 }));
+  head.position.set(0, 1.65, 0);
+  rocker.add(head);
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 2; c++) {
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.12, 8).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: r % 2 ? 0x38bdf8 : 0xffffff, roughness: 0.6 }));
+    b.position.set(-0.03 + c * 0.06, 1.55 + r * 0.05, 0.09);
+    rocker.add(b);
+  }
+  scene.add(rocker);
+  rocker.userData.mag = mag;
+  // ghost extremes of the head arc (strobe)
+  const gm = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 });
+  const gg = new THREE.EdgesGeometry(new THREE.BoxGeometry(0.14, 0.26, 0.06));
+  ghostL = new THREE.LineSegments(gg, gm); ghostR = new THREE.LineSegments(gg, gm);
+  scene.add(ghostL, ghostR);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('power', 1).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('coil', 2).start + 1.0), type: 'bounce', pitchIndex: 7, intensity: 0.35 },
+    { t: Math.max(0.3, getLine('fast', 4).start + 1.5), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lP = getLine('power', 1), lC = getLine('coil', 2), lR = getLine('rock', 3), lF = getLine('fast', 4), lV = getLine('verdict', 5);
+  const a = rock(t);
+  rocker.rotation.z = a;
+  const pol = Math.sign(Math.sin(t * lerp(1.2, 3.0, smooth(lF.start, lF.start + 1.5, t)) * Math.PI * 2 + Math.PI / 2));
+  const coilOn = t > lC.start + 0.4 || t < 3.5;
+  coil.children.forEach((c, i) => { c.material.emissiveIntensity = coilOn ? 0.25 + 1.4 * (pol * (i ? 1 : -1) > 0 ? 1 : 0.15) : 0.1; });
+  battery.material.emissiveIntensity = t > lP.start + 0.3 ? 0.9 : 0.3;
+  board.material.emissiveIntensity = t > lP.start + 0.6 ? 0.6 + 0.3 * Math.sin(t * 9) : 0.1;
+  const gOn = t > lF.start + 1.2;
+  [ghostL, ghostR].forEach((g, i) => {
+    const ga = (i ? 1 : -1) * 0.16;
+    g.visible = gOn;
+    g.position.set(-Math.sin(ga) * 1.65, HB + 1.32 + Math.cos(ga) * 1.65, 0);
+    g.rotation.z = ga;
+  });
+  const zoom = smooth(lP.start + 0.2, lP.start + 1.0, t) * (1 - smooth(lR.end - 0.4, lR.end + 0.3, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(0, lerp(0.3, -0.5, zoom), 0);
+  const dist = lerp(7.6, 3.6, zoom);
+  const ca = lerp(0.3, 0.45, zoom) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ca) * dist, target.y + 0.3, Math.cos(ca) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lP.start + 0.4 && t < lC.start + 0.3) {
+    label('BATTERY', V(0.45, HB + 0.5, 0.2), '#34C759', 17);
+    label('CIRCUIT', V(0.45, HB + 1.03, 0.2), '#38BDF8', 17);
+  }
+  if (t > lC.start + 0.3 && t < lR.start + 0.3) label(pol > 0 ? 'COIL: PUSH →' : 'COIL: ← PULL', V(0.5, HB + 1.32, 0.2), '#FF9500', 18);
+  if (t > lR.start + 0.3 && t < lR.end) {
+    label('MAGNET', V(0.45, HB + 1.2, 0.2), '#FF3B30', 17);
+    label('DRIVE SHAFT', V(0.45, HB + 1.9, 0.2), '#FFFFFF', 16);
+  }
+  if (t > lF.start + 0.4) label('≈ 250 TIMES PER SECOND (SLOWED HERE)', V(0, 0.75, 0.4), '#FF9500', 16);
+  if (gOn) label('TINY ARC (EXAGGERATED)', V(0, 1.98, 0.2), '#38BDF8', 15);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW A SONIC TOOTHBRUSH WORKS', subtitle: 'SIMPLIFIED INTERNALS · MOTION SLOWED & EXAGGERATED · NO BRAND', progress: p,
+    metrics: [
+      { label: 'POWER', value: t > lP.start + 0.3 ? 'BATTERY' : '—', color: '#34C759' },
+      { label: 'COIL', value: coilOn ? (pol > 0 ? 'PUSH' : 'PULL') : 'OFF', color: '#FF9500' },
+      { label: 'HEAD', value: t > lF.start + 0.4 ? '≈ 250 Hz' : t > lR.start ? 'ROCKING' : '—', color: '#38BDF8' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
