@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-23, tur 1) — kuyruğun başında.
+  {
+    id: "wealth-round-up",
+    channel: "wealth",
+    episode: "wealth-round-up",
+    title: "How Much Rounding Up Purchases Saves a Year",
+    description:
+      "Example numbers: round-up savings rounds each card purchase up to the next dollar and moves the change to savings. A $4.35 coffee becomes $5.00, and $0.65 goes to savings. Assume about two purchases a day with an average round-up of $0.50: that's about $1 a day, or roughly $365 a year. Interest is not counted. Watch for monthly fees: a $3/month fee is $36 a year, about 10% of that. Example numbers only; no bank, app or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #saving #personalfinance #math",
+    tags: ["round up savings", "spare change savings", "saving money math", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-22, tur 5) — kuyruğun başında.
   {
     id: "wealth-atm-fees",
@@ -76,6 +87,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-23, tur 1) — kuyruğun başında.
+  {
+    id: "bio-cold-hands",
+    channel: "bio",
+    episode: "bio-cold-hands",
+    title: "Why Your Hands Get Cold Before the Rest of You",
+    description:
+      "When you're cold, your body's top priority is keeping your core organs warm. Nerves signal the small blood vessels in the skin of your hands and feet to narrow, so less warm blood flows out to them and less heat escapes into the air. Fingers are also thin, with lots of surface for their size, so they cool quickly. If your fingers often turn white, blue or numb in the cold, see a doctor. Simplified body model, one vessel drawn, temperature shown as color only.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #body #science #cold",
+    tags: ["why do my hands get cold", "cold hands explained", "blood flow in the cold", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-22, tur 5) — kuyruğun başında.
   {

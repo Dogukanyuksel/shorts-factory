@@ -1,0 +1,225 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": a bicycle hub dynamo. Inside the front hub, a ring of permanent magnets with
+  alternating poles turns with the wheel around a fixed coil wound on a claw-pole stator. Each passing pole reverses the
+  magnetic field through the coil, which induces an alternating current (Faraday's law). Typical hub dynamos are rated
+  6 V / 3 W (common European standard); output rises with speed and is limited by the coil's impedance. Simplified:
+  the ring is shown with 8 poles (real hubs have more, often ~14–28), claw poles drawn as plain teeth, wiring
+  simplified, rotation slowed; not to scale. Lamp electronics NOT SHOWN.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Some bikes light the road with no batteries at all.", caption: 'NO BATTERIES' },
+  { id: 'hub', text: "The power comes from the front hub, the center of the wheel.", caption: 'A GENERATOR IN THE HUB' },
+  { id: 'magnets', text: "Inside, a ring of magnets spins with the wheel around a fixed coil of wire.", caption: 'MAGNETS SPIN, COIL STAYS' },
+  { id: 'flip', text: "Every passing magnet flips the field through the coil, and that pushes current back and forth.", caption: 'CHANGING FIELD → CURRENT' },
+  { id: 'faster', text: "Ride faster and the field flips faster, up to the dynamo's rated output.", caption: 'FASTER → MORE FLIPS' },
+  { id: 'verdict', text: "Many hub dynamos are rated six volts, three watts. Comment HUB.", caption: "COMMENT 'HUB'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const NP = 8, RM = 0.62, RC = 0.38, LP = V(1.1, 0.55, 0.3);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let ring = null, rim = null, shell = null, coil = null, lamp = null, wire = null, spokes = null;
+let ang = 0, lastT = 0;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// wheel speed (rad/s of the displayed, slowed rotation)
+function omega(t) {
+  const lF = getLine('faster', 4);
+  return 0.9 + 1.6 * smooth(lF.start + 0.3, lF.start + 2.0, t);
+}
+// integrated angle (closed form for the smooth ramp is messy → sample)
+function angleAt(t) {
+  let a = 0;
+  const n = Math.max(1, Math.ceil(t * 30));
+  const dt = t / n;
+  for (let i = 0; i < n; i++) a += omega((i + 0.5) * dt) * dt;
+  return a;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -1.7 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // wheel rim + spokes (context, big ring behind)
+  rim = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.04, 10, 96), new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.4, metalness: 0.6 }));
+  rim.position.z = -0.3;
+  scene.add(rim);
+  const sp = [];
+  for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; sp.push(V(Math.cos(a) * 0.8, Math.sin(a) * 0.8, -0.3), V(Math.cos(a + 0.2) * 1.53, Math.sin(a + 0.2) * 1.53, -0.3)); }
+  spokes = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(sp), new THREE.LineBasicMaterial({ color: 0x6b7280, transparent: true, opacity: 0.6 }));
+  scene.add(spokes);
+  // hub shell (x-ray)
+  const sg = new THREE.CylinderGeometry(0.8, 0.8, 0.5, 48, 1, true).rotateX(Math.PI / 2);
+  shell = new THREE.Mesh(sg, new THREE.MeshPhysicalMaterial({ color: 0x334155, roughness: 0.4, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
+  shell.add(addXrayEdges(new THREE.CylinderGeometry(0.8, 0.8, 0.5, 24, 1, true).rotateX(Math.PI / 2), 0xff9500, 0.45));
+  scene.add(shell);
+  // rotating magnet ring: alternating N (red) / S (blue) segments
+  ring = new THREE.Group();
+  for (let k = 0; k < NP; k++) {
+    const g = new THREE.CylinderGeometry(RM + 0.1, RM + 0.1, 0.3, 12, 1, true, 0, (2 * Math.PI / NP) * 0.92).rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: k % 2 ? 0x2563eb : 0xdc2626, roughness: 0.5, side: THREE.DoubleSide, emissive: k % 2 ? 0x1d4ed8 : 0xb91c1c, emissiveIntensity: 0.35 }));
+    m.rotation.z = k * 2 * Math.PI / NP;
+    ring.add(m);
+  }
+  scene.add(ring);
+  // fixed coil (copper) on the axle
+  coil = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(RC - 0.1, RC - 0.1, 0.26, 32).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.6, metalness: 0.3 }));
+  coil.add(core);
+  for (let i = 0; i < 10; i++) {
+    const w = new THREE.Mesh(new THREE.TorusGeometry(RC - 0.07, 0.03, 8, 40), new THREE.MeshStandardMaterial({ color: 0xc2702b, roughness: 0.35, metalness: 0.8, emissive: 0xff9500, emissiveIntensity: 0.25 }));
+    w.position.z = -0.11 + i * 0.024;
+    coil.add(w);
+  }
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 16).rotateX(Math.PI / 2), mats.steel);
+  coil.add(axle);
+  scene.add(coil);
+  // wire to the lamp
+  const curve = new THREE.CatmullRomCurve3([V(0, 0, 0.5), V(0, 0, 0.85), V(0.5, 0.2, 0.85), V(0.9, 0.45, 0.6), LP.clone().add(V(-0.12, -0.03, 0))]);
+  wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.014, 6, false), mats.glow(0xff9500, 0.3));
+  scene.add(wire);
+  lamp = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.22, 24).rotateZ(Math.PI / 2), mats.darkMetal);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.11, 24), mats.glow(0xfff2b0, 0.2));
+  lens.rotation.y = Math.PI / 2;
+  lens.position.x = 0.115;
+  lamp.add(body, lens);
+  lamp.userData.lens = lens;
+  lamp.position.copy(LP);
+  scene.add(lamp);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('hub', 1).start + 1.0), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('flip', 3).start + 0.8), type: 'bounce', pitchIndex: 7, intensity: 0.35 },
+    { t: Math.max(0.3, getLine('faster', 4).start + 2.0), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// live AC trace of coil voltage (shape only, qualitative amplitude)
+function trace(t, on) {
+  if (on <= 0.01) return;
+  const S = W / 720, x0 = 0.1 * W, x1 = 0.9 * W, yc = 0.3 * H, A = 30 * S;
+  ctx.save();
+  ctx.globalAlpha = on;
+  ctx.fillStyle = 'rgba(20,20,20,0.85)';
+  ctx.fillRect(x0 - 10 * S, yc - A - 26 * S, x1 - x0 + 20 * S, 2 * A + 40 * S);
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.beginPath(); ctx.moveTo(x0, yc); ctx.lineTo(x1, yc); ctx.stroke();
+  ctx.strokeStyle = '#FF9500';
+  ctx.lineWidth = 3 * S;
+  ctx.beginPath();
+  const span = 2.0;
+  for (let i = 0; i <= 120; i++) {
+    const tt = t - span + span * i / 120;
+    const a = angleAt(Math.max(0, tt)), w = omega(Math.max(0, tt));
+    const v = Math.min(1.25, 0.35 + 0.45 * w) / 1.25 * Math.cos(a * NP / 2);
+    const x = lerp(x0, x1, i / 120), y = yc - A * v;
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+  ctx.font = `900 ${Math.round(13 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.textAlign = 'left';
+  ctx.fillText('COIL VOLTAGE (SHAPE ONLY) — FLIPS EACH POLE', x0, yc - A - 8 * S);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lH = getLine('hub', 1), lM = getLine('magnets', 2), lF = getLine('flip', 3), lS = getLine('faster', 4), lV = getLine('verdict', 5);
+  const a = angleAt(t), w = omega(t);
+  ring.rotation.z = -a;
+  shell.rotation.z = -a;
+  rim.rotation.z = -a;
+  spokes.rotation.z = -a;
+  const v = Math.cos(a * NP / 2);
+  const power = Math.min(1.25, 0.35 + 0.45 * w) / 1.25;
+  coil.children.forEach((c, i) => { if (i > 0 && c.material.emissive) c.material.emissiveIntensity = 0.25 + 0.9 * Math.abs(v) * power; });
+  wire.material.emissiveIntensity = 0.3 + 1.6 * power;
+  const lit = t > 0.3 ? 0.5 + 2.5 * power : 0.2;
+  lamp.userData.lens.material.emissiveIntensity = lit;
+  const zoom = smooth(lH.start + 0.3, lM.start + 0.3, t) * (1 - smooth(lV.start - 0.3, lV.start + 0.5, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(lerp(0.2, 0.15, zoom), lerp(0.25, 0.5, zoom), 0);
+  const dist = lerp(6.6, 5.0, zoom);
+  const ca = lerp(0.35, 0.25, zoom) + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ca) * dist, target.y + 0.35 * dist * 0.3, Math.cos(ca) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('LAMP', LP.clone().add(V(0, 0.25, 0)), '#FFF2B0', 16);
+  if (t > lH.start + 0.4 && t < lM.start + 0.5) label('HUB DYNAMO', V(0, -0.98, 0.3), '#FF9500', 18);
+  if (t > lM.start + 0.5 && t < lF.start + 0.3) {
+    label('MAGNET RING (N/S) — SPINS', V(0, -0.98, 0.3), '#FF3B30', 16);
+    label('COIL — FIXED TO AXLE', V(0, -0.15, 0.6), '#FFFFFF', 15);
+  }
+  if (t > lF.start + 0.3 && t < lS.start) label('N → S → N … FIELD FLIPS', V(0, -0.98, 0.3), '#38BDF8', 16);
+  if (t > lS.start + 0.5 && t < lV.start) label('FASTER = MORE FLIPS PER SECOND', V(0, -0.98, 0.3), '#FF9500', 16);
+  if (t > lV.start + 0.4) label('TYPICAL RATING: 6 V · 3 W', V(0, -0.98, 0.3), '#FF9500', 18);
+  trace(t, smooth(lF.start + 0.2, lF.start + 0.8, t) * (1 - smooth(lV.start + 0.2, lV.start + 0.8, t)));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW A BIKE HUB DYNAMO WORKS', subtitle: 'SIMPLIFIED · 8 POLES SHOWN (REAL HUBS HAVE MORE) · SLOWED', progress: p,
+    metrics: [
+      { label: 'WHEEL', value: w > 1.6 ? 'FASTER' : 'TURNING', color: '#FFFFFF' },
+      { label: 'CURRENT', value: 'AC', color: '#FF9500' },
+      { label: 'LAMP', value: power > 0.6 ? 'BRIGHT' : 'ON', color: '#FFF2B0' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
