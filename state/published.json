@@ -1892,6 +1892,21 @@
       },
       "publishedAt": "2026-12-23T19:19:37.305Z",
       "instagramMediaId": "17916526302598534"
+    },
+    {
+      "id": "explainer-bike-derailleur",
+      "channel": "explainer",
+      "title": "How a Bike Shifts Gears With One Cable",
+      "videoId": "PJlQ3eKLOZs",
+      "url": "https://youtube.com/shorts/PJlQ3eKLOZs",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-23T20:02:40.365Z",
+      "instagramMediaId": "17919052896483376"
     }
   ],
   "removedVideoIds": [
