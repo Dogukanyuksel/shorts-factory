@@ -1847,6 +1847,21 @@
       },
       "publishedAt": "2026-12-22T20:35:25.448Z",
       "instagramMediaId": "17959368537304205"
+    },
+    {
+      "id": "skier-tuck-seed345",
+      "channel": "physics",
+      "title": "Why Skiers Crouch to Go Faster Downhill",
+      "videoId": "CW_JWw_dsNE",
+      "url": "https://youtube.com/shorts/CW_JWw_dsNE",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-23T14:18:16.713Z",
+      "instagramMediaId": "17984204705915225"
     }
   ],
   "removedVideoIds": [
