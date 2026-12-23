@@ -65,7 +65,8 @@ export type PhysicsNiche =
   | "ship-float"
   | "straw-pressure"
   | "door-torque"
-  | "ice-floats";
+  | "ice-floats"
+  | "hammer-impact";
 
 export type PhysicsJob = {
   id: string;
@@ -194,6 +195,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "hammer-impact-seed343",
+    channel: "physics",
+    niche: "hammer-impact",
+    seed: 343,
+    seconds: 30,
+    hook: "THUMB vs HAMMER",
+    narration:
+      "You can push a nail with your thumb all day, but one hammer swing drives it in. The hammer head carries momentum: its mass times its speed. Example: a half kilogram head moving ten meters per second. The nail stops it in about one thousandth of a second. Force equals momentum divided by stopping time: about five thousand newtons. Your thumb pushes maybe fifty. Short impact time is the trick. Comment NAIL.",
+    title: "Why One Hammer Swing Beats Pushing All Day",
+    description:
+      "Why can one hammer swing drive a nail you can't push in with your thumb? The hammer head carries momentum, mass times speed. With example values, a 0.5 kg head moving at 10 m/s has 5 kg·m/s of momentum. When it hits the nail it stops in about a thousandth of a second, and the average force is momentum divided by stopping time: 5 ÷ 0.001 ≈ 5,000 N, about a hundred times a firm thumb push (taken as ≈ 50 N). Same momentum, shorter stop, much more force. Example values throughout; real impact times depend on the nail, wood and hammer. Swing eased, not to scale.\n\n#shorts #physics #momentum #force #science",
+    tags: ["how does a hammer work", "impulse momentum", "force and impact time", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -932,6 +948,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "In a thermal inkjet print head, every nozzle sits under a tiny chamber of ink with a thin heater inside. A pulse of current heats it for a few millionths of a second, flash-boiling a thin layer of ink into a vapor bubble. The growing bubble pushes a drop out of the nozzle, just a few picoliters (trillionths of a liter). Then the bubble collapses, fresh ink flows back in, and the nozzle is ready to fire again, thousands of times per second. Rows of nozzles sweep across the page, and thousands of these dots make every letter. Some printers use piezo crystals instead of heaters (not shown). One nozzle shown hugely enlarged and slowed; head and dot grid simplified. Simplified educational model.\n\n#shorts #printer #engineering #howitworks #tech",
     tags: ["how inkjet printers work", "thermal inkjet", "how printers print", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-bike-hub-dynamo",
+    channel: "explainer",
+    episode: "bike-hub-dynamo",
+    title: "How a Bike Lights Up With No Batteries",
+    description:
+      "A hub dynamo is a small generator built into a bicycle's front hub. Inside, a ring of permanent magnets with alternating north and south poles turns with the wheel around a coil of wire that stays fixed to the axle. Every passing pole flips the magnetic field through the coil, and that changing field pushes current back and forth (alternating current, Faraday's law). Ride faster and the field flips faster, up to the dynamo's rated output; many hub dynamos are rated 6 volts, 3 watts. Simplified: 8 poles shown (real hubs have more), claw poles drawn as a plain ring, lamp electronics not shown, rotation slowed. Simplified educational model.\n\n#shorts #bicycle #generator #engineering #howitworks",
+    tags: ["how a hub dynamo works", "bike dynamo light", "electromagnetic induction", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2297,6 +2323,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "hammer-impact": {
+    hooks: ["THUMB vs HAMMER", "WHY ONE SWING WORKS", "5,000 NEWTONS"],
+    narrations: [
+      "A hammer stops in about a millisecond, so its momentum turns into a huge average force.",
+      "Same momentum, shorter stop: that is why a hammer beats your thumb.",
+    ],
+    titlePrefix: "Impulse",
+    topic: "why a hammer drives a nail",
+  },
   "ice-floats": {
     hooks: ["WHY DOES ICE FLOAT?", "FROZEN WATER EXPANDS", "ICE IS LESS DENSE"],
     narrations: [
@@ -2709,6 +2744,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "straw-pressure": "Straw Pressure",
   "door-torque": "Door Torque",
   "ice-floats": "Ice Floats",
+  "hammer-impact": "Hammer Impact",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2777,6 +2813,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "straw-pressure": "GUESS THE MAX HEIGHT",
   "door-torque": "GUESS THE FORCE",
   "ice-floats": "GUESS HOW MUCH IS HIDDEN",
+  "hammer-impact": "GUESS THE FORCE",
 };
 
 function formatEpisodeLabel(slug: string): string {

@@ -1,0 +1,194 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why hands get cold first. In the cold, sympathetic nerves narrow (vasoconstrict) small arteries
+  and arteriovenous shunts in the skin of the hands and feet, so less warm blood flows out to them and less heat is lost
+  to the air; core temperature is protected. Fingers are thin, with a large surface area for their volume, so they cool
+  quickly. Simplified torso/arm/hand shapes, one vessel drawn, blood flow and temperatures shown qualitatively (colors,
+  no numbers); nerves NOT SHOWN. Frequent white/blue, numb fingers in the cold → see a doctor.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "When it's cold, your hands get cold long before the rest of you.", caption: 'WHY HANDS GET COLD FIRST' },
+  { id: 'core', text: "Your body's top priority is keeping your core organs warm.", caption: 'PROTECT THE CORE' },
+  { id: 'narrow', text: "So it narrows the blood vessels in your skin, hands and feet.", caption: 'VESSELS NARROW' },
+  { id: 'less', text: "Less warm blood reaches your fingers, so less heat escapes from them.", caption: 'LESS WARM BLOOD OUT' },
+  { id: 'thin', text: "Thin fingers have lots of surface for their size, so they cool fast.", caption: 'BIG SURFACE, SMALL SIZE' },
+  { id: 'verdict', text: "If your fingers often turn white or numb in the cold, see a doctor. Comment COLD.", caption: "COMMENT 'COLD'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const TX = -0.62, HX = 0.48, AY = 0.35, NB = 18;
+const WARM = new THREE.Color(0xff9500), COOL = new THREE.Color(0x38bdf8), MIDC = new THREE.Color(0xffd0a0);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let torso = null, arm = null, hand = null, fingers = [], vessel = null, blood = [], heat = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// how narrow the skin vessels are (0 open … 1 narrowed): preview in hook, then from 'narrow'
+function squeeze(t) {
+  const lN = getLine('narrow', 2);
+  const pre = 0.7 * Math.sin(Math.PI * clamp((t - 0.4) / 3.4, 0, 1));
+  return Math.max(pre, smooth(lN.start + 0.4, lN.start + 2.2, t));
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.2 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const skin = () => new THREE.MeshPhysicalMaterial({ color: 0xffd0a0, roughness: 0.55, transparent: true, opacity: 0.38, depthWrite: false });
+  torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 1.1, 8, 24), skin());
+  torso.position.set(TX, 0.0, 0);
+  torso.add(addXrayEdges(new THREE.CapsuleGeometry(0.36, 1.1, 4, 12), 0x34c759, 0.25));
+  scene.add(torso);
+  arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.7, 8, 16).rotateZ(Math.PI / 2), skin());
+  arm.position.set((TX + HX) / 2 + 0.05, AY, 0);
+  scene.add(arm);
+  hand = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.1), skin());
+  hand.position.set(HX, AY, 0);
+  scene.add(hand);
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.22, 6, 10).rotateZ(Math.PI / 2), skin());
+    f.position.set(HX + 0.28, AY + 0.12 - i * 0.08, 0);
+    scene.add(f);
+    fingers.push(f);
+  }
+  const th = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.14, 6, 10).rotateZ(Math.PI / 4), skin());
+  th.position.set(HX + 0.1, AY + 0.24, 0);
+  scene.add(th);
+  fingers.push(th);
+  // one artery from the heart to the hand
+  vessel = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.4, emissive: 0xff2d55, emissiveIntensity: 0.35 }));
+  scene.add(vessel);
+  const heart = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), mats.glow(0xff2d55, 1.4));
+  heart.position.set(TX + 0.08, AY, 0.05);
+  scene.add(heart);
+  for (let i = 0; i < NB; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mats.glow(0xff2d55, 1.8)); b.userData = { k: i }; scene.add(b); blood.push(b); }
+  for (let i = 0; i < 10; i++) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.009, 6, 14, Math.PI), mats.glow(0xff9500, 1.6)); h.userData = { k: i }; scene.add(h); heat.push(h); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('core', 1).start + 0.8), type: 'bounce', pitchIndex: 6, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('narrow', 2).start + 1.4), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('thin', 4).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lC = getLine('core', 1), lN = getLine('narrow', 2), lL = getLine('less', 3), lT = getLine('thin', 4), lV = getLine('verdict', 5);
+  const q = squeeze(t);
+  // vessel: wide near the heart, narrows toward the hand as q rises
+  const r = lerp(0.045, 0.016, q);
+  const x0 = TX + 0.15, x1 = HX - 0.05;
+  vessel.scale.set(x1 - x0, r, r);
+  vessel.position.set((x0 + x1) / 2, AY, 0.0);
+  // hand temperature (qualitative): cools after vessels narrow; torso stays warm
+  const cool = Math.max(0.6 * Math.sin(Math.PI * clamp((t - 0.4) / 3.4, 0, 1)), smooth(lN.start + 1.0, lT.end - 0.5, t));
+  const hc = MIDC.clone().lerp(WARM, 0.15).lerp(COOL, cool);
+  hand.material.color.copy(hc);
+  fingers.forEach((f) => f.material.color.copy(MIDC.clone().lerp(COOL, Math.min(1, cool * 1.15))));
+  arm.material.color.copy(MIDC.clone().lerp(COOL, cool * 0.35));
+  torso.material.color.copy(MIDC.clone().lerp(WARM, 0.35 * smooth(lC.start + 0.3, lC.start + 1.2, t)));
+  // blood cells: fewer and slower reach the hand when narrowed
+  const reach = 1 - 0.7 * q;
+  blood.forEach((b) => {
+    const k = b.userData.k, u = ((t * lerp(0.45, 0.22, q)) + k / NB) % 1;
+    const lim = k / NB < reach ? 1 : 0.35;
+    b.visible = u < lim;
+    b.position.set(lerp(x0, x1, u), AY + 0.0, 0.0);
+    b.scale.setScalar(lerp(1, 0.55, q));
+  });
+  // heat escaping from the hand: lots before narrowing, little after
+  const hOn = t > 0.3;
+  heat.forEach((h) => {
+    const k = h.userData.k, u = ((t * 0.5) + k / 10) % 1;
+    h.visible = hOn && k < Math.round(10 * (1 - 0.75 * q));
+    h.position.set(HX + 0.05 + 0.3 * ((k * 0.37) % 1), AY + 0.25 + u * 0.5, 0.05);
+    h.scale.setScalar(1 - 0.5 * u);
+  });
+  const zoom = smooth(lT.start + 0.2, lT.start + 1.0, t) * (1 - smooth(lV.start - 0.2, lV.start + 0.5, t));
+  const target = V(lerp(-0.05, 0.6, zoom), lerp(0.55, 0.55, zoom), 0);
+  const dist = lerp(5.6, 2.6, zoom);
+  const ang = 0.08 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + 0.2, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (zoom < 0.5) {
+    label('CORE', V(TX, -0.35, 0.5), '#FF9500', 18);
+    label('HAND', V(HX + 0.1, AY - 0.32, 0.2), cool > 0.5 ? '#38BDF8' : '#FFFFFF', 18);
+  }
+  if (t > lC.start + 0.5 && t < lN.start + 0.3) label('HEART · BRAIN · ORGANS FIRST', V(TX, 1.15, 0), '#FF9500', 16);
+  if (t > lN.start + 0.6 && t < lL.start + 0.3) label('SKIN VESSELS NARROW', V((x0 + x1) / 2, AY + 0.4, 0), '#FF2D55', 17);
+  if (t > lL.start + 0.3 && t < lT.start + 0.2) {
+    label('LESS WARM BLOOD →', V((x0 + x1) / 2, AY + 0.4, 0), '#FF2D55', 17);
+    label('LESS HEAT LOST', V(HX + 0.15, AY + 0.85, 0), '#FF9500', 17);
+  }
+  if (zoom > 0.6) label('THIN FINGERS: LOTS OF SURFACE', V(HX + 0.2, AY + 0.45, 0), '#38BDF8', 16);
+  if (t > lV.start + 0.6) {
+    label('OFTEN WHITE OR NUMB IN THE COLD?', V(0.15, 1.15, 0), '#FFFFFF', 16);
+    label('SEE A DOCTOR', V(0.15, 0.95, 0), '#FF2D55', 19);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY YOUR HANDS GET COLD FIRST', subtitle: 'SIMPLIFIED BODY · ONE VESSEL · TEMPERATURE AS COLOR ONLY', progress: p,
+    metrics: [
+      { label: 'CORE', value: 'WARM', color: '#FF9500' },
+      { label: 'SKIN VESSELS', value: q > 0.6 ? 'NARROWED' : q > 0.15 ? 'NARROWING' : 'OPEN', color: '#FF2D55' },
+      { label: 'HANDS', value: cool > 0.6 ? 'COLD' : cool > 0.2 ? 'COOLING' : 'WARM', color: '#38BDF8' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

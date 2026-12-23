@@ -1,0 +1,258 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a hammer drives a nail your thumb can't. Impulse–momentum:
+  average force F = Δp / Δt. EXAMPLE (labelled): 0.5 kg head at 10 m/s → p = 5 kg·m/s; stopped in ≈ 1 ms →
+  F ≈ 5 / 0.001 = 5,000 N (average over the impact). A firm thumb push is taken as ≈ 50 N (example). Real impact times
+  depend on the nail, wood and hammer. Swing eased (not a dynamics sim), slow motion near impact; not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, HOOK = 'THUMB vs HAMMER';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, mom: 5.12, ex: 9.16, stop: 13.24, force: 16.8, verdict: 22.53 };
+const NT = 0.0, NL = 0.55, L = 1.25, PX = L, HR = 0.11;
+const CAPS = [
+  [B.hook, 'THUMB vs HAMMER'],
+  [B.mom, 'MOMENTUM = MASS × SPEED'],
+  [B.ex, '0.5 kg × 10 m/s'],
+  [B.stop, 'STOPPED IN ≈ 0.001 s'],
+  [B.force, 'F = p ÷ t ≈ 5,000 N'],
+  [B.verdict, 'SHORT IMPACT = BIG FORCE'],
+  [B.verdict + 3.6, "COMMENT 'NAIL'"],
+];
+// strikes: [start of downswing, impact time]
+const STRIKES = [[3.2, 3.55], [B.ex + 0.6, B.stop - 0.4], [B.verdict + 0.8, B.verdict + 1.15], [B.verdict + 2.4, B.verdict + 2.75]];
+const EXPOSED = [0.42, 0.3, 0.18, 0.08, 0.0];
+const UP = -0.95;
+let hammer = null, nail = null, thumb = null, block = null, parr = null, flash = null;
+
+window.getEvents = () => cachedEvents;
+function angle(t) {
+  for (let i = 0; i < STRIKES.length; i++) {
+    const [s, e] = STRIKES[i];
+    if (t >= s && t < e) { const u = (t - s) / (e - s); return lerp(UP, 0, u * u); }
+    const next = STRIKES[i + 1];
+    const rs = i === 1 ? B.force + 0.4 : e + 0.35, re = next ? Math.min(next[0] - 0.1, rs + 1.3) : rs + 1.3;
+    if (t >= e && (!next || t < next[0])) return t < rs ? 0 : lerp(0, UP, smooth(rs, re, t));
+  }
+  return UP;
+}
+function exposed(t) { let k = 0; for (const [, e] of STRIKES) if (t >= e) k++; return EXPOSED[k]; }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.0, floorY: -0.62 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const bg = new THREE.BoxGeometry(1.6, 0.6, 0.7);
+  block = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.9 }));
+  block.position.set(0, -0.3, 0);
+  block.add(addXrayEdges(bg, 0xffffff, 0.25));
+  scene.add(block);
+  nail = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, NL, 12), new THREE.MeshStandardMaterial({ color: 0xb8c0cc, roughness: 0.35, metalness: 0.7 }));
+  sh.position.y = -NL / 2;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 12).rotateX(Math.PI), sh.material);
+  tip.position.y = -NL - 0.025;
+  const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.015, 20), sh.material);
+  nail.add(sh, tip, hd);
+  scene.add(nail);
+  hammer = new THREE.Group();
+  hammer.position.set(PX, 0, 0);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(L - 0.05, 0.06, 0.06), new THREE.MeshStandardMaterial({ color: 0xc08a50, roughness: 0.8 }));
+  handle.position.set(-(L - 0.05) / 2 + 0.05, 0, 0);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.16), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.6 }));
+  head.position.set(-L, -0.04, 0);
+  head.add(addXrayEdges(new THREE.BoxGeometry(0.16, 0.42, 0.16), 0x00f0ff, 0.6));
+  hammer.add(handle, head);
+  hammer.userData.head = head;
+  scene.add(hammer);
+  thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.3, 8, 16), new THREE.MeshPhysicalMaterial({ color: 0xf0b49a, roughness: 0.55 }));
+  scene.add(thumb);
+  parr = new THREE.Group();
+  const ps = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1, 10), mats.glow(0xffd60a, 1.8));
+  ps.position.y = 0.5;
+  const ph = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 16), mats.glow(0xffd60a, 1.8));
+  parr.add(ps, ph);
+  parr.userData = { ps, ph };
+  scene.add(parr);
+  flash = new THREE.Mesh(new THREE.SphereGeometry(0.2, 20, 14), mats.glow(0xff3b30, 2.5));
+  flash.material = flash.material.clone();
+  flash.material.transparent = true;
+  scene.add(flash);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 30;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = STRIKES.map(([, e], i) => ({ t: e, type: i === 1 ? 'break' : 'bounce', pitchIndex: 2 + i, intensity: i === 1 ? 0.6 : 0.45 }));
+  cachedEvents.push({ t: B.force + 1.2, type: 'win', pitchIndex: 4, intensity: 0.5 });
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+function text2D(text, yf, color, size) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, W / 2, yf * H);
+  ctx.fillStyle = color;
+  ctx.fillText(text, W / 2, yf * H);
+  ctx.restore();
+}
+// 2D force comparison bars (log-free, two bars; thumb bar is 1% of hammer bar)
+function forceBars(k) {
+  const S = W / 720, x0 = 0.14 * W, wMax = 0.72 * W, y1 = 0.355 * H, y2 = 0.41 * H, h = 22 * S;
+  ctx.save();
+  ctx.fillStyle = 'rgba(11,15,25,0.82)';
+  ctx.fillRect(x0 - 16 * S, y1 - 34 * S, wMax + 32 * S, y2 - y1 + h + 46 * S);
+  ctx.font = `900 ${Math.round(15 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#FF3B30';
+  ctx.fillRect(x0, y1, wMax * k, h);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('HAMMER (AVERAGE)  ≈ 5,000 N', x0, y1 - 8 * S);
+  ctx.fillStyle = '#FFD60A';
+  ctx.fillRect(x0, y2, Math.max(2 * S, wMax * 0.01 * k), h);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('THUMB (EXAMPLE)  ≈ 50 N', x0, y2 - 8 * S);
+  ctx.restore();
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  // slow motion around the example impact: map display time near it
+  const a = angle(t);
+  hammer.rotation.z = a;
+  const ex = exposed(t);
+  nail.position.set(0, NT + ex, 0);
+  // hammer pivot height keeps the head face on the nail head at impact
+  hammer.position.set(PX, NT + ex + 0.0075 + 0.21 + 0.04, 0);
+  // thumb pushes in the hook, nothing moves
+  const th = smooth(0.3, 0.9, t) * (1 - smooth(2.4, 3.0, t));
+  thumb.visible = th > 0.01;
+  thumb.position.set(0, NT + ex + 0.02 + 0.24 + (1 - th) * 0.5, 0.05);
+  // momentum arrow at the head during the example downswing
+  const hp = new THREE.Vector3();
+  hammer.userData.head.getWorldPosition(hp);
+  const [s2, e2] = STRIKES[1];
+  const showP = (t > B.mom + 0.6 && t < s2) || (t >= s2 && t < e2);
+  parr.visible = showP;
+  if (showP) {
+    // tangent direction of the head's arc (downward swing)
+    const tang = new THREE.Vector3(Math.sin(a), -Math.cos(a), 0).normalize();
+    const len = t < s2 ? 0.4 : 0.25 + 0.35 * ((t - s2) / (e2 - s2));
+    parr.position.copy(hp).add(new THREE.Vector3(0.0, 0, 0.2));
+    parr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tang);
+    parr.userData.ps.scale.y = len;
+    parr.userData.ph.position.y = len + 0.07;
+  }
+  let fl = 0;
+  for (const [, e] of STRIKES) if (t >= e && t < e + 0.35) fl = Math.max(fl, 1 - (t - e) / 0.35);
+  flash.visible = fl > 0.01;
+  flash.position.set(0, NT + ex + 0.02, 0);
+  flash.scale.setScalar(0.4 + 0.8 * (1 - fl));
+  flash.material.opacity = fl;
+  const sh = microShake(t, e2, 0.04, 0.25) + microShake(t, STRIKES[0][1], 0.025, 0.2);
+  const zoom = smooth(B.stop - 0.6, B.stop + 0.2, t) * (1 - smooth(B.force - 0.3, B.force + 0.3, t));
+  const target = V(lerp(0.4, 0.1, zoom), lerp(0.75, 0.45, zoom), 0);
+  const dist = lerp(5.2, 3.4, zoom);
+  const ang = 0.3 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + sh, target.y + 0.5, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (th > 0.5) label('PUSH… NOTHING', V(0, NT + ex + 0.75, 0), '#FFFFFF', 18);
+  if (showP) text2D(t > B.ex + 0.3 ? 'p = 0.5 kg × 10 m/s = 5 kg·m/s' : 'MOMENTUM = MASS × SPEED', 0.275, '#FFD60A', 19);
+  if (t > B.ex + 0.3 && t < B.stop) text2D('HEAD 0.5 kg · 10 m/s (EXAMPLE VALUES)', 0.31, '#00F0FF', 15);
+  if (t > B.stop + 0.2 && t < B.force) {
+    text2D('STOPS IN ≈ 0.001 s', 0.275, '#FF3B30', 22);
+    text2D('(REAL IMPACT TIME VARIES — EXAMPLE)', 0.31, '#9AA4B2', 14);
+  }
+  if (t > B.force) {
+    const k = smooth(B.force + 0.3, B.force + 1.6, t);
+    forceBars(k);
+    if (t < B.verdict) text2D('5 kg·m/s ÷ 0.001 s = 5,000 N', 0.275, '#FFD60A', 19);
+    else text2D('SAME MOMENTUM, SHORTER STOP → MORE FORCE', 0.275, '#FFFFFF', 16);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY A HAMMER BEATS YOUR THUMB', subtitle: 'F = Δp ÷ Δt · EXAMPLE VALUES · SWING EASED, NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'MOMENTUM', value: t > B.ex + 0.3 ? '5 kg·m/s' : '—', color: '#FFD60A' },
+      { label: 'IMPACT TIME', value: t > B.stop + 0.2 ? '≈ 1 ms' : '—', color: '#FF3B30' },
+      { label: 'AVG FORCE', value: t > B.force + 0.4 ? '≈ 5,000 N' : '—', color: '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>
