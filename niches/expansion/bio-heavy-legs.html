@@ -1,0 +1,187 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why legs feel heavy after standing still. Standing, gravity raises pressure in the leg veins and
+  blood pools there (veins stretch easily). Walking, the calf muscles squeeze the deep veins (the "calf muscle pump") and
+  one-way valves keep blood moving up toward the heart. Standing still, the pump is idle, venous pressure stays high and
+  some fluid seeps into the tissue → mild swelling and a heavy feeling. Simplified leg, single vein and 4 valves shown;
+  arteries, other veins and lymph NOT SHOWN; particle counts qualitative, no numbers. One leg painful, red, warm or
+  swollen → see a doctor.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Stand still for hours, and your legs start to feel heavy and puffy.", caption: 'HEAVY LEGS?' },
+  { id: 'gravity', text: "When you stand, gravity pulls blood down into the veins of your legs.", caption: 'GRAVITY PULLS BLOOD DOWN' },
+  { id: 'pump', text: "When you walk, your calf muscles squeeze those veins and push blood back up.", caption: 'THE CALF MUSCLE PUMP' },
+  { id: 'valves', text: "One-way valves stop it from sliding back down.", caption: 'ONE-WAY VALVES' },
+  { id: 'still', text: "Stand still, and the pump goes quiet. Blood pools and fluid seeps out.", caption: 'POOLING → SWELLING' },
+  { id: 'verdict', text: "One leg painful, red or swollen? See a doctor. Comment LEGS.", caption: "COMMENT 'LEGS'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const NP = 36, VY = [-0.7, -0.25, 0.2, 0.65], YB = -0.95, YT = 0.95, CALF = -0.45;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let leg = null, calf = null, vein = null, valves = [], cells = [], leaks = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+// vein radius profile: wider low down when pooling
+function vr(y, pool) { return 0.07 + 0.06 * pool * clamp((0.2 - y) / 1.1, 0, 1); }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: YB - 0.1 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 1.7, 8, 32), new THREE.MeshPhysicalMaterial({ color: 0xffc9b0, roughness: 0.5, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+  leg.add(addXrayEdges(new THREE.CapsuleGeometry(0.36, 1.7, 4, 16), 0x34c759, 0.22));
+  scene.add(leg);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.14, 0.75), new THREE.MeshPhysicalMaterial({ color: 0xffc9b0, roughness: 0.5, transparent: true, opacity: 0.16, depthWrite: false }));
+  foot.position.set(0, YB - 0.1, 0.18);
+  scene.add(foot);
+  calf = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.5, transparent: true, opacity: 0.45, depthWrite: false, emissive: 0xff2d55, emissiveIntensity: 0.1 }));
+  calf.position.set(0, CALF, -0.1);
+  scene.add(calf);
+  vein = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 24, true), new THREE.MeshPhysicalMaterial({ color: 0x3b82f6, roughness: 0.4, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+  vein.userData.base = vein.geometry.attributes.position.array.slice();
+  scene.add(vein);
+  VY.forEach((y) => {
+    const g = new THREE.Group();
+    for (const s of [-1, 1]) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, emissive: 0x34c759, emissiveIntensity: 0.2 })); f.position.set(s * 0.04, 0, 0.0); f.rotation.z = s * 0.5; g.add(f); }
+    g.position.set(0, y, 0.0);
+    scene.add(g);
+    valves.push(g);
+  });
+  for (let i = 0; i < NP; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), mats.glow(0xff2d55, 1.4)); c.userData = { k: i, y: YB + 0.1 + (YT - YB - 0.2) * hash(i, 1) }; scene.add(c); cells.push(c); }
+  for (let i = 0; i < 16; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), mats.glow(0x60a5fa, 1.4)); d.userData = { k: i }; scene.add(d); leaks.push(d); }
+  built = true;
+}
+function shapeVein(pool) {
+  const pos = vein.geometry.attributes.position, b = vein.userData.base;
+  for (let i = 0; i < pos.count; i++) {
+    const y = YB + (b[i * 3 + 1] + 0.5) * (YT - YB), r = vr(y, pool);
+    pos.setXYZ(i, b[i * 3] * r, y, b[i * 3 + 2] * r);
+  }
+  pos.needsUpdate = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('pump', 2).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('valves', 3).start + 0.8), type: 'bounce', pitchIndex: 3, intensity: 0.35 },
+    { t: Math.max(0.3, getLine('still', 4).start + 1.2), type: 'break', pitchIndex: 2, intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lG = getLine('gravity', 1), lP = getLine('pump', 2), lVa = getLine('valves', 3), lS = getLine('still', 4), lV = getLine('verdict', 5);
+  // pump on from 'pump' through 'valves'; pooling high in hook/gravity and 'still'
+  const pumpOn = smooth(lP.start + 0.2, lP.start + 0.8, t) * (1 - smooth(lS.start + 0.1, lS.start + 0.7, t));
+  const pool = Math.max(smooth(0.3, 2.5, t) * (1 - smooth(lP.start + 0.4, lP.start + 2.0, t)), smooth(lS.start + 0.5, lS.start + 3.0, t));
+  shapeVein(pool);
+  const sq = pumpOn * Math.max(0, Math.sin(t * 4.2));
+  calf.scale.set(0.22 - 0.05 * sq, 0.42 + 0.03 * sq, 0.2 - 0.04 * sq);
+  calf.material.emissiveIntensity = 0.1 + 0.6 * sq;
+  // valves open when blood is pushed up, close between squeezes
+  valves.forEach((g) => g.children.forEach((f, j) => { f.rotation.z = (j ? 1 : -1) * (0.5 + 0.7 * pumpOn * sq); }));
+  cells.forEach((c) => {
+    const k = c.userData.k;
+    // deterministic position: blend between "flowing" (wraps upward) and "pooled" (low)
+    const flowY = YB + 0.1 + (((hash(k, 1) + t * 0.18 * pumpOn) % 1) * (YT - YB - 0.2));
+    const poolY = YB + 0.08 + 0.55 * hash(k, 2);
+    const y = lerp(flowY, poolY, pool * (1 - pumpOn));
+    const r = vr(y, pool) * 0.7 * Math.sqrt(hash(k, 3));
+    const a = hash(k, 4) * 6.283;
+    c.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+  });
+  const lk = smooth(lS.start + 1.2, lS.start + 2.6, t);
+  leaks.forEach((d) => {
+    const k = d.userData.k, u = ((t * 0.25) + k / 16) % 1;
+    d.visible = lk > 0.05;
+    const a = hash(k, 5) * 6.283, y = YB + 0.15 + 0.45 * hash(k, 6);
+    const r = vr(y, pool) + u * 0.22 * lk;
+    d.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+  });
+  leg.scale.set(1 + 0.05 * lk, 1, 1 + 0.05 * lk);
+  const zoomV = smooth(lVa.start + 0.1, lVa.start + 0.9, t) * (1 - smooth(lS.start - 0.3, lS.start + 0.4, t));
+  const target = V(0.0, lerp(0.35, 0.25, zoomV), 0);
+  const dist = lerp(5.4, 4.0, zoomV);
+  const ang = 0.5 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist, target.y + 0.5, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('LEG (SIMPLIFIED)', V(0, YB - 0.35, 0.3), '#34C759', 15);
+  if (t > lG.start + 0.4 && t < lP.start) label('↓ GRAVITY · BLOOD COLLECTS LOW', V(0, 1.15, 0), '#FFFFFF', 16);
+  if (t > lP.start + 0.6 && t < lVa.start + 0.2) {
+    label('CALF MUSCLE SQUEEZES', V(0.42, CALF, 0.2), '#FF2D55', 15);
+    label('↑ BLOOD PUSHED UP', V(0, 1.15, 0), '#FFFFFF', 16);
+  }
+  if (t > lVa.start + 0.6 && t < lS.start) label('ONE-WAY VALVE', V(0.0, VY[1] + 0.16, 0.1), '#F8FAFC', 15);
+  if (t > lS.start + 0.6 && t < lV.start + 0.2) label('PUMP IDLE → POOLING', V(0, 1.15, 0), '#FFFFFF', 16);
+  if (t > lS.start + 2.0 && t < lV.start + 0.2) label('FLUID SEEPS INTO TISSUE', V(0.45, YB + 0.35, 0.2), '#60A5FA', 14);
+  if (t > lV.start + 0.6) {
+    label('ONE LEG PAINFUL, RED OR SWOLLEN?', V(0, 1.22, 0), '#FFFFFF', 15);
+    label('SEE A DOCTOR', V(0, 1.06, 0), '#FF2D55', 19);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY STANDING MAKES LEGS HEAVY', subtitle: 'SIMPLIFIED LEG · 1 VEIN · ARTERIES & LYMPH NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'CALF PUMP', value: pumpOn > 0.5 ? 'WORKING' : 'IDLE', color: '#FF2D55' },
+      { label: 'VEINS', value: pool > 0.5 ? 'POOLING' : 'FLOWING', color: '#3B82F6' },
+      { label: 'TISSUE', value: lk > 0.5 ? 'MILD SWELLING' : '—', color: '#60A5FA' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

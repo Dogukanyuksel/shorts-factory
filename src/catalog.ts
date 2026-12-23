@@ -68,7 +68,8 @@ export type PhysicsNiche =
   | "ice-floats"
   | "hammer-impact"
   | "cloud-vs-raindrop"
-  | "skier-tuck";
+  | "skier-tuck"
+  | "bent-straw";
 
 export type PhysicsJob = {
   id: string;
@@ -197,6 +198,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bent-straw-seed346",
+    channel: "physics",
+    niche: "bent-straw",
+    seed: 346,
+    seconds: 26,
+    hook: "IS THE STRAW BROKEN?",
+    narration:
+      "Put a straw in a glass of water and it looks snapped at the surface. Light travels about twenty five percent slower in water than in air. When light leaves the water at an angle, it bends at the surface. Your brain assumes light always travels in straight lines. So it traces the light back to a spot higher than the real straw. The straw is fine. The light bent. Comment BENT.",
+    title: "Why a Straw Looks Broken in a Glass of Water",
+    description:
+      "A straw in a glass of water looks snapped at the surface, but it's perfectly straight. Light travels at about 75% of its air speed in water (refractive index ≈ 1.33). When light from the underwater part of the straw leaves the water at an angle, it bends at the surface (Snell's law). Your brain assumes light travels in straight lines, so it traces the ray straight back, to a spot higher than where the straw really is. The light bent, not the straw. Ray solved with Snell's law for one point; glass-wall refraction ignored; side view, not to scale.\n\n#shorts #physics #light #refraction #science",
+    tags: ["why does a straw look bent in water", "refraction explained", "snells law", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -1012,6 +1028,17 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     tags: ["how electric power steering works", "eps torque sensor", "power steering explained", "engineering explained", "shorts"],
     categoryId: "27",
   },
+  {
+    id: "explainer-kettle-auto-off",
+    channel: "explainer",
+    episode: "kettle-auto-off",
+    title: "How Your Kettle Knows the Water Is Boiling",
+    description:
+      "An electric kettle switches itself off the moment the water boils, with no electronics. A heating element at the bottom brings the water to a boil. Steam then rushes down a small tube to a disc near the switch. That disc is bimetallic: two metals bonded together that expand by different amounts when heated, so the disc bends. At the right temperature it suddenly snaps through to the opposite shape, pushing a rod that opens the switch contacts and cuts the power. Simplified cutaway; the separate dry-boil cutout and wiring are not shown; disc travel exaggerated; no brand implied. Simplified educational model.\n\n#shorts #kettle #kitchen #engineering #howitworks",
+    tags: ["how does a kettle switch off", "bimetal disc", "electric kettle explained", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+
 
 ];
 
@@ -2375,6 +2402,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "bent-straw": {
+    hooks: ["IS THE STRAW BROKEN?", "THE LIGHT BENT", "WHERE IS THE STRAW REALLY?"],
+    narrations: [
+      "Light bends as it leaves the water, and your brain traces it back in a straight line.",
+      "Water slows light to about 75% of its speed in air, so rays bend at the surface.",
+    ],
+    titlePrefix: "Refraction",
+    topic: "why a straw looks bent in water",
+  },
   "skier-tuck": {
     hooks: ["WHY DO SKIERS CROUCH?", "225 N vs 94 N", "THE TUCK ADVANTAGE"],
     narrations: [
@@ -2817,6 +2853,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "hammer-impact": "Hammer Impact",
   "cloud-vs-raindrop": "Cloud vs Raindrop",
   "skier-tuck": "Skier Tuck",
+  "bent-straw": "Bent Straw",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2888,6 +2925,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "hammer-impact": "GUESS THE FORCE",
   "cloud-vs-raindrop": "GUESS HOW FAST RAIN FALLS",
   "skier-tuck": "GUESS THE SPEED GAIN",
+  "bent-straw": "GUESS WHERE IT REALLY IS",
 };
 
 function formatEpisodeLabel(slug: string): string {

@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: what rewards points are worth depends on how you redeem them (EXAMPLE values, labelled).
+  60,000 points × 1.0¢ = $600; the same points × 0.7¢ = $420 → $180 difference. Value per point = dollars ÷ points.
+  Redemption rates vary by program and option; examples only; no card, program or product implied or recommended.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your points don't have one fixed value. It depends on how you spend them.", caption: 'WHAT ARE POINTS WORTH?' },
+  { id: 'one', text: "Example: sixty thousand points at one cent each is six hundred dollars.", caption: '60,000 × 1¢ = $600' },
+  { id: 'two', text: "The same points at point seven cents each is only four hundred twenty.", caption: '60,000 × 0.7¢ = $420' },
+  { id: 'gap', text: "Same points, a hundred eighty dollars apart.", caption: '$180 GAP' },
+  { id: 'check', text: "To compare, divide the dollar value by the points you spend.", caption: 'DOLLARS ÷ POINTS' },
+  { id: 'verdict', text: "Check the value per point before you redeem. Comment POINTS.", caption: "COMMENT 'POINTS'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FLOOR = -0.85, AX = -0.42, BX = 0.42, BW = 0.42, HU = 0.0022;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let barA = null, barB = null, gapM = null, coins = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function slab(mat, h) {
+  const g = new THREE.BoxGeometry(BW, h, 0.3);
+  g.translate(0, h / 2, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.add(addXrayEdges(g, 0xffffff, 0.45));
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.6), mats.darkMetal);
+  base.position.set(0, FLOOR - 0.025, 0);
+  scene.add(base);
+  barA = slab(new THREE.MeshStandardMaterial({ color: 0x30d158, roughness: 0.55, emissive: 0x166534, emissiveIntensity: 0.4 }), 600 * HU);
+  barB = slab(new THREE.MeshStandardMaterial({ color: 0xffd60a, roughness: 0.55, emissive: 0x7a6300, emissiveIntensity: 0.35 }), 420 * HU);
+  gapM = slab(new THREE.MeshStandardMaterial({ color: 0xff453a, roughness: 0.6, transparent: true, opacity: 0.35, depthWrite: false }), 180 * HU);
+  scene.add(barA, barB, gapM);
+  for (let i = 0; i < 12; i++) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.018, 28), new THREE.MeshStandardMaterial({ color: 0xffd60a, roughness: 0.35, metalness: 0.6 }));
+    c.rotation.x = Math.PI / 2;
+    c.userData = { k: i };
+    scene.add(c);
+    coins.push(c);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('one', 1).start + 1.0), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('two', 2).start + 1.0), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('gap', 3).start + 0.6), type: 'break', pitchIndex: 2, intensity: 0.45 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const l1 = getLine('one', 1), l2 = getLine('two', 2), lG = getLine('gap', 3), lC = getLine('check', 4), lV = getLine('verdict', 5);
+  // hook: a stack of point coins spins above, then pours into both bars
+  coins.forEach((c) => {
+    const k = c.userData.k, u = clamp((t - 0.2 - k * 0.12) / 2.6, 0, 1);
+    c.visible = t < l1.start + 0.6;
+    const side = k % 2 ? BX : AX;
+    c.position.set(lerp(0, side, u), lerp(0.3 + k * 0.025, FLOOR + 0.1, u * u), 0.05);
+    c.rotation.z = t * 3 + k;
+  });
+  const sA = t < 3.2 ? smooth(0.5, 1.6, t) * 0.25 : smooth(l1.start + 0.3, l1.start + 1.3, t);
+  const sB = t < 3.2 ? smooth(0.7, 1.8, t) * 0.25 : smooth(l2.start + 0.3, l2.start + 1.3, t);
+  barA.scale.y = Math.max(0.01, sA); barB.scale.y = Math.max(0.01, sB);
+  barA.position.set(AX, FLOOR, 0); barB.position.set(BX, FLOOR, 0);
+  const g = smooth(lG.start + 0.2, lG.start + 0.9, t);
+  gapM.visible = g > 0.01;
+  gapM.scale.y = Math.max(0.01, g);
+  gapM.position.set(BX, FLOOR + 420 * HU, 0);
+  const sh = microShake(t, lG.start + 0.6, 0.03, 0.2);
+  const target = V(0.0, FLOOR + 0.75, 0);
+  const dist = 4.3;
+  const ang = 0.16 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.45, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('REDEMPTION A · 1¢/PT', V(AX, FLOOR - 0.14, 0.3), '#30D158', 14);
+  label('REDEMPTION B · 0.7¢/PT', V(BX, FLOOR - 0.14, 0.3), '#FFD60A', 14);
+  if (t < l1.start) label('60,000 POINTS', V(0, 0.72, 0), '#FFFFFF', 20);
+  if (t > l1.start + 1.0) label('$600', V(AX, FLOOR + 600 * HU + 0.14, 0.2), '#30D158', 22);
+  if (t > l2.start + 1.0) label('$420', V(BX, FLOOR + 420 * HU * Math.max(0.01, sB) + (g > 0.5 ? 180 * HU : 0) + 0.14, 0.2), '#FFD60A', 22);
+  if (t > lG.start + 0.6) label('−$180', V(BX, FLOOR + 510 * HU, 0.25), '#FFFFFF', 18);
+  if (t > lC.start + 0.4 && t < lV.start + 0.4) {
+    label('VALUE PER POINT = $ ÷ POINTS', V(0, FLOOR - 0.36, 0.3), '#FFFFFF', 17);
+    label('$600 ÷ 60,000 = 1¢ · $420 ÷ 60,000 = 0.7¢', V(0, FLOOR - 0.52, 0.3), '#9AA4B2', 14);
+  }
+  if (t > lV.start + 0.4) label('EXAMPLE RATES · VARY BY PROGRAM', V(0, FLOOR - 0.36, 0.3), '#9AA4B2', 13);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'WHAT ARE YOUR POINTS WORTH?', subtitle: 'EXAMPLE 60,000 POINTS · EXAMPLE RATES · NO CARD OR PROGRAM IMPLIED', progress: p,
+    metrics: [
+      { label: 'AT 1¢', value: t > l1.start + 1.0 ? '$600' : '—', color: '#30D158' },
+      { label: 'AT 0.7¢', value: t > l2.start + 1.0 ? '$420' : '—', color: '#FFD60A' },
+      { label: 'GAP', value: t > lG.start + 0.6 ? '$180' : '—', color: '#FF453A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
