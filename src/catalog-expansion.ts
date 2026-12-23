@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-23, tur 4) — kuyruğun başında.
+  {
+    id: "wealth-points-value",
+    channel: "wealth",
+    episode: "wealth-points-value",
+    title: "Same 60,000 Points: $600 or $420",
+    description:
+      "Rewards points don't have one fixed value; it depends on how you redeem them. Example: 60,000 points at 1 cent each is $600, but the same points at 0.7 cents each is $420, a $180 gap. To compare options, divide the dollar value by the points you spend. Example values only; redemption rates vary by program and option; no card, program or product implied or recommended.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #creditcards #personalfinance #math",
+    tags: ["credit card points value", "how much are points worth", "cents per point", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-23, tur 3) — kuyruğun başında.
   {
     id: "wealth-raise-vs-bonus",
@@ -109,6 +120,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-23, tur 4) — kuyruğun başında.
+  {
+    id: "bio-heavy-legs",
+    channel: "bio",
+    episode: "bio-heavy-legs",
+    title: "Why Your Legs Feel Heavy After Standing All Day",
+    description:
+      "When you stand, gravity pulls blood down into the veins of your legs. When you walk, your calf muscles squeeze those veins and push blood back up toward your heart, and one-way valves stop it from sliding back down. Stand still for hours and that pump goes quiet: blood pools in the leg veins and some fluid seeps into the surrounding tissue, so your legs feel heavy and a little puffy. If one leg becomes painful, red, warm or swollen, see a doctor. Simplified leg with one vein and four valves; arteries and lymph not shown.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #circulation #humanbody #science",
+    tags: ["why do my legs feel heavy after standing", "calf muscle pump", "blood pooling in legs", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-23, tur 3) — kuyruğun başında.
   {

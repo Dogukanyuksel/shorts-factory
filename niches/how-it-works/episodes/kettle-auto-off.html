@@ -1,0 +1,209 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": why an electric kettle switches itself off. When the water boils, steam is
+  channelled through a small tube to a bimetallic disc (two metals bonded together with different thermal expansion)
+  near the switch. Heated by the steam, the domed disc bends until it snaps through to the opposite dome shape, which
+  pushes a rod that opens the switch contacts and cuts power to the heating element. Simplified cutaway; the separate
+  dry-boil protection, wiring and base connector NOT SHOWN; disc travel exaggerated; temperatures qualitative; no brand.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your kettle turns itself off the moment the water boils, with no chip inside.", caption: 'HOW DOES IT KNOW?' },
+  { id: 'element', text: "A heating element at the bottom brings the water to a boil.", caption: 'HEATING ELEMENT' },
+  { id: 'steam', text: "Then steam rushes down a small tube to a disc near the switch.", caption: 'STEAM → DISC' },
+  { id: 'bimetal', text: "That disc is two metals bonded together that expand by different amounts.", caption: 'TWO METALS, ONE DISC' },
+  { id: 'snap', text: "The heat bends it until it suddenly snaps and pushes the switch open.", caption: 'SNAP → POWER OFF' },
+  { id: 'verdict', text: "No electronics, just a snapping disc. Comment SNAP.", caption: "COMMENT 'SNAP'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const KX = -0.2, KR = 0.5, KB = -0.7, KT = 0.45, WT = 0.15, DX = 0.7, DY = -0.5, NB = 22, NS = 16;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let element = null, disc = null, rod = null, lever = null, bubbles = [], steam = [], tubePts = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+function along(u) {
+  const n = tubePts.length - 1, f = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(f));
+  return tubePts[i].clone().lerp(tubePts[i + 1], f - i);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: KB - 0.22 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const bodyG = new THREE.CylinderGeometry(KR * 0.85, KR, KT - KB, 48, 1, true);
+  const body = new THREE.Mesh(bodyG, new THREE.MeshPhysicalMaterial({ color: 0xe5e7eb, roughness: 0.3, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
+  body.position.set(KX, (KT + KB) / 2, 0);
+  body.add(addXrayEdges(new THREE.CylinderGeometry(KR * 0.85, KR, KT - KB, 24, 1, true), 0xff9500, 0.4));
+  scene.add(body);
+  const wh = WT - KB - 0.06;
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(KR * 0.9 - 0.02, KR - 0.02, wh, 48), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.15, transparent: true, opacity: 0.25, depthWrite: false }));
+  water.position.set(KX, KB + 0.06 + wh / 2, 0);
+  scene.add(water);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(KR + 0.08, KR + 0.12, 0.16, 48), mats.darkMetal);
+  base.position.set(KX + 0.12, KB - 0.1, 0);
+  base.scale.set(1.25, 1, 1);
+  scene.add(base);
+  element = new THREE.Mesh(new THREE.TorusGeometry(KR * 0.6, 0.035, 12, 48), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.4, metalness: 0.7, emissive: 0xff3b30, emissiveIntensity: 0 }));
+  element.rotation.x = Math.PI / 2;
+  element.position.set(KX, KB + 0.03, 0);
+  scene.add(element);
+  // handle (outline only) and steam tube from the top of the kettle, down the handle side to the disc
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.14, KT - KB - 0.1, 0.14), new THREE.MeshPhysicalMaterial({ color: 0x111827, roughness: 0.6, transparent: true, opacity: 0.18, depthWrite: false }));
+  handle.position.set(DX, (KT + KB) / 2 + 0.02, 0);
+  handle.add(addXrayEdges(new THREE.BoxGeometry(0.14, KT - KB - 0.1, 0.14), 0xffffff, 0.25));
+  scene.add(handle);
+  tubePts = [V(KX + 0.2, KT - 0.05, 0), V(KX + 0.2, KT + 0.08, 0), V(DX, KT + 0.08, 0), V(DX, DY + 0.12, 0)];
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tubePts, false, 'catmullrom', 0.05), 60, 0.025, 10), new THREE.MeshPhysicalMaterial({ color: 0xcbd5e1, roughness: 0.3, transparent: true, opacity: 0.35, depthWrite: false }));
+  scene.add(tube);
+  // bimetal disc: two bonded layers (domed via scale.y)
+  disc = new THREE.Group();
+  const capG = new THREE.SphereGeometry(0.15, 32, 12, 0, Math.PI * 2, 0, 0.6);
+  capG.translate(0, -0.15 * Math.cos(0.6), 0);
+  const a = new THREE.Mesh(capG, new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.8, side: THREE.DoubleSide }));
+  const b = new THREE.Mesh(capG.clone(), new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.35, metalness: 0.8, side: THREE.DoubleSide }));
+  b.position.y = -0.014;
+  disc.add(a, b);
+  disc.position.set(DX, DY, 0);
+  scene.add(disc);
+  rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 10), mats.metal || new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.8, roughness: 0.3 }));
+  scene.add(rod);
+  const c1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.06), new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.9, roughness: 0.3 }));
+  c1.position.set(DX, DY - 0.33, 0);
+  scene.add(c1);
+  lever = new THREE.Group();
+  const lb = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.022, 0.06), new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.9, roughness: 0.3 }));
+  lb.position.set(0.13, 0, 0);
+  lever.add(lb);
+  lever.position.set(DX - 0.06, DY - 0.305, 0);
+  scene.add(lever);
+  for (let i = 0; i < NB; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.022 + 0.02 * hash(i, 1), 10, 8), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.55 })); m.userData = { k: i }; scene.add(m); bubbles.push(m); }
+  for (let i = 0; i < NS; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), mats.glow(0xffffff, 1.2)); m.material.transparent = true; m.material.opacity = 0.7; m.userData = { k: i }; scene.add(m); steam.push(m); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('steam', 2).start + 0.8), type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('snap', 4).start + 1.4), type: 'break', pitchIndex: 5, intensity: 0.55 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 0.6), type: 'win', intensity: 0.45 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lE = getLine('element', 1), lS = getLine('steam', 2), lB = getLine('bimetal', 3), lN = getLine('snap', 4), lV = getLine('verdict', 5);
+  // hook previews the whole cycle quickly; then the narrated cycle
+  const snapT = t < lE.start ? 3.1 : lN.start + 1.4;
+  const cyc0 = t < lE.start ? 0.2 : lE.start;
+  const heatOn = t < snapT;
+  const boil = t < lE.start ? smooth(0.8, 2.0, t) : smooth(lE.start + 1.5, lS.start + 0.3, t);
+  const steamOn = t < lE.start ? smooth(1.6, 2.2, t) : smooth(lS.start + 0.2, lS.start + 0.8, t);
+  const snapped = t >= snapT && (t < lE.start + 0.2 || t >= lN.start);
+  // disc temperature: pre-snap slow bend (dome flattens), then snap through
+  const warm = t < lE.start ? smooth(2.0, 3.0, t) : smooth(lS.start + 0.6, snapT - 0.1, t);
+  const domeY = snapped ? -0.85 : 1 - 0.55 * warm;
+  disc.scale.set(1, domeY, 1);
+  const kick = snapped ? Math.max(0, 1 - (t - snapT) * 6) : 0;
+  disc.position.y = DY + 0.01 * Math.sin(t * 90) * kick;
+  const push = snapped ? 1 : 0.15 * warm;
+  rod.position.set(DX, DY - 0.17 - 0.05 * push, 0);
+  lever.rotation.z = snapped ? -0.32 : 0;
+  element.material.emissiveIntensity = heatOn && t > cyc0 ? 1.8 : 0;
+  bubbles.forEach((m) => {
+    const k = m.userData.k, u = ((t * (0.5 + 0.4 * hash(k, 2))) + hash(k, 3)) % 1;
+    const on = heatOn ? boil : Math.max(0, boil * (1 - (t - snapT) * 0.8));
+    m.visible = on > 0.05 && hash(k, 4) < on;
+    const a = hash(k, 5) * 6.283, r = KR * 0.55 * Math.sqrt(hash(k, 6));
+    m.position.set(KX + Math.cos(a) * r, KB + 0.08 + u * (WT - KB - 0.12), Math.sin(a) * r);
+  });
+  steam.forEach((m) => {
+    const k = m.userData.k, u = ((t * 0.55) + k / NS) % 1;
+    m.visible = steamOn > 0.05 && (heatOn || t - snapT < 1.0);
+    m.position.copy(along(u));
+    m.scale.setScalar(0.7 + 0.5 * hash(k, 7));
+  });
+  const zoom = smooth(lB.start + 0.1, lB.start + 0.9, t) * (1 - smooth(lV.start + 0.2, lV.start + 0.9, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(lerp(0.1, DX - 0.2, zoom), lerp(-0.05, 0.02, zoom), 0);
+  const dist = lerp(4.6, 3.2, zoom);
+  const ca = 0.3 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ca) * dist, target.y + lerp(0.6, 0.05, zoom), Math.cos(ca) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lE.start + 0.4 && t < lS.start + 0.2) label('HEATING ELEMENT', V(KX, KB - 0.32, 0.4), '#FF3B30', 16);
+  if (t > lE.start + 1.6 && t < lS.start + 0.2) label('BOILING', V(KX, WT + 0.12, 0.3), '#FFFFFF', 15);
+  if (t > lS.start + 0.6 && t < lB.start + 0.2) {
+    label('STEAM TUBE', V((KX + DX) / 2 + 0.1, KT + 0.22, 0), '#FFFFFF', 15);
+    label('BIMETAL DISC', V(DX + 0.05, DY - 0.5, 0.3), '#FF9500', 15);
+  }
+  if (t > lB.start + 0.8 && t < lN.start + 0.2) {
+    label('METAL A: EXPANDS MORE', V(DX, DY + 0.4, 0.1), '#F59E0B', 14);
+    label('METAL B: EXPANDS LESS', V(DX, DY + 0.24, 0.1), '#CBD5E1', 14);
+  }
+  if (t > lN.start + 0.3 && t < snapT) label('BENDING…', V(DX, DY + 0.2, 0.1), '#FFFFFF', 16);
+  if (t > snapT && t > lN.start) label('SNAP! CONTACTS OPEN', V(DX, DY + 0.2, 0.1), '#38BDF8', 16);
+  if (t > lV.start + 0.6) label('NO CHIP · JUST A SNAPPING DISC', V(KX + 0.2, KB - 0.42, 0.4), '#FF9500', 16);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'WHY YOUR KETTLE CLICKS OFF', subtitle: 'SIMPLIFIED CUTAWAY · DISC TRAVEL EXAGGERATED · DRY-BOIL CUTOUT NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'POWER', value: heatOn ? 'ON' : 'OFF', color: heatOn ? '#FF3B30' : '#9CA3AF' },
+      { label: 'WATER', value: !heatOn && t > snapT + 1.0 ? 'NO LONGER HEATED' : boil > 0.5 ? 'BOILING' : 'HEATING', color: '#38BDF8' },
+      { label: 'DISC', value: snapped ? 'SNAPPED' : warm > 0.2 ? 'BENDING' : 'COOL', color: '#FF9500' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -1,0 +1,229 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a straw looks bent in water (refraction). Water's refractive index
+  n ≈ 1.33 → light travels at c/1.33 ≈ 75% of its speed in air ("about 25% slower"). Snell's law n₁ sin θ₁ = n₂ sin θ₂
+  bends a ray leaving the water away from the normal; the eye/brain extends the ray straight back, so the underwater
+  part of the straw appears higher. The ray here is solved exactly with Snell's law for one point (the straw tip); the
+  apparent tip is placed on that straight-back line directly above the real tip (a standard simplification). Glass
+  walls' own refraction ignored; 2D side view; not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 26, HOOK = 'IS THE STRAW BROKEN?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, slow: 4.28, bend: 8.71, brain: 12.84, trace: 16.61, verdict: 20.61 };
+const N = 1.33, GR = 0.62, GB = -1.0, GT = 0.55;
+const TOP = new THREE.Vector3(0.5, 0.82, 0), BOT = new THREE.Vector3(-0.38, -0.85, 0), EYE = new THREE.Vector3(1.35, 0.72, 0.0);
+const CAPS = [
+  [B.hook, 'IS THE STRAW BROKEN?'],
+  [B.slow, 'LIGHT IS ~25% SLOWER IN WATER'],
+  [B.bend, 'IT BENDS AT THE SURFACE'],
+  [B.brain, 'YOUR BRAIN ASSUMES STRAIGHT LINES'],
+  [B.trace, 'SO IT LOOKS HIGHER'],
+  [B.verdict, 'THE LIGHT BENT, NOT THE STRAW'],
+  [B.verdict + 2.6, "COMMENT 'BENT'"],
+];
+let glass = null, water = null, real = null, app = null, above = null, rayW = null, rayA = null, back = null, normal = null, eye = null, pulses = [];
+let ENTRY = null, SURF = null, APP = null;
+
+window.getEvents = () => cachedEvents;
+// point where the straw crosses the water surface (y = 0)
+function entry() { const u = TOP.y / (TOP.y - BOT.y); return TOP.clone().lerp(BOT, u); }
+// solve Snell: find surface x where a ray from BOT (in water) refracts into EYE
+function solveSurface() {
+  const f = (x) => {
+    const s1 = (x - BOT.x) / Math.hypot(x - BOT.x, -BOT.y);
+    const s2 = (EYE.x - x) / Math.hypot(EYE.x - x, EYE.y);
+    return N * s1 - s2;
+  };
+  let a = BOT.x, b = EYE.x;
+  for (let i = 0; i < 60; i++) { const m = (a + b) / 2; if (f(a) * f(m) <= 0) b = m; else a = m; }
+  return new THREE.Vector3((a + b) / 2, 0, 0);
+}
+function tube(p, q, r, mat) {
+  const d = q.clone().sub(p), L = d.length();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 12), mat);
+  m.position.copy(p).add(q).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return m;
+}
+function dashed(p, q, color) {
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([p, q]), new THREE.LineDashedMaterial({ color, dashSize: 0.05, gapSize: 0.035, transparent: true, opacity: 0.95 }));
+  l.computeLineDistances();
+  return l;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.0, floorY: GB - 0.02 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  ENTRY = entry(); SURF = solveSurface();
+  // apparent tip: on the straight-back line EYE→SURF extended, directly above the real tip (x = BOT.x)
+  const dir = SURF.clone().sub(EYE);
+  const k = (BOT.x - EYE.x) / dir.x;
+  APP = EYE.clone().add(dir.multiplyScalar(k));
+  const gg = new THREE.CylinderGeometry(GR, GR * 0.9, GT - GB, 48, 1, true);
+  glass = new THREE.Mesh(gg, new THREE.MeshPhysicalMaterial({ color: 0xdbeafe, roughness: 0.05, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+  glass.position.set(0, (GT + GB) / 2, 0);
+  glass.add(addXrayEdges(new THREE.CylinderGeometry(GR, GR * 0.9, GT - GB, 24, 1, true), 0xffffff, 0.3));
+  scene.add(glass);
+  const wg = new THREE.CylinderGeometry(GR - 0.01, GR * 0.9 - 0.01, -GB, 48);
+  water = new THREE.Mesh(wg, new THREE.MeshPhysicalMaterial({ color: 0x1e6fff, roughness: 0.1, transparent: true, opacity: 0.22, depthWrite: false, emissive: 0x0040a0, emissiveIntensity: 0.2 }));
+  water.position.set(0, GB / 2, 0);
+  scene.add(water);
+  const sm = new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.5, emissive: 0x7f1d1d, emissiveIntensity: 0.3 });
+  above = tube(TOP, ENTRY, 0.035, sm);
+  app = tube(ENTRY, APP, 0.035, sm);
+  real = tube(ENTRY, BOT, 0.035, new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.5, transparent: true, opacity: 0.35, depthWrite: false }));
+  real.add(addXrayEdges(new THREE.CylinderGeometry(0.035, 0.035, ENTRY.distanceTo(BOT), 8), 0xffffff, 0.8));
+  scene.add(above, app, real);
+  rayW = tube(BOT, SURF, 0.012, mats.glow(0xffd60a, 2.2));
+  rayA = tube(SURF, EYE, 0.012, mats.glow(0xffd60a, 2.2));
+  back = dashed(SURF, APP, 0x00f0ff);
+  normal = dashed(new THREE.Vector3(SURF.x, 0.45, 0), new THREE.Vector3(SURF.x, -0.45, 0), 0xffffff);
+  scene.add(rayW, rayA, back, normal);
+  eye = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 }));
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.3 }));
+  const dEye = SURF.clone().sub(EYE).normalize();
+  iris.position.copy(dEye.multiplyScalar(0.085));
+  eye.add(ball, iris);
+  eye.position.copy(EYE);
+  scene.add(eye);
+  for (let i = 0; i < 2; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), mats.glow(0xffd60a, 2.4)); scene.add(p); pulses.push(p); }
+  const table = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 1.2), mats.darkMetal);
+  table.position.set(0.2, GB - 0.02, 0);
+  scene.add(table);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 26;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: B.slow + 0.6, type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: B.bend + 0.8, type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: B.trace + 0.8, type: 'win', pitchIndex: 4, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  // light-speed race (in 'slow'): two pulses, air (top) vs water (bottom), same start
+  const race = t > B.slow + 0.3 && t < B.bend;
+  pulses.forEach((pl, i) => {
+    pl.visible = race;
+    const u = ((t - B.slow - 0.3) * 0.55) % 1.4;
+    const speed = i ? 0.75 : 1.0;
+    pl.position.set(lerp(-0.55, 0.9, clamp(u * speed, 0, 1)), i ? -0.35 : 0.3, 0.5);
+  });
+  const rOn = t > B.bend + 0.3;
+  const grow = smooth(B.bend + 0.3, B.bend + 1.6, t);
+  rayW.visible = rOn; rayA.visible = rOn && grow > 0.6;
+  const gw = Math.max(0.01, Math.min(1, grow * 1.7));
+  rayW.scale.y = gw;
+  rayW.position.copy(BOT.clone().lerp(SURF, gw / 2));
+  normal.visible = rOn && t < B.trace + 0.4;
+  back.visible = t > B.brain + 0.4;
+  real.visible = t > B.trace + 0.3;
+  const target = V(0.35, -0.3, 0);
+  const dist = 4.6;
+  const ang = 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + 0.35, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t < B.slow) label('LOOKS SNAPPED HERE', ENTRY.clone().add(V(-0.55, 0.12, 0.3)), '#FFFFFF', 16);
+  if (race) {
+    label('AIR: FULL SPEED', V(-0.1, 0.48, 0.5), '#FFFFFF', 15);
+    label('WATER: ≈ 75% (n ≈ 1.33)', V(-0.1, -0.17, 0.5), '#00F0FF', 15);
+  }
+  if (rOn && t < B.brain) {
+    label('LIGHT RAY', SURF.clone().lerp(EYE, 0.5).add(V(0.25, 0, 0)), '#FFD60A', 16);
+    if (grow > 0.8) label('BENDS AT THE SURFACE', SURF.clone().add(V(0.3, -0.2, 0.3)), '#FFD60A', 15);
+  }
+  if (t > B.brain + 0.4 && t < B.trace + 0.3) label('BRAIN: STRAIGHT LINE BACK', SURF.clone().lerp(APP, 0.5).add(V(-0.1, 0.2, 0.3)), '#00F0FF', 15);
+  if (t > B.trace + 0.3) {
+    label('WHERE IT LOOKS', APP.clone().add(V(-0.05, 0.16, 0.3)), '#00F0FF', 15);
+    label('WHERE IT REALLY IS', BOT.clone().add(V(0.05, -0.16, 0.3)), '#FFFFFF', 15);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY A STRAW LOOKS BENT', subtitle: "SNELL'S LAW · n(WATER) ≈ 1.33 · SIDE VIEW, NOT TO SCALE", progress: p,
+    metrics: [
+      { label: 'LIGHT IN WATER', value: t > B.slow + 0.3 ? '≈ 75% SPEED' : '—', color: '#00F0FF' },
+      { label: 'AT SURFACE', value: rOn ? 'BENDS' : '—', color: '#FFD60A' },
+      { label: 'STRAW', value: t > B.trace + 0.3 ? 'STRAIGHT' : 'LOOKS BENT', color: '#FF3B30' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

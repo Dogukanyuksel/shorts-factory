@@ -56,7 +56,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Round-up savings — rounding ~2 purchases a day up by an average $0.50 → about $365 a year (example). → `wealth-round-up`
 - [x] Out-of-network ATM fees — $4.50 total per withdrawal, twice a week → about $468 a year (example fee; cite typical range). → `wealth-atm-fees`
 - [x] Phone upgrade every 2 years vs every 4 — $1,000 phone, example resale values, cost per year. → `wealth-phone-upgrade`
-- [ ] Credit card rewards points — 60,000 points worth $600 at 1¢ each vs $420 at 0.7¢ (example redemption values).
+- [x] Credit card rewards points — 60,000 points worth $600 at 1¢ each vs $420 at 0.7¢ (example redemption values). → `wealth-points-value`
 - [x] A 5% raise vs a $2,000 bonus on a $50,000 salary over 3 years (example; raise compounds into later years). → `wealth-raise-vs-bonus`
 - [x] Paying a $1,200 annual insurance premium yearly vs monthly at $108 — the implied extra cost (example numbers). → `wealth-monthly-premium`
 
@@ -104,7 +104,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why freckles appear in the sun — melanocytes make more melanin in patches.
 - [x] Why your hands get cold first — the body narrows blood vessels in the extremities to protect the core. → `bio-cold-hands`
 - [x] Why you shiver when cold — rapid muscle contractions produce heat. → `bio-why-shiver`
-- [ ] Why your legs feel heavy after standing a long time — blood pools in the legs.
+- [x] Why your legs feel heavy after standing a long time — blood pools in the legs. → `bio-heavy-legs`
 
 ## Kinetic Lab (physics)
 - [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
@@ -148,7 +148,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why a heavy door is easier to push far from the hinges — lever arm and torque. → `door-torque-seed341`
 - [x] Why ice floats on water — water expands about 9% when it freezes, so ice is less dense. → `ice-floats-seed342`
 - [x] Why a skier crouches to go faster — less frontal area means less drag (example drag areas, labelled). → `skier-tuck-seed345`
-- [ ] Why a straw looks bent in a glass of water — light slows down in water and bends at the surface (refraction).
+- [x] Why a straw looks bent in a glass of water — light slows down in water and bends at the surface (refraction). → `bent-straw-seed346`
 - [ ] Why a rubbed balloon sticks to a wall — static charge induces opposite charge in the wall (label: tiny force).
 - [ ] Why you lurch forward when a bus brakes — your body keeps moving (inertia); the seat belt or pole stops you.
 - [ ] Why a rubber ball bounces back but a clay ball doesn't — elastic vs inelastic collisions; energy turns into heat.
@@ -202,13 +202,13 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a bicycle hub dynamo makes light — magnets spin past coils inside the hub. → `explainer-bike-hub-dynamo`
 - [x] How nail clippers multiply your force — two levers working together (compound lever). → `explainer-nail-clipper-levers`
 - [x] How a sonic electric toothbrush moves — an oscillating motor shakes the head hundreds of times per second. → `explainer-sonic-toothbrush`
-- [ ] How noise-cancelling headphones work — a microphone hears the noise and the speaker plays the opposite wave.
-- [ ] How a pin tumbler lock knows your key — the key lifts each pin pair to the shear line so the cylinder can turn.
-- [ ] How a car key fob unlocks the doors — a coded radio signal (rolling code) that the car checks.
-- [ ] How a touchscreen feels your finger — your finger changes the electric field at a grid of sensors (capacitive).
+- [x] How noise-cancelling headphones work — a microphone hears the noise and the speaker plays the opposite wave. → atlandı (mevcut bölüm: noise-canceling)
+- [x] How a pin tumbler lock knows your key — the key lifts each pin pair to the shear line so the cylinder can turn. → atlandı (mevcut: Why Does ONLY Your Key Open Your Door?)
+- [x] How a car key fob unlocks the doors — a coded radio signal (rolling code) that the car checks. → atlandı (mevcut bölüm: key-fob-rolling-code)
+- [x] How a touchscreen feels your finger — your finger changes the electric field at a grid of sensors (capacitive). → atlandı (mevcut bölüm: touchscreen)
 - [ ] How a pressure cooker cooks faster — sealed steam raises the pressure, so water boils hotter (~120 °C; sourced).
-- [ ] How an electric kettle switches itself off — steam heats a bimetal disc that snaps and breaks the circuit.
-- [ ] How a car alternator charges the battery — the engine spins a magnet inside coils; diodes turn AC into DC.
-- [ ] How a gas stove igniter clicks a spark — a piezo crystal or spark module makes a high-voltage spark.
+- [x] How an electric kettle switches itself off — steam heats a bimetal disc that snaps and breaks the circuit. → `explainer-kettle-auto-off`
+- [x] How a car alternator charges the battery — the engine spins a magnet inside coils; diodes turn AC into DC. → atlandı (mevcut bölüm: car-alternator)
+- [x] How a gas stove igniter clicks a spark — a piezo crystal or spark module makes a high-voltage spark. → atlandı (mevcut bölüm: stove-piezo-click)
 - [ ] How a stapler bends the staple — the anvil's grooves curl the legs inward.
 - [ ] How a drone stays level — four propellers change speed; spinning pairs in opposite directions cancel the twist.
