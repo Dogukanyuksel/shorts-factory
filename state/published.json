@@ -1862,6 +1862,21 @@
       },
       "publishedAt": "2026-12-23T14:18:16.713Z",
       "instagramMediaId": "17984204705915225"
+    },
+    {
+      "id": "explainer-car-alternator",
+      "channel": "explainer",
+      "title": "How Your Car Charges Its Own Battery",
+      "videoId": "OEF9KBmAmxg",
+      "url": "https://youtube.com/shorts/OEF9KBmAmxg",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-23T16:48:20.311Z",
+      "instagramMediaId": "18108625904376866"
     }
   ],
   "removedVideoIds": [
