@@ -1,0 +1,270 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why skiers tuck. Air drag F = ½·ρ·(Cd·A)·v². EXAMPLE drag areas (labelled):
+  standing CdA ≈ 0.60 m², tuck ≈ 0.25 m² (2.4×). At 25 m/s with ρ = 1.2 kg/m³: standing ≈ 225 N, tuck ≈ 94 N.
+  Idealized top speed (drag = downhill pull, snow friction ignored) scales as 1/√(CdA) → tuck ≈ √2.4 ≈ 1.55× faster.
+  Skier figures simplified (not to scale); slope motion shown by scrolling markers; positions eased, not simulated.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 26, HOOK = 'WHY DO SKIERS CROUCH?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, drag: 3.85, area: 7.93, ex: 10.95, less: 16.03, verdict: 20.5 };
+const TH = 0.22, ZS = -0.6, ZT = 0.6, NM = 10;
+const CAPS = [
+  [B.hook, 'WHY DO SKIERS CROUCH?'],
+  [B.drag, 'AIR DRAG HOLDS YOU BACK'],
+  [B.area, 'DRAG GROWS WITH AREA'],
+  [B.ex, '0.60 m² vs 0.25 m²'],
+  [B.less, 'LESS DRAG → HIGHER TOP SPEED'],
+  [B.verdict, 'RACERS TUCK'],
+  [B.verdict + 3.0, "COMMENT 'TUCK'"],
+];
+let slope = null, world = null, stand = null, tuck = null, aS = null, aT = null, markers = [];
+
+window.getEvents = () => cachedEvents;
+function arrow(color) {
+  const g = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 10), mats.glow(color, 1.8));
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 16), mats.glow(color, 1.8));
+  g.add(sh, hd);
+  g.rotation.z = Math.PI / 2; // points along −x (uphill, against motion)
+  g.userData = { sh, hd };
+  return g;
+}
+function setLen(a, len) {
+  a.userData.sh.scale.y = len;
+  a.userData.sh.position.y = len / 2;
+  a.userData.hd.position.y = len + 0.08;
+}
+function skier(color, tucked) {
+  const g = new THREE.Group();
+  const suit = new THREE.MeshStandardMaterial({ color, roughness: 0.55, emissive: color, emissiveIntensity: 0.15 });
+  const ski = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.02, 0.07), new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.5 }));
+  ski.position.y = 0.01;
+  g.add(ski);
+  const boot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.1), mats.darkMetal);
+  boot.position.y = 0.07;
+  g.add(boot);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.4 }));
+  if (!tucked) {
+    const legs = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.4, 6, 12), suit);
+    legs.position.set(0.0, 0.34, 0);
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.32, 6, 12), suit);
+    torso.position.set(0.02, 0.76, 0);
+    head.position.set(0.04, 1.05, 0);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.3, 4, 8), suit);
+    arm.position.set(0.1, 0.72, 0.1);
+    arm.rotation.z = -0.5;
+    g.add(legs, torso, arm);
+  } else {
+    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.22, 6, 12), suit);
+    shin.position.set(0.06, 0.2, 0);
+    shin.rotation.z = -0.6;
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.24, 6, 12), suit);
+    thigh.position.set(0.02, 0.36, 0);
+    thigh.rotation.z = 1.0;
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.3, 6, 12), suit);
+    torso.position.set(0.18, 0.46, 0);
+    torso.rotation.z = -1.25;
+    head.position.set(0.42, 0.5, 0);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.26, 4, 8), suit);
+    arm.position.set(0.32, 0.38, 0.1);
+    arm.rotation.z = -1.4;
+    g.add(shin, thigh, torso, arm);
+  }
+  g.add(head);
+  return g;
+}
+// lead of the tuck skier (slope units): small in the hook preview, grows in 'less'
+function lead(t) {
+  return 0.35 * Math.sin(Math.PI * clamp((t - 0.4) / 3.2, 0, 1)) + 1.1 * smooth(B.less + 0.3, B.verdict - 0.2, t);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.0, floorY: -3 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  world = new THREE.Group();
+  world.rotation.z = -TH;
+  scene.add(world);
+  const sg = new THREE.BoxGeometry(8, 0.08, 2.0);
+  slope = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xe8eef5, roughness: 0.9 }));
+  slope.position.y = -0.04;
+  world.add(slope);
+  for (let i = 0; i < NM; i++) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 8), mats.glow(i % 2 ? 0xff3b30 : 0x00f0ff, 1.2));
+    m.userData = { k: i };
+    world.add(m);
+    markers.push(m);
+  }
+  stand = skier(0x00a3c4, false);
+  tuck = skier(0xff3b30, true);
+  world.add(stand, tuck);
+  aS = arrow(0x00f0ff); aT = arrow(0x00f0ff);
+  world.add(aS, aT);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 26;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: B.drag + 0.6, type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: B.ex + 0.8, type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: B.verdict - 0.3, type: 'win', pitchIndex: 4, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+function text2D(text, yf, color, size) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, W / 2, yf * H);
+  ctx.fillStyle = color;
+  ctx.fillText(text, W / 2, yf * H);
+  ctx.restore();
+}
+// drag-area bars (2D, to scale with each other)
+function areaBars(k) {
+  const S = W / 720, x0 = 0.16 * W, wMax = 0.68 * W, y1 = 0.27 * H, y2 = 0.315 * H, h = 18 * S;
+  ctx.save();
+  ctx.fillStyle = 'rgba(11,15,25,0.82)';
+  ctx.fillRect(x0 - 16 * S, y1 - 32 * S, wMax + 32 * S, y2 - y1 + h + 44 * S);
+  ctx.font = `900 ${Math.round(14 * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#00C8F0';
+  ctx.fillRect(x0, y1, wMax * k, h);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('STANDING · DRAG AREA ≈ 0.60 m² (EXAMPLE)', x0, y1 - 8 * S);
+  ctx.fillStyle = '#FF3B30';
+  ctx.fillRect(x0, y2, wMax * k * 0.25 / 0.6, h);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText('TUCK · ≈ 0.25 m²', x0, y2 - 8 * S);
+  ctx.restore();
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const ld = lead(t);
+  const xs = -0.55 - ld * 0.35, xt = -0.55 + ld * 0.65;
+  stand.position.set(xs, 0, ZS);
+  tuck.position.set(xt, 0, ZT);
+  // markers scroll uphill (skiers moving downhill)
+  const sp = 1.6 + 0.6 * smooth(B.less, B.less + 1.5, t);
+  markers.forEach((m) => {
+    const k = m.userData.k;
+    const x = 3.6 - (((t * sp) + k * 0.8) % 8);
+    m.position.set(x, 0.25, k % 2 ? -1.0 : 1.0);
+  });
+  const dOn = t > B.drag + 0.3;
+  aS.visible = dOn; aT.visible = dOn;
+  setLen(aS, 0.9); setLen(aT, 0.9 * 94 / 225);
+  aS.position.set(xs - 0.25, 0.75, ZS);
+  aT.position.set(xt - 0.15, 0.45, ZT);
+  const sh = microShake(t, B.ex + 0.8, 0.02, 0.2);
+  const target = V(-0.1, 0.55, 0);
+  const dist = 5.6;
+  const ang = 0.22 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist + sh, target.y + 2.6, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const ws = new THREE.Vector3(), wt = new THREE.Vector3();
+  stand.localToWorld(ws.set(-0.05, -0.05, 0.45)); tuck.localToWorld(wt.set(0.15, -0.05, 0.45));
+  label('STANDING', ws, '#00C8F0', 16);
+  label('TUCK', wt, '#FF3B30', 16);
+  if (dOn && t < B.area) text2D('AIR DRAG ← PUSHES BACK', 0.3, '#00F0FF', 18);
+  if (t > B.area + 0.2 && t < B.less) areaBars(smooth(B.area + 0.2, B.area + 1.2, t));
+  if (t > B.ex + 0.4 && t < B.less) {
+    const as = new THREE.Vector3(), at = new THREE.Vector3();
+    aS.localToWorld(as.set(0, 0.5, 0)); aT.localToWorld(at.set(0, 0.25, 0));
+    label('≈ 225 N', as.clone().add(V(0, 0.2, 0)), '#FFFFFF', 16);
+    label('≈ 94 N', at.clone().add(V(0, 0.2, 0)), '#FFFFFF', 16);
+    text2D('BOTH AT 25 m/s (90 km/h)', 0.352, '#9AA4B2', 13);
+  }
+  if (t > B.less + 0.4) text2D('TOP SPEED ≈ 1.5× HIGHER (IDEALIZED)', 0.3, '#FFD60A', 18);
+  if (t > B.less + 0.4) text2D('SNOW FRICTION IGNORED', 0.335, '#9AA4B2', 13);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY SKIERS TUCK', subtitle: 'DRAG = ½ ρ · Cd·A · v² · EXAMPLE VALUES · NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'STANDING DRAG', value: t > B.ex + 0.4 ? '≈ 225 N' : '—', color: '#00C8F0' },
+      { label: 'TUCK DRAG', value: t > B.ex + 0.4 ? '≈ 94 N' : '—', color: '#FF3B30' },
+      { label: 'TOP SPEED', value: t > B.less + 0.4 ? '≈ 1.5×' : '—', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

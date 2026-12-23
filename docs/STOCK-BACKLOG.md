@@ -57,7 +57,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Out-of-network ATM fees — $4.50 total per withdrawal, twice a week → about $468 a year (example fee; cite typical range). → `wealth-atm-fees`
 - [x] Phone upgrade every 2 years vs every 4 — $1,000 phone, example resale values, cost per year. → `wealth-phone-upgrade`
 - [ ] Credit card rewards points — 60,000 points worth $600 at 1¢ each vs $420 at 0.7¢ (example redemption values).
-- [ ] A 5% raise vs a $2,000 bonus on a $50,000 salary over 3 years (example; raise compounds into later years).
+- [x] A 5% raise vs a $2,000 bonus on a $50,000 salary over 3 years (example; raise compounds into later years). → `wealth-raise-vs-bonus`
 - [x] Paying a $1,200 annual insurance premium yearly vs monthly at $108 — the implied extra cost (example numbers). → `wealth-monthly-premium`
 
 
@@ -80,7 +80,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why your recorded voice sounds strange — you normally hear yourself partly through bone conduction. → bio-recorded-voice
 - [x] Hitting your "funny bone" — it's the ulnar nerve, lying close to the skin at the elbow. → bio-funny-bone
 - [x] Cutting an onion — it releases syn-propanethial-S-oxide, which irritates the eyes and triggers tears. → bio-onion-tears
-- [ ] Sore muscles 1–2 days after a workout — delayed-onset muscle soreness usually peaks around 24–72 h.
+- [x] Sore muscles 1–2 days after a workout — delayed-onset muscle soreness usually peaks around 24–72 h. → `bio-sore-muscles`
 - [x] Wrinkly fingers in the bath — it's nerve-controlled (blood vessels narrow), not just skin soaking up water. → bio-wrinkly-fingers
 - [ ] A sneeze when you step into bright sunlight — the photic sneeze reflex (affects a sizable minority; label the estimate).
 - [x] Stomach growling — muscle waves push gas and fluid along the gut (it happens when full, too). → bio-stomach-growl
@@ -133,12 +133,12 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why a tightrope walker carries a long pole — a bigger moment of inertia slows any tipping. → `tightrope-pole-seed338`
 - [x] Sound vs light from a lightning strike — 343 m/s vs ~300,000 km/s; about 3 s per kilometer. → thunder-delay-seed330
 - [ ] Why a bike stays up when moving — steering geometry and gyroscopic effects (label: still studied).
-- [ ] Ice skater vs a car on ice — the same friction coefficient means the same stopping distance from the same speed.
+- [x] Ice skater vs a car on ice — the same friction coefficient means the same stopping distance from the same speed. → atlandı (Double Your Speed, 4× the Braking Distance ile aynı kavram)
 - [x] Why the sky's water doesn't fall all at once — cloud droplets fall at ~1 cm/s; raindrops at ~9 m/s (drag vs size). → `cloud-vs-raindrop-seed344`
 - [x] Why a spinning ball curves — the Magnus effect: spin drags air so pressure differs on each side. → `magnus-curve-seed335`
 - [x] Why a car turning too fast slides out — needed sideways force mv²/r grows with speed squared. → `curve-grip-seed337`
 - [x] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up). → siren-doppler-seed332
-- [ ] Why a heavy truck needs far longer to stop — same friction per kg, but stopping distance grows with v² (example speeds).
+- [x] Why a heavy truck needs far longer to stop — same friction per kg, but stopping distance grows with v² (example speeds). → atlandı (Double Your Speed, 4× the Braking Distance ile aynı kavram)
 - [x] Why a steel ship floats — it pushes aside water that weighs as much as the ship (Archimedes; example hull). → `ship-float-seed339`
 - [ ] Why a ball rolls slower than a block slides down a frictionless ramp — part of the energy goes into spinning.
 - [x] Why a drinking straw works — air pressure on the drink pushes it up; you only lower the pressure inside. → `straw-pressure-seed340`
@@ -147,7 +147,17 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why a swing goes higher when you pump — adding energy at the right moment (resonance, simplified).
 - [x] Why a heavy door is easier to push far from the hinges — lever arm and torque. → `door-torque-seed341`
 - [x] Why ice floats on water — water expands about 9% when it freezes, so ice is less dense. → `ice-floats-seed342`
-- [ ] Why a skier crouches to go faster — less frontal area means less drag (example drag areas, labelled).
+- [x] Why a skier crouches to go faster — less frontal area means less drag (example drag areas, labelled). → `skier-tuck-seed345`
+- [ ] Why a straw looks bent in a glass of water — light slows down in water and bends at the surface (refraction).
+- [ ] Why a rubbed balloon sticks to a wall — static charge induces opposite charge in the wall (label: tiny force).
+- [ ] Why you lurch forward when a bus brakes — your body keeps moving (inertia); the seat belt or pole stops you.
+- [ ] Why a rubber ball bounces back but a clay ball doesn't — elastic vs inelastic collisions; energy turns into heat.
+- [ ] Why a whip cracks — the tip can move faster than sound (~343 m/s) and makes a small sonic boom.
+- [ ] Why a magnifying glass can burn a leaf — it focuses sunlight onto a tiny spot (no flames shown igniting near people).
+- [ ] Why water boils at a lower temperature on a mountain — lower air pressure (≈ 90 °C at ~3,000 m; sourced).
+- [ ] Why a stretched rubber band snaps back — stored elastic energy; stretched polymer chains pull back.
+- [ ] Why a kettle whistles — steam forced through a small opening makes the air vibrate (vortex shedding, simplified).
+- [ ] Why a car feels heavier to push from rest than to keep rolling — static vs rolling resistance and inertia (example forces).
 
 ## Clear Mechanics (explainer)
 - [x] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms. → dup (`explainer-airbag` zaten katalogda)
@@ -171,7 +181,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a toilet flush works — a siphon in the bowl's trapway pulls the water out. → explainer-toilet-siphon-flush
 - [x] How a bike derailleur shifts — a cable pulls a spring-loaded cage sideways onto the next sprocket. → `explainer-bike-derailleur`
 - [x] How a dishwasher's spray arm spins — the water jets push it around (reaction force), no motor on the arm. → explainer-dishwasher-spray-arm
-- [ ] How electric power steering helps you turn — a torque sensor reads your effort and a motor adds force.
+- [x] How electric power steering helps you turn — a torque sensor reads your effort and a motor adds force. → `explainer-electric-power-steering`
 - [x] How a car's thermostat works — a wax pellet melts near ~90 °C, expands and opens the coolant valve. → explainer-car-thermostat-wax
 - [x] How a bicycle freewheel clicks — spring-loaded pawls slip over a ratchet when you stop pedaling. → explainer-bike-freewheel-click
 - [x] How a ballpoint pen writes — a tiny ball rolls in a socket and picks up ink like a roller. → explainer-ballpoint-pen-ball
@@ -183,7 +193,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC. → `explainer-car-alternator`
 - [x] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle. → explainer-spray-bottle-pump
 - [x] How noise-canceling headphones cancel sound — a mic hears the noise and the speaker plays the opposite wave. → atlandı (yayınlanmış "Noise-Canceling Headphones Don't Block Sound — They Erase It" ile aynı kavram)
-- [ ] How a mechanical watch keeps time — a balance wheel and escapement release the spring's energy in ticks.
+- [x] How a mechanical watch keeps time — a balance wheel and escapement release the spring's energy in ticks. → atlandı (mevcut: How a Mechanical Watch Tracks Every Second)
 - [x] How an inkjet printer places dots — tiny heaters (or piezo crystals) fire droplets from nozzles. → `explainer-inkjet-printer-drops`
 - [x] How car parking sensors measure distance — ultrasonic pulses and echo time (speed of sound ≈ 343 m/s). → `explainer-parking-sensor-echo`
 - [x] How a car fuel gauge reads the tank — a float on an arm moves a variable resistor. → `explainer-fuel-gauge-float`
@@ -192,3 +202,13 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a bicycle hub dynamo makes light — magnets spin past coils inside the hub. → `explainer-bike-hub-dynamo`
 - [x] How nail clippers multiply your force — two levers working together (compound lever). → `explainer-nail-clipper-levers`
 - [x] How a sonic electric toothbrush moves — an oscillating motor shakes the head hundreds of times per second. → `explainer-sonic-toothbrush`
+- [ ] How noise-cancelling headphones work — a microphone hears the noise and the speaker plays the opposite wave.
+- [ ] How a pin tumbler lock knows your key — the key lifts each pin pair to the shear line so the cylinder can turn.
+- [ ] How a car key fob unlocks the doors — a coded radio signal (rolling code) that the car checks.
+- [ ] How a touchscreen feels your finger — your finger changes the electric field at a grid of sensors (capacitive).
+- [ ] How a pressure cooker cooks faster — sealed steam raises the pressure, so water boils hotter (~120 °C; sourced).
+- [ ] How an electric kettle switches itself off — steam heats a bimetal disc that snaps and breaks the circuit.
+- [ ] How a car alternator charges the battery — the engine spins a magnet inside coils; diodes turn AC into DC.
+- [ ] How a gas stove igniter clicks a spark — a piezo crystal or spark module makes a high-voltage spark.
+- [ ] How a stapler bends the staple — the anvil's grooves curl the legs inward.
+- [ ] How a drone stays level — four propellers change speed; spinning pairs in opposite directions cancel the twist.
