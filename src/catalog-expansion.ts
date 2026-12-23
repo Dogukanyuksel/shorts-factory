@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-23, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-cost-per-wear",
+    channel: "wealth",
+    episode: "wealth-cost-per-wear",
+    title: "A $40 Coat vs a $120 Coat: Cost per Wear",
+    description:
+      "Example numbers with assumed wear counts: a $40 coat that lasts about 30 wears costs about $1.33 every time you put it on. A $120 coat that lasts about 150 wears costs $0.80 a wear. For the same 150 wears, you'd buy five of the cheaper coats: $200 versus $120. It only works out if you'd really wear it that much; cleaning and repairs are not counted. Example numbers only; no brand or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #shopping #personalfinance #math",
+    tags: ["cost per wear", "cheap vs quality clothes", "shopping math", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-23, tur 1) — kuyruğun başında.
   {
     id: "wealth-round-up",
@@ -87,6 +98,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-23, tur 2) — kuyruğun başında.
+  {
+    id: "bio-bruise-colors",
+    channel: "bio",
+    episode: "bio-bruise-colors",
+    title: "Why a Bruise Turns Purple, Green, Then Yellow",
+    description:
+      "A bump breaks tiny blood vessels, and blood leaks into the tissue under your skin. At first the trapped blood looks red, then blue or purple as it loses oxygen. Your body's clean-up cells break the red pigment down into biliverdin, which is green, then into bilirubin, which is yellow, before it's cleared and the bruise fades, often over about one to two weeks. Timing varies a lot with size, depth and the person. If you bruise easily for no clear reason, or a bruise doesn't fade, see a doctor. Simplified skin model, time sped up, colors schematic.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #body #science #skin",
+    tags: ["why do bruises change color", "bruise colors explained", "biliverdin bilirubin", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-23, tur 1) — kuyruğun başında.
   {

@@ -66,7 +66,8 @@ export type PhysicsNiche =
   | "straw-pressure"
   | "door-torque"
   | "ice-floats"
-  | "hammer-impact";
+  | "hammer-impact"
+  | "cloud-vs-raindrop";
 
 export type PhysicsJob = {
   id: string;
@@ -195,6 +196,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "cloud-vs-raindrop-seed344",
+    channel: "physics",
+    niche: "cloud-vs-raindrop",
+    seed: 344,
+    seconds: 29,
+    hook: "WHY DO CLOUDS FLOAT?",
+    narration:
+      "A cloud can hold tons of water, so why does it not fall? Cloud droplets are tiny, about two hundredths of a millimeter across. For something that small, air drag nearly cancels its weight. So a cloud droplet falls about one centimeter per second, and rising air holds it up. A two millimeter raindrop falls about six and a half meters per second. Size decides it: tiny drops float, big drops fall. Comment RAIN.",
+    title: "Why Clouds Float When They Hold Tons of Water",
+    description:
+      "A cloud can hold tons of water, yet it floats. The trick is size. Cloud droplets are about 0.02 mm across, and for something that small, air drag balances its weight at a tiny speed: about 1 cm per second in still air, slower than the air rising inside most clouds. When droplets merge into a 2 mm raindrop (about a million droplets' worth of water), weight wins by far, and it falls at about 6.5 m/s (Gunn & Kinzer, 1949). Tiny drops float; big drops fall. Drop sizes not to scale; motion looped for display; force arrows schematic.\n\n#shorts #physics #weather #rain #science",
+    tags: ["why do clouds float", "terminal velocity raindrop", "air drag", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -958,6 +974,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A hub dynamo is a small generator built into a bicycle's front hub. Inside, a ring of permanent magnets with alternating north and south poles turns with the wheel around a coil of wire that stays fixed to the axle. Every passing pole flips the magnetic field through the coil, and that changing field pushes current back and forth (alternating current, Faraday's law). Ride faster and the field flips faster, up to the dynamo's rated output; many hub dynamos are rated 6 volts, 3 watts. Simplified: 8 poles shown (real hubs have more), claw poles drawn as a plain ring, lamp electronics not shown, rotation slowed. Simplified educational model.\n\n#shorts #bicycle #generator #engineering #howitworks",
     tags: ["how a hub dynamo works", "bike dynamo light", "electromagnetic induction", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-sonic-toothbrush",
+    channel: "explainer",
+    episode: "sonic-toothbrush",
+    title: "Why an Electric Toothbrush Hums",
+    description:
+      "A sonic electric toothbrush hums because its head is shaking hundreds of times a second. Inside the handle, a rechargeable battery powers a small circuit that keeps flipping the current in an electromagnet coil. That alternating push and pull rocks a magnet fixed to the drive shaft from side to side, and the brush head sweeps a tiny arc. Many sonic brushes do this about 250 times per second, far too fast to see. Simplified internals; head motion slowed and exaggerated; no brand implied. Simplified educational model.\n\n#shorts #toothbrush #engineering #howitworks #tech",
+    tags: ["how a sonic toothbrush works", "electric toothbrush inside", "electromagnet explained", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2323,6 +2349,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "cloud-vs-raindrop": {
+    hooks: ["WHY DO CLOUDS FLOAT?", "TONS OF WATER, NOT FALLING", "1 cm/s vs 6.5 m/s"],
+    narrations: [
+      "Cloud droplets fall about a centimeter per second, so rising air holds them up.",
+      "A raindrop is a million droplets of water, and it falls about 6.5 meters per second.",
+    ],
+    titlePrefix: "Drag",
+    topic: "why clouds float but rain falls",
+  },
   "hammer-impact": {
     hooks: ["THUMB vs HAMMER", "WHY ONE SWING WORKS", "5,000 NEWTONS"],
     narrations: [
@@ -2745,6 +2780,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "door-torque": "Door Torque",
   "ice-floats": "Ice Floats",
   "hammer-impact": "Hammer Impact",
+  "cloud-vs-raindrop": "Cloud vs Raindrop",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2814,6 +2850,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "door-torque": "GUESS THE FORCE",
   "ice-floats": "GUESS HOW MUCH IS HIDDEN",
   "hammer-impact": "GUESS THE FORCE",
+  "cloud-vs-raindrop": "GUESS HOW FAST RAIN FALLS",
 };
 
 function formatEpisodeLabel(slug: string): string {

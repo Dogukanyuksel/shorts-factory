@@ -1,0 +1,233 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why clouds float but rain falls. Terminal velocity is reached when air
+  drag balances weight. Weight grows with r³, drag on tiny drops ~ r·v (Stokes), so small drops balance at tiny speeds.
+  Measured terminal speeds in still air (Gunn & Kinzer 1949; Stokes' law for the small drop): ≈ 0.02 mm cloud droplet
+  ≈ 1.2 cm/s ("about 1 cm/s"); 2 mm raindrop ≈ 6.5 m/s. Typical cloud updrafts (tens of cm/s or more) exceed the
+  droplet's speed. A 2 mm drop is 100× wider ≈ 1,000,000× the volume of a 0.02 mm droplet. Drop sizes NOT to scale;
+  motion slowed/looped for display; force arrows schematic (equal at terminal speed).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 29, HOOK = 'WHY DO CLOUDS FLOAT?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, tiny: 3.98, drag: 8.56, slow: 12.04, rain: 17.9, verdict: 22.4 };
+const CY = 0.72, GY = -1.0, DX = -0.5, RX = 0.55, NR = 10;
+const CAPS = [
+  [B.hook, 'WHY DO CLOUDS FLOAT?'],
+  [B.tiny, 'DROPLETS ≈ 0.02 mm'],
+  [B.drag, 'DRAG ≈ WEIGHT'],
+  [B.slow, '≈ 1 cm/s — AIR HOLDS IT UP'],
+  [B.rain, '2 mm RAINDROP ≈ 6.5 m/s'],
+  [B.verdict, 'SIZE DECIDES'],
+  [B.verdict + 3.4, "COMMENT 'RAIN'"],
+];
+let cloud = null, drop = null, rdrop = null, dArr = [], rArr = [], ups = [], rain = [];
+
+window.getEvents = () => cachedEvents;
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+function arrow(color) {
+  const g = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 10), mats.glow(color, 1.8));
+  sh.position.y = 0.5;
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.12, 16), mats.glow(color, 1.8));
+  g.add(sh, hd);
+  g.userData = { sh, hd };
+  return g;
+}
+function setArrow(a, pos, dirUp, len) {
+  a.position.copy(pos);
+  a.rotation.z = dirUp ? 0 : Math.PI;
+  a.userData.sh.scale.y = len;
+  a.userData.sh.position.y = len / 2;
+  a.userData.hd.position.y = len + 0.06;
+}
+// raindrop height: forms at the cloud base, then falls and loops (display speed, not to scale)
+function rainY(t) {
+  if (t < B.rain + 0.6) return CY - 0.35;
+  const u = ((t - B.rain - 0.6) / 1.6) % 1;
+  return lerp(CY - 0.35, -0.4, u);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.0, floorY: GY });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  cloud = new THREE.Group();
+  const cm = new THREE.MeshPhysicalMaterial({ color: 0xdbe7f5, roughness: 0.9, transparent: true, opacity: 0.32, depthWrite: false });
+  for (let i = 0; i < 9; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.32 + 0.12 * hash(i, 1), 24, 16), cm);
+    s.position.set(-0.9 + i * 0.23, CY + 0.12 * Math.sin(i * 1.7), -0.3 + 0.2 * hash(i, 2));
+    cloud.add(s);
+  }
+  scene.add(cloud);
+  drop = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), mats.glow(0x7dd3fc, 1.6));
+  scene.add(drop);
+  rdrop = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.05, transparent: true, opacity: 0.85, emissive: 0x0ea5e9, emissiveIntensity: 0.4 }));
+  scene.add(rdrop);
+  dArr = [arrow(0xff3b30), arrow(0x00f0ff)];
+  rArr = [arrow(0xff3b30), arrow(0x00f0ff)];
+  [...dArr, ...rArr].forEach((a) => scene.add(a));
+  for (let i = 0; i < 4; i++) { const u = arrow(0xffffff); u.children.forEach((c) => { c.material = c.material.clone(); c.material.transparent = true; c.material.opacity = 0.55; }); scene.add(u); ups.push(u); }
+  for (let i = 0; i < NR; i++) { const r = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.12, 4, 8), mats.glow(0x38bdf8, 1.4)); r.userData = { k: i }; scene.add(r); rain.push(r); }
+  const ground = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, 0.8), mats.darkMetal);
+  ground.position.set(0, GY - 0.02, 0);
+  scene.add(ground);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 29;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: B.tiny + 0.6, type: 'bounce', pitchIndex: 6, intensity: 0.35 },
+    { t: B.drag + 0.6, type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: B.rain + 2.2, type: 'break', pitchIndex: 2, intensity: 0.5 },
+    { t: B.verdict + 0.8, type: 'win', pitchIndex: 4, intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  // cloud droplet: drifts out below the cloud, then hovers (1 cm/s down vs updraft) with a little jitter
+  const dOn = smooth(B.tiny - 0.2, B.tiny + 0.6, t);
+  drop.visible = dOn > 0.02;
+  const dy = lerp(CY - 0.2, -0.05, smooth(B.tiny, B.tiny + 1.4, t)) + 0.025 * Math.sin(t * 2.1);
+  drop.position.set(DX, dy, 0.2);
+  drop.scale.setScalar(Math.max(0.01, dOn));
+  const fOn = t > B.drag + 0.3;
+  const dl = 0.22;
+  setArrow(dArr[0], V(DX, dy - 0.07, 0.2), false, dl);
+  setArrow(dArr[1], V(DX, dy + 0.07, 0.2), true, dl * 0.97);
+  dArr.forEach((a) => { a.visible = fOn && dOn > 0.5; });
+  // updraft arrows around the droplet
+  const upOn = t > B.slow + 0.4;
+  ups.forEach((u, i) => {
+    const k = ((t * 0.6) + i / 4) % 1;
+    u.visible = upOn;
+    setArrow(u, V(DX - 0.36 + (i % 2) * 0.72, -0.6 + k * 0.6, 0.0), true, 0.22);
+  });
+  // raindrop forms in the cloud during 'rain', then falls (looped)
+  const rOn = smooth(B.rain - 0.1, B.rain + 0.6, t);
+  rdrop.visible = rOn > 0.02 && t < B.verdict + 0.4;
+  const ry = rainY(t);
+  rdrop.position.set(RX, ry, 0.2);
+  rdrop.scale.set(rOn, rOn * (t > B.rain + 0.6 ? 1.0 : 1), rOn);
+  const rf = t > B.rain + 0.6;
+  setArrow(rArr[0], V(RX, ry - 0.19, 0.2), false, 0.28);
+  setArrow(rArr[1], V(RX, ry + 0.19, 0.2), true, 0.27);
+  rArr.forEach((a) => { a.visible = rf && t > B.rain + 2.0 && t < B.verdict + 0.4; });
+  // verdict: rain falls from the right half of the cloud
+  const vOn = t > B.verdict + 0.4;
+  rain.forEach((r) => {
+    const k = r.userData.k, u = ((t * 0.9) + k / NR) % 1;
+    r.visible = vOn;
+    r.position.set(0.15 + 0.75 * hash(k, 3), lerp(CY - 0.3, -0.45, u), 0.1 * hash(k, 4));
+  });
+  const sh = microShake(t, B.rain + 2.2, 0.02, 0.2);
+  const target = V(0.0, 0.05, 0);
+  const dist = 5.0;
+  const ang = 0.1 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.4, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t < B.tiny) label('TONS OF WATER UP THERE', V(0, CY - 0.6, 0.4), '#FFFFFF', 18);
+  if (dOn > 0.5 && t < B.verdict + 0.4) label('CLOUD DROPLET ≈ 0.02 mm', V(DX, dy - 0.48, 0.2), '#7DD3FC', 15);
+  if (fOn && dOn > 0.5 && t < B.slow) {
+    label('DRAG ↑', V(DX + 0.32, dy + 0.3, 0.2), '#00F0FF', 15);
+    label('WEIGHT ↓', V(DX + 0.32, dy - 0.3, 0.2), '#FF3B30', 15);
+  }
+  if (upOn && t < B.verdict + 0.4) {
+    label('FALLS ≈ 1 cm/s', V(DX, dy + 0.42, 0.2), '#FFFFFF', 17);
+    label('RISING AIR IS FASTER', V(DX, -0.72, 0.4), '#FFFFFF', 14);
+  }
+  if (rOn > 0.5 && t < B.verdict + 0.4) {
+    label('RAINDROP ≈ 2 mm', V(RX, -0.56, 0.4), '#38BDF8', 16);
+    if (rf) label('FALLS ≈ 6.5 m/s', V(RX, -0.7, 0.4), '#FFD60A', 18);
+  }
+  if (t > B.rain + 2.0 && t < B.verdict + 0.4) label('≈ 1,000,000 DROPLETS OF WATER', V(RX, -0.84, 0.4), '#9AA4B2', 13);
+  if (vOn) {
+    label('TINY: FLOATS', V(-0.5, -0.5, 0.3), '#7DD3FC', 19);
+    label('BIG: FALLS', V(0.55, -0.5, 0.6), '#38BDF8', 19);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY CLOUDS FLOAT BUT RAIN FALLS', subtitle: 'TERMINAL SPEED IN STILL AIR · DROP SIZES NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'CLOUD DROPLET', value: t > B.slow + 0.4 ? '≈ 1 cm/s' : '0.02 mm', color: '#7DD3FC' },
+      { label: 'RAINDROP', value: t > B.rain + 0.6 ? '≈ 6.5 m/s' : '—', color: '#38BDF8' },
+      { label: 'SPEED RATIO', value: t > B.rain + 0.6 ? '≈ 650×' : '—', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

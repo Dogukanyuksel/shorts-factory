@@ -1,0 +1,142 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: cost per wear (EXAMPLE numbers, assumptions labelled). Coat A $40, assumed to last ~30
+  wears → $1.33 a wear. Coat B $120, assumed to last ~150 wears → $0.80 a wear. Over the same 150 wears you'd need
+  5 coat A's = $200 vs $120. Only holds if you actually wear it that often; cleaning/repairs not counted. No brand implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "The cheaper coat can cost you more every time you wear it.", caption: 'CHEAP vs LASTING' },
+  { id: 'cheap', text: "Example: a forty dollar coat that lasts about thirty wears.", caption: '$40 · ~30 WEARS' },
+  { id: 'per', text: "That's about one dollar thirty three every time you put it on.", caption: '≈ $1.33 A WEAR' },
+  { id: 'good', text: "A one hundred twenty dollar coat that lasts a hundred fifty wears is eighty cents a wear.", caption: '$120 · 150 WEARS = $0.80' },
+  { id: 'five', text: "For the same hundred fifty wears, you'd buy five cheap coats: two hundred dollars.", caption: '5 × $40 = $200' },
+  { id: 'verdict', text: "It only works if you'd really wear it that much. Comment WEAR.", caption: "COMMENT 'WEAR'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FLOOR = -0.85, AX = -0.42, BX = 0.42, BW = 0.42, HU = 0.0068;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let segA = [], segB = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function slab(mat, h) {
+  const g = new THREE.BoxGeometry(BW, h, 0.3);
+  g.translate(0, h / 2, 0);
+  const m = new THREE.Mesh(g, mat);
+  m.add(addXrayEdges(g, 0xffffff, 0.45));
+  return m;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.6), mats.darkMetal);
+  base.position.set(0, FLOOR - 0.025, 0);
+  scene.add(base);
+  for (let i = 0; i < 5; i++) { const m = slab(i % 2 ? new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.6 }) : mats.glow(0xff9f0a, 0.5), 40 * HU - 0.01); scene.add(m); segA.push(m); }
+  segB = slab(new THREE.MeshStandardMaterial({ color: 0x30d158, roughness: 0.55, emissive: 0x166534, emissiveIntensity: 0.4 }), 120 * HU - 0.01);
+  scene.add(segB);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('cheap', 1).start + 0.8), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('good', 3).start + 1.0), type: 'bounce', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('five', 4).start + 2.4), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lC = getLine('cheap', 1), lP = getLine('per', 2), lG = getLine('good', 3), lF = getLine('five', 4), lV = getLine('verdict', 5);
+  // left: cheap coats needed (1 in 'cheap', 5 by end of 'five'); right: one lasting coat from 'good'
+  const nA = t < lF.start ? smooth(0.2, 1.0, t) : 1 + 4 * smooth(lF.start + 0.3, lF.start + 2.4, t);
+  segA.forEach((m, i) => { const s = clamp(nA - i, 0, 1); m.visible = s > 0.01; m.position.set(AX, FLOOR + i * 40 * HU + (1 - s) * 0.4, 0); });
+  const sB = t < 3.2 ? smooth(0.6, 1.4, t) : smooth(lG.start + 0.2, lG.start + 1.0, t);
+  segB.visible = sB > 0.01;
+  segB.position.set(BX, FLOOR + (1 - sB) * 0.4, 0);
+  const kA = Math.round(Math.min(5, nA));
+  const sh = microShake(t, lF.start + 2.4, 0.03, 0.2);
+  const target = V(0.0, FLOOR + 0.8, 0);
+  const dist = 4.4;
+  const ang = 0.16 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist + sh, target.y + 0.45, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('$40 COAT', V(AX, FLOOR - 0.14, 0.3), '#FF9F0A', 15);
+  label('$120 COAT', V(BX, FLOOR - 0.14, 0.3), '#30D158', 15);
+  if (t > lC.start + 0.5 && t < lF.start) label('LASTS ~30 WEARS', V(AX, FLOOR + 40 * HU + 0.14, 0.2), '#FFFFFF', 14);
+  if (t > lP.start + 0.3 && t < lF.start) label('$40 ÷ 30 ≈ $1.33 / WEAR', V(AX, FLOOR + 40 * HU + 0.34, 0.2), '#FF9F0A', 16);
+  if (t > lG.start + 0.6) {
+    label('LASTS ~150 WEARS', V(BX, FLOOR + 120 * HU + 0.14, 0.2), '#FFFFFF', 14);
+    label('$120 ÷ 150 = $0.80 / WEAR', V(BX, FLOOR + 120 * HU + 0.34, 0.2), '#30D158', 16);
+  }
+  if (t > lF.start + 0.4) label(`${kA} × $40 = $${kA * 40}`, V(AX, FLOOR + kA * 40 * HU + 0.14, 0.2), '#FF9F0A', 17);
+  if (t > lF.start + 2.4) label('SAME 150 WEARS', V(0, FLOOR - 0.36, 0.3), '#FFFFFF', 15);
+  if (t > lV.start + 0.4) label('WEARS ARE ASSUMPTIONS', V(0, FLOOR - 0.56, 0.3), '#9AA4B2', 13);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'COST PER WEAR', subtitle: 'EXAMPLE PRICES · ASSUMED NUMBER OF WEARS · NO BRAND IMPLIED', progress: p,
+    metrics: [
+      { label: '$40 COAT', value: t > lP.start + 0.3 ? '$1.33/wear' : '—', color: '#FF9F0A' },
+      { label: '$120 COAT', value: t > lG.start + 0.6 ? '$0.80/wear' : '—', color: '#30D158' },
+      { label: '150 WEARS', value: t > lF.start + 2.4 ? '$200 vs $120' : '—', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -177,6 +177,7 @@ function renderSceneAt(t) {
     parr.position.copy(hp).add(new THREE.Vector3(0.0, 0, 0.2));
     parr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tang);
     parr.userData.ps.scale.y = len;
+    parr.userData.ps.position.y = len / 2;
     parr.userData.ph.position.y = len + 0.07;
   }
   let fl = 0;
