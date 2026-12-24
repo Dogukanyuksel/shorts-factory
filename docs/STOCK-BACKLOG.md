@@ -63,7 +63,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 
 - [ ] A late fee vs the payment you missed — a $30 late fee on a $25 minimum payment (example; fees vary by card).
 - [x] Your real hourly wage — $20/hr for 8 paid hours plus 1 unpaid commute hour ≈ $17.78/hr (before commute costs). → `wealth-real-hourly-wage`
-- [ ] An LED vs an old incandescent bulb — 9 W vs 60 W, 3 h/day at 15¢/kWh ≈ $1.48 vs $9.86 a year per bulb.
+- [x] An LED vs an old incandescent bulb — 9 W vs 60 W, 3 h/day at 15¢/kWh ≈ $1.48 vs $9.86 a year per bulb. → `wealth-led-vs-old-bulb`
 - [ ] An old fridge vs a new one — about 1,000 vs 400 kWh a year at 15¢/kWh ≈ $150 vs $60 (example usage; label it).
 - [ ] $10,000 in savings at 0.01% vs 4% APY — about $1 vs $400 in a year (example rates; rates change).
 - [ ] A $95 annual-fee card vs the rewards you earn — 1.5% on $500/month = $90 → net −$5 (example numbers).
@@ -117,7 +117,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why you shiver when cold — rapid muscle contractions produce heat. → `bio-why-shiver`
 - [x] Why your legs feel heavy after standing a long time — blood pools in the legs. → `bio-heavy-legs`
 
-- [ ] Why you feel dizzy after spinning — the fluid in your inner-ear canals keeps swirling after you stop (vestibular system).
+- [x] Why you feel dizzy after spinning — the fluid in your inner-ear canals keeps swirling after you stop (vestibular system). → `bio-dizzy-spinning`
 - [ ] Why you get carsick — your eyes and inner ear disagree about motion (sensory-conflict idea; label it as the leading idea).
 - [ ] Why you snore — relaxed tissues in the throat narrow the airway and vibrate as air passes.
 - [ ] Why your leg jerks as you fall asleep — the hypnic jerk; common and harmless, cause not fully known (label it).
@@ -175,7 +175,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why you lurch forward when a bus brakes — your body keeps moving (inertia); the seat belt or pole stops you.
 - [x] Why a rubber ball bounces back but a clay ball doesn't — elastic vs inelastic collisions; energy turns into heat. → `rubber-vs-clay-seed347`
 - [ ] Why a whip cracks — the tip can move faster than sound (~343 m/s) and makes a small sonic boom.
-- [ ] Why a magnifying glass can burn a leaf — it focuses sunlight onto a tiny spot (no flames shown igniting near people).
+- [x] Why a magnifying glass can burn a leaf — it focuses sunlight onto a tiny spot (no flames shown igniting near people). → `magnifier-leaf-seed349`
 - [ ] Why water boils at a lower temperature on a mountain — lower air pressure (≈ 90 °C at ~3,000 m; sourced).
 - [x] Why a stretched rubber band snaps back — stored elastic energy; stretched polymer chains pull back. → `rubber-band-snap-seed348`
 - [ ] Why a kettle whistles — steam forced through a small opening makes the air vibrate (vortex shedding, simplified).
@@ -237,7 +237,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] How a fridge ice maker makes and drops cubes — a valve fills the tray, a heater loosens the cubes, a rake pushes them out.
 - [ ] How cruise control holds your speed — a speed sensor feeds a controller that opens or closes the throttle.
 - [ ] How a vending machine checks your coin — size, weight and metal (magnetic/electrical) tests sort real coins.
-- [ ] How a garage door knows to stop — an infrared beam across the opening; if it's broken, the door reverses.
+- [x] How a garage door knows to stop — an infrared beam across the opening; if it's broken, the door reverses. → `explainer-garage-door-safety-beam`
 - [ ] How a USB-C plug works both ways up — mirrored pin rows on both sides; the devices detect the orientation.
 - [ ] How a rear window defroster clears ice — thin conductive lines heat the glass by resistance.
 - [ ] How a metal detector finds buried coins — a changing magnetic field induces eddy currents in metal.

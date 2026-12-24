@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-24, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-led-vs-old-bulb",
+    channel: "wealth",
+    episode: "wealth-led-vs-old-bulb",
+    title: "Old Bulb vs LED: What a Year of Light Costs",
+    description:
+      "Example numbers: an old 60 W incandescent bulb vs a 9 W LED with about the same light. Three hours a day is about 1,095 hours a year, so they use about 65.7 kWh vs 9.9 kWh. At an example 15 cents per kWh, that's about $9.86 vs $1.48 a year for one bulb. Across 20 bulbs at home, the gap is about $168 a year. Energy cost only: bulb prices and lifespans are not counted, and electricity rates vary. No brand or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #electricity #personalfinance #math",
+    tags: ["led vs incandescent cost", "light bulb electricity cost", "how much does a light bulb cost to run", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-24, tur 2) — kuyruğun başında.
   {
     id: "wealth-real-hourly-wage",
@@ -142,6 +153,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-24, tur 3) — kuyruğun başında.
+  {
+    id: "bio-dizzy-spinning",
+    channel: "bio",
+    episode: "bio-dizzy-spinning",
+    title: "Why the Room Keeps Spinning After You Stop",
+    description:
+      "Each inner ear has three tiny loops filled with fluid. At the base of each loop, a gel flap sits on hair cells. When you start to spin, the fluid lags behind and bends the flap, so your brain senses the turn. Keep spinning steadily and the fluid catches up, so the feeling fades. Stop suddenly and the fluid keeps swirling, bending the flap the other way, so your brain feels a spin that isn't happening until it settles. If you often feel dizzy without spinning, or with fainting or hearing changes, see a doctor. One canal shown, enlarged; timing sped up.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #innerear #humanbody #science",
+    tags: ["why do you get dizzy after spinning", "inner ear balance", "semicircular canals explained", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-24, tur 2) — kuyruğun başında.
   {

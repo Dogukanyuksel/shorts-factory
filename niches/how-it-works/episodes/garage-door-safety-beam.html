@@ -1,0 +1,194 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a garage door knows to stop. Automatic openers sold in the US since 1993
+  must have an entrapment-protection system (UL 325); the common one is a pair of photo-eye sensors mounted near the
+  floor (typically about 6 in / 15 cm up) on each side of the opening. One emits an infrared beam, the other receives
+  it. If the beam is interrupted while the door is closing, the opener stops and reverses the door. The beam is
+  invisible infrared, drawn red here; the opener's separate force-sensing reversal and wiring NOT SHOWN. Simplified, no brand.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Roll a ball under a closing garage door, and it stops and goes back up. How?", caption: 'HOW DID IT KNOW?' },
+  { id: 'sensors', text: "Near the floor, two small sensors face each other across the opening.", caption: 'TWO SENSORS' },
+  { id: 'beam', text: "One shines an invisible infrared beam that the other one watches for.", caption: 'AN INVISIBLE BEAM' },
+  { id: 'block', text: "If anything blocks that beam while the door is closing, the signal stops.", caption: 'BEAM BLOCKED' },
+  { id: 'reverse', text: "The opener notices, stops the motor, and runs the door back up.", caption: 'STOP → REVERSE' },
+  { id: 'verdict', text: "A beam of light guarding the doorway. Comment BEAM.", caption: "COMMENT 'BEAM'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const HW = 0.72, TOP = 0.85, BOT = -0.85, PH = 0.425, SY = -0.72, BR = 0.1;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let panels = [], beam = null, rx = null, tx = null, ball = null, motor = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: BOT });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const wallM = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.85 });
+  const jl = new THREE.Mesh(new THREE.BoxGeometry(0.2, TOP - BOT + 0.2, 0.25), wallM); jl.position.set(-HW - 0.1, (TOP + BOT) / 2 + 0.1, 0);
+  const jr = jl.clone(); jr.position.x = HW + 0.1;
+  const hd = new THREE.Mesh(new THREE.BoxGeometry(2 * HW + 0.4, 0.2, 0.25), wallM); hd.position.set(0, TOP + 0.1, 0);
+  scene.add(jl, jr, hd);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, 1.6), mats.darkMetal);
+  floor.position.set(0, BOT - 0.02, 0.4);
+  scene.add(floor);
+  const pm = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.5, metalness: 0.2 });
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.BoxGeometry(2 * HW, PH - 0.012, 0.05);
+    g.translate(0, PH / 2, 0);
+    const m = new THREE.Mesh(g, pm);
+    m.add(addXrayEdges(g, 0xff9500, 0.25));
+    scene.add(m); panels.push(m);
+  }
+  const sg = new THREE.BoxGeometry(0.07, 0.07, 0.09);
+  tx = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4, emissive: 0xff9500, emissiveIntensity: 0.6 }));
+  rx = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4, emissive: 0x22c55e, emissiveIntensity: 0.8 }));
+  tx.position.set(-HW + 0.04, SY, 0.18); rx.position.set(HW - 0.04, SY, 0.18);
+  scene.add(tx, rx);
+  beam = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 8).rotateZ(Math.PI / 2), mats.glow(0xff3b30, 2.2));
+  scene.add(beam);
+  ball = new THREE.Mesh(new THREE.SphereGeometry(BR, 32, 20), new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4 }));
+  scene.add(ball);
+  motor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.2), new THREE.MeshStandardMaterial({ color: 0x374151, roughness: 0.5, emissive: 0xff9500, emissiveIntensity: 0 }));
+  motor.position.set(0, TOP + 0.32, -0.15);
+  scene.add(motor);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  const lB = getLine('block', 3);
+  EVENTS = [
+    { t: 1.9, type: 'break', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.2, lB.start + 1.6), type: 'break', pitchIndex: 3, intensity: 0.45 },
+    { t: Math.max(0.3, getLine('reverse', 4).start + 0.6), type: 'win', intensity: 0.45 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// door bottom height: closing then reversing in the hook and in block/reverse; open otherwise
+function doorAt(t) {
+  const lB = getLine('block', 3), lR = getLine('reverse', 4);
+  const close = (t0, t1, a) => lerp(TOP, lerp(TOP, BOT, a), smooth(t0, t1, t));
+  if (t < getLine('sensors', 1).start) {
+    // closes for 1.9 s from 0.2 → stops when ball breaks the beam → reverses
+    const yStop = lerp(TOP, BOT, 0.55);
+    if (t < 1.9) return lerp(TOP, BOT, 0.55 * clamp((t - 0.2) / 1.7, 0, 1));
+    if (t < 2.3) return yStop;
+    return lerp(yStop, TOP, smooth(2.3, 3.6, t));
+  }
+  if (t < lB.start) return TOP;
+  const tb = lB.start + 1.6, yS = lerp(TOP, BOT, 0.6);
+  if (t < tb) return lerp(TOP, BOT, 0.6 * clamp((t - lB.start - 0.2) / 1.4, 0, 1));
+  if (t < lR.start + 0.4) return yS;
+  return lerp(yS, TOP, smooth(lR.start + 0.4, lR.start + 2.2, t));
+}
+function ballX(t) {
+  const lB = getLine('block', 3), lR0 = getLine('reverse', 4).start;
+  if (t < getLine('sensors', 1).start) return lerp(1.4, -0.05, smooth(0.6, 1.9, t)) + (t > 1.9 ? -1.6 * smooth(2.4, 4.0, t) : 0);
+  if (t < lB.start) return 3;
+  return lerp(1.4, -0.05, smooth(lB.start + 0.6, lB.start + 1.6, t)) + (t > lB.start + 1.6 ? -1.6 * smooth(lR0 + 1.0, lR0 + 3.0, t) : 0);
+}
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('sensors', 1), lBm = getLine('beam', 2), lB = getLine('block', 3), lR = getLine('reverse', 4), lV = getLine('verdict', 5);
+  const yb = doorAt(t);
+  panels.forEach((m, i) => { const y = yb + i * PH; m.visible = y < TOP - 0.01; m.position.set(0, y, 0); m.scale.y = clamp((TOP - y) / PH, 0, 1); });
+  const bx = ballX(t);
+  ball.visible = bx < 2 && bx > -1.3;
+  ball.position.set(bx, BOT + BR, 0.18 + (bx > 1 ? 0 : 0));
+  ball.rotation.z = -bx / BR;
+  const blocked = Math.abs(bx) < HW && Math.abs(ball.position.y - SY) < BR + 0.01;
+  // beam from transmitter to receiver (or to the ball when blocked)
+  const x0 = -HW + 0.08, x1 = blocked ? bx - BR : HW - 0.08;
+  beam.scale.set(1, Math.max(0.01, x1 - x0), 1);
+  beam.position.set((x0 + x1) / 2, SY, 0.18);
+  const pulse = 0.75 + 0.25 * Math.sin(t * 12);
+  beam.material.emissiveIntensity = (t > lS.start && t < lBm.start + 0.3 ? 1.2 : 2.2) * pulse;
+  rx.material.emissive.setHex(blocked ? 0xff3b30 : 0x22c55e);
+  const moving = t > 0.2 && t < 1.9 || t > 2.3 && t < 3.6 || t > lB.start + 0.2 && t < lB.start + 1.6 || t > lR.start + 0.4 && t < lR.start + 2.2;
+  motor.material.emissiveIntensity = moving ? 0.8 : 0;
+  const zoom = smooth(lS.start + 0.1, lS.start + 0.8, t) * (1 - smooth(lBm.end - 0.4, lBm.end + 0.2, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(0, lerp(0.15, SY + 0.5, zoom), 0);
+  const dist = lerp(5.8, 4.3, zoom);
+  const ca = 0.3 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ca) * dist, target.y + lerp(0.35, 0.3, zoom), Math.cos(ca) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const under = V(0, BOT - 0.28, 0.5), under2 = V(0, BOT - 0.43, 0.5);
+  if (t > lS.start + 0.6 && t < lBm.start + 0.2) {
+    label('SENDER', V(-HW + 0.04, SY + 0.17, 0.2), '#FF9500', 15);
+    label('≈ 15 cm OFF THE FLOOR', V(-0.2, SY - 0.2, 0.3), '#FFFFFF', 14);
+  }
+  if (t > lBm.start + 0.4 && t < lB.start + 0.2) {
+    label('INFRARED BEAM (INVISIBLE · SHOWN RED)', V(0, SY + 0.17, 0.2), '#FF3B30', 14);
+    label('RECEIVER: BEAM OK ✓', V(HW - 0.2, SY + 0.32, 0.2), '#22C55E', 14);
+  }
+  if (t > lB.start + 1.6 && t < lR.start + 0.3) label('BEAM BLOCKED → NO SIGNAL', under, '#FF3B30', 16);
+  if (t > lR.start + 0.4 && t < lV.start + 0.2) { label('OPENER: STOP → REVERSE', under, '#FF9500', 16); label('↑', V(0, yb + 0.2, 0.2), '#FF9500', 26); }
+  if (t > lV.start + 0.5) label('A LIGHT BEAM GUARDS THE DOORWAY', under, '#FF9500', 16);
+  if (t > lV.start + 1.0) label('FORCE-SENSING REVERSE NOT SHOWN', under2, '#9AA4B2', 13);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW A GARAGE DOOR KNOWS TO STOP', subtitle: 'PHOTO-EYE SAFETY SENSORS · BEAM SHOWN RED · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'BEAM', value: blocked ? 'BLOCKED' : 'CLEAR', color: blocked ? '#FF3B30' : '#22C55E' },
+      { label: 'DOOR', value: moving ? (t > 2.3 && t < 3.6 || t > lR.start ? 'OPENING' : 'CLOSING') : yb > TOP - 0.01 ? 'OPEN' : 'STOPPED', color: '#FFFFFF' },
+      { label: 'MOTOR', value: moving ? 'RUNNING' : 'OFF', color: '#FF9500' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

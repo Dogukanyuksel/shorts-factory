@@ -71,7 +71,8 @@ export type PhysicsNiche =
   | "skier-tuck"
   | "bent-straw"
   | "rubber-vs-clay"
-  | "rubber-band-snap";
+  | "rubber-band-snap"
+  | "magnifier-leaf";
 
 export type PhysicsJob = {
   id: string;
@@ -200,6 +201,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "magnifier-leaf-seed349",
+    channel: "physics",
+    niche: "magnifier-leaf",
+    seed: 349,
+    seconds: 30,
+    hook: "HOW DOES A LENS BURN?",
+    narration:
+      "Why can a small lens burn a leaf when sunlight alone cannot? Sunlight brings about a thousand watts to every square meter. A ten centimeter lens bends all the light hitting it toward one point. At the focus, that light squeezes into a spot about two millimeters wide. That is roughly three thousand times more concentrated, so the leaf heats up fast. Same energy, much smaller spot. Never aim one at eyes. Comment FOCUS.",
+    title: "How a Magnifying Glass Burns a Leaf",
+    description:
+      "Clear-sky sunlight brings about 1,000 watts to every square meter of ground. Spread out like that, it only warms a leaf. A 10 cm magnifying glass collects the light falling on it (about 8 W) and bends all of it toward one point. At the focus, with a focal length around 20 cm, that light squeezes into an image of the Sun about 2 mm wide: roughly 2,900 times more concentrated, so the leaf heats up fast. Same energy, much smaller spot. Never aim a lens at anyone's eyes. Lens losses ignored; drawing not to scale.\n\n#shorts #physics #light #optics #science",
+    tags: ["how does a magnifying glass burn", "focusing sunlight", "lens focal point", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -1088,6 +1104,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A quadcopter drone has no wings and no tail, yet it can hang still in the air. Two of its propellers spin clockwise and two counterclockwise, so their twisting forces cancel and the body doesn't spin. A motion sensor (gyro and accelerometer) feels every tilt, hundreds of times a second, and the flight controller changes each motor's speed: when a gust tips the drone, the motors on the low side speed up and push it level. To turn, it speeds up one diagonal pair and slows the other, and the leftover twist turns the body the other way. Thrust arrows qualitative; tilt exaggerated; battery, GPS and radio not shown; no brand implied. Simplified educational model.\n\n#shorts #drone #quadcopter #engineering #howitworks",
     tags: ["how does a drone stay level", "quadcopter explained", "how drones fly", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-garage-door-safety-beam",
+    channel: "explainer",
+    episode: "garage-door-safety-beam",
+    title: "How a Garage Door Knows Something Is in the Way",
+    description:
+      "Roll a ball under a closing garage door and it stops and goes back up. Near the floor, usually about 15 cm (6 inches) up, two small photo-eye sensors face each other across the opening. One shines an invisible infrared beam; the other watches for it. If anything blocks the beam while the door is closing, the signal stops, and the opener stops the motor and runs the door back up. In the US, openers have required this kind of entrapment protection since 1993. The beam is drawn red here; the opener's separate force-sensing reverse is not shown; no brand implied. Simplified educational model.\n\n#shorts #garagedoor #sensors #engineering #howitworks",
+    tags: ["garage door safety sensor", "photo eye sensor", "how garage door sensors work", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2454,6 +2480,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "magnifier-leaf": {
+    hooks: ["HOW DOES A LENS BURN?", "SAME SUN, SMALLER SPOT", "≈ 2,900× CONCENTRATED"],
+    narrations: [
+      "A magnifying glass squeezes sunlight from a 10 cm circle into a spot about 2 mm wide.",
+      "The lens adds no energy; it just concentrates the same sunlight about 2,900 times.",
+    ],
+    titlePrefix: "Lens",
+    topic: "why a magnifying glass can burn a leaf",
+  },
   "rubber-band-snap": {
     hooks: ["WHY DOES IT SNAP BACK?", "INSIDE A RUBBER BAND", "TANGLED ON PURPOSE"],
     narrations: [
@@ -2926,6 +2961,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "bent-straw": "Bent Straw",
   "rubber-vs-clay": "Rubber vs Clay",
   "rubber-band-snap": "Rubber Band",
+  "magnifier-leaf": "Magnifier",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -3000,6 +3036,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "bent-straw": "GUESS WHERE IT REALLY IS",
   "rubber-vs-clay": "GUESS WHICH ONE BOUNCES",
   "rubber-band-snap": "GUESS WHAT'S INSIDE",
+  "magnifier-leaf": "GUESS HOW MUCH HOTTER",
 };
 
 function formatEpisodeLabel(slug: string): string {
