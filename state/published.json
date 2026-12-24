@@ -1922,6 +1922,21 @@
       },
       "publishedAt": "2026-12-24T16:40:42.377Z",
       "instagramMediaId": "17960421018312735"
+    },
+    {
+      "id": "magnifier-leaf-seed349",
+      "channel": "physics",
+      "title": "How a Magnifying Glass Burns a Leaf",
+      "videoId": "XP0pDXcIJLs",
+      "url": "https://youtube.com/shorts/XP0pDXcIJLs",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-24T16:56:43.984Z",
+      "instagramMediaId": "18577024234079949"
     }
   ],
   "removedVideoIds": [
