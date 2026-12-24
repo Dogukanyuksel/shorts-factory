@@ -62,7 +62,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 
 
 - [ ] A late fee vs the payment you missed — a $30 late fee on a $25 minimum payment (example; fees vary by card).
-- [ ] Your real hourly wage — $20/hr for 8 paid hours plus 1 unpaid commute hour ≈ $17.78/hr (before commute costs).
+- [x] Your real hourly wage — $20/hr for 8 paid hours plus 1 unpaid commute hour ≈ $17.78/hr (before commute costs). → `wealth-real-hourly-wage`
 - [ ] An LED vs an old incandescent bulb — 9 W vs 60 W, 3 h/day at 15¢/kWh ≈ $1.48 vs $9.86 a year per bulb.
 - [ ] An old fridge vs a new one — about 1,000 vs 400 kWh a year at 15¢/kWh ≈ $150 vs $60 (example usage; label it).
 - [ ] $10,000 in savings at 0.01% vs 4% APY — about $1 vs $400 in a year (example rates; rates change).
@@ -108,7 +108,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why you sweat — sweat glands release water that cools you as it evaporates (about 2.4 million glands; label the estimate). → `bio-sweat-cooling`
 - [x] Why a bruise changes color — hemoglobin breaks down from red-purple to green to yellow over days. → `bio-bruise-colors`
 - [x] Why you blush — adrenaline widens blood vessels in the face (cheeks have many near the surface). → `bio-why-blush`
-- [ ] Why your eyelid twitches — small involuntary muscle spasms, often linked to fatigue or caffeine (see a doctor if it lasts weeks).
+- [x] Why your eyelid twitches — small involuntary muscle spasms, often linked to fatigue or caffeine (see a doctor if it lasts weeks). → `bio-eyelid-twitch`
 - [x] Why salty food makes you thirsty — blood gets saltier and the brain's thirst center responds. → `bio-salty-thirst`
 - [x] Why your fingernails grow faster than your toenails — nails grow ~3 mm/month vs ~1 mm (sourced estimates). → `bio-nail-growth`
 - [ ] Why your fingerprints are unique — ridges form in the womb under random pressures and stresses.
@@ -116,6 +116,17 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why your hands get cold first — the body narrows blood vessels in the extremities to protect the core. → `bio-cold-hands`
 - [x] Why you shiver when cold — rapid muscle contractions produce heat. → `bio-why-shiver`
 - [x] Why your legs feel heavy after standing a long time — blood pools in the legs. → `bio-heavy-legs`
+
+- [ ] Why you feel dizzy after spinning — the fluid in your inner-ear canals keeps swirling after you stop (vestibular system).
+- [ ] Why you get carsick — your eyes and inner ear disagree about motion (sensory-conflict idea; label it as the leading idea).
+- [ ] Why you snore — relaxed tissues in the throat narrow the airway and vibrate as air passes.
+- [ ] Why your leg jerks as you fall asleep — the hypnic jerk; common and harmless, cause not fully known (label it).
+- [ ] Why mosquito bites itch — saliva proteins trigger histamine release from immune cells.
+- [ ] Why your pupils get bigger in the dark — the iris muscles widen the pupil to let in more light.
+- [ ] Why your skin tans — UV makes melanocytes produce more melanin, which moves up into skin cells.
+- [ ] Why your stomach "drops" on a roller coaster — organs shift slightly and the inner ear senses the sudden fall.
+- [ ] Why your eyes water when you yawn — facial muscles squeeze the tear glands.
+- [ ] Why your hands sweat when you're nervous — the stress response triggers sweat glands on palms (sympathetic nerves).
 
 ## Kinetic Lab (physics)
 - [x] A tunnel through the Earth — drop in and reach the other side in about 42 minutes (gravity train, uniform-density model). → `gravity-tunnel-earth-seed314`
@@ -166,7 +177,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why a whip cracks — the tip can move faster than sound (~343 m/s) and makes a small sonic boom.
 - [ ] Why a magnifying glass can burn a leaf — it focuses sunlight onto a tiny spot (no flames shown igniting near people).
 - [ ] Why water boils at a lower temperature on a mountain — lower air pressure (≈ 90 °C at ~3,000 m; sourced).
-- [ ] Why a stretched rubber band snaps back — stored elastic energy; stretched polymer chains pull back.
+- [x] Why a stretched rubber band snaps back — stored elastic energy; stretched polymer chains pull back. → `rubber-band-snap-seed348`
 - [ ] Why a kettle whistles — steam forced through a small opening makes the air vibrate (vortex shedding, simplified).
 - [ ] Why a car feels heavier to push from rest than to keep rolling — static vs rolling resistance and inertia (example forces).
 
@@ -222,4 +233,14 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a car alternator charges the battery — the engine spins a magnet inside coils; diodes turn AC into DC. → atlandı (mevcut bölüm: car-alternator)
 - [x] How a gas stove igniter clicks a spark — a piezo crystal or spark module makes a high-voltage spark. → atlandı (mevcut bölüm: stove-piezo-click)
 - [ ] How a stapler bends the staple — the anvil's grooves curl the legs inward.
-- [ ] How a drone stays level — four propellers change speed; spinning pairs in opposite directions cancel the twist.
+- [x] How a drone stays level — four propellers change speed; spinning pairs in opposite directions cancel the twist. → `explainer-drone-stays-level`
+- [ ] How a fridge ice maker makes and drops cubes — a valve fills the tray, a heater loosens the cubes, a rake pushes them out.
+- [ ] How cruise control holds your speed — a speed sensor feeds a controller that opens or closes the throttle.
+- [ ] How a vending machine checks your coin — size, weight and metal (magnetic/electrical) tests sort real coins.
+- [ ] How a garage door knows to stop — an infrared beam across the opening; if it's broken, the door reverses.
+- [ ] How a USB-C plug works both ways up — mirrored pin rows on both sides; the devices detect the orientation.
+- [ ] How a rear window defroster clears ice — thin conductive lines heat the glass by resistance.
+- [ ] How a metal detector finds buried coins — a changing magnetic field induces eddy currents in metal.
+- [ ] How a click pen locks in and out — a rotating cam and ratchet in the barrel alternate two positions.
+- [ ] How a can opener cuts the lid — a sharp wheel pierces it while a toothed gear turns the can.
+- [ ] How a speaker makes sound — a coil on the cone moves in a magnet's field, pushing the air.

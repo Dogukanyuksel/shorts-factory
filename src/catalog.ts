@@ -70,7 +70,8 @@ export type PhysicsNiche =
   | "cloud-vs-raindrop"
   | "skier-tuck"
   | "bent-straw"
-  | "rubber-vs-clay";
+  | "rubber-vs-clay"
+  | "rubber-band-snap";
 
 export type PhysicsJob = {
   id: string;
@@ -199,6 +200,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "rubber-band-snap-seed348",
+    channel: "physics",
+    niche: "rubber-band-snap",
+    seed: 348,
+    seconds: 27,
+    hook: "WHY DOES IT SNAP BACK?",
+    narration:
+      "Stretch a rubber band and let go, and it snaps right back. Why? Inside, rubber is a tangle of long, coiled molecule chains. Stretching pulls those chains nearly straight and stores energy. Heat keeps them jiggling, and that jiggling tugs them back toward a tangle. Let go, and the band snaps back to its shape. Rubber pulls back because tangled is its natural state. Comment SNAP.",
+    title: "Why a Stretched Rubber Band Snaps Back",
+    description:
+      "Rubber is a network of long, coiled molecule chains tied together at cross-links. Stretching a rubber band pulls those chains nearly straight, and the work you do is stored as elastic energy. The chains never stop jiggling from heat, and that random motion keeps tugging them back toward a tangle, because there are far more tangled shapes than straight ones. Let go, and the stored energy snaps the band back to its shape. Chains enlarged and shown schematically; not to scale.\n\n#shorts #physics #materials #rubber #science",
+    tags: ["why does a rubber band snap back", "entropic elasticity", "polymer chains", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -1062,6 +1078,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A pressure cooker cooks faster because it makes water hotter. The lid locks and a rubber gasket seals the steam inside, so as steam builds up the pressure rises, to about 15 psi above normal air pressure in a typical stovetop cooker, roughly twice atmospheric. At that pressure water boils at about 120 \u00b0C instead of 100 \u00b0C. A weighted valve on the lid lifts to let extra steam out and hold the pressure steady. Hotter water speeds up cooking. Simplified cutaway; the separate safety valve is not shown; not to scale; no brand implied. Simplified educational model.\n\n#shorts #pressurecooker #kitchen #engineering #howitworks",
     tags: ["how does a pressure cooker work", "boiling point pressure", "pressure cooker explained", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-drone-stays-level",
+    channel: "explainer",
+    episode: "drone-stays-level",
+    title: "How a Drone Hovers With No Wings",
+    description:
+      "A quadcopter drone has no wings and no tail, yet it can hang still in the air. Two of its propellers spin clockwise and two counterclockwise, so their twisting forces cancel and the body doesn't spin. A motion sensor (gyro and accelerometer) feels every tilt, hundreds of times a second, and the flight controller changes each motor's speed: when a gust tips the drone, the motors on the low side speed up and push it level. To turn, it speeds up one diagonal pair and slows the other, and the leftover twist turns the body the other way. Thrust arrows qualitative; tilt exaggerated; battery, GPS and radio not shown; no brand implied. Simplified educational model.\n\n#shorts #drone #quadcopter #engineering #howitworks",
+    tags: ["how does a drone stay level", "quadcopter explained", "how drones fly", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2428,6 +2454,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "rubber-band-snap": {
+    hooks: ["WHY DOES IT SNAP BACK?", "INSIDE A RUBBER BAND", "TANGLED ON PURPOSE"],
+    narrations: [
+      "Stretching straightens rubber's coiled chains; heat jiggling pulls them back toward a tangle.",
+      "A rubber band snaps back because its molecule chains would rather be tangled.",
+    ],
+    titlePrefix: "Rubber",
+    topic: "why a stretched rubber band snaps back",
+  },
   "rubber-vs-clay": {
     hooks: ["WHY DOES ONLY ONE BOUNCE?", "SAME DROP, SAME ENERGY", "RUBBER vs CLAY"],
     narrations: [
@@ -2890,6 +2925,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "skier-tuck": "Skier Tuck",
   "bent-straw": "Bent Straw",
   "rubber-vs-clay": "Rubber vs Clay",
+  "rubber-band-snap": "Rubber Band",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2963,6 +2999,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "skier-tuck": "GUESS THE SPEED GAIN",
   "bent-straw": "GUESS WHERE IT REALLY IS",
   "rubber-vs-clay": "GUESS WHICH ONE BOUNCES",
+  "rubber-band-snap": "GUESS WHAT'S INSIDE",
 };
 
 function formatEpisodeLabel(slug: string): string {
