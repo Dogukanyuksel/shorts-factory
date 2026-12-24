@@ -1937,6 +1937,21 @@
       },
       "publishedAt": "2026-12-24T16:56:43.984Z",
       "instagramMediaId": "18577024234079949"
+    },
+    {
+      "id": "rubber-band-snap-seed348",
+      "channel": "physics",
+      "title": "Why a Stretched Rubber Band Snaps Back",
+      "videoId": "gob-56wuIAM",
+      "url": "https://youtube.com/shorts/gob-56wuIAM",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-24T20:01:03.441Z",
+      "instagramMediaId": "17986372959153605"
     }
   ],
   "removedVideoIds": [
