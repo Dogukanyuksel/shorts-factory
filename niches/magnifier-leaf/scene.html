@@ -1,0 +1,223 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a magnifying glass can burn a leaf. Clear-sky sunlight at the ground
+  ≈ 1,000 W/m² (standard engineering value, sun high). A 10 cm lens collects π·0.05² ≈ 0.0079 m² → ≈ 7.9 W. The Sun is
+  ≈ 0.53° wide, so a lens with ~20 cm focal length forms a sun image ≈ 0.2 m × 0.0093 rad ≈ 1.9 mm across → area ratio
+  (100/1.85)² ≈ 2,900× (lens losses ignored). Ray paths are exact for a thin ideal lens (all parallel rays through the
+  focal point) but the drawing is NOT TO SCALE (focal length shortened). No flames shown; heating shown as glow + smoke.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, HOOK = 'HOW DOES A LENS BURN?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, sun: 4.23, lens: 8.16, focus: 12.64, conc: 17.48, verdict: 22.88 };
+const LEAFY = -0.45, F = 1.0, LR = 0.42, TOPY = 1.35, NR = 7;
+const CAPS = [
+  [B.hook, 'HOW DOES A LENS BURN?'],
+  [B.sun, 'SUNLIGHT ≈ 1,000 W PER m²'],
+  [B.lens, 'THE LENS BENDS IT INWARD'],
+  [B.focus, 'SQUEEZED INTO ≈ 2 mm'],
+  [B.conc, '≈ 2,900× MORE CONCENTRATED'],
+  [B.verdict, 'SAME ENERGY, SMALLER SPOT'],
+  [B.verdict + 3.0, "COMMENT 'FOCUS'"],
+];
+let lens = null, leaf = null, spot = null, burn = null, rays = [], smoke = [];
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+const UP = new THREE.Vector3(0, 1, 0);
+
+window.getEvents = () => cachedEvents;
+function setSeg(m, a, b) {
+  const d = b.clone().sub(a), L = Math.max(0.001, d.length());
+  m.scale.set(1, L, 1);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(UP, d.normalize());
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.0, floorY: LEAFY - 0.3 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  lens = new THREE.Group();
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(LR, 48, 24), new THREE.MeshPhysicalMaterial({ color: 0xdbeafe, roughness: 0.02, transmission: 0.6, transparent: true, opacity: 0.35, depthWrite: false }));
+  glass.scale.set(1, 0.12, 1);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(LR, 0.025, 12, 64).rotateX(Math.PI / 2), mats.darkMetal);
+  const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.55, 16).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3f2a1a, roughness: 0.6 }));
+  handle.position.set(LR + 0.3, 0, 0);
+  lens.add(glass, rim, handle);
+  scene.add(lens);
+  const s = new THREE.Shape();
+  s.moveTo(-0.7, 0); s.quadraticCurveTo(0, 0.42, 0.7, 0); s.quadraticCurveTo(0, -0.42, -0.7, 0);
+  leaf = new THREE.Mesh(new THREE.ShapeGeometry(s, 32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2f9e44, roughness: 0.7, side: THREE.DoubleSide }));
+  leaf.position.set(0, LEAFY, 0);
+  scene.add(leaf);
+  const vein = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.004, 0.012), new THREE.MeshStandardMaterial({ color: 0x8ce99a, roughness: 0.6 }));
+  vein.position.set(0, LEAFY + 0.003, 0);
+  scene.add(vein);
+  burn = new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3b2410, roughness: 0.9, transparent: true, opacity: 0 }));
+  burn.position.set(0, LEAFY + 0.005, 0);
+  scene.add(burn);
+  spot = new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.5, depthWrite: false }));
+  spot.position.set(0, LEAFY + 0.008, 0);
+  scene.add(spot);
+  for (let i = 0; i < NR; i++) {
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 8), mats.glow(0xffd60a, 1.6));
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 8), mats.glow(0xffd60a, 1.6));
+    scene.add(a, b); rays.push([a, b]);
+  }
+  for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshBasicMaterial({ color: 0xbfbfbf, transparent: true, opacity: 0.5, depthWrite: false })); m.userData = { k: i }; scene.add(m); smoke.push(m); }
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 30;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: B.lens + 1.2, type: 'bounce', pitchIndex: 3, intensity: 0.35 },
+    { t: B.focus + 2.4, type: 'win', pitchIndex: 5, intensity: 0.45 },
+    { t: B.conc + 0.8, type: 'break', pitchIndex: 2, intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+
+// lens state: x offset (slides in) and height; focus on the leaf when ly - F = LEAFY
+function lensAt(t) {
+  const lyF = LEAFY + F;
+  if (t < B.sun) { const k = smooth(0.4, 1.4, t); return { on: k > 0.01 && t < B.sun - 0.4, x: lerp(-1.8, 0, k), y: lerp(lyF + 0.45, lyF, smooth(1.6, 3.0, t)) }; }
+  if (t < B.lens) return { on: false, x: -1.8, y: lyF + 0.45 };
+  const k = smooth(B.lens + 0.2, B.lens + 1.4, t);
+  return { on: true, x: lerp(-1.8, 0, k), y: lerp(lyF + 0.45, lyF, smooth(B.focus + 0.3, B.focus + 2.4, t)) };
+}
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const L = lensAt(t);
+  lens.visible = L.on || (t >= B.lens);
+  lens.position.set(L.x, L.y, 0);
+  const inPlace = L.on && Math.abs(L.x) < 0.02;
+  const fy = L.y - F;
+  const zoom = smooth(B.focus + 2.0, B.focus + 3.0, t) * (1 - smooth(B.verdict - 0.3, B.verdict + 0.4, t));
+  const ry = lerp(TOPY, L.y + 0.3, zoom);
+  // rays: straight down without the lens; bent toward the focal point (0, fy) with it
+  let spotR = 0.5;
+  rays.forEach(([a, b], i) => {
+    const x = -0.36 + 0.72 * i / (NR - 1);
+    if (!inPlace) { setSeg(a, V(x, ry, 0), V(x, LEAFY, 0)); b.visible = false; return; }
+    b.visible = true;
+    setSeg(a, V(x, ry, 0), V(x, L.y, 0));
+    const xl = x * (1 - (L.y - LEAFY) / F);
+    setSeg(b, V(x, L.y, 0), V(xl, LEAFY, 0));
+  });
+  if (inPlace) spotR = Math.max(0.014, LR * 0.86 * Math.abs(fy - LEAFY) / F);
+  spot.scale.set(spotR, 1, spotR);
+  spot.material.opacity = inPlace ? clamp(0.25 * Math.pow(0.36 / spotR, 1.1), 0.18, 1) : 0.12;
+  spot.material.color.setHex(spotR < 0.05 ? 0xffffff : 0xfff3b0);
+  // heating: once focused, a brown scorch grows and smoke rises (no flames)
+  const focused = inPlace && spotR < 0.03;
+  const tf = t < B.sun ? 3.0 : B.focus + 2.4;
+  const heat = focused ? smooth(tf, tf + 2.5, t) : 0;
+  burn.scale.set(0.02 + 0.06 * heat, 1, 0.02 + 0.06 * heat);
+  burn.material.opacity = 0.9 * heat;
+  smoke.forEach((m) => {
+    const k = m.userData.k, u = ((t * 0.35) + k / 14) % 1;
+    m.visible = heat > 0.3 && t > B.conc;
+    m.position.set(0.04 * Math.sin(u * 9 + k) + 0.1 * u, LEAFY + 0.05 + 0.6 * u, 0.04 * Math.cos(u * 7 + k));
+    m.scale.setScalar(0.5 + 1.8 * u);
+    m.material.opacity = 0.45 * (1 - u);
+  });
+  const target = V(0, lerp(0.4, 0.05, zoom), 0);
+  const dist = lerp(4.3, 3.4, zoom);
+  const ang = 0.15 * Math.sin(t * 0.25);
+  stage.camera.position.set(Math.sin(ang) * dist, target.y + lerp(1.2, 0.8, zoom), Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (zoom < 0.5) label('LEAF', V(0.55, LEAFY - 0.05, 0.35), '#2F9E44', 15);
+  if (t > B.sun + 0.4 && t < B.lens + 0.2) {
+    label('SUNLIGHT ≈ 1,000 W/m²', V(0, 0.95, 0), '#FFD60A', 16);
+    label('SPREAD OUT → LEAF STAYS COOL', V(0, LEAFY + 0.48, 0), '#FFFFFF', 15);
+  }
+  if (t > B.lens + 1.2 && t < B.focus + 0.3) label('10 cm LENS · ≈ 8 W COLLECTED', V(0, L.y + 0.2, 0), '#FFFFFF', 15);
+  if (t > B.focus + 0.5 && t < B.conc) label(focused ? 'IN FOCUS: SPOT ≈ 2 mm' : 'SPOT SHRINKING…', V(0, LEAFY + 0.48, 0), '#FFFFFF', 15);
+  if (t > B.conc + 0.3 && t < B.verdict + 0.3) label('≈ 2,900× → LEAF HEATS FAST', V(0, LEAFY + 0.62, 0), '#FF3B30', 16);
+  if (t > B.verdict + 0.4) {
+    label('SAME ENERGY · SMALLER SPOT', V(0, LEAFY + 0.62, 0), '#FFD60A', 16);
+    label('NEVER AIM A LENS AT EYES', V(0, LEAFY + 0.48, 0), '#FF3B30', 15);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'HOW A LENS BURNS A LEAF', subtitle: 'CLEAR SKY ≈ 1,000 W/m² · 10 cm LENS, f ≈ 20 cm · NOT TO SCALE · NO FLAMES', progress: p,
+    metrics: [
+      { label: 'SUNLIGHT', value: t > B.sun + 0.4 ? '≈ 1,000 W/m²' : '—', color: '#FFD60A' },
+      { label: 'SPOT', value: focused ? '≈ 2 mm' : inPlace ? 'SHRINKING' : 'WIDE', color: '#FFFFFF' },
+      { label: 'CONCENTRATION', value: focused && t > B.conc ? '≈ 2,900×' : '—', color: '#FF3B30' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

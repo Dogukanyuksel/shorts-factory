@@ -1,0 +1,173 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why you feel dizzy after spinning. Each inner ear has three fluid-filled semicircular canals
+  (endolymph). At the base of each, a gel flap (cupula) sits on hair cells. Start rotating: the fluid lags behind the
+  canal (inertia), bends the cupula, and the hair cells signal rotation. Keep rotating steadily: the fluid catches up
+  and the signal fades (typically within tens of seconds). Stop suddenly: the fluid keeps moving, bends the cupula the
+  other way, and the brain senses a spin in the opposite direction → dizziness (and eye flicker, nystagmus) until it
+  settles. One canal shown, enlarged; fluid lag modelled as first-order with a shortened time constant (timing sped
+  up). Dizziness without spinning, often, or with fainting or hearing changes → see a doctor.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Spin around, stop, and the room keeps spinning. Why?", caption: 'WHY DOES THE ROOM SPIN?' },
+  { id: 'canals', text: "Each inner ear has three tiny loops filled with fluid.", caption: '3 FLUID LOOPS PER EAR' },
+  { id: 'lag', text: "When you start to spin, the fluid lags behind and bends tiny hair cells.", caption: 'FLUID LAGS → HAIRS BEND' },
+  { id: 'catch', text: "Keep spinning, and the fluid catches up, so the feeling fades.", caption: 'THE FLUID CATCHES UP' },
+  { id: 'stop', text: "Stop suddenly, and the fluid keeps swirling. Your brain feels a spin that isn't there.", caption: 'THE FLUID KEEPS GOING' },
+  { id: 'verdict', text: "Dizzy often without spinning? See a doctor. Comment SPIN.", caption: "COMMENT 'SPIN'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const RR = 0.62, TR = 0.09, NP = 42, WS = 1.8, TAU = 2.2, C0 = V(0, 0.12, 0);
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let canal = null, cupula = null, hairs = [], parts = [], head = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+// head (and canal) angular velocity: hook spin + stop; spin from 'lag', steady in 'catch', sudden stop in 'stop'
+function wHead(t) {
+  const lL = getLine('lag', 2), lS = getLine('stop', 4);
+  if (t < getLine('canals', 1).start) return WS * smooth(0.2, 0.6, t) * (1 - smooth(1.7, 1.85, t));
+  if (t < lL.start + 0.2) return 0;
+  return WS * smooth(lL.start + 0.2, lL.start + 0.9, t) * (1 - smooth(lS.start + 0.3, lS.start + 0.45, t));
+}
+// integrate head angle and fluid velocity (first-order lag) deterministically from 0 → t
+function state(t) {
+  let th = 0, wf = 0, thf = 0;
+  const dt = 1 / 120, n = Math.floor(t / dt);
+  for (let i = 0; i < n; i++) { const tt = i * dt, wh = wHead(tt); wf += (wh - wf) / TAU * dt; th += wh * dt; thf += wf * dt; }
+  const wh = wHead(t);
+  return { th, thf, rel: wh - wf, wh };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.0 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  canal = new THREE.Group();
+  const tube = new THREE.Mesh(new THREE.TorusGeometry(RR, TR, 24, 96), new THREE.MeshPhysicalMaterial({ color: 0xf5e6d3, roughness: 0.3, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+  tube.add(addXrayEdges(new THREE.TorusGeometry(RR, TR, 6, 48), 0x34c759, 0.3));
+  canal.add(tube);
+  const amp = new THREE.Mesh(new THREE.SphereGeometry(TR * 1.7, 24, 16), new THREE.MeshPhysicalMaterial({ color: 0xf5e6d3, roughness: 0.3, transparent: true, opacity: 0.25, depthWrite: false }));
+  amp.position.set(0, RR, 0);
+  canal.add(amp);
+  // cupula: gel flap across the ampulla, pivoting at its base (outer wall), plus hair-cell bundle
+  const piv = new THREE.Group();
+  piv.position.set(0, RR + TR * 1.5, 0);
+  const flap = new THREE.Mesh(new THREE.BoxGeometry(0.02, TR * 2.8, 0.12), new THREE.MeshStandardMaterial({ color: 0xff2d55, roughness: 0.5, emissive: 0xff2d55, emissiveIntensity: 0.3, transparent: true, opacity: 0.85 }));
+  flap.position.y = -TR * 1.4;
+  piv.add(flap);
+  canal.add(piv);
+  cupula = piv;
+  for (let i = 0; i < 5; i++) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 6), new THREE.MeshStandardMaterial({ color: 0xffd60a, emissive: 0xffd60a, emissiveIntensity: 0.4 })); h.position.set(-0.03 + 0.015 * i, RR + TR * 1.45, 0.02); canal.add(h); hairs.push(h); }
+  canal.position.copy(C0);
+  scene.add(canal);
+  for (let i = 0; i < NP; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), mats.glow(0x60a5fa, 1.4)); m.userData = { a: (i / NP) * Math.PI * 2 + 0.05, r: RR + (hash(i, 1) - 0.5) * TR * 1.1, z: (hash(i, 2) - 0.5) * TR * 1.1 }; scene.add(m); parts.push(m); }
+  // small head icon that turns with the body
+  head = new THREE.Group();
+  const sk = new THREE.Mesh(new THREE.SphereGeometry(0.16, 28, 20), new THREE.MeshStandardMaterial({ color: 0xe0a487, roughness: 0.6 }));
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.09, 12).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd99a7c, roughness: 0.6 }));
+  nose.position.set(0, 0, 0.17);
+  head.add(sk, nose);
+  head.position.set(0, -0.95, 0);
+  scene.add(head);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('lag', 2).start + 0.8), type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('stop', 4).start + 0.4), type: 'break', pitchIndex: 2, intensity: 0.5 },
+    { t: Math.max(0.3, getLine('verdict', 5).start + 0.6), type: 'win', intensity: 0.35 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lC = getLine('canals', 1), lL = getLine('lag', 2), lK = getLine('catch', 3), lS = getLine('stop', 4), lV = getLine('verdict', 5);
+  const st = state(t);
+  canal.rotation.z = st.th;
+  parts.forEach((m) => { const a = m.userData.a + st.thf; m.position.set(C0.x + Math.cos(a) * m.userData.r, C0.y + Math.sin(a) * m.userData.r, m.userData.z); });
+  const bend = clamp(st.rel / WS, -1, 1);
+  cupula.rotation.z = 0.55 * bend;
+  hairs.forEach((h) => { h.rotation.z = 0.6 * bend; h.material.emissiveIntensity = 0.4 + 1.6 * Math.abs(bend); });
+  head.rotation.y = st.th;
+  const feel = Math.abs(bend) > 0.18 ? (bend > 0 ? 'SPINNING' : 'SPINNING BACKWARD') : 'STILL';
+  const ang = 0.12 + 0.04 * Math.sin(t * 0.3);
+  const target = V(0, -0.05, 0);
+  const dist = 4.4;
+  stage.camera.position.set(Math.sin(ang) * dist, target.y + 0.3, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const r1 = V(0, C0.y + 0.08, 0.1), r2 = V(0, C0.y - 0.08, 0.1);
+  label('YOU', V(0.32, -0.95, 0.2), '#E0A487', 14);
+  if (t > lC.start + 0.4 && t < lL.start + 0.3) { label('1 OF 3 CANALS (ENLARGED)', r1, '#34C759', 15); label('FLUID INSIDE', V(-RR - 0.05, C0.y, 0.2), '#60A5FA', 14); }
+  if (t > lC.start + 1.2 && t < lL.start + 0.3) label('FLAP ON HAIR CELLS', r2, '#FF2D55', 14);
+  if (t > lL.start + 0.8 && t < lK.start + 0.2) label('FLUID LAGS → FLAP BENDS', r1, '#FFFFFF', 16);
+  if (t > lK.start + 0.6 && t < lS.start + 0.2) label('FLUID CAUGHT UP → FLAP STRAIGHT', r1, '#FFFFFF', 15);
+  if (t > lS.start + 0.6 && t < lV.start + 0.2) { label('YOU STOPPED · FLUID STILL MOVING', r1, '#FFFFFF', 15); label('FLAP BENDS THE OTHER WAY → DIZZY', r2, '#FF2D55', 14); }
+  if (t > lV.start + 0.6) { label('DIZZY OFTEN WITHOUT SPINNING?', r1, '#FFFFFF', 15); label('SEE A DOCTOR', r2, '#FF2D55', 19); }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY SPINNING MAKES YOU DIZZY', subtitle: 'ONE INNER-EAR CANAL, ENLARGED · TIMING SPED UP · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'YOUR HEAD', value: Math.abs(st.wh) > 0.2 ? 'SPINNING' : 'STILL', color: '#E0A487' },
+      { label: 'FLAP', value: Math.abs(bend) > 0.18 ? 'BENT' : 'STRAIGHT', color: '#FF2D55' },
+      { label: 'YOU FEEL', value: feel, color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
