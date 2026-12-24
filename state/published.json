@@ -1907,6 +1907,21 @@
       },
       "publishedAt": "2026-12-23T20:02:40.365Z",
       "instagramMediaId": "17919052896483376"
+    },
+    {
+      "id": "explainer-parking-sensor-echo",
+      "channel": "explainer",
+      "title": "How Parking Sensors Know How Close You Are",
+      "videoId": "ABQZCo7bONQ",
+      "url": "https://youtube.com/shorts/ABQZCo7bONQ",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-24T16:40:42.377Z",
+      "instagramMediaId": "17960421018312735"
     }
   ],
   "removedVideoIds": [
