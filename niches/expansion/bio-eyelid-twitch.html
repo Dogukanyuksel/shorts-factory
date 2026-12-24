@@ -1,0 +1,175 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why an eyelid twitches (eyelid myokymia). The orbicularis oculi, a ring-shaped muscle around
+  the eye, closes the lids. In a common twitch a small group of its fibers contracts in brief, repeated, involuntary
+  bursts, usually in the lower lid. Often associated with fatigue, stress and caffeine; usually harmless and resolves
+  on its own within days to weeks. Simplified eye; lid ripple and fiber glow exaggerated; skin and other muscles NOT
+  SHOWN. Lasting more than a few weeks, the lid closing fully, or spreading to other parts of the face → see a doctor.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your eyelid starts twitching on its own and won't stop. What's going on?", caption: 'WHY IS IT TWITCHING?' },
+  { id: 'muscle', text: "A thin ring of muscle around your eye closes the lid when you blink.", caption: 'THE RING MUSCLE' },
+  { id: 'burst', text: "In a twitch, a few of its fibers fire in tiny bursts on their own.", caption: 'A FEW FIBERS MISFIRE' },
+  { id: 'links', text: "It's often linked to being tired, stressed, or having lots of caffeine.", caption: 'TIRED · STRESS · CAFFEINE' },
+  { id: 'fades', text: "It's usually harmless and fades on its own within days or weeks.", caption: 'USUALLY FADES' },
+  { id: 'verdict', text: "Lasting weeks, closing your eye, or spreading? See a doctor. Comment BLINK.", caption: "COMMENT 'BLINK'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const R = 0.42, EC = V(0, 0.15, 0), NF = 14, TW = [9, 10, 11];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let eye = null, upper = null, lower = null, fibers = [], lidMat = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function lidGeo(top, len) {
+  const g = top ? new THREE.SphereGeometry(R * 1.12, 48, 16, 0, Math.PI, 0, len) : new THREE.SphereGeometry(R * 1.12, 48, 16, 0, Math.PI, Math.PI - len, len);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.0 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  eye = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(R, 48, 32), new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.25, clearcoat: 0.8 }));
+  const iris = new THREE.Mesh(new THREE.CircleGeometry(R * 0.42, 40), new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.5 }));
+  iris.position.z = R * 0.985;
+  const pupil = new THREE.Mesh(new THREE.CircleGeometry(R * 0.18, 32), new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.3 }));
+  pupil.position.z = R * 0.99;
+  eye.add(ball, iris, pupil);
+  eye.position.copy(EC);
+  scene.add(eye);
+  lidMat = new THREE.MeshStandardMaterial({ color: 0xe0a487, roughness: 0.6, side: THREE.DoubleSide });
+  upper = new THREE.Mesh(lidGeo(true, 1.0), lidMat);
+  lower = new THREE.Mesh(lidGeo(false, 0.75), lidMat);
+  upper.position.copy(EC); lower.position.copy(EC);
+  scene.add(upper, lower);
+  const socket = new THREE.Mesh(new THREE.TorusGeometry(R * 1.12, 0.13, 20, 64), new THREE.MeshStandardMaterial({ color: 0xd99a7c, roughness: 0.7 }));
+  socket.position.copy(EC);
+  socket.scale.set(1.25, 0.9, 0.8);
+  scene.add(socket);
+  // orbicularis oculi: ring of curved fibers around the eye
+  for (let i = 0; i < NF; i++) {
+    const a0 = (i / NF) * Math.PI * 2;
+    const g = new THREE.TorusGeometry(R * 1.55 + 0.05 * (i % 3), 0.035, 8, 20, (Math.PI * 2) / NF * 0.9);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.5, transparent: true, opacity: 0.75, emissive: 0xff2d55, emissiveIntensity: 0.1 }));
+    m.rotation.z = a0;
+    m.position.set(EC.x, EC.y, EC.z + 0.12);
+    m.scale.set(1.25, 0.95, 1);
+    scene.add(m);
+    fibers.push(m);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('muscle', 1).start + 1.2), type: 'bounce', pitchIndex: 4, intensity: 0.3 },
+    { t: Math.max(0.2, getLine('burst', 2).start + 0.8), type: 'break', pitchIndex: 5, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('fades', 4).start + 2.0), type: 'win', intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+let lastU = -1, lastL = -1;
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lM = getLine('muscle', 1), lB = getLine('burst', 2), lL = getLine('links', 3), lF = getLine('fades', 4), lV = getLine('verdict', 5);
+  // blink (whole ring contracts) twice in 'muscle'
+  const bl = (c) => Math.max(0, 1 - Math.abs(t - c) / 0.22);
+  const blink = Math.max(bl(lM.start + 1.2), bl(lM.start + 2.6));
+  // twitch: brief repeated bursts of a few lower fibers; hook preview, strong in burst/links, fading in 'fades'
+  const tw = Math.max(t < lM.start ? smooth(0.4, 1.0, t) : 0, smooth(lB.start + 0.3, lB.start + 0.8, t) * (1 - smooth(lF.start + 0.5, lF.end - 0.3, t)));
+  const burst = tw * Math.max(0, Math.sin(t * 26)) * (Math.sin(t * 3.1) > -0.2 ? 1 : 0);
+  const uLen = lerp(1.0, 1.75, blink);
+  const lLen = lerp(0.75, 1.6, blink) + 0.07 * burst;
+  if (Math.abs(uLen - lastU) > 0.002) { upper.geometry.dispose(); upper.geometry = lidGeo(true, uLen); lastU = uLen; }
+  if (Math.abs(lLen - lastL) > 0.002) { lower.geometry.dispose(); lower.geometry = lidGeo(false, lLen); lastL = lLen; }
+  fibers.forEach((m, i) => {
+    const on = TW.includes(i) ? burst : 0;
+    m.material.emissiveIntensity = 0.1 + 0.9 * blink + 3.0 * on;
+    m.material.color.setHex(on > 0.2 ? 0xffb3c1 : 0xc0392b);
+    m.position.z = EC.z + 0.12 + 0.06 * on;
+    m.material.opacity = t > lM.start + 0.3 || on > 0 ? 0.8 : 0.35;
+  });
+  const zoom = smooth(lB.start + 0.1, lB.start + 0.8, t) * (1 - smooth(lL.end - 0.4, lL.end + 0.2, t));
+  const target = V(lerp(0, 0.1, zoom), EC.y + lerp(-0.05, -0.15, zoom), 0);
+  const dist = lerp(4.6, 4.1, zoom);
+  const ang = 0.18 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + 0.2, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const below = V(0, EC.y - 1.05, 0.3), below2 = V(0, EC.y - 1.2, 0.3);
+  if (t > lM.start + 0.4 && t < lB.start + 0.2) label('RING MUSCLE AROUND THE EYE', below, '#FF2D55', 16);
+  if (t > lM.start + 1.0 && t < lB.start + 0.2) label('SQUEEZES → LIDS CLOSE (BLINK)', below2, '#FFFFFF', 14);
+  if (t > lB.start + 0.6 && t < lL.start + 0.2) label('A FEW FIBERS FIRE IN BURSTS', below, '#FFFFFF', 16);
+  if (t > lB.start + 1.0 && t < lL.end) label('USUALLY THE LOWER LID', below2, '#9AA4B2', 14);
+  if (t > lL.start + 0.4 && t < lF.start + 0.2) label('OFTEN LINKED: TIRED · STRESS · CAFFEINE', below, '#FFFFFF', 15);
+  if (t > lF.start + 0.4 && t < lV.start + 0.2) label('USUALLY HARMLESS · FADES IN DAYS–WEEKS', below, '#34C759', 15);
+  if (t > lV.start + 0.6) {
+    label('LASTS WEEKS · CLOSES THE EYE · SPREADS?', below, '#FFFFFF', 15);
+    label('SEE A DOCTOR', below2, '#FF2D55', 19);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY YOUR EYELID TWITCHES', subtitle: 'SIMPLIFIED EYE · SKIN & OTHER MUSCLES NOT SHOWN · TWITCH EXAGGERATED', progress: p,
+    metrics: [
+      { label: 'RING MUSCLE', value: blink > 0.3 ? 'BLINK' : tw > 0.5 ? 'PART TWITCHING' : 'AT REST', color: '#FF2D55' },
+      { label: 'FIBERS', value: tw > 0.5 ? 'A FEW MISFIRE' : '—', color: '#FFFFFF' },
+      { label: 'OUTLOOK', value: t > lF.start + 0.4 ? 'USUALLY FADES' : '—', color: '#34C759' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

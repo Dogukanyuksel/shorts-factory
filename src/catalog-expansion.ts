@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-24, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-real-hourly-wage",
+    channel: "wealth",
+    episode: "wealth-real-hourly-wage",
+    title: "What You Really Earn Per Hour",
+    description:
+      "Example numbers: a job paying $20 an hour for 8 paid hours is $160 a day. Add a 30-minute commute each way, and that's 9 hours of your day: $160 ÷ 9 ≈ $17.78 an hour. Spend an example $10 a day on gas or fares, and it drops to about $16.67 an hour. Pre-tax; other work costs not counted. Example numbers only; no employer implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #salary #personalfinance #math",
+    tags: ["real hourly wage", "commute cost math", "true hourly pay", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-24, tur 1) — kuyruğun başında.
   {
     id: "wealth-bulk-waste",
@@ -131,6 +142,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-24, tur 2) — kuyruğun başında.
+  {
+    id: "bio-eyelid-twitch",
+    channel: "bio",
+    episode: "bio-eyelid-twitch",
+    title: "Why Your Eyelid Twitches on Its Own",
+    description:
+      "A thin ring of muscle around your eye, the orbicularis oculi, closes your lids when you blink. In a common eyelid twitch, a few of its fibers fire in tiny bursts on their own, usually in the lower lid. It's often linked to being tired, stressed or having lots of caffeine, and it's usually harmless and fades on its own within days or weeks. If a twitch lasts more than a few weeks, closes your eye completely, or spreads to other parts of your face, see a doctor. Simplified eye; skin and other muscles not shown; twitch exaggerated.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #eyes #humanbody #science",
+    tags: ["why does my eyelid twitch", "eyelid twitching explained", "eye twitch", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-24, tur 1) — kuyruğun başında.
   {

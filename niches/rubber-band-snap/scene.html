@@ -1,0 +1,217 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a stretched rubber band snaps back. Rubber is a network of long polymer
+  chains, randomly coiled and tied together at cross-links. Stretching uncoils and aligns the chains (work goes in as
+  stored elastic energy). Thermal motion keeps the chains jiggling, which statistically favours the many tangled
+  (coiled) arrangements over the few straight ones — "entropic elasticity" — so the network pulls back; on release the
+  stored energy drives the snap. Chains enlarged, 6 chains shown, schematic positions (no molecular numbers); the
+  band's warming when stretched NOT SHOWN.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 27, HOOK = 'WHY DOES IT SNAP BACK?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, tangle: 4.49, stretch: 8.68, jiggle: 12.64, release: 17.09, verdict: 19.93 };
+const NC = 6, NBD = 28, CY = -0.42, BY = 0.62;
+const LINKS = [[0, 6], [1, 15], [2, 9], [3, 20], [4, 12], [0, 22], [2, 25], [3, 4]];
+const COLORS = [0x00f0ff, 0x38bdf8, 0x22d3ee, 0x0ea5e9, 0x67e8f9, 0x06b6d4];
+const CAPS = [
+  [B.hook, 'WHY DOES IT SNAP BACK?'],
+  [B.tangle, 'A TANGLE OF LONG CHAINS'],
+  [B.stretch, 'STRETCH = CHAINS STRAIGHTEN'],
+  [B.jiggle, 'HEAT JIGGLES THEM BACK'],
+  [B.release, 'LET GO → SNAP'],
+  [B.verdict, 'TANGLED IS ITS NATURAL STATE'],
+  [B.verdict + 3.0, "COMMENT 'SNAP'"],
+];
+let band = null, pegL = null, pegR = null, beads = null, lines = [], links = [], coil = [], frame = null;
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+window.getEvents = () => cachedEvents;
+function buildCoils() {
+  for (let c = 0; c < NC; c++) {
+    const pts = [];
+    let x = -0.35 + 0.7 * hash(c, 1), y = CY - 0.18 + 0.36 * hash(c, 2), a = hash(c, 3) * 6.283;
+    for (let i = 0; i < NBD; i++) {
+      a += (hash(c * 50 + i, 4) - 0.5) * 2.4;
+      x = clamp(x + Math.cos(a) * 0.055, -0.55, 0.55);
+      y = clamp(y + Math.sin(a) * 0.055, CY - 0.28, CY + 0.28);
+      pts.push(new THREE.Vector3(x, y, (hash(c * 50 + i, 5) - 0.5) * 0.12));
+    }
+    coil.push(pts);
+  }
+}
+function straight(c, i) { return new THREE.Vector3(-0.78 + 1.56 * i / (NBD - 1), CY - 0.25 + 0.1 * c, 0); }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.0, floorY: -1.0 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  band = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 16, 72), new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.6, emissive: 0x7f1d1d, emissiveIntensity: 0.25 }));
+  band.position.set(0, BY, 0);
+  band.scale.set(1, 0.35, 1);
+  scene.add(band);
+  const pg = new THREE.CylinderGeometry(0.04, 0.04, 0.4, 16).rotateX(Math.PI / 2);
+  pegL = new THREE.Mesh(pg, mats.darkMetal); pegR = new THREE.Mesh(pg, mats.darkMetal);
+  scene.add(pegL, pegR);
+  buildCoils();
+  beads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.026, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.4, emissive: 0x00a0b0, emissiveIntensity: 0.25 }), NC * NBD);
+  for (let c = 0; c < NC; c++) for (let i = 0; i < NBD; i++) beads.setColorAt(c * NBD + i, new THREE.Color(COLORS[c]));
+  scene.add(beads);
+  for (let c = 0; c < NC; c++) {
+    const g = new THREE.BufferGeometry().setFromPoints(coil[c]);
+    const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: COLORS[c], transparent: true, opacity: 0.7 }));
+    scene.add(l); lines.push(l);
+  }
+  LINKS.forEach(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 10), mats.glow(0xffd60a, 1.8)); scene.add(m); links.push(m); });
+  const fg = new THREE.BoxGeometry(1.8, 0.78, 0.2);
+  frame = new THREE.LineSegments(new THREE.EdgesGeometry(fg), new THREE.LineBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.35 }));
+  frame.position.set(0, CY, 0);
+  scene.add(frame);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 27;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: 2.8, type: 'break', pitchIndex: 5, intensity: 0.45 },
+    { t: B.stretch + 1.2, type: 'bounce', pitchIndex: 3, intensity: 0.35 },
+    { t: B.release + 0.9, type: 'break', pitchIndex: 5, intensity: 0.55 },
+    { t: B.verdict + 0.6, type: 'win', pitchIndex: 4, intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+
+const tmpM = new THREE.Matrix4(), tmpP = new THREE.Vector3();
+function stretchAt(t) {
+  if (t < B.tangle) return smooth(0.4, 2.2, t) * (1 - smooth(2.6, 2.9, t));
+  if (t < B.stretch) return 0;
+  if (t < B.release + 0.7) return smooth(B.stretch + 0.3, B.stretch + 2.6, t);
+  return 1 - smooth(B.release + 0.7, B.release + 1.0, t);
+}
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const s = stretchAt(t);
+  const heat = t > B.jiggle + 0.3 && t < B.release + 0.7 ? 1 : 0.4;
+  // macro band between two pegs
+  const half = 0.3 * (1 + 1.4 * s);
+  band.scale.set(1 + 1.4 * s, 0.35 * (1 - 0.45 * s), 1);
+  const recoil = t > B.release + 0.9 ? 0.04 * Math.exp(-(t - B.release - 0.9) * 5) * Math.sin((t - B.release) * 40) : 0;
+  band.scale.x += recoil;
+  pegL.position.set(-half - 0.035, BY, 0); pegR.position.set(half + 0.035, BY, 0);
+  pegL.visible = pegR.visible = t < B.release + 0.7 || t < 3.0;
+  // molecular inset: coiled ↔ straight with thermal jiggle
+  const k = 0.88 * s;
+  for (let c = 0; c < NC; c++) {
+    const pos = lines[c].geometry.attributes.position;
+    for (let i = 0; i < NBD; i++) {
+      const a = coil[c][i], b = straight(c, i);
+      const j = 0.01 * heat * (1 + 0.8 * s);
+      tmpP.set(lerp(a.x, b.x, k) + j * Math.sin(t * 9 + c * 3 + i * 1.7), lerp(a.y, b.y, k) + j * Math.cos(t * 11 + c * 2 + i * 2.3), lerp(a.z, b.z, k));
+      pos.setXYZ(i, tmpP.x, tmpP.y, tmpP.z);
+      tmpM.makeTranslation(tmpP.x, tmpP.y, tmpP.z);
+      beads.setMatrixAt(c * NBD + i, tmpM);
+    }
+    pos.needsUpdate = true;
+  }
+  beads.instanceMatrix.needsUpdate = true;
+  LINKS.forEach(([c, i], n) => {
+    const pa = lines[c].geometry.attributes.position, pb = lines[(c + 1) % NC].geometry.attributes.position;
+    links[n].position.set((pa.getX(i) + pb.getX(i)) / 2, (pa.getY(i) + pb.getY(i)) / 2, (pa.getZ(i) + pb.getZ(i)) / 2);
+  });
+  const target = V(0, 0.08, 0);
+  const dist = 4.1;
+  const ang = 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist, target.y + 0.25, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t < B.tangle + 0.5) label('RUBBER BAND', V(0, BY - 0.25, 0.2), '#FF3B30', 15);
+  label('INSIDE THE RUBBER (CHAINS ENLARGED)', V(0, CY + 0.48, 0), '#00F0FF', 14);
+  if (t > B.tangle + 0.5 && t < B.stretch + 0.3) label('CROSS-LINKS TIE THE CHAINS', V(0, BY - 0.25, 0.2), '#FFD60A', 15);
+  if (t > B.stretch + 0.8 && t < B.jiggle + 0.2) label('CHAINS STRAIGHTEN · ENERGY STORED', V(0, BY - 0.25, 0.2), '#FFFFFF', 15);
+  if (t > B.jiggle + 0.4 && t < B.release + 0.6) {
+    label('HEAT JIGGLE → PULL TOWARD A TANGLE', V(0, BY - 0.25, 0.2), '#FFFFFF', 15);
+    label('→ PULL BACK ←', V(0, BY + 0.22, 0), '#FFD60A', 16);
+  }
+  if (t > B.release + 0.9 && t < B.verdict + 0.4) label('SNAP! BACK TO A TANGLE', V(0, BY - 0.25, 0.2), '#FF3B30', 16);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY A RUBBER BAND SNAPS BACK', subtitle: 'MOLECULE CHAINS ENLARGED · 6 CHAINS · SCHEMATIC, NOT TO SCALE', progress: p,
+    metrics: [
+      { label: 'BAND', value: s > 0.5 ? 'STRETCHED' : 'RELAXED', color: '#FF3B30' },
+      { label: 'CHAINS', value: s > 0.5 ? 'STRAIGHTENED' : 'TANGLED', color: '#00F0FF' },
+      { label: 'ENERGY', value: s > 0.5 ? 'STORED' : t > B.release + 0.9 ? 'RELEASED' : '—', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

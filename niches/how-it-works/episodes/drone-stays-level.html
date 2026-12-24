@@ -1,0 +1,208 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a quadcopter drone stays level. Four fixed-pitch propellers; diagonal
+  pairs spin the same way (two clockwise, two counter-clockwise) so their reaction torques cancel and the body doesn't
+  spin. A flight controller reads a gyro/accelerometer (IMU) hundreds to thousands of times per second and changes each
+  motor's speed: tilted by a gust → the low side speeds up to push it level; to turn (yaw) → one diagonal pair speeds up,
+  the other slows, and the unbalanced torque twists the body the opposite way. Thrust arrows qualitative (∝ speed²),
+  tilt/yaw exaggerated; battery, GPS and radio NOT SHOWN. Simplified model, no brand.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "A drone can hang still in the air with no wings and no tail. How?", caption: 'HOW DOES IT HOVER?' },
+  { id: 'pairs', text: "Two propellers spin clockwise and two counterclockwise, so their twisting cancels.", caption: 'THE SPINS CANCEL OUT' },
+  { id: 'sensor', text: "A motion sensor feels every tilt, hundreds of times a second.", caption: 'IT SENSES EVERY TILT' },
+  { id: 'gust', text: "When a gust tips it, the low side's motors speed up and push it level.", caption: 'LOW SIDE SPEEDS UP' },
+  { id: 'yaw', text: "To turn, it speeds up one diagonal pair, and the body twists the other way.", caption: 'TURN = ONE PAIR FASTER' },
+  { id: 'verdict', text: "No wings, just four motor speeds changing nonstop. Comment HOVER.", caption: "COMMENT 'HOVER'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const A = 0.45, CYD = 0.1;
+// motors: front-left, front-right, back-right, back-left; dir +1 = clockwise (seen from above)
+const MOT = [[-A, A, 1], [A, A, -1], [A, -A, 1], [-A, -A, -1]];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let drone = null, props = [], arrows = [], imu = null, wind = [], spinAng = [0, 0, 0, 0], lastT = 0;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+function arrow(color) {
+  const g = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 10), mats.glow(color, 1.6));
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 14), mats.glow(color, 1.8));
+  g.add(sh, hd);
+  g.userData = { sh, hd };
+  return g;
+}
+function setArrow(g, len) {
+  g.userData.sh.scale.y = len;
+  g.userData.sh.position.y = len / 2;
+  g.userData.hd.position.y = len + 0.05;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -0.9 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  drone = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.3), new THREE.MeshPhysicalMaterial({ color: 0x1f2937, roughness: 0.4, metalness: 0.3, transparent: true, opacity: 0.55 }));
+  body.add(addXrayEdges(new THREE.BoxGeometry(0.3, 0.1, 0.3), 0xff9500, 0.5));
+  drone.add(body);
+  imu = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.08), mats.glow(0x38bdf8, 0.6));
+  imu.position.y = 0.0;
+  drone.add(imu);
+  MOT.forEach(([x, z, d]) => {
+    const L = Math.hypot(x, z);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(L, 0.03, 0.04), mats.darkMetal);
+    arm.position.set(x / 2, 0, z / 2);
+    arm.rotation.y = -Math.atan2(z, x);
+    drone.add(arm);
+    const motor = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.07, 18), new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.8, roughness: 0.3 }));
+    motor.position.set(x, 0.04, z);
+    drone.add(motor);
+    const pg = new THREE.Group();
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.008, 0.045), new THREE.MeshStandardMaterial({ color: d > 0 ? 0xff9500 : 0x38bdf8, roughness: 0.5, transparent: true, opacity: 0.9 }));
+    pg.add(blade);
+    const disk = new THREE.Mesh(new THREE.CircleGeometry(0.21, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: d > 0 ? 0xff9500 : 0x38bdf8, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+    pg.add(disk);
+    pg.position.set(x, 0.085, z);
+    pg.userData = { blade, disk };
+    drone.add(pg);
+    props.push(pg);
+    const ar = arrow(d > 0 ? 0xff9500 : 0x38bdf8);
+    ar.position.set(x, 0.1, z);
+    drone.add(ar);
+    arrows.push(ar);
+  });
+  scene.add(drone);
+  for (let i = 0; i < 18; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.006, 0.006), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })); m.userData = { k: i }; scene.add(m); wind.push(m); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('gust', 3).start + 0.6), type: 'break', pitchIndex: 2, intensity: 0.45 },
+    { t: Math.max(0.2, getLine('gust', 3).start + 2.4), type: 'win', intensity: 0.4 },
+    { t: Math.max(0.3, getLine('yaw', 4).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lP = getLine('pairs', 1), lS = getLine('sensor', 2), lG = getLine('gust', 3), lY = getLine('yaw', 4), lV = getLine('verdict', 5);
+  // gust: roll (right side down) kicked at tg, controller levels it; hook previews a small wobble
+  const tg = lG.start + 0.5;
+  const gustRoll = t > tg ? 0.32 * Math.exp(-(t - tg) * 1.6) * Math.min(1, (t - tg) * 6) : 0;
+  const hookRoll = 0.12 * Math.sin(Math.PI * clamp((t - 0.6) / 2.4, 0, 1)) * (t < lP.start ? 1 : 0);
+  const roll = gustRoll + hookRoll;
+  // yaw: one diagonal pair faster
+  const yawOn = smooth(lY.start + 0.3, lY.start + 0.9, t) * (1 - smooth(lV.start + 0.2, lV.start + 0.9, t));
+  const yaw = -1.6 * smooth(lY.start + 0.5, lV.start + 0.6, t);
+  const bob = 0.03 * Math.sin(t * 1.3);
+  drone.position.set(0, CYD + bob + lerp(-0.4, 0, smooth(0.0, 1.4, t)), 0);
+  drone.rotation.set(0, yaw, 0);
+  drone.rotateZ(-roll);
+  // motor speeds (1 = hover): low side (right, x>0) up during roll; CW pair up / CCW down during yaw
+  const sp = MOT.map(([x, , d]) => 1 + (x > 0 ? 0.9 : -0.5) * roll + (d > 0 ? 0.3 : -0.25) * yawOn);
+  const zoom = smooth(lS.start + 0.1, lS.start + 0.8, t) * (1 - smooth(lG.start - 0.2, lG.start + 0.4, t));
+  globalThis.__ylabsZoom = zoom;
+  const dt = clamp(t - lastT, 0, 0.1); lastT = t;
+  props.forEach((pg, i) => {
+    spinAng[i] = (t * 18 * sp[i]) * MOT[i][2] * -1;
+    pg.userData.blade.rotation.y = spinAng[i];
+    pg.userData.disk.material.opacity = 0.08 + 0.12 * sp[i];
+    setArrow(arrows[i], 0.22 * sp[i] * sp[i]);
+    arrows[i].visible = zoom < 0.3;
+  });
+  void dt;
+  imu.material.emissiveIntensity = t > lS.start + 0.3 && t < lG.end ? 1.6 + 1.2 * Math.abs(Math.sin(t * 14)) : 0.6;
+  wind.forEach((m) => {
+    const k = m.userData.k, u = ((t - tg) * 1.6 + hash(k, 1)) % 1;
+    m.visible = t > tg - 0.4 && t < tg + 1.2;
+    m.position.set(lerp(-1.4, 0.6, u), CYD - 0.2 + 0.5 * hash(k, 2), -0.3 + 0.6 * hash(k, 3));
+  });
+  const target = V(0, CYD + lerp(0.22, 0.02, zoom), 0);
+  const dist = lerp(4.5, 2.4, zoom);
+  const ca = 0.5 + 0.06 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ca) * dist, target.y + lerp(1.4, 0.9, zoom), Math.cos(ca) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const dp = drone.position;
+  if (t > lP.start + 0.4 && t < lS.start + 0.2) {
+    MOT.forEach(([x, z, d]) => { const w = V(x, 0.1, z).applyEuler(drone.rotation).add(dp); label(d > 0 ? 'CW' : 'CCW', w.add(V(0, -0.14, 0)), d > 0 ? '#FF9500' : '#38BDF8', 14); });
+    label('CLOCKWISE ×2', V(0, dp.y - 0.45, 0.6), '#FF9500', 16);
+    label('COUNTERCLOCKWISE ×2', V(0, dp.y - 0.6, 0.6), '#38BDF8', 16);
+    label('TWISTING CANCELS → BODY DOESN\'T SPIN', V(0, dp.y + 0.62, 0), '#FFFFFF', 14);
+  }
+  if (t > lS.start + 0.6 && t < lG.start) label('MOTION SENSOR (IMU)', V(0, dp.y + 0.2, 0.15), '#38BDF8', 16);
+  if (t > tg + 0.1 && t < lY.start) {
+    label('GUST →', V(-0.8, dp.y + 0.45, 0), '#FFFFFF', 15);
+    label('LOW SIDE: MOTORS SPEED UP', V(0, dp.y - 0.5, 0.6), '#FF9500', 15);
+  }
+  if (t > lY.start + 0.6 && t < lV.start + 0.4) {
+    label('ONE PAIR FASTER, ONE SLOWER', V(0, dp.y - 0.5, 0.6), '#FFFFFF', 15);
+    label('BODY TWISTS THE OTHER WAY', V(0, dp.y + 0.62, 0), '#FF9500', 14);
+  }
+  if (t > lV.start + 0.6) label('4 MOTOR SPEEDS, ADJUSTED NONSTOP', V(0, dp.y - 0.5, 0.6), '#FF9500', 16);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW A DRONE STAYS LEVEL', subtitle: 'THRUST ARROWS QUALITATIVE · TILT EXAGGERATED · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'BODY', value: Math.abs(roll) > 0.06 ? 'TILTED' : yawOn > 0.5 ? 'TURNING' : 'LEVEL', color: '#FFFFFF' },
+      { label: 'SENSOR', value: t > lS.start + 0.3 ? 'READING' : '—', color: '#38BDF8' },
+      { label: 'MOTORS', value: Math.abs(roll) > 0.06 ? 'LOW SIDE FASTER' : yawOn > 0.5 ? 'ONE PAIR FASTER' : 'EQUAL', color: '#FF9500' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
