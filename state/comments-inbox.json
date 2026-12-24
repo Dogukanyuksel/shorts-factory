@@ -203,6 +203,18 @@
       "likes": 0,
       "commentedAt": "2026-12-19T19:52:00Z",
       "seenAt": "2026-12-19T19:54:30.110Z"
+    },
+    {
+      "id": "yt:UgwGLy5HD3gXvVJR1A14AaABAg",
+      "platform": "youtube",
+      "channel": "wealth",
+      "videoId": "LHfZzjOxNIo",
+      "jobId": "wealth-raise-vs-bonus",
+      "title": "A 5% Raise vs a $2,000 Bonus Over 3 Years",
+      "text": "I’ve never heard anyone compare a bonus to a raise or even confused the two.",
+      "likes": 0,
+      "commentedAt": "2026-12-23T23:53:49Z",
+      "seenAt": "2026-12-24T00:24:07.723Z"
     }
   ]
 }
