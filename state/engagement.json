@@ -34,10 +34,13 @@
     "yt:UgxGrVuVGBJ70av6G8B4AaABAg",
     "yt:UgwlKoKFjQAGZ9l0nOJ4AaABAg",
     "yt:UgyuuE-rNcdWdXJ59tt4AaABAg",
-    "yt:UgwGLy5HD3gXvVJR1A14AaABAg"
+    "yt:UgwGLy5HD3gXvVJR1A14AaABAg",
+    "yt:UgyUFbxem7MWSP0H3nV4AaABAg"
   ],
   "day": "2026-12-24",
-  "ytReplies": {},
+  "ytReplies": {
+    "bio": 1
+  },
   "igReplies": {},
   "noticeDay": "2026-12-05"
 }
