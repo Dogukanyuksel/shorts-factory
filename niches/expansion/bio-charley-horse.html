@@ -1,0 +1,186 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: a night-time calf cramp ("charley horse"). A sudden, involuntary, painful contraction, most
+  often of the calf (gastrocnemius); the motor nerve fires repeatedly on its own and the muscle stays contracted and
+  shortened, pulling the heel up so the foot points down. Episodes usually last seconds to minutes; soreness can linger.
+  The exact cause is often unknown (idiopathic); lying with the foot pointed keeps the calf shortened, which is thought to
+  make cramps easier to trigger (a leading idea, not proven). Simplified lower leg; bones, other muscles NOT SHOWN except
+  shin bone; nerve pulses schematic. Frequent or severe cramps, swelling or weakness → see a doctor.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "A charley horse can wake you up with your calf locked tight. Why?", caption: 'CALF LOCKED AT NIGHT?' },
+  { id: 'nerve', text: "The nerve to the muscle starts firing on its own, again and again.", caption: 'THE NERVE MISFIRES' },
+  { id: 'lock', text: "The fibers contract hard and can't let go, so the muscle knots up.", caption: 'THE MUSCLE LOCKS SHORT' },
+  { id: 'sleep', text: "In bed your foot often points down, which keeps the calf short.", caption: 'FOOT POINTED = CALF SHORT' },
+  { id: 'unclear', text: "Exactly why it starts often isn't known. It usually passes within minutes.", caption: 'CAUSE OFTEN UNKNOWN' },
+  { id: 'verdict', text: "Frequent or severe cramps, or swelling? See a doctor. Comment CRAMP.", caption: "COMMENT 'CRAMP'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const ANK = V(0.08, -0.62, 0), NPU = 8;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let calf = null, tendon = null, foot = null, nerve = null, nervePts = [], pulses = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function alongN(u) {
+  const n = nervePts.length - 1, f = clamp(u, 0, 1) * n, i = Math.min(n - 1, Math.floor(f));
+  return nervePts[i].clone().lerp(nervePts[i + 1], f - i);
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -0.95 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const skin = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 1.2, 8, 32), new THREE.MeshPhysicalMaterial({ color: 0xffc9b0, roughness: 0.5, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+  skin.position.set(0, 0.05, 0);
+  skin.add(addXrayEdges(new THREE.CapsuleGeometry(0.3, 1.2, 4, 16), 0x34c759, 0.2));
+  scene.add(skin);
+  const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.3, 16), new THREE.MeshStandardMaterial({ color: 0xf1e9d8, roughness: 0.6 }));
+  tibia.position.set(0.12, 0.03, 0);
+  scene.add(tibia);
+  calf = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.45, emissive: 0xff2d55, emissiveIntensity: 0.1 }));
+  scene.add(calf);
+  tendon = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1, 12), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 }));
+  scene.add(tendon);
+  foot = new THREE.Group();
+  const sole = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.22), new THREE.MeshPhysicalMaterial({ color: 0xffc9b0, roughness: 0.5, transparent: true, opacity: 0.35, depthWrite: false }));
+  sole.position.set(0.15, -0.05, 0);
+  sole.add(addXrayEdges(new THREE.BoxGeometry(0.5, 0.12, 0.22), 0x34c759, 0.3));
+  foot.add(sole);
+  const heel = new THREE.Object3D();
+  heel.position.set(-0.12, -0.04, 0);
+  heel.name = 'heel';
+  foot.add(heel);
+  foot.position.copy(ANK);
+  scene.add(foot);
+  nervePts = [V(-0.36, 0.85, 0.05), V(-0.3, 0.75, 0.08), V(-0.2, 0.5, 0.1), V(-0.12, 0.35, 0.12)];
+  nerve = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(nervePts), 40, 0.012, 8), mats.glow(0xffd60a, 0.8));
+  scene.add(nerve);
+  for (let i = 0; i < NPU; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), mats.glow(0xffd60a, 2.6)); m.userData = { k: i }; scene.add(m); pulses.push(m); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('nerve', 1).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('lock', 2).start + 0.6), type: 'break', pitchIndex: 2, intensity: 0.5 },
+    { t: Math.max(0.3, getLine('unclear', 4).start + 2.5), type: 'win', intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+const tmpH = new THREE.Vector3();
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lN = getLine('nerve', 1), lL = getLine('lock', 2), lS = getLine('sleep', 3), lU = getLine('unclear', 4), lV = getLine('verdict', 5);
+  // cramp level: hook preview, relax, then builds in 'nerve'/'lock', held in 'sleep', fades through 'unclear'
+  const hook = smooth(0.4, 1.2, t) * (1 - smooth(3.0, lN.start + 0.2, t));
+  const build = smooth(lN.start + 1.2, lL.start + 0.6, t) * (1 - smooth(lU.start + 0.8, lU.end - 0.4, t));
+  const c = Math.max(hook, build);
+  const fire = Math.max(hook, smooth(lN.start + 0.2, lN.start + 0.8, t) * (1 - smooth(lU.start + 0.8, lU.end - 0.4, t)));
+  const twitch = c * 0.03 * Math.sin(t * 38);
+  calf.scale.set(0.15 + 0.06 * c + twitch, 0.36 - 0.08 * c, 0.15 + 0.05 * c);
+  calf.position.set(-0.1, 0.3 + 0.06 * c, 0);
+  calf.material.emissiveIntensity = 0.1 + 0.9 * c * (0.75 + 0.25 * Math.sin(t * 20));
+  // foot points down (plantar flexion) as the calf shortens; slightly more in 'sleep' (pointed in bed)
+  const point = 0.55 * c + 0.15 * smooth(lS.start + 0.2, lS.start + 0.9, t) * (1 - smooth(lU.start, lU.end, t));
+  foot.rotation.z = -point;
+  foot.updateMatrixWorld(true);
+  foot.getObjectByName('heel').getWorldPosition(tmpH);
+  const top = V(-0.1, calf.position.y - calf.scale.y + 0.04, 0);
+  const d = tmpH.clone().sub(top), L = d.length();
+  tendon.scale.set(1, L, 1);
+  tendon.position.copy(top).add(tmpH).multiplyScalar(0.5);
+  tendon.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+  const rate = 0.5 + 2.5 * fire;
+  pulses.forEach((m) => {
+    const k = m.userData.k, u = ((t * rate * 0.5) + k / NPU) % 1;
+    m.visible = fire > 0.05 && k < 2 + Math.round(6 * fire);
+    m.position.copy(alongN(u));
+  });
+  const ang = 0.3 + 0.05 * Math.sin(t * 0.3);
+  const target = V(0.05, -0.12, 0);
+  const dist = 5.0;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + 0.4, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  label('CALF MUSCLE', V(-0.45, 0.25, 0.2), '#FF2D55', 15);
+  label('SHIN BONE', V(0.45, 0.55, 0), '#F1E9D8', 13);
+  if (t > lN.start + 0.4 && t < lL.start + 0.2) label('NERVE FIRES ON ITS OWN', V(0, -1.05, 0.3), '#FFD60A', 16);
+  if (t > lL.start + 0.5 && t < lS.start + 0.2) label("FIBERS CONTRACT · CAN'T LET GO", V(0, -1.05, 0.3), '#FFFFFF', 16);
+  if (t > lL.start + 1.0 && t < lS.start + 0.2) label('HEEL PULLED UP', V(0, -1.17, 0.3), '#F8FAFC', 14);
+  if (t > lS.start + 0.5 && t < lU.start + 0.2) {
+    label('FOOT POINTED DOWN IN BED', V(0, -1.05, 0.3), '#FFFFFF', 15);
+    label('→ CALF STAYS SHORT (LEADING IDEA)', V(0, -1.17, 0.3), '#9AA4B2', 14);
+  }
+  if (t > lU.start + 0.4 && t < lV.start + 0.2) {
+    label('CAUSE OFTEN UNKNOWN', V(0, -1.05, 0.3), '#FFFFFF', 17);
+    label('USUALLY PASSES IN SECONDS TO MINUTES', V(0, -1.17, 0.3), '#9AA4B2', 14);
+  }
+  if (t > lV.start + 0.6) {
+    label('FREQUENT OR SEVERE CRAMPS · SWELLING?', V(0, -1.05, 0.3), '#FFFFFF', 15);
+    label('SEE A DOCTOR', V(0, -1.19, 0.3), '#FF2D55', 19);
+  }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHAT A CHARLEY HORSE IS', subtitle: 'SIMPLIFIED LOWER LEG · OTHER MUSCLES NOT SHOWN · NERVE PULSES SCHEMATIC', progress: p,
+    metrics: [
+      { label: 'NERVE', value: fire > 0.5 ? 'FIRING' : 'QUIET', color: '#FFD60A' },
+      { label: 'CALF', value: c > 0.5 ? 'LOCKED' : 'RELAXED', color: '#FF2D55' },
+      { label: 'FOOT', value: point > 0.3 ? 'POINTED' : 'NEUTRAL', color: '#FFFFFF' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -1,0 +1,206 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": why a pressure cooker cooks faster. The locked lid and rubber gasket trap steam,
+  so pressure rises; a typical stovetop cooker runs at about 15 psi (≈ 1 bar) above atmospheric, ≈ 2 atm absolute
+  (USDA / manufacturer figures). Water's boiling point rises with pressure: ≈ 100 °C at 1 atm, ≈ 120–121 °C at ≈ 2 atm
+  (steam tables). A weighted regulator on the vent lifts and releases excess steam to hold that pressure; a separate
+  safety valve NOT SHOWN. Higher water temperature speeds up cooking reactions. Cutaway simplified, not to scale, no brand.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your pressure cooker softens tough beans in a fraction of the time. How?", caption: 'WHY IS IT SO FAST?' },
+  { id: 'seal', text: "The lid locks, and a rubber gasket seals the steam inside.", caption: 'SEALED IN' },
+  { id: 'pressure', text: "As steam builds up, the pressure rises to about twice normal air pressure.", caption: '≈ 2× AIR PRESSURE' },
+  { id: 'boil', text: "At that pressure, water boils at about one hundred twenty degrees, not one hundred.", caption: 'BOILS AT ≈ 120 °C' },
+  { id: 'valve', text: "A weighted valve lets out extra steam to hold the pressure steady.", caption: 'THE VALVE HOLDS IT' },
+  { id: 'verdict', text: "Hotter water cooks food much faster. Comment STEAM.", caption: "COMMENT 'STEAM'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const PR = 0.55, PB = -0.7, PT = 0.0, WL = -0.3, VX = 0.18, NB = 22, NS = 26, NP = 10;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let lid = null, gasket = null, weight = null, food = null, burner = null, bubbles = [], steam = [], puffs = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+const hash = (i, k) => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: PB - 0.12 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  const potG = new THREE.CylinderGeometry(PR, PR, PT - PB, 56, 1, true);
+  const pot = new THREE.Mesh(potG, new THREE.MeshPhysicalMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.6, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+  pot.position.set(0, (PT + PB) / 2, 0);
+  pot.add(addXrayEdges(new THREE.CylinderGeometry(PR, PR, PT - PB, 28, 1, true), 0xff9500, 0.45));
+  scene.add(pot);
+  const bottom = new THREE.Mesh(new THREE.CylinderGeometry(PR, PR, 0.04, 56), new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.7, roughness: 0.35 }));
+  bottom.position.set(0, PB - 0.02, 0);
+  scene.add(bottom);
+  burner = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 10, 48), mats.glow(0x60a5fa, 1.6));
+  burner.rotation.x = Math.PI / 2;
+  burner.position.set(0, PB - 0.08, 0);
+  scene.add(burner);
+  const wh = WL - PB - 0.02;
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(PR - 0.02, PR - 0.02, wh, 56), new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, roughness: 0.15, transparent: true, opacity: 0.28, depthWrite: false }));
+  water.position.set(0, PB + wh / 2, 0);
+  scene.add(water);
+  food = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 0.2), new THREE.MeshStandardMaterial({ color: 0xd6b25e, roughness: 0.8 }));
+  food.position.set(-0.15, PB + 0.08, 0.05);
+  food.rotation.y = 0.5;
+  scene.add(food);
+  lid = new THREE.Group();
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(PR + 0.04, 48, 12, 0, Math.PI * 2, 0, 0.42), new THREE.MeshPhysicalMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.6, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide }));
+  dome.position.y = -(PR + 0.04) * Math.cos(0.42);
+  dome.add(addXrayEdges(new THREE.SphereGeometry(PR + 0.04, 24, 6, 0, Math.PI * 2, 0, 0.42), 0xff9500, 0.4));
+  lid.add(dome);
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.8, roughness: 0.3 }));
+  pipe.position.set(VX, 0.13, 0);
+  lid.add(pipe);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.1), mats.darkMetal);
+  handle.position.set(-PR - 0.2, 0.0, 0);
+  lid.add(handle);
+  scene.add(lid);
+  gasket = new THREE.Mesh(new THREE.TorusGeometry(PR + 0.005, 0.022, 10, 64), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9, emissive: 0x22c55e, emissiveIntensity: 0 }));
+  gasket.rotation.x = Math.PI / 2;
+  scene.add(gasket);
+  weight = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.09, 24), new THREE.MeshStandardMaterial({ color: 0x374151, metalness: 0.7, roughness: 0.35, emissive: 0xff9500, emissiveIntensity: 0 }));
+  scene.add(weight);
+  for (let i = 0; i < NB; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.018 + 0.018 * hash(i, 1), 10, 8), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.55 })); m.userData = { k: i }; scene.add(m); bubbles.push(m); }
+  for (let i = 0; i < NS; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })); m.userData = { k: i }; scene.add(m); steam.push(m); }
+  for (let i = 0; i < NP; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })); m.userData = { k: i }; scene.add(m); puffs.push(m); }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('seal', 1).start + 1.0), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.2, getLine('boil', 3).start + 1.0), type: 'win', intensity: 0.45 },
+    { t: Math.max(0.3, getLine('valve', 4).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('seal', 1), lP = getLine('pressure', 2), lB = getLine('boil', 3), lVa = getLine('valve', 4), lV = getLine('verdict', 5);
+  // lid comes down during the hook, locks (quarter turn) during 'seal'
+  const down = smooth(0.4, 2.6, t);
+  const lock = smooth(lS.start + 0.3, lS.start + 1.3, t);
+  lid.position.set(0, lerp(0.75, PT + 0.02, down), 0);
+  lid.rotation.y = -0.6 * (1 - lock);
+  gasket.position.set(0, PT + 0.01, 0);
+  gasket.material.emissiveIntensity = t > lS.start + 1.0 && t < lP.start + 0.5 ? 0.9 : 0;
+  // pressure (0 → 1 ≈ 2 atm) builds during 'pressure', held after
+  const pr = smooth(lP.start + 0.2, lP.end - 0.4, t);
+  const temp = 100 + 20 * smooth(lB.start + 0.2, lB.start + 2.2, t) * pr;
+  // weighted regulator: sits on the vent; rocks/lifts in 'valve' and later, releasing puffs
+  const rock = t > lVa.start + 0.3 ? Math.max(0, Math.sin(t * 7)) : 0;
+  weight.position.set(VX, lid.position.y + 0.255 + 0.03 * rock, 0);
+  weight.rotation.z = 0.12 * rock * Math.sin(t * 3);
+  weight.material.emissiveIntensity = 0.5 * rock;
+  burner.material.emissiveIntensity = 1.6;
+  const boilOn = t < lS.start ? smooth(0.2, 1.0, t) : Math.max(0.35, 1 - pr * 0.5);
+  bubbles.forEach((m) => {
+    const k = m.userData.k, u = ((t * (0.45 + 0.4 * hash(k, 2))) + hash(k, 3)) % 1;
+    m.visible = hash(k, 4) < boilOn;
+    const a = hash(k, 5) * 6.283, r = (PR - 0.08) * Math.sqrt(hash(k, 6));
+    m.position.set(Math.cos(a) * r, PB + 0.04 + u * (WL - PB - 0.06), Math.sin(a) * r);
+  });
+  // steam in the headspace: escapes upward while open, trapped and denser once sealed
+  const sealed = down > 0.98 && lock > 0.5;
+  steam.forEach((m) => {
+    const k = m.userData.k, sp = 0.4 + 1.2 * pr;
+    const a = hash(k, 7) * 6.283 + t * sp * (hash(k, 8) - 0.5) * 2, r = (PR - 0.06) * Math.sqrt(hash(k, 9));
+    let y;
+    if (!sealed) y = WL + 0.02 + (((t * 0.5) + hash(k, 10)) % 1) * 0.9;
+    else y = WL + 0.02 + (PT - WL + 0.02) * (0.5 + 0.5 * Math.sin(t * sp * 2 + k));
+    m.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    m.visible = sealed || hash(k, 11) < 0.5;
+    m.material.opacity = sealed ? 0.35 + 0.35 * pr : 0.35;
+  });
+  puffs.forEach((m) => {
+    const k = m.userData.k, u = ((t * 0.9) + k / NP) % 1;
+    m.visible = t > lVa.start + 0.4;
+    m.position.set(VX + 0.12 * u * Math.cos(k), weight.position.y + 0.05 + 0.28 * u, 0.12 * u * Math.sin(k));
+    m.scale.setScalar(0.6 + 1.4 * u);
+    m.material.opacity = 0.6 * (1 - u);
+  });
+  const zoom = smooth(lVa.start + 0.1, lVa.start + 0.8, t) * (1 - smooth(lV.start + 0.1, lV.start + 0.7, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(lerp(0.05, VX * 0.6, zoom), lerp(-0.12, 0.08, zoom), 0);
+  const dist = lerp(4.0, 3.1, zoom);
+  const ca = 0.28 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ca) * dist, target.y + lerp(0.75, 0.3, zoom), Math.cos(ca) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  if (t > lS.start + 0.8 && t < lP.start + 0.3) label('RUBBER GASKET SEAL', V(PR - 0.1, PT - 0.12, 0.5), '#22C55E', 15);
+  if (t > lS.start + 0.4 && t < lP.start) label('LID LOCKS', V(-0.2, 0.42, 0), '#FFFFFF', 16);
+  if (t > lP.start + 0.4 && t < lB.start + 0.2) label(`PRESSURE ≈ ${(1 + pr).toFixed(1)} ATM`, V(0, 0.42, 0), '#FF9500', 17);
+  if (t > lP.start + 0.8 && t < lB.start + 0.2) label('STEAM TRAPPED', V(0.0, PT - 0.15, 0.5), '#FFFFFF', 14);
+  if (t > lB.start + 0.3 && t < lVa.start + 0.2) {
+    label(`WATER ≈ ${Math.round(temp)} °C`, V(0, 0.42, 0), '#38BDF8', 18);
+    label('OPEN POT: 100 °C MAX', V(0, PB - 0.3, 0.5), '#9AA4B2', 14);
+  }
+  if (t > lVa.start + 0.5 && t < lV.start + 0.3) label('WEIGHTED VALVE LIFTS → EXTRA STEAM OUT', V(0, PB - 0.3, 0.5), '#FF9500', 15);
+  if (t > lV.start + 0.6) label('HOTTER WATER → FASTER COOKING', V(0, PB - 0.3, 0.5), '#FF9500', 16);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'WHY A PRESSURE COOKER IS FAST', subtitle: 'CUTAWAY · ≈ 15 PSI ABOVE AIR · SAFETY VALVE NOT SHOWN · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'LID', value: sealed ? 'SEALED' : 'OPEN', color: '#22C55E' },
+      { label: 'PRESSURE', value: t > lP.start + 0.4 ? `≈ ${(1 + pr).toFixed(1)} atm` : '1 atm', color: '#FF9500' },
+      { label: 'WATER', value: `≈ ${Math.round(temp)} °C`, color: '#38BDF8' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

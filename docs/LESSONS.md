@@ -122,3 +122,12 @@ processed: yt:UgwlKoKFjQAGZ9l0nOJ4AaABAg
 - "I can take on my pickle" (Bio Mechanics, bio-cant-tickle-yourself) — şaka/kelime oyunu, içerik eleştirisi yok.
 
 processed: yt:UgyuuE-rNcdWdXJ59tt4AaABAg
+
+### 2026-12-24 · GÖRÜŞ (çerçeve) — "Kimse zam ile primi karıştırmaz"
+- Yorum (Wealth Mechanics, wealth-raise-vs-bonus): "I've never heard anyone compare a bonus to a raise or even confused the two."
+- Değerlendirme: Matematik doğru; ama hook ("look similar") izleyicinin yaşamadığı bir karışıklık varsayıyordu → saman adam çerçevesi.
+- Düzeltme: Hook gerçek bir karar sorusuna çevrildi: "Your boss offers a raise or a one-time bonus. Which pays you more?"
+- Kural → QA: Wealth karşılaştırmalarında hook, izleyicinin gerçekten karşılaştığı bir seçimi sorar; "insanlar X'i Y sanıyor"
+  gibi kanıtsız bir yanılgı varsayımıyla açılmaz.
+
+processed: yt:UgwGLy5HD3gXvVJR1A14AaABAg
