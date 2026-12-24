@@ -1952,6 +1952,21 @@
       },
       "publishedAt": "2026-12-24T20:01:03.441Z",
       "instagramMediaId": "17986372959153605"
+    },
+    {
+      "id": "explainer-fuel-gauge-float",
+      "channel": "explainer",
+      "title": "How Your Fuel Gauge Knows What's Left in the Tank",
+      "videoId": "vdVZMhvI7pU",
+      "url": "https://youtube.com/shorts/vdVZMhvI7pU",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-24T20:15:09.141Z",
+      "instagramMediaId": "18117380840232054"
     }
   ],
   "removedVideoIds": [
