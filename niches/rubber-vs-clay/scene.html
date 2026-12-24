@@ -1,0 +1,202 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a rubber ball bounces and a clay ball doesn't. Two 50 g balls dropped
+  from 1.0 m (air drag ignored): impact energy m·g·h = 0.05 × 9.81 × 1.0 ≈ 0.49 J each, impact speed √(2gh) ≈ 4.4 m/s.
+  Rebound height = e² · h with coefficient of restitution e. Rubber e ≈ 0.85 (ASSUMED, typical bouncy rubber) → ≈ 0.72 m
+  (≈ 72% of the energy returned); clay e ≈ 0 → no rebound, the energy goes into permanent deformation and heat.
+  Motion is exact ballistic motion shown in slow motion ×4; squash amount exaggerated for visibility.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, HOOK = 'WHY DOES ONLY ONE BOUNCE?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+const B = { hook: 0.25, energy: 5.34, rubber: 8.44, clay: 13.37, rebound: 18.68, verdict: 23.22 };
+const G = 9.81, H0 = 1.0, R = 0.1, E_R = 0.85, SLOW = 4, RX = -0.45, CX = 0.45;
+const DROPS = [0.4, B.energy + 1.0, B.rebound + 0.2];
+const TF = Math.sqrt(2 * H0 / G); // real fall time ≈ 0.45 s
+const CAPS = [
+  [B.hook, 'WHY DOES ONLY ONE BOUNCE?'],
+  [B.energy, 'SAME DROP, SAME ENERGY'],
+  [B.rubber, 'RUBBER SPRINGS BACK'],
+  [B.clay, 'CLAY STAYS SQUASHED'],
+  [B.rebound, 'RUBBER: ~72% OF THE HEIGHT'],
+  [B.verdict, 'BOUNCE = SPRINGING BACK'],
+  [B.verdict + 2.8, "COMMENT 'BOUNCE'"],
+];
+let rubber = null, clay = null, lineTop = null, line72 = null;
+
+window.getEvents = () => cachedEvents;
+// exact ballistic height (ball bottom) at real time r after release, with restitution e; returns {y, sq}
+const TC = 0.03; // contact time (real s), squash shown only while touching the floor
+function ballistic(r, e) {
+  if (r < TF) return { y: H0 - 0.5 * G * r * r, sq: 0 };
+  if (e <= 0.01) return { y: 0, sq: 1, stuck: true };
+  let v = Math.sqrt(2 * G * H0) * e, ti = TF;
+  for (let n = 0; n < 12 && v > 0.05; n++) {
+    if (r < ti + TC) return { y: 0, sq: Math.sin(Math.PI * (r - ti) / TC) };
+    const T = 2 * v / G, u = r - ti - TC;
+    if (u < T) return { y: v * u - 0.5 * G * u * u, sq: 0 };
+    ti += TC + T; v *= e;
+  }
+  return { y: 0, sq: 0 };
+}
+function hline(y, color) {
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.85, y, -0.15), new THREE.Vector3(0.85, y, -0.15)]), new THREE.LineDashedMaterial({ color, dashSize: 0.05, gapSize: 0.035 }));
+  l.computeLineDistances();
+  return l;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.0, floorY: -0.02 });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.06, 0.9), mats.darkMetal);
+  floor.position.set(0, -0.03, 0);
+  floor.add(addXrayEdges(new THREE.BoxGeometry(2.0, 0.06, 0.9), 0x00f0ff, 0.35));
+  scene.add(floor);
+  rubber = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), new THREE.MeshPhysicalMaterial({ color: 0x00c8ff, roughness: 0.35, clearcoat: 0.6, emissive: 0x004a66, emissiveIntensity: 0.3 }));
+  clay = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28), new THREE.MeshStandardMaterial({ color: 0xb4654a, roughness: 0.95, emissive: 0xff3b30, emissiveIntensity: 0 }));
+  scene.add(rubber, clay);
+  lineTop = hline(H0 + R, 0xffffff);
+  line72 = hline(E_R * E_R * H0 + R, 0x00f0ff);
+  scene.add(lineTop, line72);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 30;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [];
+  DROPS.forEach((d) => { cachedEvents.push({ t: d + TF * SLOW, type: 'bounce', pitchIndex: 5, intensity: 0.45 }); });
+  cachedEvents.push({ t: B.clay + 0.8, type: 'break', pitchIndex: 2, intensity: 0.35 });
+  cachedEvents.push({ t: B.rebound + 0.2 + TF * SLOW + 1.6, type: 'win', pitchIndex: 4, intensity: 0.5 });
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function V(x, y, z = 0) { return new THREE.Vector3(x, y, z); }
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  let d0 = null;
+  for (const d of DROPS) if (t >= d) d0 = d;
+  const r = d0 === null ? 0 : (t - d0) / SLOW;
+  // rubber close-up: replay the impact at ×20 slow motion, looping
+  const replay = t > B.rubber + 0.2 && t < B.clay - 0.3;
+  const rR = replay ? TF - 0.03 + ((t - B.rubber - 0.2) % 2.4) / 16 : r;
+  const sR = ballistic(rR, E_R), sC = ballistic(r, 0);
+  const qR = 0.45 * sR.sq;
+  rubber.scale.set(1 + qR * 0.6, 1 - qR, 1 + qR * 0.6);
+  rubber.position.set(RX, sR.y + R * (1 - qR), 0);
+  const cs = sC.stuck ? smooth(0, 0.03, r - TF) : 0;
+  clay.scale.set(1 + 0.55 * cs, 1 - 0.55 * cs, 1 + 0.55 * cs);
+  clay.position.set(CX, sC.y + R * (1 - 0.55 * cs), 0);
+  const heat = sC.stuck ? Math.max(smooth(B.clay + 0.3, B.clay + 1.2, t) * (1 - smooth(B.rebound - 0.4, B.rebound + 0.1, t)), Math.exp(-(r - TF) * 4)) : 0;
+  clay.material.emissiveIntensity = 0.7 * heat;
+  line72.visible = t > B.rebound + 0.2;
+  const zR = smooth(B.rubber + 0.0, B.rubber + 0.5, t) * (1 - smooth(B.clay - 0.4, B.clay + 0.2, t));
+  const zC = smooth(B.clay + 0.1, B.clay + 0.8, t) * (1 - smooth(B.rebound - 0.4, B.rebound + 0.2, t));
+  lineTop.visible = Math.max(zR, zC) < 0.3;
+  const target = V(lerp(0, RX, zR) + lerp(0, CX, zC), lerp(0.62, 0.3, Math.max(zR, zC)), 0);
+  const dist = lerp(3.9, 2.4, Math.max(zR, zC));
+  const ang = 0.12 * Math.sin(t * 0.25);
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + 0.3, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const zAny = Math.max(zR, zC) > 0.5;
+  if (!zAny) {
+    label('RUBBER', V(RX, -0.17, 0.4), '#00F0FF', 16);
+    label('CLAY', V(CX, -0.17, 0.4), '#FF8A65', 16);
+    label('1.0 m', V(0.75, H0 + R + 0.06, -0.15), '#FFFFFF', 14);
+  }
+  if (t > B.energy + 0.3 && t < B.rubber) {
+    label('50 g · 0.49 J', V(RX, rubber.position.y + 0.2, 0), '#FFFFFF', 15);
+    label('50 g · 0.49 J', V(CX, clay.position.y + 0.2, 0), '#FFFFFF', 15);
+  }
+  if (zR > 0.5) {
+    label('SQUASH → SPRING BACK', V(RX, 0.5, 0), '#00F0FF', 17);
+    label('SLOW MOTION ×16', V(RX, 0.4, 0), '#9AA4B2', 13);
+    label('MOST ENERGY RETURNED', V(RX, -0.12, 0.4), '#FFFFFF', 15);
+  }
+  if (zC > 0.5) {
+    label('STAYS SQUASHED', V(CX, 0.42, 0), '#FF8A65', 17);
+    label('ENERGY → HEAT + DENT', V(CX, -0.12, 0.4), '#FFD60A', 15);
+  }
+  if (t > B.rebound + 2.4) label('≈ 72% OF THE DROP (e ≈ 0.85, ASSUMED)', V(0.1, E_R * E_R * H0 + R + 0.07, -0.15), '#00F0FF', 14);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'RUBBER vs CLAY BALL', subtitle: '50 g · 1 m DROP · SLOW MOTION · AIR DRAG IGNORED · SQUASH EXAGGERATED', progress: p,
+    metrics: [
+      { label: 'IMPACT ENERGY', value: t > B.energy + 0.3 ? '0.49 J EACH' : '—', color: '#FFFFFF' },
+      { label: 'RUBBER', value: t > B.rubber + 0.4 ? 'BOUNCES' : '—', color: '#00F0FF' },
+      { label: 'CLAY', value: t > B.clay + 0.4 ? 'STAYS' : '—', color: '#FF8A65' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

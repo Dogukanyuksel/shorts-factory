@@ -43,7 +43,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Emergency fund math — $10,000 in a 0.01% account vs an assumed 4% high-yield savings rate for 5 years (label assumed rates). → atlandı (yayınlanan "Same $10,000, Two Banks: 0.5% vs 4.5%" ile aynı kavram)
 - [ ] Lease vs buy a car — 3-year lease payments vs a loan you pay off and keep (example numbers, label assumptions).
 - [x] Gym membership — $50/month used 4 times vs 20 times a month: cost per visit. → wealth-gym-cost-per-visit
-- [ ] Bulk buying — a $20 pack that lasts 3× longer vs a $9 pack, and the waste if half spoils.
+- [x] Bulk buying — a $20 pack that lasts 3× longer vs a $9 pack, and the waste if half spoils. → `wealth-bulk-waste`
 - [x] Paying $1,200 a year upfront vs $110 a month — what the "monthly convenience" costs as an annual rate. → wealth-yearly-vs-monthly
 - [x] Price-per-unit traps — a "family size" box that costs more per ounce than the regular size (example prices). → wealth-family-size-unit-price
 - [x] Inflation and your cash raise — a 5% savings rate with 3% inflation: the real return (Fisher approximation). → atlandı (yayınlanan "Why a 2% Raise Can Leave You Poorer" ile aynı kavram)
@@ -60,6 +60,17 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A 5% raise vs a $2,000 bonus on a $50,000 salary over 3 years (example; raise compounds into later years). → `wealth-raise-vs-bonus`
 - [x] Paying a $1,200 annual insurance premium yearly vs monthly at $108 — the implied extra cost (example numbers). → `wealth-monthly-premium`
 
+
+- [ ] A late fee vs the payment you missed — a $30 late fee on a $25 minimum payment (example; fees vary by card).
+- [ ] Your real hourly wage — $20/hr for 8 paid hours plus 1 unpaid commute hour ≈ $17.78/hr (before commute costs).
+- [ ] An LED vs an old incandescent bulb — 9 W vs 60 W, 3 h/day at 15¢/kWh ≈ $1.48 vs $9.86 a year per bulb.
+- [ ] An old fridge vs a new one — about 1,000 vs 400 kWh a year at 15¢/kWh ≈ $150 vs $60 (example usage; label it).
+- [ ] $10,000 in savings at 0.01% vs 4% APY — about $1 vs $400 in a year (example rates; rates change).
+- [ ] A $95 annual-fee card vs the rewards you earn — 1.5% on $500/month = $90 → net −$5 (example numbers).
+- [ ] Takeout vs cooking — $15 vs $4 a meal, 5 times a week ≈ $2,860 a year (example prices).
+- [ ] Repair or replace — a $300 repair on an appliance a new one would replace for $800 (example; label the rule of thumb).
+- [ ] Selling your car privately vs trading it in — e.g. $12,000 vs $9,500, minus your time and fees (example values).
+- [ ] Rent or buy a tool you'll use 3 times — $40/day rental vs a $250 purchase (example prices).
 
 ## Bio Mechanics (bio)
 - [x] Cracking your knuckles — gas bubbles in synovial fluid pop; no proven arthritis link (Unger's 60-year self-test). → bio-cracking-knuckles
@@ -86,7 +97,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Stomach growling — muscle waves push gas and fluid along the gut (it happens when full, too). → bio-stomach-growl
 - [x] Why you yawn — leading hypothesis: brain cooling (label it as a hypothesis). → `bio-why-yawn`
 - [x] Why your eyes "see stars" when you rub them — pressure on the retina makes cells fire (pressure phosphenes). → `bio-rub-eyes-stars`
-- [ ] A charley horse at night — a muscle cramp locks a calf muscle in contraction; cause often unclear (label it).
+- [x] A charley horse at night — a muscle cramp locks a calf muscle in contraction; cause often unclear (label it). → `bio-charley-horse`
 - [ ] Why you get a "stitch" when running — side pain near the diaphragm; leading ideas, cause not settled (label it).
 - [x] Why cuts scab — platelets plug the hole and fibrin threads knit a clot that dries into a scab. → bio-cut-scab
 - [x] Why your nose runs in the cold — cold air triggers extra mucus, and breath moisture condenses in the nose. → bio-runny-nose-cold
@@ -151,7 +162,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why a straw looks bent in a glass of water — light slows down in water and bends at the surface (refraction). → `bent-straw-seed346`
 - [ ] Why a rubbed balloon sticks to a wall — static charge induces opposite charge in the wall (label: tiny force).
 - [ ] Why you lurch forward when a bus brakes — your body keeps moving (inertia); the seat belt or pole stops you.
-- [ ] Why a rubber ball bounces back but a clay ball doesn't — elastic vs inelastic collisions; energy turns into heat.
+- [x] Why a rubber ball bounces back but a clay ball doesn't — elastic vs inelastic collisions; energy turns into heat. → `rubber-vs-clay-seed347`
 - [ ] Why a whip cracks — the tip can move faster than sound (~343 m/s) and makes a small sonic boom.
 - [ ] Why a magnifying glass can burn a leaf — it focuses sunlight onto a tiny spot (no flames shown igniting near people).
 - [ ] Why water boils at a lower temperature on a mountain — lower air pressure (≈ 90 °C at ~3,000 m; sourced).
@@ -206,7 +217,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a pin tumbler lock knows your key — the key lifts each pin pair to the shear line so the cylinder can turn. → atlandı (mevcut: Why Does ONLY Your Key Open Your Door?)
 - [x] How a car key fob unlocks the doors — a coded radio signal (rolling code) that the car checks. → atlandı (mevcut bölüm: key-fob-rolling-code)
 - [x] How a touchscreen feels your finger — your finger changes the electric field at a grid of sensors (capacitive). → atlandı (mevcut bölüm: touchscreen)
-- [ ] How a pressure cooker cooks faster — sealed steam raises the pressure, so water boils hotter (~120 °C; sourced).
+- [x] How a pressure cooker cooks faster — sealed steam raises the pressure, so water boils hotter (~120 °C; sourced). → `explainer-pressure-cooker`
 - [x] How an electric kettle switches itself off — steam heats a bimetal disc that snaps and breaks the circuit. → `explainer-kettle-auto-off`
 - [x] How a car alternator charges the battery — the engine spins a magnet inside coils; diodes turn AC into DC. → atlandı (mevcut bölüm: car-alternator)
 - [x] How a gas stove igniter clicks a spark — a piezo crystal or spark module makes a high-voltage spark. → atlandı (mevcut bölüm: stove-piezo-click)

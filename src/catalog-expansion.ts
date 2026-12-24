@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-24, tur 1) — kuyruğun başında.
+  {
+    id: "wealth-bulk-waste",
+    channel: "wealth",
+    episode: "wealth-bulk-waste",
+    title: "Is the Big Pack Really Cheaper?",
+    description:
+      "Example prices: a $9 small pack, or a $20 big pack that lasts three times longer. Use it all and the big pack costs $6.67 per small pack's worth, cheaper than $9. But if half of it spoils, you only use 1.5 packs' worth, so you're paying $13.33 for the same amount. To break even you need to use about 74% of the big pack. Example prices only; no store, brand or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #shopping #personalfinance #math",
+    tags: ["is buying in bulk worth it", "bulk buying math", "food waste cost", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-23, tur 4) — kuyruğun başında.
   {
     id: "wealth-points-value",
@@ -120,6 +131,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-24, tur 1) — kuyruğun başında.
+  {
+    id: "bio-charley-horse",
+    channel: "bio",
+    episode: "bio-charley-horse",
+    title: "What Happens in a Charley Horse at Night",
+    description:
+      "A charley horse is a sudden, involuntary cramp, most often in the calf. The nerve to the muscle starts firing on its own, again and again, so the fibers contract hard and can't let go: the muscle knots up and pulls your heel up, pointing your foot down. In bed your foot often points down anyway, which keeps the calf short; that's one leading idea for why night cramps start, but the exact cause is often unknown. Cramps usually pass within seconds to minutes, though the muscle can stay sore. If you get frequent or severe cramps, or swelling or weakness, see a doctor. Simplified lower leg; other muscles not shown.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #muscles #humanbody #science",
+    tags: ["charley horse explained", "why do i get leg cramps at night", "calf cramp", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-23, tur 4) — kuyruğun başında.
   {

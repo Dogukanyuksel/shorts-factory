@@ -69,7 +69,8 @@ export type PhysicsNiche =
   | "hammer-impact"
   | "cloud-vs-raindrop"
   | "skier-tuck"
-  | "bent-straw";
+  | "bent-straw"
+  | "rubber-vs-clay";
 
 export type PhysicsJob = {
   id: string;
@@ -198,6 +199,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "rubber-vs-clay-seed347",
+    channel: "physics",
+    niche: "rubber-vs-clay",
+    seed: 347,
+    seconds: 30,
+    hook: "WHY DOES ONLY ONE BOUNCE?",
+    narration:
+      "Drop a rubber ball and a clay ball from the same height. Only one comes back. Both hit the floor with the same energy of motion. The rubber ball squashes, then springs back and returns most of that energy. The clay squashes and stays squashed. Its energy turns into heat and a dent. Here the rubber ball rebounds to about seventy percent of its drop height. Bounce comes from springing back, not from being soft. Comment BOUNCE.",
+    title: "Why a Rubber Ball Bounces but Clay Just Splats",
+    description:
+      "Drop a rubber ball and a clay ball, both 50 g, from 1 m. Each hits the floor with the same energy, about 0.49 J. The rubber ball squashes for a split second, then springs back and returns most of that energy, so it rebounds to roughly 72% of its drop height (assuming a coefficient of restitution of about 0.85). The clay squashes and stays squashed: its energy goes into a permanent dent and a little heat, so it doesn't come back up. Bounce comes from springing back, not from being soft. Air drag ignored; shown in slow motion; squash exaggerated.\n\n#shorts #physics #energy #collisions #science",
+    tags: ["why do rubber balls bounce", "elastic vs inelastic collision", "coefficient of restitution", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -1036,6 +1052,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "An electric kettle switches itself off the moment the water boils, with no electronics. A heating element at the bottom brings the water to a boil. Steam then rushes down a small tube to a disc near the switch. That disc is bimetallic: two metals bonded together that expand by different amounts when heated, so the disc bends. At the right temperature it suddenly snaps through to the opposite shape, pushing a rod that opens the switch contacts and cuts the power. Simplified cutaway; the separate dry-boil cutout and wiring are not shown; disc travel exaggerated; no brand implied. Simplified educational model.\n\n#shorts #kettle #kitchen #engineering #howitworks",
     tags: ["how does a kettle switch off", "bimetal disc", "electric kettle explained", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-pressure-cooker",
+    channel: "explainer",
+    episode: "pressure-cooker",
+    title: "Why a Pressure Cooker Cooks So Much Faster",
+    description:
+      "A pressure cooker cooks faster because it makes water hotter. The lid locks and a rubber gasket seals the steam inside, so as steam builds up the pressure rises, to about 15 psi above normal air pressure in a typical stovetop cooker, roughly twice atmospheric. At that pressure water boils at about 120 \u00b0C instead of 100 \u00b0C. A weighted valve on the lid lifts to let extra steam out and hold the pressure steady. Hotter water speeds up cooking. Simplified cutaway; the separate safety valve is not shown; not to scale; no brand implied. Simplified educational model.\n\n#shorts #pressurecooker #kitchen #engineering #howitworks",
+    tags: ["how does a pressure cooker work", "boiling point pressure", "pressure cooker explained", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2402,6 +2428,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "rubber-vs-clay": {
+    hooks: ["WHY DOES ONLY ONE BOUNCE?", "SAME DROP, SAME ENERGY", "RUBBER vs CLAY"],
+    narrations: [
+      "A rubber ball springs back and returns most of its energy; clay keeps the dent and turns it into heat.",
+      "Both balls hit with the same energy, but only one gives it back.",
+    ],
+    titlePrefix: "Bounce",
+    topic: "why a rubber ball bounces and a clay ball does not",
+  },
   "bent-straw": {
     hooks: ["IS THE STRAW BROKEN?", "THE LIGHT BENT", "WHERE IS THE STRAW REALLY?"],
     narrations: [
@@ -2854,6 +2889,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "cloud-vs-raindrop": "Cloud vs Raindrop",
   "skier-tuck": "Skier Tuck",
   "bent-straw": "Bent Straw",
+  "rubber-vs-clay": "Rubber vs Clay",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -2926,6 +2962,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "cloud-vs-raindrop": "GUESS HOW FAST RAIN FALLS",
   "skier-tuck": "GUESS THE SPEED GAIN",
   "bent-straw": "GUESS WHERE IT REALLY IS",
+  "rubber-vs-clay": "GUESS WHICH ONE BOUNCES",
 };
 
 function formatEpisodeLabel(slug: string): string {
