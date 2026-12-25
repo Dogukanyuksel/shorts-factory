@@ -1967,6 +1967,21 @@
       },
       "publishedAt": "2026-12-24T20:15:09.141Z",
       "instagramMediaId": "18117380840232054"
+    },
+    {
+      "id": "explainer-garage-door-spring",
+      "channel": "explainer",
+      "title": "Why a Heavy Garage Door Lifts So Easily",
+      "videoId": "mGT31k7lvuk",
+      "url": "https://youtube.com/shorts/mGT31k7lvuk",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-25T16:00:40.918Z",
+      "instagramMediaId": "17896263213620734"
     }
   ],
   "removedVideoIds": [
