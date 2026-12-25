@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-25, tur 3) — kuyruğun başında.
+  {
+    id: "wealth-lease-vs-buy",
+    channel: "wealth",
+    episode: "wealth-lease-vs-buy",
+    title: "Lease or Buy a Car? The 10-Year Total",
+    description:
+      "Example numbers for the same $30,000 car. Leasing at $400 a month, one lease after another, costs $48,000 over ten years, with no car at the end. Buying with a 7% loan over five years is about $594 a month, or $35,642. Add an assumed $1,000 a year for repairs in years six to ten and the total is $40,642, and you still own a ten-year-old car. Leasing is cheaper at first; in this example the totals cross just after year eight. No down payment in either case. Insurance, taxes, mileage fees, routine maintenance and resale value aren't counted, and real prices vary. Leasing does get you a newer car every few years. No brand, lender or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #carlease #personalfinance #math",
+    tags: ["lease vs buy car", "is leasing a car worth it", "car loan math", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-25, tur 2) — kuyruğun başında.
   {
     id: "wealth-tv-warranty",
@@ -175,6 +186,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-25, tur 3) — kuyruğun başında.
+  {
+    id: "bio-side-stitch",
+    channel: "bio",
+    episode: "bio-side-stitch",
+    title: "That Sharp Pain When You Run: Side Stitches",
+    description:
+      "A side stitch is a sharp pain just under the ribs while you run. About 70% of runners report having had one in the past year (Morton & Callister, Sports Medicine, 2015). The cause isn't settled. An older idea blames a cramp in the diaphragm, the dome of muscle that pulls air in. A newer idea blames irritation of the peritoneum, the thin lining of the belly wall. A big meal or drink right before running makes one more likely. It usually fades when you slow down or stop. Chest pain is different: get medical help. Schematic; lungs and intestines not shown; bounce exaggerated.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #running #humanbody #science",
+    tags: ["what causes a side stitch", "side pain when running", "diaphragm", "exercise science", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-25, tur 2) — kuyruğun başında.
   {
