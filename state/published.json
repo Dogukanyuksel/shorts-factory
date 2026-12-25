@@ -2012,6 +2012,21 @@
       },
       "publishedAt": "2026-12-25T19:22:45.198Z",
       "instagramMediaId": "17887530429631055"
+    },
+    {
+      "id": "explainer-nail-clipper-levers",
+      "channel": "explainer",
+      "title": "Nail Clippers Are Two Levers in One",
+      "videoId": "bEzSxvqRC3M",
+      "url": "https://youtube.com/shorts/bEzSxvqRC3M",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-25T19:44:11.837Z",
+      "instagramMediaId": "18015921537006676"
     }
   ],
   "removedVideoIds": [
