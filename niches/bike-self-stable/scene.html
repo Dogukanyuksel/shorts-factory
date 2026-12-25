@@ -1,0 +1,256 @@
+<!doctype html>
+<!--
+  Kinetic Lab — 3D PBR: why a moving bike with no rider can stay upright. When it leans, the front wheel steers into the
+  lean and the wheels track back under the centre of mass. Kooijman, Meijaard, Papadopoulos, Ruina & Schwab, "A Bicycle
+  Can Be Self-Stable Without Gyroscopic or Caster Effects", Science 332 (15 Apr 2011): a test bike whose wheel spin was
+  cancelled by counter-rotating wheels still balanced itself when launched above ≈ 5 mph. Ordinary bikes DO get some help from
+  wheel spin and trail; neither is strictly required. Lean and steer are choreographed and exaggerated, not simulated.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, HOOK = 'NO RIDER. NO FALL?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+
+// measured with tools/stock/beats.mts
+const B = { hook: 0.25, tip: 4.7, steer: 6.76, back: 10.34, gyro: 16.23, slow: 23.86 };
+const CAPS = [
+  [B.hook, 'NO RIDER. NO FALL?'],
+  [B.tip, 'IT TIPS RIGHT'],
+  [B.steer, 'THE WHEEL TURNS RIGHT'],
+  [B.back, 'WHEELS MOVE BACK UNDER'],
+  [B.gyro, 'IS IT THE SPINNING?'],
+  [B.gyro + 3.6, 'CANCELED: STILL BALANCED'],
+  [B.slow, 'TOO SLOW: IT FALLS'],
+  [B.slow + 3.6, "COMMENT 'BIKE'"],
+];
+const FLOOR = -0.62, K = 1.12, RW = 0.34, TILT = 0.314, V0 = 1.9, GAP = 0.8;
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const HEAD = V(0, 0.92, -0.3); // point on the steering axis
+let bike = null, lean = null, steer = null, wheels = [], counters = [], dashes = [], aTip = null, aRoad = null, aSteer = null;
+
+window.getEvents = () => cachedEvents;
+// distance rolled: constant speed, then a linear slow-down to zero over TS seconds
+const TS = 3.4;
+function rolled(t) {
+  const t0 = B.slow + 0.2;
+  if (t < t0) return V0 * t;
+  const u = Math.min(TS, t - t0);
+  return V0 * t0 + V0 * (u - (u * u) / (2 * TS));
+}
+function pose(t) {
+  // lean φ, steer δ (both + = right), sideways shift of the tyre line
+  if (t < B.tip) { const e = Math.exp(-0.55 * t), w = 3.1 * t; return { phi: 0.17 * e * Math.cos(w), del: 0.3 * e * Math.cos(w - 0.45), x: -0.05 * e * Math.sin(w) }; }
+  const f0 = 0.17 * Math.exp(-0.55 * B.tip) * Math.cos(3.1 * B.tip);
+  if (t < B.steer) return { phi: lerp(f0, 0.27, smooth(B.tip + 0.2, B.tip + 1.6, t)), del: 0, x: 0 };
+  if (t < B.back) return { phi: 0.27, del: 0.45 * smooth(B.steer + 0.5, B.steer + 1.8, t), x: 0 };
+  if (t < B.slow) {
+    const k = smooth(B.back + 0.5, B.back + 3.0, t), s = t - B.back - 3.0;
+    const wob = s > 0 ? 0.05 * Math.exp(-0.12 * s) * Math.sin(2.4 * s) : 0;
+    return { phi: 0.27 * (1 - k) + wob, del: 0.45 * (1 - smooth(B.back + 0.9, B.back + 3.0, t)) + 1.5 * wob, x: 0.27 * k };
+  }
+  const s = t - B.slow, f = clamp((s - 1.0) / 2.5, 0, 1);
+  const s0 = B.slow - B.back - 3.0, w0 = 0.05 * Math.exp(-0.12 * s0) * Math.sin(2.4 * s0);
+  return { phi: lerp(w0, 1.2, f * f * f), del: 1.5 * w0 * (1 - f) + 0.16 * smooth(0.6, 2.0, s), x: 0.27 };
+}
+function rod(a, b, r, mat, parent) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, a.distanceTo(b), 14), mat);
+  m.position.copy(a).lerp(b, 0.5);
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+  parent.add(m);
+  return m;
+}
+function wheel(r, tyreMat, spokeMat, n) {
+  const g = new THREE.Group();
+  const tyre = new THREE.Mesh(new THREE.TorusGeometry(r - 0.022, 0.022, 14, 64), tyreMat);
+  tyre.rotation.y = Math.PI / 2;
+  g.add(tyre);
+  for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; rod(V(0, 0, 0), V(0, Math.cos(a) * (r - 0.03), Math.sin(a) * (r - 0.03)), 0.005, spokeMat, g); }
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.07, 18), spokeMat);
+  hub.rotation.z = Math.PI / 2;
+  g.add(hub);
+  return g;
+}
+function arrow(color) {
+  const g = new THREE.Group(), m = mats.glow(color, 1.5);
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.26, 12), m), hd = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.12, 18), m);
+  sh.rotation.z = hd.rotation.z = -Math.PI / 2;
+  sh.position.x = 0.13; hd.position.x = 0.31;
+  g.add(sh, hd);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.05, floorY: FLOOR, addGrid: false });
+  mats = createMaterials('physics');
+  const { scene } = stage;
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(9, 16), new THREE.MeshStandardMaterial({ color: 0x1d2736, roughness: 0.95 }));
+  road.rotation.x = -Math.PI / 2; road.position.set(0, FLOOR - 0.004, -4);
+  scene.add(road);
+  const dm = mats.glow(0x00f0ff, 0.7);
+  for (const x of [-0.75, 0.95]) for (let i = 0; i < 14; i++) {
+    const d = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.006, 0.38), dm);
+    d.userData = { x, i }; scene.add(d); dashes.push(d);
+  }
+  bike = new THREE.Group(); bike.scale.setScalar(K); scene.add(bike);
+  lean = new THREE.Group(); bike.add(lean);
+  const tyre = new THREE.MeshStandardMaterial({ color: 0x3a4454, roughness: 0.8 });
+  const paint = mats.crimson, st = mats.steel;
+  const rear = V(0, RW, 0.5), bb = V(0, 0.3, 0.08), seat = V(0, 0.82, 0.26), headLow = V(0, 0.72, -0.365);
+  const front = V(0, RW, -0.53);
+  // main frame (one flat triangle + twin stays that straddle the rear wheel)
+  rod(bb, seat, 0.02, paint, lean); rod(bb, headLow, 0.024, paint, lean); rod(V(0, 0.76, 0.24), V(0, 0.85, -0.325), 0.02, paint, lean);
+  rod(V(0, 0.7, -0.371), V(0, 0.88, -0.313), 0.03, paint, lean);
+  for (const s of [-0.055, 0.055]) { rod(V(s * 0.6, 0.3, 0.1), V(s, RW, 0.5), 0.011, paint, lean); rod(V(s * 0.4, 0.76, 0.24), V(s, RW, 0.5), 0.011, paint, lean); }
+  rod(V(-0.055, RW, 0.5), V(0.055, RW, 0.5), 0.012, st, lean);
+  rod(seat, V(0, 0.9, 0.285), 0.014, st, lean);
+  const saddle = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 16), tyre);
+  saddle.scale.set(0.62, 0.28, 1.25); saddle.position.set(0, 0.92, 0.28);
+  lean.add(saddle);
+  const rw = wheel(RW, tyre, st, 14); rw.position.copy(rear); lean.add(rw); wheels.push(rw);
+  // steering assembly turns about the tilted head axis
+  const outer = new THREE.Group(); outer.position.copy(HEAD); outer.rotation.x = TILT; lean.add(outer);
+  steer = new THREE.Group(); outer.add(steer);
+  const inner = new THREE.Group(); inner.rotation.x = -TILT; steer.add(inner);
+  const q = (v) => v.clone().sub(HEAD);
+  rod(q(V(-0.055, 0.71, -0.37)), q(V(0.055, 0.71, -0.37)), 0.016, st, inner);
+  for (const s of [-0.055, 0.055]) rod(q(V(s, 0.71, -0.37)), q(V(s, RW, -0.53)), 0.013, st, inner);
+  rod(q(V(-0.055, RW, -0.53)), q(V(0.055, RW, -0.53)), 0.012, st, inner);
+  rod(q(V(0, 0.88, -0.313)), q(V(0, 0.98, -0.28)), 0.016, st, inner);
+  rod(q(V(-0.24, 0.98, -0.28)), q(V(0.24, 0.98, -0.28)), 0.014, st, inner);
+  for (const s of [-1, 1]) rod(q(V(s * 0.24, 0.98, -0.28)), q(V(s * 0.25, 0.97, -0.17)), 0.02, tyre, inner);
+  const fw = wheel(RW, tyre, st, 14); fw.position.copy(q(front)); inner.add(fw); wheels.push(fw);
+  // counter-spinning discs (2011 experiment, simplified): mounted beside each wheel, outside the fork/stays
+  const cm = mats.glow(0xffd60a, 0.9);
+  const c1 = wheel(0.25, cm, cm, 5); c1.position.copy(rear).add(V(0.12, 0, 0)); lean.add(c1); counters.push(c1);
+  const c2 = wheel(0.25, cm, cm, 5); c2.position.copy(q(front)).add(V(0.12, 0, 0)); inner.add(c2); counters.push(c2);
+  aTip = arrow(0xff3b30); aSteer = arrow(0xffd60a); aRoad = arrow(0x30d158);
+  scene.add(aTip, aSteer, aRoad);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 30;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: B.tip + 0.6, type: 'bounce', pitchIndex: 2, intensity: 0.35 },
+    { t: B.back + 2.8, type: 'win', pitchIndex: 5, intensity: 0.45 },
+    { t: B.slow + 3.5, type: 'bounce', pitchIndex: 0, intensity: 0.6 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1), s = rolled(t), o = pose(t);
+  bike.position.set(o.x, FLOOR, 0);
+  lean.rotation.z = -o.phi;
+  steer.rotation.y = -o.del;
+  wheels.forEach((w) => { w.rotation.x = -s / (RW * K); });
+  const showC = smooth(B.gyro + 3.0, B.gyro + 3.6, t) * (1 - smooth(B.slow - 0.4, B.slow, t));
+  counters.forEach((c) => { c.visible = showC > 0.01; c.scale.setScalar(Math.max(0.001, showC)); c.rotation.x = s / (RW * K); });
+  dashes.forEach((d) => { const u = d.userData; d.position.set(u.x, FLOOR + 0.003, 2.6 - ((((u.i * GAP - s) % (14 * GAP)) + 14 * GAP) % (14 * GAP))); });
+  lean.updateMatrixWorld(true); bike.updateMatrixWorld(true);
+  const bar = lean.localToWorld(V(0, 1.12, 0)), pulse = 0.05 * Math.sin(t * 6);
+  aTip.visible = t > B.tip + 0.3 && t < B.back;
+  aTip.position.set(bar.x - 0.02 + pulse, bar.y, bar.z);
+  aSteer.visible = t > B.steer + 0.5 && t < B.back + 0.4;
+  const fwc = lean.localToWorld(V(0.1, RW * 1.7, -0.6)); aSteer.position.set(fwc.x + 0.12 + pulse, fwc.y, fwc.z);
+  aRoad.visible = t > B.back + 0.4 && t < B.back + 3.6;
+  aRoad.position.set(o.x + 0.3 + pulse, FLOOR + 0.05, 0.62);
+
+  const target = V(lerp(0.08, 0.2, smooth(B.back, B.back + 3, t)) + 0.42 * smooth(B.slow + 1.5, B.slow + 3.4, t), -0.3, -0.1);
+  const zoom = smooth(B.steer, B.steer + 1.2, t) * (1 - smooth(B.gyro - 0.4, B.gyro + 0.8, t));
+  const side = smooth(B.gyro + 2.2, B.gyro + 3.6, t) * (1 - smooth(B.slow - 0.4, B.slow + 0.8, t));
+  const dist = lerp(4.15, 3.95, zoom), ang = 0.5 + 0.06 * Math.sin(t * 0.3) + 0.45 * side;
+  stage.camera.position.set(target.x + Math.sin(ang) * dist, target.y + lerp(0.8, 1.0, zoom), target.z + Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  // two fixed note rows under the bike (screen space via camera-facing points)
+  const rowAt = (fy) => { const v = V(0, 1 - 2 * fy, 0.5); return v.unproject(stage.camera); };
+  const r1 = rowAt(0.69), r2 = rowAt(0.72);
+  if (t < B.tip) { label('NO RIDER · JUST ROLLING', r1, '#FFFFFF', 17); }
+  if (t > B.tip + 0.3 && t < B.steer + 0.2) label('LEAN TO THE RIGHT', r1, '#FF6B61', 18);
+  if (t > B.steer + 0.5 && t < B.back + 0.2) { label('STEERS INTO THE FALL', r1, '#FFD60A', 18); label('ANGLES EXAGGERATED', r2, '#9AA4B2', 13); }
+  if (t > B.back + 0.4 && t < B.gyro + 0.1) { label('TIRES STEER BACK UNDER THE WEIGHT', r1, '#30D158', 16); }
+  if (t > B.gyro + 0.4 && t < B.gyro + 3.2) { label('SPIN HELPS A NORMAL BIKE', r1, '#FFFFFF', 17); label('BUT IS IT REQUIRED?', r2, '#FFD60A', 14); }
+  if (t > B.gyro + 3.5 && t < B.slow) { label('YELLOW: COUNTER-SPINNING WHEELS', r1, '#FFD60A', 16); label('SCIENCE, 2011 · SIMPLIFIED REBUILD', r2, '#9AA4B2', 13); }
+  if (t > B.slow + 0.3) { label('SLOW = WEAK CORRECTION', r1, '#FF6B61', 18); label('THE EXACT RECIPE IS STILL STUDIED', r2, '#9AA4B2', 13); }
+  const deg = (r) => Math.abs(Math.round((r * 180) / Math.PI)) + '°';
+  const side2 = (r) => (Math.abs(r) < 0.03 ? 'STRAIGHT' : r > 0 ? 'RIGHT ' + deg(r) : 'LEFT ' + deg(r));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY A RIDERLESS BIKE STAYS UP', subtitle: 'SIMPLIFIED MODEL · ANGLES EXAGGERATED', progress: p,
+    metrics: [
+      { label: 'LEAN', value: Math.abs(o.phi) < 0.03 ? 'UPRIGHT' : side2(o.phi), color: '#FF6B61' },
+      { label: 'FRONT WHEEL', value: side2(o.del), color: '#FFD60A' },
+      { label: 'SPEED', value: t < B.slow + 0.8 ? 'FAST ENOUGH' : t < B.slow + 3.4 ? 'TOO SLOW' : 'STOPPED', color: '#00F0FF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

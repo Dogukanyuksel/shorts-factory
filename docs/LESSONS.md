@@ -141,3 +141,9 @@ processed: yt:UgwGLy5HD3gXvVJR1A14AaABAg
 - Kural → QA: Bio'da bir belirtinin süresini verirken tek ataktaki süre ile tekrarlayan dönemin süresini ayrı söyle.
 
 processed: yt:UgyUFbxem7MWSP0H3nV4AaABAg
+
+### 2026-12-25 · GÜRÜLTÜ
+- "When I do that I see Minecraft and I can some times scroll on YouTube shorts" (Bio Mechanics, bio-rub-eyes-stars) — şaka,
+  içerik eleştirisi yok.
+
+processed: yt:UgxMpg4dXO0LXmHI2cl4AaABAg

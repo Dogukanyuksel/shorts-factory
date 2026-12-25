@@ -1,0 +1,198 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: is a $200 TV warranty worth it? EXAMPLE prices: $600 TV, $200 multi-year warranty.
+  100 buyers × $200 = $20,000 paid. Failure rate: Consumer Reports (Dec 2013 analysis) put flat-screen TV failures at
+  ≈ 3% in the first four years (older survey; rates vary a lot by brand and year). 3 × $600 = $1,800 of replacements.
+  Break-even = $200 / $600 = 1 in 3 (≈ 33 of 100). Assumes a full $600 replacement per failure; the maker's own first-year cover
+  would make the paid warranty worth even less. No brand, store or product implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "The store offers a two hundred dollar warranty on your new TV. Is it worth it?", caption: 'WORTH $200?' },
+  { id: 'crowd', text: "Watch one hundred shoppers. Each buys the same six hundred dollar TV, plus the warranty.", caption: '100 SHOPPERS' },
+  { id: 'paid', text: "Together, they just paid twenty thousand dollars for warranties.", caption: '$20,000 PAID IN' },
+  { id: 'fail', text: "In a 2013 Consumer Reports analysis, about three in a hundred failed within four years.", caption: '≈ 3 IN 100 FAILED' },
+  { id: 'even', text: "Replacing three costs eighteen hundred dollars. To break even, about thirty three would have to fail.", caption: 'BREAK-EVEN: ≈ 33' },
+  { id: 'verdict', text: "It can still help if one failure would wreck your budget. Comment WARRANTY.", caption: "COMMENT 'WARRANTY'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const N = 100, GX = 0.178, GY = 0.142, CY = 0.12;
+const FAILED = [27, 64, 81]; // three illustrative positions
+// order in which extra sets light up for the break-even count (30 more, spread over the wall)
+const EXTRA = [];
+for (let i = 0; i < N && EXTRA.length < 30; i++) { const k = (i * 37 + 11) % N; if (!FAILED.includes(k)) EXTRA.push(k); }
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let tvs = [], hero = null, tag = null, heroScreen = null;
+let screenOk = null, screenBad = null, screenEven = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function makeTv(w, h, d, screenMat) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats.darkMetal);
+  const screen = new THREE.Mesh(new THREE.BoxGeometry(w * 0.92, h * 0.86, d * 0.2), screenMat);
+  screen.position.z = d * 0.5;
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(w * 0.08, h * 0.12, d * 0.6), mats.steel);
+  neck.position.y = -h * 0.56;
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(w * 0.44, h * 0.035, d * 2.2), mats.steel);
+  foot.position.y = -h * 0.63;
+  g.add(body, screen, neck, foot);
+  g.userData.screen = screen;
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: -0.95 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  screenOk = mats.glow(0x1f7a5a, 0.55, 0.3, 0.1);
+  screenBad = mats.glow(0xff3b30, 1.3, 0.3, 0.1);
+  screenEven = mats.glow(0xff9f0a, 1.0, 0.3, 0.1);
+  heroScreen = mats.glow(0x2f8fd0, 0.7, 0.3, 0.1);
+  for (let i = 0; i < N; i++) {
+    const m = makeTv(0.15, 0.092, 0.02, screenOk);
+    m.userData.home = V(((i % 10) - 4.5) * GX, CY + (4.5 - Math.floor(i / 10)) * GY, 0);
+    m.position.copy(m.userData.home);
+    scene.add(m); tvs.push(m);
+  }
+  hero = makeTv(1.3, 0.78, 0.08, heroScreen);
+  hero.position.set(0, CY + 0.12, 0);
+  scene.add(hero);
+  // warranty tag: gold card swinging in front of the TV
+  tag = new THREE.Group();
+  const cardG = new THREE.BoxGeometry(0.44, 0.26, 0.025);
+  const card = new THREE.Mesh(cardG, mats.glow(0xe0a800, 0.45, 0.4, 0.2));
+  card.position.y = -0.2;
+  card.add(addXrayEdges(cardG, 0xffffff, 0.6));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.01, 10, 28), mats.steel);
+  ring.position.y = -0.035;
+  tag.add(card, ring);
+  tag.position.set(0.42, CY + 0.14, 0.26);
+  scene.add(tag);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('crowd', 1).start + 0.6), type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('fail', 3).start + 2.4), type: 'bounce', pitchIndex: 1, intensity: 0.45 },
+    { t: Math.max(0.3, getLine('even', 4).start + 4.6), type: 'win', intensity: 0.45 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lC = getLine('crowd', 1), lP = getLine('paid', 2), lF = getLine('fail', 3), lE = getLine('even', 4), lV = getLine('verdict', 5);
+  const inWall = smooth(lC.start, lC.start + 0.7, t);
+  hero.visible = inWall < 0.99;
+  tag.visible = hero.visible;
+  hero.scale.setScalar(Math.max(0.001, 1 - inWall));
+  tag.scale.setScalar(Math.max(0.001, 1 - inWall));
+  hero.rotation.y = 0.22 * Math.sin(t * 1.3 + 0.8);
+  tag.rotation.z = 0.32 * Math.sin(t * 3.4 + 0.6);
+  tag.rotation.y = 0.25 * Math.sin(t * 2.1);
+
+  // wall fills in row by row; 'paid' sends a pulse across; failures tip over; break-even lights 30 more
+  const shown = clamp((t - lC.start - 0.4) / 2.4, 0, 1) * N;
+  const paidN = clamp((t - lP.start - 0.2) / 2.2, 0, 1) * N;
+  const nFail = t < lF.start + 1.4 ? 0 : Math.min(3, 1 + Math.floor((t - lF.start - 1.4) / 0.5));
+  const nEven = Math.round(clamp((t - lE.start - (lE.end - lE.start) * 0.5) / 1.8, 0, 1) * EXTRA.length);
+  tvs.forEach((m, i) => {
+    const k = clamp(shown - i, 0, 1), h = m.userData.home;
+    m.visible = k > 0.01;
+    const pulse = Math.max(0, 1 - Math.abs(paidN - i) / 7) * (paidN > 0 && paidN < N ? 1 : 0);
+    m.scale.setScalar(Math.max(0.001, k * (1 + 0.16 * pulse)));
+    m.position.set(h.x, h.y, 0.1 * pulse);
+    m.rotation.set(0, 0.12 * Math.sin(t * 1.4 + i * 0.35), 0);
+    const f = FAILED.indexOf(i), e = EXTRA.indexOf(i);
+    let mat = screenOk;
+    if (f >= 0 && f < nFail) { mat = screenBad; const s = smooth(lF.start + 1.4 + f * 0.5, lF.start + 1.8 + f * 0.5, t); m.position.z += 0.12 * s; m.rotation.z = 0.24 * s; }
+    else if (e >= 0 && e < nEven) mat = screenEven;
+    m.userData.screen.material = mat;
+  });
+
+  const target = V(0, 0.02, 0), dist = lerp(4.1, 4.45, inWall);
+  const ang = 0.1 * Math.sin(t * 0.35);
+  stage.camera.position.set(Math.sin(ang) * dist, target.y + 0.22, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const r1 = V(0, -0.74, 0.1), r2 = V(0, -0.87, 0.1);
+  if (t < lC.start) {
+    label('+$200', tag.localToWorld(V(0, -0.2, 0.03)), '#FFD60A', 28);
+    label('$600 TV + $200 WARRANTY', r1, '#FFFFFF', 17);
+    label('EXAMPLE PRICES', r2, '#9AA4B2', 13);
+  }
+  if (t > lC.start + 0.7 && t < lP.start + 0.2) { label(Math.round(shown) + ' TVs × $600 EACH', r1, '#FFFFFF', 17); label('EACH WITH A $200 WARRANTY', r2, '#FFD60A', 14); }
+  if (t > lP.start + 0.2 && t < lF.start + 0.2) { label('100 × $200 = $20,000', r1, '#FFD60A', 20); label('PAID IN BY 100 SHOPPERS', r2, '#FFFFFF', 13); }
+  if (t > lF.start + 0.4 && t < lE.start + 0.2) { label('≈ 3 OF 100 FAILED IN 4 YEARS', r1, '#FF6B61', 17); label('CONSUMER REPORTS 2013 · VARIES BY BRAND', r2, '#9AA4B2', 13); }
+  if (t > lE.start + 0.4 && t < lV.start + 0.2) {
+    if (nEven === 0) { label('3 × $600 = $1,800 BACK', r1, '#FF6B61', 18); label('OF $20,000 PAID IN', r2, '#FFFFFF', 14); }
+    else { label('$200 ÷ $600 = 1 IN 3 MUST FAIL', r1, '#FF9F0A', 17); label('ASSUMES A FULL $600 REPLACEMENT', r2, '#9AA4B2', 13); }
+  }
+  if (t > lV.start + 0.4) { label('COMPARE THE ODDS WITH THE PRICE', r1, '#FFD60A', 16); label("MAKER'S FREE 1ST-YEAR COVER NOT COUNTED", r2, '#9AA4B2', 13); }
+  const paid = t < lC.start ? 200 : t < lP.start ? 200 * Math.round(shown) : 200 * N;
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'IS A $200 TV WARRANTY WORTH IT?', subtitle: 'EXAMPLE PRICES · OLDER SURVEY DATA · NO BRAND IMPLIED', progress: p,
+    metrics: [
+      { label: 'PAID IN', value: usd(paid), color: '#FFD60A' },
+      { label: 'FAILED', value: t < lF.start ? '—' : nEven > 0 ? 'NEED ' + (3 + nEven) : String(nFail), color: nEven > 0 ? '#FF9F0A' : '#FF6B61' },
+      { label: 'PAID BACK', value: t < lF.start ? '—' : usd(600 * nFail), color: '#30D158' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
