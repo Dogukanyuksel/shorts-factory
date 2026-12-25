@@ -1,0 +1,239 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": a three-way catalytic converter. Exhaust passes through a ceramic honeycomb
+  (thousands of channels; e.g. 400 cells/in² × a 4 in round brick ≈ 5,000) coated with platinum, palladium and rhodium.
+  Balanced reactions: 2 CO + 2 NO → 2 CO2 + N2 (the one drawn, atom for atom), 2 CO + O2 → 2 CO2, fuel (HC) + O2 → CO2 + H2O.
+  Catalysts speed the reactions up without being used up. Light-off is roughly 250–300 °C, so a cold converter does
+  little. CO2 still leaves the tailpipe. US cars have carried catalysts since the 1975 model year (EPA).
+  Molecules hugely enlarged; O2 sensors, heat shield and muffler NOT SHOWN. No brand implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const SCRIPT = [
+  { id: 'hook', text: "Poisonous exhaust goes in, far cleaner gas comes out. What happens inside?", caption: 'WHAT HAPPENS INSIDE?' },
+  { id: 'brick', text: "This can hides a ceramic honeycomb with thousands of tiny channels.", caption: 'THOUSANDS OF CHANNELS' },
+  { id: 'metal', text: "Its walls carry specks of platinum, palladium and rhodium.", caption: 'PRECIOUS METAL SPECKS' },
+  { id: 'react', text: "On that metal, nitrogen oxides hand their oxygen to carbon monoxide. Out come nitrogen and carbon dioxide.", caption: 'ATOMS SWAP PARTNERS' },
+  { id: 'heat', text: "But it needs heat, roughly 250 degrees Celsius. A cold start pollutes more.", caption: 'COLD = BARELY WORKS' },
+  { id: 'verdict', text: "Carbon dioxide still comes out, but far less poison. Comment CLEAN.", caption: "COMMENT 'CLEAN'" },
+];
+const RB = 0.42, LB = 0.95, NP = 46;
+let canG = null, macroG = null, face = null, cutM = null, gas = [], atoms = {}, specks = [];
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = makeEvents();
+};
+function makeEvents() {
+  return [
+    { t: Math.max(0.1, getLine('metal', 2).start + 0.2), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('react', 3).start + 1.6), type: 'bounce', pitchIndex: 6, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('heat', 4).start + 3.2), type: 'win', intensity: 0.4 },
+  ];
+}
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -0.95 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  canG = new THREE.Group(); macroG = new THREE.Group();
+  scene.add(canG, macroG);
+  // shell cutaway: back half only (axis along x), lathe profile pipe → cone → can → cone → pipe
+  const prof = [[0.15, -1.5], [0.15, -0.85], [RB + 0.05, -LB / 2 - 0.06], [RB + 0.05, LB / 2 + 0.06], [0.15, 0.85], [0.15, 1.5]].map(([r, y]) => new THREE.Vector2(r, y));
+  const shellM = new THREE.MeshStandardMaterial({ color: 0xaab4c0, metalness: 0.75, roughness: 0.35, side: THREE.DoubleSide });
+  const shell = new THREE.Mesh(new THREE.LatheGeometry(prof, 64, Math.PI / 2, Math.PI), shellM);
+  shell.rotation.z = -Math.PI / 2; // lathe +y → +x
+  canG.add(shell);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < prof.length - 1; i++) {
+      const a = V(prof[i].y, s * prof[i].x, 0), b = V(prof[i + 1].y, s * prof[i + 1].x, 0), d = b.clone().sub(a);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, d.length(), 10), mats.steel);
+      m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); canG.add(m);
+    }
+  }
+  // honeycomb brick: back half cylinder with a cell grid on its end, and a cut face showing the straight channels
+  const cell = canvasTex(512, 512, (g) => {
+    g.fillStyle = '#d8c7a4'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#2b241a';
+    for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) g.fillRect(x * 19.7 + 3, y * 19.7 + 3, 14, 14);
+  });
+  const chan = canvasTex(256, 512, (g) => {
+    g.fillStyle = '#d8c7a4'; g.fillRect(0, 0, 256, 512); g.fillStyle = '#3a3022';
+    for (let y = 0; y < 26; y++) g.fillRect(0, y * 19.7 + 3, 256, 14);
+  });
+  const side = new THREE.MeshStandardMaterial({ color: 0xc9b78f, roughness: 0.9 });
+  const endM = new THREE.MeshStandardMaterial({ map: cell, roughness: 0.9, side: THREE.DoubleSide });
+  const half = new THREE.Mesh(new THREE.CylinderGeometry(RB, RB, LB, 48, 1, true, Math.PI / 2, Math.PI), side);
+  half.rotation.z = -Math.PI / 2; canG.add(half);
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.CircleGeometry(RB, 48, 0, Math.PI), endM);
+    e.rotation.set(0, -Math.PI / 2, 0); e.rotateZ(Math.PI / 2); e.position.x = s * LB / 2; canG.add(e);
+  }
+  cutM = new THREE.MeshStandardMaterial({ map: chan, roughness: 0.9, emissive: 0xff5a00, emissiveIntensity: 0 });
+  face = new THREE.Mesh(new THREE.PlaneGeometry(LB, 2 * RB), cutM); canG.add(face);
+  const kinds = [mats.glow(0xff3b30, 0.7), mats.glow(0xbf5af2, 0.7), mats.glow(0xffb340, 0.6)];
+  const clean = [mats.glow(0x9aa4b2, 0.35), mats.glow(0x38bdf8, 0.6), mats.glow(0x64d2ff, 0.6)];
+  for (let i = 0; i < NP; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.03, 14, 10), kinds[i % 3]);
+    m.userData = { ph: rnd(i), lane: rnd(i + 90) * 2 - 1, bad: kinds[i % 3], good: clean[i % 3] };
+    canG.add(m); gas.push(m);
+  }
+  // close-up of one channel wall
+  const wallG = new THREE.BoxGeometry(2.6, 0.3, 0.9);
+  const wall = new THREE.Mesh(wallG, side); wall.position.y = -0.5; macroG.add(wall);
+  for (let i = 0; i < 70; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.07 + 0.05 * rnd(i), 12, 9), side);
+    b.position.set(-1.25 + 2.5 * rnd(i + 7), -0.37, -0.42 + 0.84 * rnd(i + 31)); b.scale.y = 0.45; macroG.add(b);
+  }
+  const mm = [mats.glow(0xa9b4c0, 0.1, 0.25, 0.6), mats.glow(0x7f8a96, 0.1, 0.25, 0.6), mats.glow(0xb8a48c, 0.1, 0.25, 0.6)];
+  for (let i = 0; i < 21; i++) {
+    const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05 + 0.02 * rnd(i + 3), 1), mm[i % 3]);
+    s.position.set(-1.0 + 2.0 * ((i % 7) / 6) + 0.08 * (rnd(i) - 0.5), -0.305, -0.3 + 0.3 * Math.floor(i / 7)); s.scale.y = 0.55; macroG.add(s); specks.push(s);
+  }
+  const C = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.4 }), O = new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.35, emissive: 0x7a1510, emissiveIntensity: 0.4 }), N = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.35, emissive: 0x12306b, emissiveIntensity: 0.5 });
+  for (const [k, m] of [['N1', N], ['O1', O], ['N2', N], ['O2', O], ['C1', C], ['Oa', O], ['C2', C], ['Ob', O]]) {
+    atoms[k] = new THREE.Mesh(new THREE.SphereGeometry(0.085, 28, 20), m); macroG.add(atoms[k]);
+  }
+  built = true;
+}
+// 2 NO + 2 CO → N2 + 2 CO2, one cycle u ∈ [0, 1]; every atom is conserved
+const Y0 = -0.17, BD = 0.12, Z = 0.12;
+function reaction(u) {
+  const a = smooth(0.0, 0.26, u), s = smooth(0.34, 0.5, u), j = smooth(0.52, 0.66, u), g = smooth(0.7, 1.0, u);
+  const drop = (x) => [lerp(x - 0.35, x, a), lerp(0.62, Y0, a)];
+  const set = (k, x, y) => atoms[k].position.set(x, y, Z);
+  const [n1x, ny] = drop(-0.72), [n2x] = drop(-0.34), [c1x] = drop(0.1), [c2x] = drop(0.54);
+  // N atoms slide together, their O atoms slide toward the two CO molecules
+  const nx = lerp(n1x, -0.62, s), nx2 = lerp(n2x, -0.62 + BD, s);
+  const ox1 = lerp(n1x + BD * 0.7, -0.17, s), ox2 = lerp(n2x + BD * 0.7, 0.33, s);
+  const oy = lerp(ny + BD * 0.7, Y0, s);
+  const up = g * 0.72, rt = g * 0.12;
+  set('N1', nx + rt * 0.4, ny + up); set('N2', nx2 + rt * 0.4, ny + up);
+  // each CO: C with its own O on the right; the freed O joins on the left → straight O=C=O
+  const c1 = lerp(c1x, 0.08, s), c2 = lerp(c2x, 0.58, s);
+  set('C1', c1 + rt, ny + up); set('Oa', c1 + BD * lerp(0.7, 1, j) + rt, ny + BD * 0.7 * (1 - j) + up);
+  set('C2', c2 + rt, ny + up); set('Ob', c2 + BD * lerp(0.7, 1, j) + rt, ny + BD * 0.7 * (1 - j) + up);
+  // O1 must pass behind N2: arc toward the back of the wall
+  const arc = Math.sin(Math.PI * s) * 0.26;
+  atoms.O1.position.set(lerp(ox1, c1 - BD, j) + rt, oy + up, Z - arc);
+  atoms.O2.position.set(lerp(ox2, c2 - BD, j) + rt, oy + up, Z - arc);
+}
+function tempAt(t) {
+  const lH = getLine('heat', 4);
+  if (t < lH.start) return 400;
+  return lerp(20, 400, smooth(lH.start + 2.2, lH.end - 0.8, t));
+}
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lB = getLine('brick', 1), lM = getLine('metal', 2), lR = getLine('react', 3), lH = getLine('heat', 4), lV = getLine('verdict', 5);
+  const macro = t >= lM.start && t < lH.start;
+  canG.visible = !macro; macroG.visible = macro;
+  const temp = tempAt(t), eff = smooth(200, 300, temp);
+  let phase = '';
+  if (macro) {
+    const reacting = t >= lR.start;
+    for (const k in atoms) atoms[k].visible = reacting;
+    if (reacting) {
+      const cyc = (lR.end - lR.start) / 2, u = ((t - lR.start) % cyc) / cyc;
+      reaction(u);
+      phase = u < 0.34 ? 'in' : u < 0.68 ? 'swap' : 'out';
+    }
+    specks.forEach((s, i) => { s.material.emissiveIntensity = 0.04 + 0.3 * Math.sin(t * 5 + (i % 3) * 2) ** 2; });
+    const ca = 0.35 * Math.sin((t - lM.start) * 0.35);
+    stage.camera.position.set(Math.sin(ca) * 3.6, 0.95, Math.cos(ca) * 3.6);
+    stage.camera.lookAt(0, 0.05, 0);
+  } else {
+    cutM.emissiveIntensity = 0.09 * smooth(100, 400, temp);
+    gas.forEach((m, i) => {
+      const u = (m.userData.ph + t * 0.28) % 1, x = lerp(-1.5, 1.5, u);
+      const spreadR = Math.abs(x) < LB / 2 + 0.05 ? RB - 0.05 : lerp(RB - 0.05, 0.1, smooth(LB / 2 + 0.05, 0.86, Math.abs(x)));
+      m.position.set(x, m.userData.lane * spreadR, 0.03);
+      const conv = x > lerp(-0.3, 0.3, rnd(i + 200)) && rnd(i + 400) < 0.95 * eff;
+      m.material = conv ? m.userData.good : m.userData.bad;
+    });
+    // 'brick': swing round to look into the open end of the honeycomb
+    const k = smooth(lB.start, lB.start + 1.4, t) * (1 - smooth(lB.end - 0.05, lB.end, t));
+    const ca = lerp(-0.32, -0.85, k) + 0.05 * Math.sin(t * 0.5) + 0.3 * smooth(lV.start, lV.end, t);
+    const d = lerp(5.0, 3.6, k);
+    stage.camera.position.set(Math.sin(ca) * d, lerp(0.7, 0.55, k), Math.cos(ca) * d);
+    stage.camera.lookAt(lerp(0, -0.15, k), 0.02, 0);
+  }
+  stage.renderTo(ctx, W, H);
+
+  const L1 = V(0, macro ? -0.72 : -0.72, 0.3), L2 = V(0, -0.86, 0.3);
+  if (!macro && t < lB.start) { label('CO · NOx · FUEL VAPOR IN', V(-0.75, 0.68, 0), '#FF6B60', 20); label('CO2 · N2 · WATER OUT', V(0.75, -0.62, 0), '#64D2FF', 20); }
+  if (t > lB.start + 0.6 && t < lM.start) label('CERAMIC HONEYCOMB (CUTAWAY)', V(0, 0.66, 0), '#FFD9A0', 21);
+  if (t > lM.start + 0.3 && t < lR.start) { label('ONE CHANNEL WALL, MAGNIFIED', V(0, 0.45, 0), '#FFFFFF', 21); label('PLATINUM · PALLADIUM · RHODIUM', V(0, 0.27, 0), '#FFD9A0', 20); label('THEY AREN’T USED UP', V(0, 0.09, 0), '#C9CED6', 18); }
+  if (phase === 'in') { label('2 NO', V(-0.55, 0.8, 0), '#6FA8FF', 24); label('2 CO', V(0.35, 0.8, 0), '#FF6B60', 24); }
+  if (phase === 'swap') label('OXYGEN SWITCHES PARTNERS', V(0, 0.55, 0), '#FF9500', 22);
+  if (phase === 'out') { label('N2', V(-0.55, 0.8, 0), '#6FA8FF', 24); label('2 CO2', V(0.42, 0.8, 0), '#FFFFFF', 24); }
+  if (t > lR.start && t < lH.start) label('ATOMS NOT TO SCALE · FUEL → CO2 + WATER NOT SHOWN', V(0, -0.54, 0.46), '#C9CED6', 15);
+  if (t > lH.start + 0.2 && t < lV.start) label(eff < 0.5 ? 'TOO COLD: POLLUTION PASSES THROUGH' : 'HOT: IT STARTS CONVERTING', V(0, 0.68, 0), eff < 0.5 ? '#FF6B60' : '#30D158', 20);
+  if (t > lV.start + 0.4) label('CO2 STILL LEAVES · FAR LESS CO, NOx, FUEL', V(0, 0.68, 0), '#FFFFFF', 19);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'INSIDE A CATALYTIC CONVERTER', subtitle: 'SIMPLIFIED MODEL · GAS COLORED · SENSORS NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'BRICK (EXAMPLE)', value: `≈ ${Math.round(temp / 10) * 10} °C`, color: temp < 250 ? '#38BDF8' : '#FF9500' },
+      { label: 'CONVERTING', value: eff < 0.1 ? 'BARELY' : eff < 0.9 ? 'STARTING' : 'YES', color: eff < 0.5 ? '#FF3B30' : '#30D158' },
+      { label: 'VIEW', value: macro ? 'MAGNIFIED' : 'CUTAWAY', color: '#FFFFFF' },
+    ],
+  });
+};
+
+// Pipeline API: init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

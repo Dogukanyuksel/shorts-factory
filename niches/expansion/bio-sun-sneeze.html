@@ -1,0 +1,209 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why bright sunlight makes some people sneeze (photic sneeze reflex, also called ACHOO syndrome).
+  Published estimates vary, commonly about 18–35% of people; it runs in families (autosomal dominant inheritance, NIH
+  MedlinePlus Genetics / OMIM 100820). Optic nerve (CN II) carries light signals; trigeminal nerve (CN V) carries
+  nose sensation. Leading idea: the signals cross-talk in the brain/brainstem, so light is misread as nasal irritation —
+  NOT settled, and labelled so. Side cutaway simplified: sinuses, airway detail and other nerves NOT SHOWN; not to scale.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const SCRIPT = [
+  { id: 'hook', text: "You step into bright sunlight, and you sneeze. Why would light do that?", caption: 'WHY DOES LIGHT DO THAT?' },
+  { id: 'name', text: "It's called the photic sneeze reflex. Estimates run from about one in five people to one in three.", caption: '≈ 1 IN 5 TO 1 IN 3' },
+  { id: 'optic', text: "Bright light sends a burst of signals down your optic nerve, from eye to brain.", caption: 'LIGHT → OPTIC NERVE' },
+  { id: 'nose', text: "A different nerve, the trigeminal, reports tickles inside your nose.", caption: 'TICKLE → TRIGEMINAL' },
+  { id: 'cross', text: "The leading idea: those signals cross, and your brain treats light like a tickle. It isn't settled yet.", caption: 'LEADING IDEA: CROSSTALK' },
+  { id: 'verdict', text: "It runs in families, and it's usually harmless. Comment SUN if you do it.", caption: "COMMENT 'SUN'" },
+];
+const PROFILE = [[-0.25, 0.95], [0.15, 0.93], [0.45, 0.78], [0.575, 0.55], [0.59, 0.38], [0.575, 0.27], [0.66, 0.12], [0.775, -0.03], [0.745, -0.09], [0.645, -0.115], [0.67, -0.2], [0.625, -0.255], [0.655, -0.32], [0.585, -0.4], [0.61, -0.52], [0.52, -0.62], [0.25, -0.67], [0.08, -0.76], [0.03, -1.1], [-0.55, -1.1], [-0.57, -0.6], [-0.72, -0.2], [-0.85, 0.2], [-0.8, 0.6], [-0.55, 0.86]];
+const NOSE = [[0.70, -0.075], [0.665, 0.0], [0.57, 0.12], [0.35, 0.13], [0.12, 0.06], [0.02, -0.08], [0.3, -0.1], [0.56, -0.095]];
+const EYE = V(0.465, 0.3, 0.06), HUB = V(-0.14, 0.14, 0.09), SUN = V(1.0, 0.76, 0.1), GAZE = V(0.8, 0.2, 0.56).normalize();
+let headG = null, sun = null, rays = [], optC = null, triC = null, optM = null, triM = null, sigO = [], sigT = [], hub = null, drops = [], lid = null, sunL = null;
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = makeEvents();
+};
+function makeEvents() {
+  return [
+    { t: 1.75, type: 'break', intensity: 0.45 },
+    { t: Math.max(0.2, getLine('optic', 2).start + 0.8), type: 'bounce', pitchIndex: 6, intensity: 0.35 },
+    { t: Math.max(0.3, getLine('nose', 3).start + 0.8), type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: Math.max(0.4, getLine('cross', 4).start + 3.6), type: 'break', intensity: 0.45 },
+  ];
+}
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function shapeOf(pts) {
+  const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => V(x, y)), true, 'centripetal');
+  return new THREE.Shape(c.getPoints(160).map((q) => new THREE.Vector2(q.x, q.y)));
+}
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.006, floorY: -1.0 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  headG = new THREE.Group(); scene.add(headG);
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc98a6c, roughness: 0.6 });
+  const hg = new THREE.ExtrudeGeometry(shapeOf(PROFILE), { depth: 0.4, bevelEnabled: false }); hg.translate(0, 0, -0.4);
+  headG.add(new THREE.Mesh(hg, skin));
+  const cav = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(NOSE)), new THREE.MeshStandardMaterial({ color: 0x4a1622, roughness: 0.8 }));
+  cav.position.z = 0.004; headG.add(cav);
+  // brain: half-embedded ellipsoid with folds, plus brainstem
+  const bg = new THREE.SphereGeometry(1, 96, 64), pos = bg.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const f = 1 + 0.035 * Math.sin(13 * x + 5 * Math.sin(6 * y + 2 * z)) * Math.cos(9 * y + 3 * Math.sin(5 * x));
+    pos.setXYZ(i, x * f, y * f, z * f);
+  }
+  bg.computeVertexNormals();
+  const brainM = new THREE.MeshStandardMaterial({ color: 0xe79aa6, roughness: 0.5, emissive: 0x5a1f2c, emissiveIntensity: 0.3 });
+  const brain = new THREE.Mesh(bg, brainM); brain.scale.set(0.56, 0.36, 0.12); brain.position.set(-0.15, 0.53, 0); headG.add(brain);
+  const cb = new THREE.Mesh(bg, brainM); cb.scale.set(0.2, 0.15, 0.09); cb.position.set(-0.45, 0.1, 0); headG.add(cb);
+  const stem = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.12, 0.28, 0), V(-0.15, 0.1, 0), V(-0.22, -0.2, 0), V(-0.26, -0.75, 0)]), 40, 0.065, 16), new THREE.MeshStandardMaterial({ color: 0xf2c1b0, roughness: 0.55 }));
+  headG.add(stem);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.105, 40, 28), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 }));
+  eye.position.copy(EYE); headG.add(eye);
+  const iris = new THREE.Mesh(new THREE.SphereGeometry(0.107, 32, 20, 0, Math.PI * 2, 0, 0.5), new THREE.MeshStandardMaterial({ color: 0x2f7fae, roughness: 0.3 }));
+  iris.position.copy(EYE); iris.quaternion.setFromUnitVectors(V(0, 1, 0), GAZE); headG.add(iris);
+  const pup = new THREE.Mesh(new THREE.SphereGeometry(0.109, 24, 16, 0, Math.PI * 2, 0, 0.2), new THREE.MeshStandardMaterial({ color: 0x050507 }));
+  pup.position.copy(EYE); pup.quaternion.setFromUnitVectors(V(0, 1, 0), GAZE); headG.add(pup);
+  lid = new THREE.Mesh(new THREE.SphereGeometry(0.116, 40, 28), skin); lid.position.copy(EYE); headG.add(lid);
+  optC = new THREE.CatmullRomCurve3([V(0.365, 0.29, 0.07), V(0.2, 0.25, 0.13), V(0.02, 0.22, 0.13), HUB]);
+  triC = new THREE.CatmullRomCurve3([V(0.6, 0.02, 0.03), V(0.42, 0.07, 0.07), V(0.15, 0.08, 0.1), HUB]);
+  optM = mats.glow(0x34c759, 0.5); triM = mats.glow(0xff9f0a, 0.5);
+  headG.add(new THREE.Mesh(new THREE.TubeGeometry(optC, 48, 0.02, 12), optM), new THREE.Mesh(new THREE.TubeGeometry(triC, 48, 0.017, 12), triM));
+  for (const [x, y] of [[0.5, 0.115], [0.62, -0.05], [0.38, 0.115]]) headG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.42, 0.07, 0.07), V((x + 0.42) / 2, (y + 0.07) / 2, 0.07), V(x, y, 0.03)]), 12, 0.009, 8), triM));
+  const sO = mats.glow(0xd6ffe0, 2.2), sT = mats.glow(0xffe0a8, 2.2);
+  for (let i = 0; i < 6; i++) {
+    const a = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 10), sO), b = new THREE.Mesh(new THREE.SphereGeometry(0.029, 14, 10), sT);
+    headG.add(a, b); sigO.push(a); sigT.push(b);
+  }
+  hub = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 18), mats.glow(0xff2d55, 1.0)); hub.position.copy(HUB); headG.add(hub);
+  sun = new THREE.Mesh(new THREE.SphereGeometry(0.13, 32, 24), mats.glow(0xffd60a, 2.4)); sun.position.copy(SUN); scene.add(sun);
+  const rm = mats.glow(0xffe680, 1.6);
+  for (let i = 0; i < 12; i++) { const r = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.07, 4, 8), rm); scene.add(r); rays.push(r); }
+  const dm = mats.glow(0xbfe9ff, 0.7);
+  for (let i = 0; i < 60; i++) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.009 + 0.012 * rnd(i), 10, 8), dm); scene.add(d); drops.push(d); }
+  built = true;
+}
+// sneeze times: hook, end of 'cross', verdict
+function sneezeTimes() { return [1.75, getLine('cross', 4).start + 3.6, getLine('verdict', 5).start + 2.6]; }
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lN = getLine('name', 1), lO = getLine('optic', 2), lT = getLine('nose', 3), lC = getLine('cross', 4), lV = getLine('verdict', 5);
+  let tilt = 0, shut = 0, ts = -1;
+  for (const s of sneezeTimes()) {
+    const d = t - s;
+    if (d > -0.9 && d < 1.3) {
+      tilt = d < 0 ? 0.13 * smooth(-0.9, -0.05, d) : lerp(-0.16, 0, smooth(0.15, 1.2, d)) + 0.29 * (1 - smooth(0, 0.09, d));
+      shut = smooth(-0.35, -0.05, d) * (1 - smooth(0.5, 0.9, d));
+    }
+    if (d >= 0 && d < 1.6) ts = d;
+  }
+  headG.rotation.z = tilt;
+  lid.visible = shut > 0.5;
+  const sunOn = !(t >= lT.start && t < lC.start);
+  sun.material.emissiveIntensity = sunOn ? 2.2 + 0.4 * Math.sin(t * 6) : 0.15;
+  sun.scale.setScalar(sunOn ? 1 + 0.04 * Math.sin(t * 5) : 0.8);
+  // light streams from the sun to the eye
+  const eyeW = EYE.clone().applyMatrix4(headG.matrixWorld), dir = eyeW.clone().sub(SUN), len = dir.length() - 0.3;
+  dir.normalize();
+  rays.forEach((r, i) => {
+    const u = (i / 12 + t * 0.7) % 1;
+    r.visible = sunOn;
+    r.position.copy(SUN).addScaledVector(dir, 0.16 + u * len).add(V(-dir.y, dir.x, 0).multiplyScalar(((i % 3) - 1) * 0.055 * (1 - 0.5 * u)));
+    r.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
+  });
+  const oOn = sunOn && t >= 0, tOn = t >= lT.start && t < lC.start + 0.2 || t >= lC.start + 1.8;
+  const crossT = t >= lC.start + 1.8;
+  sigO.forEach((s, i) => { s.visible = oOn; s.position.copy(optC.getPoint((i / 6 + t * 0.75) % 1)); });
+  sigT.forEach((s, i) => { s.visible = tOn && !crossT; s.position.copy(triC.getPoint((i / 6 + t * 0.6) % 1)); });
+  optM.emissiveIntensity = oOn ? 0.9 : 0.15;
+  triM.emissiveIntensity = tOn ? 1.0 : 0.15;
+  const hot = crossT ? 1 : 0;
+  hub.visible = t >= lC.start || t < lN.start;
+  hub.scale.setScalar(1 + 0.25 * hot * Math.sin(t * 14) ** 2); hub.material.emissiveIntensity = 0.8 + 1.6 * hot;
+  drops.forEach((d, i) => {
+    d.visible = ts >= 0 && ts < 1.5;
+    if (!d.visible) return;
+    const a = -0.42 + 0.7 * (rnd(i + 50) - 0.5), v = 0.5 + 1.1 * rnd(i + 9), s = v * (1 - Math.exp(-3.2 * ts)) / 2.2;
+    d.position.set(0.74 + Math.cos(a) * s, -0.13 + Math.sin(a) * s - 0.12 * ts * ts, 0.05 + 0.3 * (rnd(i + 77) - 0.5) * s);
+    d.scale.setScalar(Math.max(0.01, 1 - smooth(0.9, 1.5, ts)));
+  });
+  const z = smooth(lO.start, lO.start + 1.0, t) * (1 - smooth(lV.start, lV.start + 0.9, t));
+  const ca = 0.12 * Math.sin(t * 0.35);
+  const d = lerp(4.9, 3.95, z), tx = lerp(0.12, 0.26, z), ty = lerp(0.0, 0.17, z);
+  stage.camera.position.set(tx + Math.sin(ca) * d, ty + 0.1, Math.cos(ca) * d);
+  stage.camera.lookAt(tx, ty, 0);
+  stage.renderTo(ctx, W, H);
+
+  const L1 = V(tx, ty - 0.62, 0.1), L2 = V(tx, ty - 0.75, 0.1);
+  if (t > lN.start + 0.3 && t < lO.start) { label('PHOTIC SNEEZE REFLEX', V(tx, -0.74, 0.1), '#FFFFFF', 24); label('ESTIMATES: ≈ 18–35% OF PEOPLE', V(tx, -0.89, 0.1), '#FFD60A', 20); }
+  if (t > lO.start + 0.8 && t < lT.start) { label('OPTIC NERVE: LIGHT', L1, '#34C759', 23); }
+  if (t > lT.start + 0.4 && t < lC.start) { label('TRIGEMINAL NERVE: NOSE TICKLE', L1, '#FF9F0A', 22); }
+  if (t > lC.start + 0.3 && t < lV.start) { label(crossT ? 'SIGNALS CROSS → SNEEZE' : 'TWO NERVES, ONE JUNCTION?', L1, '#FFFFFF', 23); label('LEADING IDEA · NOT SETTLED', L2, '#FFFFFF', 18); }
+  if (t > lV.start + 0.4) label('RUNS IN FAMILIES · USUALLY HARMLESS', V(tx, -0.84, 0.1), '#34C759', 21);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY SUNLIGHT MAKES YOU SNEEZE', subtitle: 'SIDE CUTAWAY · SIMPLIFIED · SINUSES NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'LIGHT', value: sunOn ? 'BRIGHT' : 'DIM', color: '#FFD60A' },
+      { label: 'OPTIC NERVE', value: oOn ? 'FIRING' : 'QUIET', color: '#34C759' },
+      { label: 'NOSE NERVE', value: crossT ? 'CROSSTALK?' : tOn ? 'FIRING' : 'QUIET', color: '#FF9F0A' },
+    ],
+  });
+};
+
+// Pipeline API: init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

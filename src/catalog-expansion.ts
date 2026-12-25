@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-25, tur 2) — kuyruğun başında.
+  {
+    id: "wealth-tv-warranty",
+    channel: "wealth",
+    episode: "wealth-tv-warranty",
+    title: "$200 Warranty on a $600 TV: The Break-Even Odds",
+    description:
+      "Example: a $600 TV and a $200 extended warranty. If 30 buyers all say yes, they pay in $6,000. If one TV in ten fails (an assumed rate, not a statistic), that's three $600 replacements, or $1,800 paid out. For the group to break even, 10 of the 30 would have to fail: one in three. The quick test is warranty price ÷ replacement cost, here about 33%. We assume every failure is covered by a full replacement with no deductible, and we don't count overlap with the manufacturer's warranty. If replacing the item would really hurt your budget, certainty has value too. No store, brand or plan implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #warranty #personalfinance #math",
+    tags: ["is an extended warranty worth it", "tv warranty math", "break even probability", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-25, tur 1) — kuyruğun başında.
   {
     id: "wealth-savings-rate",
@@ -164,6 +175,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2026-12-25, tur 2) — kuyruğun başında.
+  {
+    id: "bio-sun-sneeze",
+    channel: "bio",
+    episode: "bio-sun-sneeze",
+    title: "Why Does Sunlight Make Some People Sneeze?",
+    description:
+      "Step into bright sunlight and some people sneeze. It's called the photic sneeze reflex, and estimates run from about 18% to 35% of people. Bright light sends signals down the optic nerve, while a different nerve, the trigeminal, reports tickles in your nose. The leading idea is that the signals cross over in the brain, so light gets treated like a tickle. That explanation isn't settled yet. The reflex runs in families and is usually harmless. Side cutaway simplified; sinuses and other nerves not shown; not to scale.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #sneeze #humanbody #science",
+    tags: ["why do i sneeze in the sun", "photic sneeze reflex", "achoo syndrome", "trigeminal nerve", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-25, tur 1) — kuyruğun başında.
   {

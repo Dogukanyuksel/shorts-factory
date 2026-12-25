@@ -1,0 +1,200 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: break-even math of an extended warranty. EXAMPLE numbers, labelled: $600 TV, $200 plan.
+  30 buyers × $200 = $6,000 paid in. If 1 in 10 TVs fails during the plan (ASSUMED rate, not a statistic):
+  3 × $600 = $1,800 paid out. Break-even: $6,000 ÷ $600 = 10 of 30 = 1 in 3 = $200 ÷ $600 ≈ 33%.
+  Assumes every failure is covered with a full $600 replacement and no deductible (generous to the plan). Overlap with the
+  manufacturer's warranty not counted. Neutral: paying for certainty can be worth it to someone who can't absorb the loss.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const SCRIPT = [
+  { id: 'hook', text: "Your new TV costs 600 dollars, and a warranty is 200 more. Do you take it?", caption: 'TAKE THE WARRANTY?' },
+  { id: 'loop', text: "Watch thirty buyers say yes. Together, they pay in six thousand dollars.", caption: '30 BUYERS PAY $6,000' },
+  { id: 'fail', text: "Say one TV in ten breaks. That's three replacements: eighteen hundred dollars paid out.", caption: '3 BREAK = $1,800' },
+  { id: 'even', text: "For buyers to break even, ten of the thirty would have to break. That's one in three.", caption: 'BREAK-EVEN: 1 IN 3' },
+  { id: 'rule', text: "Quick test: warranty price divided by replacement cost. Here, about 33 percent.", caption: '$200 ÷ $600 ≈ 33%' },
+  { id: 'verdict', text: "If losing the TV would really hurt, certainty has value too. Comment ODDS.", caption: "COMMENT 'ODDS'" },
+];
+const COLS = 6, ROWS = 5, N = 30, BARL = 1.7, BX = -0.85, BY1 = -0.33, BY2 = -0.57;
+const ORDER = [8, 21, 16, 3, 11, 26, 1, 19, 28, 12]; // which TVs fail, in order
+let hero = null, tag = null, tvs = [], coins = [], barIn = null, barOut = null, gridG = null, mark = null;
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = makeEvents();
+};
+function makeEvents() {
+  const f = getLine('fail', 2), e = getLine('even', 3);
+  return [
+    { t: Math.max(0.1, getLine('loop', 1).start + 0.6), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.2, f.start + 0.8), type: 'break', intensity: 0.45 },
+    { t: Math.max(0.3, e.start + 1.0), type: 'break', intensity: 0.45 },
+    { t: Math.max(0.4, getLine('rule', 4).start + 0.6), type: 'win', intensity: 0.4 },
+  ];
+}
+function makeTV(w) {
+  const g = new THREE.Group(), h = w * 0.58;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * 0.07), mats.darkMetal);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.93, h * 0.88), new THREE.MeshStandardMaterial({ color: 0x1d6fd6, emissive: 0x1d6fd6, emissiveIntensity: 0.55, roughness: 0.3 }));
+  scr.position.z = w * 0.037;
+  const cr = new THREE.Group();
+  for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w * 0.75, w * 0.045, w * 0.02), mats.crimson); b.rotation.z = 0.52 * s; cr.add(b); }
+  cr.position.z = w * 0.055; cr.visible = false;
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(w * 0.4, w * 0.03, w * 0.2), mats.steel); foot.position.y = -h / 2 - w * 0.015;
+  g.add(body, scr, cr, foot); g.userData = { scr, cr };
+  return g;
+}
+function bar(mat, y) {
+  const geo = new THREE.BoxGeometry(1, 0.15, 0.2); geo.translate(0.5, 0, 0);
+  const m = new THREE.Mesh(geo, mat); m.position.set(BX, y, 0); gridG.add(m);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(BARL + 0.04, 0.18, 0.05), mats.darkMetal); back.position.set(0, y, -0.14); gridG.add(back);
+  return m;
+}
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: -1.05 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const goldM = mats.glow(0xffc400, 0.45, 0.35, 0.2);
+  gridG = new THREE.Group(); scene.add(gridG);
+  for (let i = 0; i < N; i++) {
+    const tv = makeTV(0.25);
+    tv.userData.home = V((i % COLS - (COLS - 1) / 2) * 0.3, 0.76 - Math.floor(i / COLS) * 0.205, 0);
+    gridG.add(tv); tvs.push(tv);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.014, 24).rotateX(Math.PI / 2), goldM);
+    gridG.add(c); coins.push(c);
+  }
+  barIn = bar(goldM, BY1); barOut = bar(mats.glow(0xff3b30, 0.35), BY2);
+  hero = makeTV(1.35); scene.add(hero);
+  const pc = document.createElement('canvas'); pc.width = 512; pc.height = 288;
+  const pg = pc.getContext('2d'), sky = pg.createLinearGradient(0, 0, 0, 288);
+  sky.addColorStop(0, '#1e3a8a'); sky.addColorStop(0.6, '#f97316'); sky.addColorStop(1, '#fde68a');
+  pg.fillStyle = sky; pg.fillRect(0, 0, 512, 288);
+  pg.fillStyle = '#fff7d6'; pg.beginPath(); pg.arc(350, 170, 34, 0, 7); pg.fill();
+  pg.fillStyle = '#0f172a'; pg.beginPath(); pg.moveTo(0, 288); pg.lineTo(0, 210); pg.lineTo(110, 130); pg.lineTo(210, 220); pg.lineTo(300, 165); pg.lineTo(420, 235); pg.lineTo(512, 200); pg.lineTo(512, 288); pg.fill();
+  const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace;
+  hero.userData.scr.material = new THREE.MeshStandardMaterial({ map: pt, emissiveMap: pt, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.35 });
+  tag = new THREE.Group();
+  const tc = document.createElement('canvas'); tc.width = 512; tc.height = 320;
+  const g = tc.getContext('2d'); g.fillStyle = '#FFD60A'; g.fillRect(0, 0, 512, 320); g.fillStyle = '#111'; g.textAlign = 'center';
+  g.font = '900 60px sans-serif'; g.fillText('WARRANTY', 256, 100); g.font = '900 150px sans-serif'; g.fillText('+$200', 256, 250);
+  const tex = new THREE.CanvasTexture(tc); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const pl = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.45, 0.02), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+  pl.position.y = -0.35; tag.add(pl);
+  scene.add(tag);
+  built = true;
+}
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lL = getLine('loop', 1), lF = getLine('fail', 2), lE = getLine('even', 3), lR = getLine('rule', 4), lV = getLine('verdict', 5);
+  const gridOn = t >= lL.start && t < lV.start;
+  gridG.visible = gridOn; hero.visible = tag.visible = !gridOn;
+  // failures: 3 in 'fail', up to 10 in 'even'
+  const nF = t < lF.start + 0.8 ? 0 : t < lE.start + 0.8 ? Math.min(3, 1 + Math.floor((t - lF.start - 0.8) / 0.7)) : Math.min(10, 4 + Math.floor((t - lE.start - 0.8) / 0.32));
+  let paidN = 0;
+  tvs.forEach((tv, i) => {
+    const pop = smooth(lL.start + i * 0.02, lL.start + 0.35 + i * 0.02, t);
+    tv.scale.setScalar(Math.max(0.001, pop));
+    const fi = ORDER.indexOf(i), broken = fi >= 0 && fi < nF;
+    const tf = fi < 3 ? lF.start + 0.8 + 0.7 * fi : lE.start + 0.8 + 0.32 * (fi - 3);
+    tv.position.copy(tv.userData.home);
+    if (broken) tv.position.x += microShake(t, tf, 0.05, 0.3);
+    tv.rotation.y = 0.12 * Math.sin(t * 1.4 + i * 0.3);
+    tv.userData.cr.visible = broken;
+    const m = tv.userData.scr.material;
+    m.color.setHex(broken ? 0x2a0d0d : 0x1d6fd6); m.emissive.setHex(broken ? 0x5a1010 : 0x1d6fd6);
+    // each buyer's $200 drops into the gold bar
+    const t0 = lL.start + 0.9 + i * 0.07, k = clamp((t - t0) / 0.6, 0, 1);
+    if (k >= 1) paidN++;
+    const c = coins[i]; c.visible = k > 0 && k < 1;
+    const h = tv.userData.home;
+    c.position.set(lerp(h.x, BX + BARL * ((i + 1) / N), k), lerp(h.y, BY1, k * k), 0.2);
+    c.rotation.y = t * 9 + i;
+  });
+  const paidIn = paidN * 200, out = nF * 600;
+  // bar lengths share one scale: $6,000 = full track
+  barIn.scale.x = Math.max(0.001, BARL * paidIn / 6000);
+  barOut.visible = out > 0; barIn.visible = paidIn > 0;
+  barOut.scale.x = Math.max(0.001, BARL * out / 6000);
+  hero.rotation.y = 0.35 * Math.sin(t * 0.9 + 0.6); hero.position.y = 0.32 + 0.03 * Math.sin(t * 2);
+  tag.position.set(0.3, 0.2, 0.42); tag.rotation.z = 0.28 * Math.cos(t * 3.2) * Math.exp(-0.25 * (t < lV.start ? t : t - lV.start));
+  const ca = 0.1 * Math.sin(t * 0.4);
+  const d = gridOn ? 4.1 : 3.9;
+  stage.camera.position.set(Math.sin(ca) * d, 0.25, Math.cos(ca) * d);
+  stage.camera.lookAt(0, 0.02, 0);
+  stage.renderTo(ctx, W, H);
+
+  if (!gridOn && t < lL.start) label('$600 TV', V(0, -0.62, 0.3), '#FFFFFF', 34);
+  if (gridOn) {
+    label(`PAID IN: $${paidIn.toLocaleString('en-US')}`, V(-0.42, BY1 + 0.105, 0.1), '#FFD60A', 20);
+    if (t > lF.start + 0.4) label(`PAID OUT: $${out.toLocaleString('en-US')}`, V(-0.42, BY2 + 0.105, 0.1), '#FF6B60', 20);
+  }
+  const foot = V(0, -0.76, 0.1);
+  if (t > lF.start + 0.4 && t < lE.start) label('ASSUMED: 1 IN 10 BREAKS', foot, '#FFFFFF', 20);
+  if (t > lE.start + 0.6 && t < lR.start) label(`${nF} OF 30 BROKEN${nF === 10 ? ' = BREAK-EVEN' : ''}`, foot, nF === 10 ? '#30D158' : '#FFFFFF', 21);
+  if (t > lR.start + 0.3 && t < lV.start) label('PRICE ÷ REPLACEMENT = BREAK-EVEN ODDS', foot, '#30D158', 20);
+  if (t >= lV.start + 0.3) { label('ODDS MATTER', V(-0.1, -0.56, 0.3), '#FFD60A', 28); label('SO DOES WHAT YOU CAN AFFORD TO LOSE', V(-0.05, -0.68, 0.3), '#FFFFFF', 20); }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'IS THE $200 WARRANTY WORTH IT?', subtitle: 'EXAMPLE NUMBERS · FULL REPLACEMENT ASSUMED · EDUCATIONAL MATH', progress: p,
+    metrics: [
+      { label: 'WARRANTY', value: '$200', color: '#FFD60A' },
+      { label: 'REPLACEMENT', value: '$600', color: '#FFFFFF' },
+      { label: 'BREAK-EVEN', value: t > lE.start + 3.2 ? '≈ 33%' : '?', color: '#30D158' },
+    ],
+  });
+};
+
+// Pipeline API: init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

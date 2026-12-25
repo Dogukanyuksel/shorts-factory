@@ -1,0 +1,275 @@
+<!doctype html>
+<!--
+  Kinetic Lab — 3D PBR: why a moving bicycle stays up. An uncontrolled bicycle is self-stable in a band of speeds:
+  about 4.3–6.0 m/s for the benchmark bicycle (Meijaard, Papadopoulos, Ruina & Schwab, Proc. R. Soc. A, 2007); drawn here at
+  5 m/s = 18 km/h. When it leans, the front wheel steers toward the lean, which drives the wheels back under the center
+  of mass. Kooijman et al., Science 332:339 (2011) built a riderless bike with counter-spinning wheels (gyro effect cancelled)
+  and the contact point slightly ahead of the steering axis (no trail) — it still balanced. Which design features make
+  a bike steer into the fall is still studied.
+  Model: φ'' = (g/h)φ − (v²/hL)·steer, steer = k1·φ + k2·φ', h = 0.6 m, L = 1.02 m; k1, k2 illustrative, lean exaggerated.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+let W = 720, H = 1280, FPS = 60, DUR = 28, HOOK = 'HOW DOES IT BALANCE?';
+let stage = null, built = false, cachedEvents = [], mats = null;
+const B = { hook: 0.25, still: 4.22, lean: 6.51, back: 10.58, sci: 15.55, verdict: 22.52 };
+const CAPS = [
+  [B.hook, 'NO RIDER. HOW?'],
+  [B.still, 'STANDING STILL: IT TIPS'],
+  [B.lean, 'IT LEANS → IT STEERS'],
+  [B.back, 'WHEELS MOVE BACK UNDER'],
+  [B.sci, 'GYRO EFFECT CANCELLED'],
+  [B.sci + 4.2, 'STILL BALANCED'],
+  [B.verdict, 'IT STEERS INTO THE FALL'],
+  [B.verdict + 2.7, "COMMENT 'BIKE'"],
+];
+const R = 0.34, ZR = -0.5, ZF = 0.52, HC = 0.6, WB = 1.02, SPEED = 5;
+const HEAD_TOP = V(0, 0.86, 0.32), AXIS = V(0, 0.86, 0.32 - 0.5995).normalize();
+let bike = null, steerG = null, rearW = null, frontW = null, cR = null, cF = null, road = null, com = null, plumb = null, foot = null, weight = null, nudge = null;
+let runA = null, runC = null, runE = null, runF = null;
+window.getEvents = () => cachedEvents;
+
+// Uncontrolled roll + self-steer, integrated once per run (deterministic): kicks = [[time, lean rate]]
+function simulate(kicks, T) {
+  const dt = 0.002, out = [];
+  let f = 0, w = 0, psi = 0, x = 0, z = 0, ki = 0;
+  for (let i = 0; i * dt <= T; i++) {
+    if (ki < kicks.length && i * dt >= kicks[ki][0]) { w += kicks[ki][1]; ki++; }
+    const s = 0.9 * f + 0.06 * w;
+    out.push([f, s, psi, x, z]);
+    w += ((9.81 / HC) * f - (SPEED * SPEED / (HC * WB)) * s) * dt;
+    f += w * dt;
+    psi += (SPEED * s / WB) * dt;
+    x -= SPEED * Math.sin(psi) * dt; z += SPEED * Math.cos(psi) * dt;
+  }
+  return (t) => out[Math.min(out.length - 1, Math.max(0, Math.round(t / dt)))];
+}
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+function tube(a, b, r, mat) {
+  const d = b.clone().sub(a);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 16), mat);
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
+  return m;
+}
+function wheel(rad, tireM, rimM, thick) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(rad - thick, thick, 14, 64).rotateY(Math.PI / 2), tireM));
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(rad - 2.4 * thick, thick * 0.55, 10, 64).rotateY(Math.PI / 2), rimM));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    g.add(tube(V(0, 0, 0), V(0, Math.cos(a) * (rad - 2.4 * thick), Math.sin(a) * (rad - 2.4 * thick)), 0.004, rimM));
+  }
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.09, 16).rotateZ(Math.PI / 2), rimM));
+  return g;
+}
+function arrow(color) {
+  const g = new THREE.Group(), m = mats.glow(color, 1.4);
+  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.22, 12), m); s.position.y = 0.11;
+  const h = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.1, 16), m); h.position.y = 0.27;
+  g.add(s, h);
+  return g;
+}
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 40, fogDensity: 0.09, floorY: -0.02, addGrid: false });
+  const { scene } = stage;
+  mats = createMaterials('physics');
+  // road: 1 m checker of lines, period 1 m so it can follow the bike in whole-metre steps
+  const tc = document.createElement('canvas'); tc.width = tc.height = 128;
+  const g2 = tc.getContext('2d');
+  g2.fillStyle = '#1b2536'; g2.fillRect(0, 0, 128, 128);
+  g2.strokeStyle = '#3c5a78'; g2.lineWidth = 4; g2.strokeRect(0, 0, 128, 128);
+  const tex = new THREE.CanvasTexture(tc);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40); tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
+  road = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
+  scene.add(road);
+  bike = new THREE.Group();
+  const tire = new THREE.MeshStandardMaterial({ color: 0x20242c, roughness: 0.75 });
+  const frame = new THREE.MeshStandardMaterial({ color: 0xff3b30, roughness: 0.3, metalness: 0.35, emissive: 0x7a1510, emissiveIntensity: 0.35 });
+  const bb = V(0, 0.3, -0.07), st = V(0, 0.76, -0.2), hb = V(0, 0.69, 0.375), ax = V(0, R, ZR);
+  bike.add(tube(bb, V(0, 0.86, -0.228), 0.018, frame), tube(st, HEAD_TOP.clone().lerp(hb, 0.25), 0.019, frame), tube(bb, hb, 0.021, frame), tube(HEAD_TOP, hb, 0.026, frame));
+  for (const s of [-1, 1]) {
+    bike.add(tube(bb.clone().setX(0.025 * s), ax.clone().setX(0.055 * s), 0.011, frame), tube(st.clone().setX(0.02 * s), ax.clone().setX(0.055 * s), 0.01, frame));
+  }
+  const seat = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.16, 6, 16).rotateX(Math.PI / 2), tire);
+  seat.position.set(0, 0.89, -0.21); seat.scale.set(1.3, 0.6, 1); bike.add(seat);
+  rearW = wheel(R, tire, mats.steel, 0.022); rearW.position.set(0, R, ZR); bike.add(rearW);
+  // steering assembly turns about the tilted head axis
+  steerG = new THREE.Group(); steerG.position.copy(HEAD_TOP);
+  const rel = (v) => v.clone().sub(HEAD_TOP);
+  frontW = wheel(R, tire, mats.primary, 0.022); frontW.position.copy(rel(V(0, R, ZF))); steerG.add(frontW);
+  const crown = rel(V(0, 0.7, 0.385));
+  for (const s of [-1, 1]) steerG.add(tube(crown.clone().setX(0.05 * s), rel(V(0.05 * s, R, ZF)), 0.012, mats.primary));
+  steerG.add(tube(crown.clone().setX(-0.055), crown.clone().setX(0.055), 0.014, mats.primary));
+  steerG.add(tube(V(0, 0, 0), V(0, 0.1, 0.02), 0.014, mats.steel), tube(V(-0.24, 0.1, 0.02), V(0.24, 0.1, 0.02), 0.013, mats.steel));
+  for (const s of [-1, 1]) steerG.add(tube(V(0.15 * s, 0.1, 0.02), V(0.25 * s, 0.1, 0.02), 0.019, tire));
+  bike.add(steerG);
+  // counter-spinning wheels of the 2011 experiment (simplified: coaxial with the road wheels)
+  const vio = mats.glow(0xbf5af2, 0.9);
+  cR = wheel(0.25, vio, vio, 0.014); cR.position.set(0.085, R, ZR); bike.add(cR);
+  cF = wheel(0.25, vio, vio, 0.014); cF.position.copy(rel(V(0.085, R, ZF))); steerG.add(cF);
+  scene.add(bike);
+  com = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 18), mats.glow(0xffd60a, 1.2)); scene.add(com);
+  plumb = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1, 8), mats.glow(0xffd60a, 1.2)); scene.add(plumb);
+  weight = new THREE.Mesh(new THREE.RingGeometry(0.045, 0.065, 32).rotateX(-Math.PI / 2), mats.glow(0xffd60a, 1.4)); scene.add(weight);
+  foot = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.006, 1.5), mats.glow(0x00f0ff, 1.4)); scene.add(foot);
+  nudge = arrow(0xffffff); nudge.rotation.z = Math.PI / 2; scene.add(nudge);
+  runA = simulate([[0.0, 0.9], [2.0, -1.2]], 5);
+  runC = simulate([[0.05, 2.3]], 3);
+  runE = simulate([[2.6, 1.3]], 8);
+  runF = simulate([[0.5, -1.3], [2.9, 1.2]], 7);
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 28;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  if (!built) buildScene();
+  cachedEvents = [
+    { t: B.still + 1.75, type: 'break', pitchIndex: 2, intensity: 0.5 },
+    { t: B.lean + 1.0, type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: B.back + 3.4, type: 'win', pitchIndex: 5, intensity: 0.4 },
+    { t: B.sci + 2.6, type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+  ];
+};
+
+// lean peaks at sim ≈ 0.40 s: 'lean' plays 0 → peak in slow motion, 'back' plays peak → upright
+const PEAK = 0.4;
+function stateAt(t) {
+  if (t < B.still) return { s: runA(t), roll: true };
+  if (t < B.lean) {
+    const u = Math.max(0, t - B.still - 0.55);
+    return { s: [Math.min(1.27, 0.035 * Math.cosh(Math.sqrt(9.81 / HC) * u)), 0, 0, 0, 0], roll: false };
+  }
+  if (t < B.back) return { s: runC(t < B.lean + 0.9 ? 0.05 * (t - B.lean) / 0.9 : lerp(0.05, PEAK, clamp((t - B.lean - 0.9) / 2.4, 0, 1))), roll: true, slow: true };
+  if (t < B.sci) return { s: runC(PEAK + 0.36 * Math.max(0, t - B.back - 0.5)), roll: true, slow: true };
+  if (t < B.verdict) return { s: runE(t - B.sci), roll: true };
+  return { s: runF(t - B.verdict), roll: true };
+}
+const tmpC = new THREE.Vector3();
+// fixed screen lines between the bike and the caption (fraction of frame height)
+function line(text, fy, color, size) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 6 * S; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, W * 0.46, H * fy); ctx.fillStyle = color; ctx.fillText(text, W * 0.46, H * fy);
+  ctx.restore();
+}
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+  const st = stateAt(t), [lean, steer, psi, x, z] = st.s;
+  bike.position.set(x, 0, z);
+  bike.rotation.set(0, -psi, 0); bike.rotateZ(lean);
+  steerG.quaternion.setFromAxisAngle(AXIS, -steer);
+  const spin = z / R;
+  rearW.rotation.x = spin; frontW.rotation.x = spin;
+  const sci = t >= B.sci && t < B.verdict;
+  cR.visible = cF.visible = sci && t > B.sci + 1.0;
+  cR.rotation.x = -spin; cF.rotation.x = -spin;
+  road.position.set(Math.round(x), 0, Math.round(z));
+  const show = t >= B.lean && t < B.sci;
+  bike.updateMatrixWorld(true);
+  tmpC.set(0, HC, 0).applyMatrix4(bike.matrixWorld);
+  com.visible = plumb.visible = weight.visible = foot.visible = show;
+  com.position.copy(tmpC);
+  plumb.scale.y = tmpC.y; plumb.position.set(tmpC.x, tmpC.y / 2, tmpC.z);
+  weight.position.set(tmpC.x, 0.008, tmpC.z);
+  foot.position.set(x, 0.004, z); foot.rotation.y = -psi;
+  const nu = (t0) => t > t0 - 0.45 && t < t0 + 0.35;
+  const kick = nu(B.lean + 0.9) || nu(B.sci + 2.6);
+  nudge.visible = kick;
+  nudge.position.set(x + 0.62 - 0.12 * smooth(0, 0.4, (t - (sci ? B.sci + 2.6 : B.lean + 0.9)) + 0.4), 0.72, z - 0.1);
+  // camera: front three-quarter; nearly head-on while lean and steer matter
+  const front = smooth(B.lean, B.lean + 0.8, t) * (1 - smooth(B.sci, B.sci + 1.0, t));
+  const az = lerp(0.72, 0.3, front) + 0.05 * Math.sin(t * 0.4) + 0.25 * smooth(B.verdict, DUR, t);
+  const dist = lerp(3.45, 3.25, front);
+  const el = lerp(0.62, 0.7, front);
+  stage.camera.position.set(x + Math.sin(az) * dist, el + 0.35, z + Math.cos(az) * dist);
+  stage.camera.lookAt(x, 0.36, z);
+  stage.renderTo(ctx, W, H);
+
+  const L1 = 0.705, L2 = 0.74;
+  if (t > 0.3 && t < B.still - 0.1) line('NO RIDER · ≈ 18 km/h', L1, '#00F0FF', 22);
+  if (t > B.still + 0.3 && t < B.lean - 0.05) line('0 km/h → NOTHING CATCHES IT', L1, '#FF3B30', 22);
+  if (kick) label('NUDGE', V(x + 0.6, 0.86, z - 0.1), '#FFFFFF', 20);
+  if (t > B.lean + 1.8 && t < B.back + 0.3) line('FRONT WHEEL TURNS INTO THE LEAN', L1, '#00F0FF', 21);
+  if (t > B.back + 0.5 && t < B.sci - 0.05) line('WHEELS CATCH UP WITH THE WEIGHT', L1, '#00F0FF', 21);
+  if (show && t > B.lean + 1.2) line('YELLOW = WEIGHT · CYAN = WHEEL LINE', L2, '#FFD60A', 17);
+  if (sci && t > B.sci + 1.2) { line('PURPLE WHEELS SPIN BACKWARD', L1, '#D9A3FF', 21); line('KOOIJMAN ET AL., SCIENCE, 2011 · SIMPLIFIED', L2, '#C9CED6', 16); }
+  if (t > B.verdict + 0.4) { line('WHY IT STEERS ITSELF: STILL STUDIED', L1, '#FFFFFF', 19); line('ONLY WORKS IN A BAND OF SPEEDS', L2, '#C9CED6', 16); }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHY A MOVING BIKE STAYS UP', subtitle: 'SIMPLIFIED MODEL · LEAN EXAGGERATED · CHAIN & PEDALS NOT SHOWN', progress: p,
+    metrics: [
+      { label: st.slow ? 'SPEED (SLOW MOTION)' : 'SPEED', value: st.roll ? '18 km/h' : '0 km/h', color: '#FFFFFF' },
+      { label: 'LEAN', value: Math.abs(lean) < 0.03 ? 'UPRIGHT' : st.roll ? 'LEANING' : 'FALLING', color: Math.abs(lean) < 0.03 ? '#30D158' : '#FFD60A' },
+      { label: 'FRONT WHEEL', value: Math.abs(steer) < 0.03 ? 'STRAIGHT' : 'STEERING', color: '#00F0FF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, cc] of CAPS) if (t >= ct) cap = cc;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.8;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

@@ -73,7 +73,8 @@ export type PhysicsNiche =
   | "rubber-vs-clay"
   | "rubber-band-snap"
   | "magnifier-leaf"
-  | "balloon-static";
+  | "balloon-static"
+  | "bike-stays-up";
 
 export type PhysicsJob = {
   id: string;
@@ -217,6 +218,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Rub a balloon on your hair and it sticks to a wall. Rubbing moves electrons from your hair onto the rubber, so the balloon ends up with extra negative charge (and your hair slightly positive). The wall is neutral, but near the balloon the electrons in its molecules get nudged slightly away, leaving the surface closest to the balloon a little positive. That nearby positive charge pulls harder than the farther negative charge pushes, so the balloon is pressed to the wall, and friction holds its weight. Charges drawn huge and few; not to scale.\n\n#shorts #physics #staticelectricity #science #electricity",
     tags: ["why does a balloon stick to the wall", "static electricity", "balloon static experiment", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bike-stays-up-seed351",
+    channel: "physics",
+    niche: "bike-stays-up",
+    seed: 351,
+    seconds: 28,
+    hook: "HOW DOES IT BALANCE?",
+    narration:
+      "Push an empty bike fast enough and it balances itself. How? Standing still, it just tips over. But when a rolling bike leans, its front wheel turns the same way. That steers the wheels back underneath the falling weight, and the bike stands up again. Spinning wheels help, but in 2011 researchers cancelled that gyroscope effect, and their bike still balanced. So the real trick is steering into the fall. Comment BIKE.",
+    title: "Why a Moving Bike Balances Without a Rider",
+    description:
+      "Push an empty bike fast enough and it can balance itself. When it leans, the front wheel turns the same way, which steers the wheels back under the falling weight. A well-studied benchmark bicycle does this between about 4.3 and 6 m/s (Meijaard et al., 2007); we show 18 km/h. Spinning wheels act like gyroscopes and help, but in 2011 researchers built a bike with counter-spinning wheels that cancelled the effect, and it still balanced (Kooijman et al., Science). Exactly which design features make a bike steer itself is still studied. Simplified model; lean exaggerated; chain and pedals not shown.\n\n#shorts #physics #bicycle #science #balance",
+    tags: ["why does a bike stay up", "self balancing bicycle", "bicycle physics", "gyroscopic effect", "shorts"],
     categoryId: "28",
   },
   {
@@ -1140,6 +1156,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "A speaker turns electricity into sound, but what actually moves? Behind the cone sits a strong permanent magnet with a narrow gap. A coil of copper wire, glued to the back of the cone, sits in that gap. The music signal is a current that flips back and forth, so the coil is pushed out and pulled in, and the cone moves with it. The cone shoves the air in waves of squeezed and stretched air: that's sound. A 440 Hz note is 440 pushes a second; human hearing covers roughly 20 to 20,000 Hz. Cutaway view; motion hugely slowed and enlarged; spider and frame not shown; no brand implied. Simplified educational model.\n\n#shorts #speaker #sound #engineering #howitworks",
     tags: ["how does a speaker work", "speaker cone explained", "voice coil magnet", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-catalytic-converter",
+    channel: "explainer",
+    episode: "catalytic-converter",
+    title: "What a Catalytic Converter Does to Exhaust",
+    description:
+      "Engine exhaust carries carbon monoxide, nitrogen oxides and unburned fuel. Inside a catalytic converter it flows through a ceramic honeycomb with thousands of tiny channels, coated with specks of platinum, palladium and rhodium. On that metal, nitrogen oxides give up their oxygen and carbon monoxide takes it: 2 NO + 2 CO → N2 + 2 CO2. Unburned fuel reacts with oxygen to form carbon dioxide and water. The metals speed the reactions up without being used up. It needs heat, roughly 250 °C or more, so a cold start lets much more pollution through. Carbon dioxide still leaves the tailpipe. Molecules hugely enlarged; oxygen sensors and muffler not shown; no brand implied. Simplified educational model.\n\n#shorts #cars #engineering #chemistry #howitworks",
+    tags: ["how does a catalytic converter work", "catalytic converter explained", "car exhaust", "platinum palladium rhodium", "shorts"],
     categoryId: "27",
   },
 
@@ -2506,6 +2532,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "bike-stays-up": {
+    hooks: ["HOW DOES IT BALANCE?", "NO RIDER, NO FALL", "IT STEERS ITSELF"],
+    narrations: [
+      "When a rolling bike leans, its front wheel turns the same way and steers the wheels back under the weight.",
+      "In 2011 researchers cancelled the gyroscope effect of a bike's wheels, and it still balanced by itself.",
+    ],
+    titlePrefix: "Self-Balancing Bike",
+    topic: "why a moving bicycle stays up",
+  },
   "balloon-static": {
     hooks: ["WHY DOES IT STICK?", "A NEUTRAL WALL PULLS?", "STATIC, EXPLAINED"],
     narrations: [
@@ -2998,6 +3033,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "rubber-band-snap": "Rubber Band",
   "magnifier-leaf": "Magnifier",
   "balloon-static": "Balloon",
+  "bike-stays-up": "Bike",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -3074,6 +3110,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "rubber-band-snap": "GUESS WHAT'S INSIDE",
   "magnifier-leaf": "GUESS HOW MUCH HOTTER",
   "balloon-static": "TRY IT AT HOME",
+  "bike-stays-up": "GUESS WHAT CATCHES IT",
 };
 
 function formatEpisodeLabel(slug: string): string {

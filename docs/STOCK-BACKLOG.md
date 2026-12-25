@@ -35,7 +35,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] The 4% withdrawal rule — how long $1M lasts at 4% vs 6% withdrawals with an assumed return (label assumptions). → wealth-4-vs-6-withdrawal
 - [x] Roth vs traditional — same $6,000 at an assumed 22% tax now vs 12% in retirement; who keeps more. → wealth-tax-now-vs-later
 - [x] A $500 vs $2,000 car insurance deductible — premium saved per year vs the extra paid in one claim (labeled example premiums). → wealth-deductible-500-vs-2000
-- [ ] Extended warranty math — a $200 warranty on a $600 TV vs the chance it actually fails (cite failure-rate source).
+- [x] Extended warranty math — a $200 warranty on a $600 TV vs the chance it actually fails (cite failure-rate source). → `wealth-tv-warranty` (arıza oranı yerine başa baş olasılığı; %10 "ASSUMED")
 - [x] 529 plan growth — $100/month from birth to 18 at an assumed 6%; how much is growth. → atlandı (yayındaki "Saving $1 a Day From Birth to 18" ile neredeyse aynı)
 - [x] Credit card rewards vs carrying a balance — 2% cash back vs an assumed 22% APR on the same $1,000. → wealth-rewards-vs-interest
 - [x] Dollar-cost averaging — $500/month buying through a dip; average price paid vs the average market price. → wealth-dca-through-dip
@@ -93,7 +93,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Cutting an onion — it releases syn-propanethial-S-oxide, which irritates the eyes and triggers tears. → bio-onion-tears
 - [x] Sore muscles 1–2 days after a workout — delayed-onset muscle soreness usually peaks around 24–72 h. → `bio-sore-muscles`
 - [x] Wrinkly fingers in the bath — it's nerve-controlled (blood vessels narrow), not just skin soaking up water. → bio-wrinkly-fingers
-- [ ] A sneeze when you step into bright sunlight — the photic sneeze reflex (affects a sizable minority; label the estimate).
+- [x] A sneeze when you step into bright sunlight — the photic sneeze reflex (affects a sizable minority; label the estimate). → `bio-sun-sneeze`
 - [x] Stomach growling — muscle waves push gas and fluid along the gut (it happens when full, too). → bio-stomach-growl
 - [x] Why you yawn — leading hypothesis: brain cooling (label it as a hypothesis). → `bio-why-yawn`
 - [x] Why your eyes "see stars" when you rub them — pressure on the retina makes cells fire (pressure phosphenes). → `bio-rub-eyes-stars`
@@ -150,11 +150,11 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why a car crumple zone helps — same momentum change over 10× the time = 1/10 the force. → crumple-zone-seed331
 - [x] Throwing a ball at 45° goes farthest — but only without air (range ∝ sin 2θ). → throw-angle-45-seed328
 - [x] Boat in a pool: drop the anchor overboard and the water level falls (Archimedes). → anchor-pool-level-seed327
-- [ ] Why a spinning top stays up — angular momentum makes it precess instead of falling (until friction slows it).
+- [x] Why a spinning top stays up — angular momentum makes it precess instead of falling (until friction slows it). → atlandı (yayınlanmış gyroscope-3d ile aynı kavram)
 - [x] A tablecloth pulled out from under dishes — inertia + short contact time means little friction impulse. → tablecloth-yank-seed333
 - [x] Why a tightrope walker carries a long pole — a bigger moment of inertia slows any tipping. → `tightrope-pole-seed338`
 - [x] Sound vs light from a lightning strike — 343 m/s vs ~300,000 km/s; about 3 s per kilometer. → thunder-delay-seed330
-- [ ] Why a bike stays up when moving — steering geometry and gyroscopic effects (label: still studied).
+- [x] Why a bike stays up when moving — steering geometry and gyroscopic effects (label: still studied). → `bike-stays-up-seed351`
 - [x] Ice skater vs a car on ice — the same friction coefficient means the same stopping distance from the same speed. → atlandı (Double Your Speed, 4× the Braking Distance ile aynı kavram)
 - [x] Why the sky's water doesn't fall all at once — cloud droplets fall at ~1 cm/s; raindrops at ~9 m/s (drag vs size). → `cloud-vs-raindrop-seed344`
 - [x] Why a spinning ball curves — the Magnus effect: spin drags air so pressure differs on each side. → `magnus-curve-seed335`
@@ -195,7 +195,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] A plane's vacuum toilet — a pressure difference pulls waste to the tank. → dup (`explainer-airplane-vacuum-toilet`)
 - [x] How escalator steps flatten — two wheel tracks per step. → explainer-escalator-steps
 - [x] How a refrigerator moves heat — refrigerant evaporates inside (absorbs heat) and condenses outside (releases it). → explainer-refrigerator-heat
-- [ ] How a catalytic converter cleans exhaust — platinum-group metals turn CO, unburned fuel and NOx into CO2, water and N2.
+- [x] How a catalytic converter cleans exhaust — platinum-group metals turn CO, unburned fuel and NOx into CO2, water and N2. → `explainer-catalytic-converter`
 - [x] How a zipper locks — the slider's Y-channel wedges the teeth into each other. → explainer-zipper-teeth-lock
 - [x] How a hard drive reads data — the head flies a few nanometers above a platter spinning ~5,400–7,200 rpm. → explainer-hard-drive-head
 - [ ] What happens when a timing belt snaps — in an "interference" engine the open valves can hit the pistons.
