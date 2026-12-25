@@ -1997,6 +1997,21 @@
       },
       "publishedAt": "2026-12-25T16:01:32.157Z",
       "instagramMediaId": "18190069129426571"
+    },
+    {
+      "id": "bike-self-stable-seed351",
+      "channel": "physics",
+      "title": "Why a Bike Stays Up With Nobody on It",
+      "videoId": "NgHFJbL_RO0",
+      "url": "https://youtube.com/shorts/NgHFJbL_RO0",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-25T19:22:45.198Z",
+      "instagramMediaId": "17887530429631055"
     }
   ],
   "removedVideoIds": [
