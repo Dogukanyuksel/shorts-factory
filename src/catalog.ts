@@ -72,7 +72,8 @@ export type PhysicsNiche =
   | "bent-straw"
   | "rubber-vs-clay"
   | "rubber-band-snap"
-  | "magnifier-leaf";
+  | "magnifier-leaf"
+  | "balloon-static";
 
 export type PhysicsJob = {
   id: string;
@@ -201,6 +202,21 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Dig a straight tunnel through the Earth and jump in. You speed up as you fall, but the deeper you go the less Earth is below you, so gravity weakens — down to zero at the center, where you'd be moving about 7.9 km/s. You coast up the other side and arrive in about 42 minutes in a uniform-density model with no air. With Earth's real dense core it's closer to 38 minutes (Klotz, 2015). Then you fall back again. Simplified 3D model, not to scale.\n\n#shorts #physics #gravity #earth #science",
     tags: ["tunnel through the earth", "gravity train", "simple harmonic motion", "what if", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "balloon-static-seed350",
+    channel: "physics",
+    niche: "balloon-static",
+    seed: 350,
+    seconds: 28,
+    hook: "WHY DOES IT STICK?",
+    narration:
+      "Rub a balloon on your hair and it sticks to the wall. How? Rubbing moves tiny electrons from your hair onto the balloon. Now the balloon carries extra negative charge. Near the wall, it nudges the charges in the wall, pushing the negatives slightly away. That leaves the wall surface a little positive, and opposite charges attract. A tiny shift in charge holds the whole balloon up. Comment STATIC.",
+    title: "Why a Rubbed Balloon Sticks to the Wall",
+    description:
+      "Rub a balloon on your hair and it sticks to a wall. Rubbing moves electrons from your hair onto the rubber, so the balloon ends up with extra negative charge (and your hair slightly positive). The wall is neutral, but near the balloon the electrons in its molecules get nudged slightly away, leaving the surface closest to the balloon a little positive. That nearby positive charge pulls harder than the farther negative charge pushes, so the balloon is pressed to the wall, and friction holds its weight. Charges drawn huge and few; not to scale.\n\n#shorts #physics #staticelectricity #science #electricity",
+    tags: ["why does a balloon stick to the wall", "static electricity", "balloon static experiment", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -1114,6 +1130,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Roll a ball under a closing garage door and it stops and goes back up. Near the floor, usually about 15 cm (6 inches) up, two small photo-eye sensors face each other across the opening. One shines an invisible infrared beam; the other watches for it. If anything blocks the beam while the door is closing, the signal stops, and the opener stops the motor and runs the door back up. In the US, openers have required this kind of entrapment protection since 1993. The beam is drawn red here; the opener's separate force-sensing reverse is not shown; no brand implied. Simplified educational model.\n\n#shorts #garagedoor #sensors #engineering #howitworks",
     tags: ["garage door safety sensor", "photo eye sensor", "how garage door sensors work", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-speaker-cone",
+    channel: "explainer",
+    episode: "speaker-cone",
+    title: "How a Speaker Turns Electricity Into Sound",
+    description:
+      "A speaker turns electricity into sound, but what actually moves? Behind the cone sits a strong permanent magnet with a narrow gap. A coil of copper wire, glued to the back of the cone, sits in that gap. The music signal is a current that flips back and forth, so the coil is pushed out and pulled in, and the cone moves with it. The cone shoves the air in waves of squeezed and stretched air: that's sound. A 440 Hz note is 440 pushes a second; human hearing covers roughly 20 to 20,000 Hz. Cutaway view; motion hugely slowed and enlarged; spider and frame not shown; no brand implied. Simplified educational model.\n\n#shorts #speaker #sound #engineering #howitworks",
+    tags: ["how does a speaker work", "speaker cone explained", "voice coil magnet", "engineering explained", "shorts"],
     categoryId: "27",
   },
 
@@ -2480,6 +2506,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "balloon-static": {
+    hooks: ["WHY DOES IT STICK?", "A NEUTRAL WALL PULLS?", "STATIC, EXPLAINED"],
+    narrations: [
+      "Rubbing moves electrons from your hair to the balloon, leaving it negatively charged.",
+      "The balloon nudges the wall's electrons away, so the nearby surface turns slightly positive.",
+    ],
+    titlePrefix: "Static",
+    topic: "why a rubbed balloon sticks to a wall",
+  },
   "magnifier-leaf": {
     hooks: ["HOW DOES A LENS BURN?", "SAME SUN, SMALLER SPOT", "≈ 2,900× CONCENTRATED"],
     narrations: [
@@ -2962,6 +2997,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "rubber-vs-clay": "Rubber vs Clay",
   "rubber-band-snap": "Rubber Band",
   "magnifier-leaf": "Magnifier",
+  "balloon-static": "Balloon",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -3037,6 +3073,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "rubber-vs-clay": "GUESS WHICH ONE BOUNCES",
   "rubber-band-snap": "GUESS WHAT'S INSIDE",
   "magnifier-leaf": "GUESS HOW MUCH HOTTER",
+  "balloon-static": "TRY IT AT HOME",
 };
 
 function formatEpisodeLabel(slug: string): string {

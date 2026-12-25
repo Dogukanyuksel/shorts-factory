@@ -1,0 +1,153 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: the same $10,000 savings at 0.01% APY vs 4% APY (EXAMPLE rates, labelled). APY already
+  includes compounding. Interest earned: year 1 → $1 vs $400; after 5 years (rate held constant, no deposits or
+  withdrawals) → $5 vs ≈ $2,167. Real rates vary by account and change over time; taxes and fees not counted. No bank,
+  account or product implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Your savings can sit at 0.01 percent or 4 percent. Does the choice matter?", caption: 'DOES THE RATE MATTER?' },
+  { id: 'setup', text: "Example: ten thousand dollars, left alone, in two accounts.", caption: '$10,000 · TWO RATES' },
+  { id: 'year', text: "After one year, 0.01 percent pays about one dollar. 4 percent pays about four hundred.", caption: '$1 vs $400' },
+  { id: 'five', text: "Keep those rates for five years, and it's about five dollars versus two thousand one hundred sixty seven.", caption: '5 YEARS: $5 vs ≈ $2,167' },
+  { id: 'why', text: "The interest itself starts earning interest. That's compounding.", caption: 'INTEREST ON INTEREST' },
+  { id: 'verdict', text: "Same money, different rate. Rates change, so check yours. Comment RATE.", caption: "COMMENT 'RATE'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const FLOOR = -0.85, AX = -0.42, BX = 0.42, BW = 0.4, HU = 0.0005;
+const LOW = [0, 1, 2, 3, 4, 5], HIGH = [0, 400, 816, 1248.64, 1698.59, 2166.53];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let barA = null, barB = null, layers = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+function slab(color) {
+  const g = new THREE.BoxGeometry(BW, 1, 0.3);
+  g.translate(0, 0.5, 0);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.55, emissive: color, emissiveIntensity: 0.15 }));
+  m.add(addXrayEdges(g, 0xffffff, 0.45));
+  return m;
+}
+const interp = (arr, y) => { const i = Math.min(4, Math.floor(y)), f = y - i; return arr[i] + (arr[i + 1] - arr[i]) * f; };
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.02 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.05, 0.6), mats.darkMetal);
+  base.position.set(0, FLOOR - 0.025, 0);
+  scene.add(base);
+  barA = slab(0x8e8e93); barB = slab(0x30d158);
+  barA.position.set(AX, FLOOR, 0); barB.position.set(BX, FLOOR, 0);
+  scene.add(barA, barB);
+  // year-by-year interest layers on the 4% bar: each year's slice, the later ones partly "interest on interest"
+  for (let y = 1; y <= 5; y++) {
+    const g = new THREE.BoxGeometry(BW + 0.02, 0.006, 0.32);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xffd60a, emissive: 0xffd60a, emissiveIntensity: 0.6 }));
+    m.position.set(BX, FLOOR + HIGH[y] * HU, 0);
+    scene.add(m); layers.push(m);
+  }
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('year', 2).start + 1.4), type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('five', 3).start + 3.2), type: 'win', intensity: 0.5 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lS = getLine('setup', 1), lY = getLine('year', 2), lF = getLine('five', 3), lW = getLine('why', 4), lV = getLine('verdict', 5);
+  // years elapsed: hook preview 0→5, reset, 0→1 in 'year', 1→5 in 'five'
+  let yr = 0;
+  if (t < lS.start) yr = 5 * smooth(0.5, 3.0, t);
+  else if (t < lY.start) yr = 0;
+  else if (t < lF.start) yr = smooth(lY.start + 0.3, lY.start + 1.6, t);
+  else yr = 1 + 4 * smooth(lF.start + 0.3, lF.start + 3.2, t);
+  const a = interp(LOW, yr), b = interp(HIGH, yr);
+  barA.scale.y = Math.max(0.004, a * HU);
+  barB.scale.y = Math.max(0.004, b * HU);
+  layers.forEach((m, i) => { m.visible = yr >= i + 1 - 0.001 && t > lF.start; });
+  const target = V(0.0, FLOOR + 0.72, 0);
+  const dist = 4.6;
+  const ang = 0.16 + 0.05 * Math.sin(t * 0.3);
+  stage.camera.position.set(Math.sin(ang) * dist, target.y + 0.45, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const top = V(0, FLOOR - 0.34, 0.3);
+  label('0.01% APY', V(AX, FLOOR - 0.14, 0.3), '#AEAEB2', 15);
+  label('4% APY', V(BX, FLOOR - 0.14, 0.3), '#30D158', 15);
+  if (t > lS.start + 0.4) {
+    label('+$' + a.toFixed(0), V(AX, FLOOR + a * HU + 0.12, 0.2), '#AEAEB2', 19);
+    label('+$' + Math.round(b).toLocaleString('en-US'), V(BX, FLOOR + b * HU + 0.12, 0.2), '#30D158', 19);
+  }
+  if (t > lS.start + 0.4 && t < lY.start + 0.3) label('$10,000 EACH · LEFT ALONE (EXAMPLE)', top, '#FFFFFF', 15);
+  if (t > lY.start + 0.4) label('YEAR ' + Math.min(5, Math.floor(yr + 0.001)) + ' · INTEREST EARNED', V(0, 0.72, 0), '#FFD60A', 15);
+  if (t > lW.start + 0.4 && t < lV.start + 0.3) label('EACH YEAR\'S SLICE GETS BIGGER', top, '#FFFFFF', 15);
+  if (t > lV.start + 0.4) { label('RATES VARY & CHANGE · CHECK YOURS', top, '#FFD60A', 15); label('TAXES & FEES NOT COUNTED', V(0, FLOOR - 0.48, 0.3), "#9AA4B2", 13); }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'THE SAME $10,000 AT TWO RATES', subtitle: 'EXAMPLE APYs · RATE HELD FIXED · NO BANK OR PRODUCT IMPLIED', progress: p,
+    metrics: [
+      { label: '0.01% APY', value: '+$' + a.toFixed(0), color: '#AEAEB2' },
+      { label: '4% APY', value: '+$' + Math.round(b).toLocaleString('en-US'), color: '#30D158' },
+      { label: 'YEARS', value: yr.toFixed(1), color: '#FFD60A' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

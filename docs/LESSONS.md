@@ -131,3 +131,13 @@ processed: yt:UgyuuE-rNcdWdXJ59tt4AaABAg
   gibi kanıtsız bir yanılgı varsayımıyla açılmaz.
 
 processed: yt:UgwGLy5HD3gXvVJR1A14AaABAg
+
+### 2026-12-25 · EKSİK (süre ayrımı) — "Benimki dakikalar/saniyeler içinde geçiyor?"
+- Yorum (Bio Mechanics, bio-eyelid-twitch): "Mine fades in minutes/seconds?"
+- Değerlendirme: Haklı. "Fades in days–weeks" yalnızca ara ara tekrarlayan dönemin süresiydi; tek bir seğirme saniyeler–dakikalar
+  sürer. İki farklı süre tek cümlede birleşince izleyicinin kendi deneyimiyle çelişti.
+- Düzeltme: 'fades' satırı "Each twitch lasts seconds to minutes. The on-and-off spells usually stop within days or weeks.";
+  ekranda iki ayrı etiket; açıklama da aynı ayrımı yapıyor.
+- Kural → QA: Bio'da bir belirtinin süresini verirken tek ataktaki süre ile tekrarlayan dönemin süresini ayrı söyle.
+
+processed: yt:UgyUFbxem7MWSP0H3nV4AaABAg

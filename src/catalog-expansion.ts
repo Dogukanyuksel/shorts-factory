@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2026-12-25, tur 1) — kuyruğun başında.
+  {
+    id: "wealth-savings-rate",
+    channel: "wealth",
+    episode: "wealth-savings-rate",
+    title: "$10,000 at 0.01% vs 4%: What Five Years Pays",
+    description:
+      "Example rates: the same $10,000 left alone at 0.01% APY or at 4% APY. After one year, that's about $1 of interest vs about $400. Keep those rates for five years, with no deposits or withdrawals, and it's about $5 vs about $2,167, because the interest itself starts earning interest. Real rates vary by account and change over time, so check what yours pays. Taxes and fees not counted. No bank, account or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #savings #compoundinterest #personalfinance",
+    tags: ["savings account interest rate", "apy explained", "compound interest example", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-24, tur 3) — kuyruğun başında.
   {
     id: "wealth-led-vs-old-bulb",
@@ -154,6 +165,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
   },
+  // Stok (2026-12-25, tur 1) — kuyruğun başında.
+  {
+    id: "bio-pupils-dark",
+    channel: "bio",
+    episode: "bio-pupils-dark",
+    title: "Why Your Pupils Get Bigger in the Dark",
+    description:
+      "Your iris, the colored part of your eye (about 12 mm across), is a ring of muscle with a hole in the middle: the pupil. In bright light, a ring-shaped muscle squeezes the pupil down to about 2 to 4 mm. In the dark, spoke-like muscles pull it open to about 4 to 8 mm. Going from 3 mm to 7 mm gives the light about 5 times more area to get in, so you can see more in dim light. Sizes vary with age. If your pupils suddenly change, or are different sizes, see a doctor. Front view simplified; the retina's slower dark adaptation not shown.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #eyes #humanbody #science",
+    tags: ["why do pupils dilate in the dark", "how the iris works", "pupil size explained", "human biology", "shorts"],
+    categoryId: "28",
+  },
   // Stok (2026-12-24, tur 3) — kuyruğun başında.
   {
     id: "bio-dizzy-spinning",
@@ -172,7 +194,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     episode: "bio-eyelid-twitch",
     title: "Why Your Eyelid Twitches on Its Own",
     description:
-      "A thin ring of muscle around your eye, the orbicularis oculi, closes your lids when you blink. In a common eyelid twitch, a few of its fibers fire in tiny bursts on their own, usually in the lower lid. It's often linked to being tired, stressed or having lots of caffeine, and it's usually harmless and fades on its own within days or weeks. If a twitch lasts more than a few weeks, closes your eye completely, or spreads to other parts of your face, see a doctor. Simplified eye; skin and other muscles not shown; twitch exaggerated.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #eyes #humanbody #science",
+      "A thin ring of muscle around your eye, the orbicularis oculi, closes your lids when you blink. In a common eyelid twitch, a few of its fibers fire in tiny bursts on their own, usually in the lower lid. It's often linked to being tired, stressed or having lots of caffeine, and it's usually harmless: each twitch lasts seconds to minutes, and the on-and-off spells usually stop on their own within days or weeks. If a twitch lasts more than a few weeks, closes your eye completely, or spreads to other parts of your face, see a doctor. Simplified eye; skin and other muscles not shown; twitch exaggerated.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #eyes #humanbody #science",
     tags: ["why does my eyelid twitch", "eyelid twitching explained", "eye twitch", "human biology", "shorts"],
     categoryId: "28",
   },

@@ -3,7 +3,7 @@
   Bio Mechanics — 3D PBR: why an eyelid twitches (eyelid myokymia). The orbicularis oculi, a ring-shaped muscle around
   the eye, closes the lids. In a common twitch a small group of its fibers contracts in brief, repeated, involuntary
   bursts, usually in the lower lid. Often associated with fatigue, stress and caffeine; usually harmless and resolves
-  on its own within days to weeks. Simplified eye; lid ripple and fiber glow exaggerated; skin and other muscles NOT
+  on its own: each twitch lasts seconds to minutes; the on-and-off spells usually stop within days to weeks. Simplified eye; lid ripple and fiber glow exaggerated; skin and other muscles NOT
   SHOWN. Lasting more than a few weeks, the lid closing fully, or spreading to other parts of the face → see a doctor.
 -->
 <meta charset="utf-8">
@@ -21,7 +21,7 @@ const SCRIPT = [
   { id: 'muscle', text: "A thin ring of muscle around your eye closes the lid when you blink.", caption: 'THE RING MUSCLE' },
   { id: 'burst', text: "In a twitch, a few of its fibers fire in tiny bursts on their own.", caption: 'A FEW FIBERS MISFIRE' },
   { id: 'links', text: "It's often linked to being tired, stressed, or having lots of caffeine.", caption: 'TIRED · STRESS · CAFFEINE' },
-  { id: 'fades', text: "It's usually harmless and fades on its own within days or weeks.", caption: 'USUALLY FADES' },
+  { id: 'fades', text: "Each twitch lasts seconds to minutes. The on-and-off spells usually stop within days or weeks.", caption: 'SECONDS EACH · SPELLS FADE' },
   { id: 'verdict', text: "Lasting weeks, closing your eye, or spreading? See a doctor. Comment BLINK.", caption: "COMMENT 'BLINK'" },
 ];
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
@@ -146,7 +146,8 @@ window.renderFrame = function (t) {
   if (t > lB.start + 0.6 && t < lL.start + 0.2) label('A FEW FIBERS FIRE IN BURSTS', below, '#FFFFFF', 16);
   if (t > lB.start + 1.0 && t < lL.end) label('USUALLY THE LOWER LID', below2, '#9AA4B2', 14);
   if (t > lL.start + 0.4 && t < lF.start + 0.2) label('OFTEN LINKED: TIRED · STRESS · CAFFEINE', below, '#FFFFFF', 15);
-  if (t > lF.start + 0.4 && t < lV.start + 0.2) label('USUALLY HARMLESS · FADES IN DAYS–WEEKS', below, '#34C759', 15);
+  if (t > lF.start + 0.4 && t < lV.start + 0.2) label('EACH TWITCH: SECONDS TO MINUTES', below, '#FFFFFF', 15);
+  if (t > lF.start + 1.2 && t < lV.start + 0.2) label('ON-AND-OFF SPELLS: USUALLY GONE IN DAYS–WEEKS', V(0, EC.y - 1.2, 0.3), '#34C759', 14);
   if (t > lV.start + 0.6) {
     label('LASTS WEEKS · CLOSES THE EYE · SPREADS?', below, '#FFFFFF', 15);
     label('SEE A DOCTOR', below2, '#FF2D55', 19);
