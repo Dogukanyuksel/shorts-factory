@@ -1,0 +1,159 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: why your pupils get bigger in the dark. The iris (≈ 12 mm across) has two smooth muscles:
+  the sphincter pupillae (a ring around the pupil) constricts it in bright light; the dilator pupillae (radial fibers)
+  widens it in dim light. Typical adult pupil ≈ 2–4 mm in bright light, ≈ 4–8 mm in the dark (varies with age).
+  Example 3 mm → 7 mm ≈ 5.4× the opening area. Pupil drawn to scale against the iris; front view simplified; the retina's
+  slower dark adaptation NOT SHOWN. Sudden changes or unequal pupils → see a doctor.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "Walk into a dark room and your pupils get bigger. What opens them?", caption: 'WHAT OPENS THEM?' },
+  { id: 'iris', text: "The colored iris is a ring of muscle with a hole in the middle: the pupil.", caption: 'IRIS = MUSCLE RING' },
+  { id: 'bright', text: "In bright light, a ring-shaped muscle squeezes the pupil to about two to four millimeters.", caption: 'BRIGHT: ≈ 2–4 mm' },
+  { id: 'dark', text: "In the dark, spoke-like muscles pull it open to about four to eight millimeters.", caption: 'DARK: ≈ 4–8 mm' },
+  { id: 'more', text: "A wider opening lets in several times more light, so you can see more.", caption: 'SEVERAL × MORE LIGHT' },
+  { id: 'verdict', text: "Sudden pupil changes, or pupils of different sizes? See a doctor. Comment PUPIL.", caption: "COMMENT 'PUPIL'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const RI = 0.42, NF = 28, EY = 0.1;
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let pupil = null, sph = null, fibers = [], beam = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// pupil diameter in mm over time (iris = 12 mm)
+function dmm(t) {
+  const lI = getLine('iris', 1), lB = getLine('bright', 2), lD = getLine('dark', 3), lV = getLine('verdict', 5);
+  if (t < lI.start) return lerp(3, 7, smooth(0.8, 2.6, t));
+  if (t < lB.start) return lerp(7, 5, smooth(lI.start, lI.start + 1.0, t));
+  if (t < lD.start) return lerp(5, 3, smooth(lB.start + 0.2, lB.start + 2.0, t));
+  if (t < lV.start) return lerp(3, 7, smooth(lD.start + 0.2, lD.start + 2.4, t));
+  return lerp(7, 5, smooth(lV.start, lV.start + 1.2, t));
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 40, fogDensity: 0.01, floorY: -1.0 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.72, 48, 32), new THREE.MeshStandardMaterial({ color: 0xf1ede6, roughness: 0.45 }));
+  sclera.position.set(0, EY, -0.72);
+  scene.add(sclera);
+  const iris = new THREE.Mesh(new THREE.RingGeometry(0.0, RI, 64), new THREE.MeshStandardMaterial({ color: 0x2f6f8f, roughness: 0.6 }));
+  iris.position.set(0, EY, 0.005);
+  scene.add(iris);
+  for (let i = 0; i < NF; i++) {
+    const g = new THREE.BoxGeometry(0.008, 1, 0.004); g.translate(0, 0.5, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x7cc4e0, emissive: 0x34c759, emissiveIntensity: 0, roughness: 0.5 }));
+    m.rotation.z = (i / NF) * Math.PI * 2;
+    m.position.set(0, EY, 0.012);
+    scene.add(m); fibers.push(m);
+  }
+  sph = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 10, 64), new THREE.MeshStandardMaterial({ color: 0xc77d5a, emissive: 0xff2d55, emissiveIntensity: 0, roughness: 0.5 }));
+  sph.position.set(0, EY, 0.016);
+  scene.add(sph);
+  pupil = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: 0x020203 }));
+  pupil.position.set(0, EY, 0.02);
+  scene.add(pupil);
+  beam = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.4, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  beam.rotation.x = -Math.PI / 2; beam.position.set(0, EY, 0.8);
+  scene.add(beam);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('bright', 2).start + 1.2), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('dark', 3).start + 1.4), type: 'bounce', pitchIndex: 3, intensity: 0.4 },
+    { t: Math.max(0.3, getLine('more', 4).start + 0.8), type: 'win', intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lI = getLine('iris', 1), lB = getLine('bright', 2), lD = getLine('dark', 3), lM = getLine('more', 4), lV = getLine('verdict', 5);
+  const d = dmm(t), rp = RI * d / 12;
+  pupil.scale.set(rp, rp, 1);
+  sph.scale.set(rp + 0.035, rp + 0.035, 1);
+  const tight = clamp((5 - d) / 2, 0, 1), wide = clamp((d - 5) / 2, 0, 1);
+  sph.material.emissiveIntensity = 1.6 * tight;
+  fibers.forEach((m) => { m.position.set(0, EY, 0.012); m.scale.y = RI - rp - 0.04; m.translateY(rp + 0.04); m.material.emissiveIntensity = 1.4 * wide; });
+  // light level: bright ↔ dim (brighter when the pupil is small)
+  const light = clamp((7 - d) / 4, 0, 1);
+  beam.material.opacity = 0.16 * light;
+  const ang = 0.05 * Math.sin(t * 0.3);
+  const target = V(0, 0.02, 0);
+  const dist = 4.3;
+  stage.camera.position.set(Math.sin(ang) * dist, target.y + 0.15, Math.cos(ang) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const r1 = V(0, -0.78, 0.3), r2 = V(0, -0.92, 0.3);
+  label('PUPIL ≈ ' + d.toFixed(1) + ' mm', V(0, EY + 0.86, 0.1), '#FFFFFF', 16);
+  if (t > lI.start + 0.4 && t < lB.start + 0.2) { label('IRIS ≈ 12 mm ACROSS', r1, '#7CC4E0', 15); label('PUPIL = THE HOLE (TO SCALE)', r2, '#FFFFFF', 14); }
+  if (t > lB.start + 0.4 && t < lD.start + 0.2) { label('RING MUSCLE SQUEEZES', r1, '#FF2D55', 16); label('BRIGHT LIGHT → ≈ 2–4 mm', r2, '#FFD60A', 14); }
+  if (t > lD.start + 0.4 && t < lM.start + 0.2) { label('SPOKE MUSCLES PULL OPEN', r1, '#34C759', 16); label('DARK → ≈ 4–8 mm', r2, '#FFFFFF', 14); }
+  if (t > lM.start + 0.4 && t < lV.start + 0.2) { label('3 mm → 7 mm ≈ 5× THE OPENING AREA', r1, '#FFD60A', 15); label('EXAMPLE · SIZES VARY WITH AGE', r2, '#9AA4B2', 13); }
+  if (t > lV.start + 0.4) { label('SUDDEN CHANGE OR UNEQUAL PUPILS?', r1, '#FFFFFF', 15); label('SEE A DOCTOR', r2, '#FF2D55', 19); }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY PUPILS GROW IN THE DARK', subtitle: 'FRONT VIEW · PUPIL TO SCALE WITH IRIS · SIMPLIFIED', progress: p,
+    metrics: [
+      { label: 'LIGHT', value: light > 0.6 ? 'BRIGHT' : light < 0.3 ? 'DIM' : 'MEDIUM', color: '#FFD60A' },
+      { label: 'PUPIL', value: d.toFixed(1) + ' mm', color: '#FFFFFF' },
+      { label: 'WORKING', value: tight > 0.3 ? 'RING MUSCLE' : wide > 0.3 ? 'SPOKE MUSCLES' : '—', color: tight > 0.3 ? '#FF2D55' : '#34C759' },
+    ],
+  });
+};
+// Pipeline API (src/publish-expansion.ts): init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

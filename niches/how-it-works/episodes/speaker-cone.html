@@ -1,0 +1,177 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": how a speaker makes sound (moving-coil driver, cutaway). A permanent ring
+  magnet with a pole piece makes a strong field across a narrow gap. The voice coil, glued to the cone's neck, sits in
+  that gap. The audio signal is an alternating current; the force on the coil flips with it (F = B·I·L), so the coil
+  and cone move in and out, compressing and rarefying the air → a pressure wave (sound). A 440 Hz tone = 440 cycles per
+  second; human hearing ≈ 20–20,000 Hz. Motion hugely slowed and enlarged; spider and frame NOT SHOWN. No brand.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: "A speaker turns electricity into sound. But what actually moves?", caption: 'WHAT MOVES?' },
+  { id: 'magnet', text: "Behind the cone sits a strong permanent magnet.", caption: 'A FIXED MAGNET' },
+  { id: 'coil', text: "A coil of wire on the back of the cone sits in the magnet's gap.", caption: 'A COIL IN THE GAP' },
+  { id: 'signal', text: "The music signal flips the current back and forth, so the coil is pushed and pulled.", caption: 'PUSH ↔ PULL' },
+  { id: 'air', text: "The cone shoves the air in waves. A 440 hertz note is 440 pushes a second.", caption: 'WAVES IN THE AIR' },
+  { id: 'verdict', text: "A coil, a magnet and a cone make the sound. Comment SPEAKER.", caption: "COMMENT 'SPEAKER'" },
+];
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const SX = -0.5, AMP = 0.035, WV = Math.PI * 2 * 1.1, KX = Math.PI * 2 / 0.42, X0 = SX + 0.2;
+const HALF = [Math.PI / 2, Math.PI];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let spk = null, mover = null, coil = null, air = [], arrow = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+// lathe profile (r, y) → half solid of revolution (back half, z ≤ 0) so the cut faces the camera
+function lathe(pts, mat) {
+  const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 64, HALF[0], HALF[1]);
+  const m = new THREE.Mesh(g, mat);
+  m.material.side = THREE.DoubleSide;
+  return m;
+}
+function ring(r0, r1, y0, y1, mat) { return lathe([[r0, y0], [r1, y0], [r1, y1], [r0, y1], [r0, y0]], mat); }
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -1.0 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  spk = new THREE.Group();
+  const magM = new THREE.MeshStandardMaterial({ color: 0x3a3a3a, roughness: 0.6, metalness: 0.3 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.35, metalness: 0.85 });
+  spk.add(ring(0.13, 0.3, -0.46, -0.31, magM));            // ring magnet
+  spk.add(ring(0.0, 0.3, -0.5, -0.46, steel));             // back plate
+  spk.add(ring(0.0, 0.09, -0.46, -0.2, steel));            // pole piece
+  spk.add(ring(0.12, 0.3, -0.31, -0.27, steel));           // top plate (gap r 0.09–0.12)
+  const frame = ring(0.54, 0.58, 0.17, 0.2, steel);        // front rim only
+  spk.add(frame);
+  mover = new THREE.Group();
+  coil = ring(0.1, 0.112, -0.3, -0.12, new THREE.MeshStandardMaterial({ color: 0xc26b2a, roughness: 0.35, metalness: 0.8, emissive: 0xff9500, emissiveIntensity: 0 }));
+  mover.add(coil);
+  const paper = new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.8 });
+  mover.add(lathe([[0.112, -0.12], [0.5, 0.17], [0.5, 0.185], [0.112, -0.105]], paper));
+  mover.add(lathe([[0.0, -0.03], [0.06, -0.045], [0.11, -0.1], [0.112, -0.105]], new THREE.MeshStandardMaterial({ color: 0x1f1f1f, roughness: 0.6 })));
+  const sur = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.02, 10, 48, Math.PI), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9, side: THREE.DoubleSide }));
+  sur.rotation.x = Math.PI / 2; sur.position.y = 0.18; sur.rotation.z = Math.PI;
+  mover.add(sur);
+  spk.add(mover);
+  spk.rotation.z = -Math.PI / 2;           // axis y → +x (cone faces right)
+  spk.position.set(SX, 0, 0);
+  scene.add(spk);
+  const aM = mats.glow(0x38bdf8, 1.1);
+  for (let i = 0; i < 17; i++) for (let j = 0; j < 11; j++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), aM);
+    m.userData = { x: X0 + 0.06 + 0.05 * i, y: -0.5 + 0.1 * j };
+    scene.add(m); air.push(m);
+  }
+  arrow = new THREE.Group();
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 10), mats.glow(0xffd60a, 1.6));
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.08, 14), mats.glow(0xffd60a, 1.6));
+  arrow.add(sh, hd); arrow.userData = { sh, hd };
+  scene.add(arrow);
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.2, getLine('signal', 3).start + 0.8), type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: Math.max(0.3, getLine('air', 4).start + 0.8), type: 'win', intensity: 0.4 },
+  ];
+};
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lM = getLine('magnet', 1), lC = getLine('coil', 2), lS = getLine('signal', 3), lA = getLine('air', 4), lV = getLine('verdict', 5);
+  // signal on in the hook (preview) and from 'signal' on; slower swing while explaining push/pull
+  const on = t < lM.start ? smooth(0.2, 0.6, t) * (1 - smooth(lM.start - 0.5, lM.start, t)) : smooth(lS.start + 0.3, lS.start + 0.9, t);
+  const wv = t > lS.start && t < lA.start ? WV * 0.55 : WV;
+  const ph = wv * t;
+  const d = AMP * on * Math.sin(ph);
+  mover.position.y = d;
+  const I = on * Math.cos(ph);
+  coil.material.emissiveIntensity = 1.4 * Math.abs(I);
+  air.forEach((m) => {
+    const u = m.userData, k = clamp((t - lS.start - 0.6) * 0.9 - (u.x - X0), 0, 1);
+    const wa = t < lM.start ? on : (t > lA.start - 0.8 ? 1 : 0.0) * k;
+    m.position.set(u.x + 0.028 * wa * Math.sin(ph - KX * (u.x - X0)), u.y, 0);
+    m.visible = t < lM.start || t > lS.start + 0.6;
+  });
+  const showF = Math.abs(I) > 0.3 && t > lS.start + 0.4 && t < lA.start + 0.5;
+  arrow.visible = showF;
+  if (showF) { const L = 0.18 * Math.abs(I); arrow.userData.sh.scale.y = L; arrow.userData.sh.position.y = L / 2; arrow.userData.hd.position.y = L + 0.04; arrow.rotation.z = I > 0 ? -Math.PI / 2 : Math.PI / 2; arrow.position.set(SX - 0.2, 0.32, 0.1); }
+  const zoom = smooth(lM.start + 0.2, lM.start + 0.9, t) * (1 - smooth(lS.end - 0.6, lS.end, t));
+  globalThis.__ylabsZoom = zoom;
+  const target = V(lerp(0.0, SX - 0.15, zoom), lerp(0.05, 0.05, zoom), 0);
+  const dist = lerp(4.7, 2.9, zoom);
+  const ca = 0.12 + 0.04 * Math.sin(t * 0.3);
+  stage.camera.position.set(target.x + Math.sin(ca) * dist, target.y + 0.3, Math.cos(ca) * dist);
+  stage.camera.lookAt(target);
+  stage.renderTo(ctx, W, H);
+
+  const r1 = V(target.x, -0.62, 0.3), r2 = V(target.x, -0.74, 0.3);
+  if (t > lM.start + 0.6 && t < lC.start + 0.2) { label('PERMANENT MAGNET', V(SX - 0.38, -0.36, 0.1), '#FF9500', 15); label('STEEL POLE + PLATES', V(SX - 0.25, 0.42, 0.1), '#FFFFFF', 13); }
+  if (t > lC.start + 0.4 && t < lS.start + 0.2) { label('VOICE COIL (COPPER)', V(SX - 0.2, 0.3, 0.1), '#FF9500', 15); label('GLUED TO THE CONE · SITS IN THE GAP', r1, '#FFFFFF', 14); }
+  if (t > lS.start + 0.6 && t < lA.start + 0.2) { label(I > 0 ? 'CURRENT → COIL PUSHED OUT' : 'CURRENT FLIPS → PULLED IN', r1, '#FFD60A', 15); label('SLOWED DOWN A LOT', r2, '#9AA4B2', 13); }
+  if (t > lA.start + 0.4 && t < lV.start + 0.2) { label('SQUEEZED / STRETCHED AIR = SOUND', V(0.45, 0.66, 0), '#38BDF8', 14); label('440 Hz = 440 PUSHES A SECOND', r1, '#FFFFFF', 15); label('HEARING ≈ 20–20,000 Hz', r2, '#9AA4B2', 13); }
+  if (t > lV.start + 0.4) { label('MAGNET + COIL + CONE', r1, '#FF9500', 16); label('SPIDER & FRAME NOT SHOWN', r2, '#9AA4B2', 13); }
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW A SPEAKER MAKES SOUND', subtitle: 'CUTAWAY · MOTION SLOWED & ENLARGED · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'CURRENT', value: on < 0.1 ? 'OFF' : I > 0 ? '→' : '←', color: '#FFD60A' },
+      { label: 'CONE', value: on < 0.1 ? 'AT REST' : d > 0 ? 'OUT' : 'IN', color: '#FF9500' },
+      { label: 'AIR', value: t > lA.start || t < lM.start && on > 0.1 ? 'SOUND WAVES' : '—', color: '#38BDF8' },
+    ],
+  });
+};
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
