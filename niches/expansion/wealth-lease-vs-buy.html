@@ -1,0 +1,198 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR: leasing vs buying the same $30,000 car over 10 years. EXAMPLE numbers, all labelled:
+  lease: $400/month, back-to-back leases at the same price for 120 months, $0 down → $48,000, no car at the end.
+  buy: $30,000 loan, 7% APR, 60 months, $0 down → $594.04/month → $35,642; then ASSUMED $1,000/year repairs in years 6–10
+  → $40,642, and a 10-year-old car is still owned (resale value not counted). Year 5: $24,000 vs $35,642.
+  Totals cross at month (35,642 − 5,000) ÷ (400 − 83.33) ≈ 96.8, just after year 8. Insurance, tax, fuel, mileage fees and
+  routine maintenance not counted. Neutral: no brand, lender or product implied.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const SCRIPT = [
+  { id: 'hook', text: "Same car. Lease for 400 a month, or buy for about 600. Which costs less?", caption: 'LEASE OR BUY?' },
+  { id: 'race', text: "Watch ten years of payments stack up. At first, leasing is cheaper.", caption: 'LEASING STARTS CHEAPER' },
+  { id: 'five', text: "Year five: 24 thousand leasing, almost 36 buying. But the loan is paid off.", caption: 'YEAR 5: LOAN DONE' },
+  { id: 'cross', text: "Lease payments keep coming. Add a thousand a year for repairs, and buying still wins after year eight.", caption: 'THEY CROSS AFTER YEAR 8' },
+  { id: 'ten', text: "Year ten: 48 thousand leasing, under 41 buying. And the buyer keeps the car.", caption: '$48,000 vs $40,642' },
+  { id: 'verdict', text: "Leasing gets you a newer car every few years. Is that worth it to you? Comment LEASE.", caption: "COMMENT 'LEASE'" },
+];
+const PAY = 30000 * (0.07 / 12) / (1 - Math.pow(1 + 0.07 / 12, -60));
+const leaseAt = (m) => 400 * m;
+const buyAt = (m) => PAY * Math.min(m, 60) + (1000 / 12) * Math.max(0, m - 60);
+const SC = 1.05 / 48000, FLOOR = -0.62, XA = -0.5, XB = 0.5, TW = 0.62, CARS = [0xff9f0a, 0x38bdf8, 0xbf5af2, 0xff6b8a];
+let tA = null, tB = null, carA = null, carB = null, bills = [], lines10 = [];
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+// fixed screen line between the subject and the caption (fraction of frame height)
+function line(text, fy, color, size) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 6 * S; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, W * 0.46, H * fy); ctx.fillStyle = color; ctx.fillText(text, W * 0.46, H * fy);
+  ctx.restore();
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = makeEvents();
+};
+function makeEvents() {
+  return [
+    { t: Math.max(0.1, getLine('race', 1).start + 0.3), type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: Math.max(0.2, getLine('five', 2).start + 0.6), type: 'win', intensity: 0.4 },
+    { t: Math.max(0.3, crossT()), type: 'bounce', pitchIndex: 6, intensity: 0.45 },
+    { t: Math.max(0.4, getLine('ten', 4).start + 1.0), type: 'win', intensity: 0.45 },
+  ];
+}
+// month clock: 0 → 60 during 'race' + start of 'five', 60 → 108 in 'cross', → 120 at the start of 'ten'
+function monthAt(t) {
+  const r = getLine('race', 1), f = getLine('five', 2), c = getLine('cross', 3), n = getLine('ten', 4);
+  if (t < r.start) return 6 * clamp(t / r.start, 0, 1);
+  if (t < f.start) return lerp(6, 57, clamp((t - r.start) / (f.start - r.start), 0, 1));
+  if (t < c.start) return lerp(57, 60, smooth(f.start, f.start + 0.6, t));
+  if (t < n.start) return lerp(60, 108, clamp((t - c.start) / (n.start - c.start), 0, 1));
+  return lerp(108, 120, smooth(n.start, n.start + 1.0, t));
+}
+function crossT() { const c = getLine('cross', 3), n = getLine('ten', 4); return lerp(c.start, n.start, (96.8 - 60) / 48); }
+function makeCar(color) {
+  const g = new THREE.Group(), body = new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, metalness: 0.3, clearcoat: 0.8 });
+  const s = new THREE.Shape();
+  [[-0.3, 0.05], [-0.3, 0.13], [-0.27, 0.155], [-0.19, 0.165], [-0.11, 0.25], [0.07, 0.25], [0.16, 0.165], [0.28, 0.14], [0.3, 0.11], [0.3, 0.05]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.015, bevelSegments: 3 }); geo.translate(0, 0, -0.11);
+  g.add(new THREE.Mesh(geo, body));
+  const w = new THREE.Shape(); [[-0.165, 0.17], [-0.1, 0.235], [0.062, 0.235], [0.135, 0.17]].forEach(([x, y], i) => (i ? w.lineTo(x, y) : w.moveTo(x, y))); w.closePath();
+  const wg = new THREE.ExtrudeGeometry(w, { depth: 0.256, bevelEnabled: false }); wg.translate(0, 0, -0.128);
+  g.add(new THREE.Mesh(wg, new THREE.MeshStandardMaterial({ color: 0x0b1320, roughness: 0.15, metalness: 0.4 })));
+  const tire = new THREE.MeshStandardMaterial({ color: 0x15181d, roughness: 0.8 });
+  g.userData = { body, wheels: [] };
+  for (const x of [-0.185, 0.185]) for (const z of [-0.115, 0.115]) {
+    const wh = new THREE.Group(); wh.add(new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, 0.045, 28).rotateX(Math.PI / 2), tire));
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.05, 6).rotateX(Math.PI / 2), mats.steel); wh.add(hub);
+    wh.position.set(x, 0.058, z); g.add(wh); g.userData.wheels.push(wh);
+  }
+  return g;
+}
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.01, floorY: FLOOR - 0.06 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.05, 0.6), mats.darkMetal); base.position.y = FLOOR - 0.025; scene.add(base);
+  const tower = (x, c) => {
+    const g = new THREE.BoxGeometry(TW, 1, 0.34); g.translate(0, 0.5, 0);
+    const m = new THREE.Mesh(g, mats.glow(c, 0.22, 0.5, 0.1)); m.position.set(x, FLOOR, 0); scene.add(m); return m;
+  };
+  tA = tower(XA, 0xff9f0a); tB = tower(XB, 0x30d158);
+  const lm = new THREE.MeshBasicMaterial({ color: 0x0b1320, transparent: true, opacity: 0.55 });
+  for (let i = 1; i <= 9; i++) for (const x of [XA, XB]) { // $5,000 rungs
+    const l = new THREE.Mesh(new THREE.BoxGeometry(TW + 0.006, 0.006, 0.346), lm); l.position.set(x, FLOOR + i * 5000 * SC, 0); l.userData = { v: i * 5000, x }; scene.add(l); lines10.push(l);
+  }
+  carA = makeCar(CARS[0]); carB = makeCar(0x30d158); scene.add(carA, carB);
+  const bm = mats.glow(0x9be7a8, 0.35, 0.7, 0);
+  for (let i = 0; i < 12; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.012, 0.08), bm); scene.add(b); bills.push(b); }
+  built = true;
+}
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lR = getLine('race', 1), lF = getLine('five', 2), lC = getLine('cross', 3), lT = getLine('ten', 4), lV = getLine('verdict', 5);
+  const m = monthAt(t), a = leaseAt(m), b = buyAt(m), run = monthAt(t + 0.05) > m + 1e-4;
+  tA.scale.y = Math.max(0.002, a * SC); tB.scale.y = Math.max(0.002, b * SC);
+  lines10.forEach((l) => { l.visible = l.userData.v < (l.userData.x === XA ? a : b) - 300; });
+  const ya = FLOOR + a * SC, yb = FLOOR + b * SC;
+  // leased car is swapped for a new one every 36 months; the bought car just gets older
+  const lease = Math.min(3, Math.floor(m / 36)), since = m - lease * 36, pop = lease > 0 && since < 3 ? since / 3 : 1;
+  carA.userData.body.color.setHex(CARS[lease]);
+  carA.position.set(XA + (1 - smooth(0, 1, pop)) * -0.5, ya, 0); carA.scale.setScalar(lerp(0.3, 1, smooth(0, 1, pop)));
+  // the last lease ends: the car goes back
+  const back = smooth(lT.start + 2.2, lT.start + 3.4, t) * (t < lV.start ? 1 : 0);
+  carA.visible = back < 0.98 && t < lV.start; carA.position.x -= 0.75 * back; carA.scale.multiplyScalar(1 - 0.7 * back);
+  carB.position.set(XB, yb, 0);
+  carB.userData.body.color.setHex(0x30d158).lerp(new THREE.Color(0x5b6f60), 0.7 * clamp(m / 120, 0, 1));
+  carB.userData.body.roughness = lerp(0.3, 0.75, m / 120);
+  for (const c of [carA, carB]) { c.rotation.y = -0.35 + 0.12 * Math.sin(t * 0.8); c.userData.wheels.forEach((w) => { w.rotation.z = -t * 6; }); }
+  // bills drop on a tower only while it is being charged
+  bills.forEach((q, i) => {
+    const left = i % 2 === 0, on = run && (left || m < 60 || i % 6 === 1), u = (t * 1.3 + i / 12) % 1;
+    q.visible = on;
+    const top = left ? ya : yb, side = left ? XA - 0.42 : XB + 0.42;
+    q.position.set(lerp(side, left ? XA - 0.2 : XB + 0.2, u), top + 0.55 * (1 - u * u), 0.1); q.rotation.set(t * 3 + i, 0.4, (1 - u) * 1.4);
+  });
+  const az = 0.16 * Math.sin(t * 0.35), d = 4.05;
+  stage.camera.position.set(Math.sin(az) * d, 0.45, Math.cos(az) * d);
+  stage.camera.lookAt(0, 0.06, 0);
+  stage.renderTo(ctx, W, H);
+
+  const usd = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+  label('LEASE', V(XA, ya + 0.46, 0), '#FF9F0A', 22); label('BUY', V(XB, yb + 0.46, 0), '#30D158', 22);
+  label(usd(a), V(XA, ya + 0.36, 0), '#FFFFFF', 24); label(usd(b), V(XB, yb + 0.36, 0), '#FFFFFF', 24);
+  const L2 = 0.72;
+  if (t < lR.start) line('$400/MONTH vs $594/MONTH · SAME $30,000 CAR', L2, '#FFFFFF', 18);
+  else if (t < lF.start) line('NEW LEASED CAR EVERY 3 YEARS', L2, '#FF9F0A', 19);
+  else if (t < lC.start) line('LOAN PAID OFF: NO MORE $594', L2, '#30D158', 20);
+  else if (t < lT.start) line(m < 96.8 ? 'BUYER NOW PAYS ONLY REPAIRS' : 'LEASING NOW COSTS MORE', L2, m < 96.8 ? '#30D158' : '#FF9F0A', 20);
+  else if (t < lV.start) line('LEASE: NO CAR AT THE END · RESALE NOT COUNTED', L2, '#FFFFFF', 17);
+  else line('RATES, REPAIRS & PRICES VARY', L2, '#C9CED6', 19);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'LEASE vs BUY: 10 YEARS', subtitle: 'EXAMPLE · 7% LOAN, 5 YRS · ASSUMED $1,000/YR REPAIRS AFTER', progress: p,
+    metrics: [
+      { label: 'YEAR', value: (m / 12).toFixed(1), color: '#FFFFFF' },
+      { label: 'CHEAPER SO FAR', value: a < b ? 'LEASE' : 'BUY', color: a < b ? '#FF9F0A' : '#30D158' },
+      { label: 'GAP', value: usd(Math.abs(a - b)), color: '#FFD60A' },
+    ],
+  });
+};
+
+// Pipeline API: init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

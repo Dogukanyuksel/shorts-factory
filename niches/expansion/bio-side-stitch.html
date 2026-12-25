@@ -1,0 +1,205 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR: the side stitch (exercise-related transient abdominal pain, ETAP). About 70% of runners report
+  having had it in the past year (Morton & Callister, Sports Medicine 45:23–35, 2015). Cause NOT settled: the older idea is
+  diaphragm cramp / low blood flow; the review favours irritation of the parietal peritoneum, the thin lining of the belly
+  wall. A large meal or drink shortly before running makes it more likely. Usually fades after slowing or stopping.
+  Schematic front view (the body's right side is on the viewer's left); lungs, intestines and muscles NOT SHOWN; bounce exaggerated.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const SCRIPT = [
+  { id: 'hook', text: "You're running, and a sharp pain stabs under your ribs. What is that?", caption: 'WHAT IS THAT PAIN?' },
+  { id: 'name', text: "It's a side stitch. About seven in ten runners report having one in the past year.", caption: '≈ 7 IN 10 RUNNERS' },
+  { id: 'dia', text: "The old idea blames your diaphragm, the dome of muscle that pulls air in. Maybe it cramps.", caption: 'OLD IDEA: DIAPHRAGM' },
+  { id: 'lining', text: "A newer idea blames the thin lining of your belly, irritated as it rubs with every stride.", caption: 'NEWER IDEA: THE LINING' },
+  { id: 'meal', text: "Nobody has proved it yet. But a big meal or drink right before a run makes one more likely.", caption: 'NOT SETTLED YET' },
+  { id: 'verdict', text: "It usually fades when you slow down. Chest pain is different: get medical help. Comment STITCH.", caption: "COMMENT 'STITCH'" },
+];
+let body = null, organs = null, dia = null, lining = null, pain = null, stomach = null, liver = null, food = [], ribs = null, limbs = {}, headM = null;
+const PAIN = V(-0.33, -0.02, 0.2);
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+// fixed screen line between the subject and the caption (fraction of frame height)
+function line(text, fy, color, size) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 6 * S; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, W * 0.46, H * fy); ctx.fillStyle = color; ctx.fillText(text, W * 0.46, H * fy);
+  ctx.restore();
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = makeEvents();
+};
+function makeEvents() {
+  return [
+    { t: 1.2, type: 'break', intensity: 0.4 },
+    { t: Math.max(0.2, getLine('dia', 2).start + 0.8), type: 'bounce', pitchIndex: 4, intensity: 0.35 },
+    { t: Math.max(0.3, getLine('lining', 3).start + 0.8), type: 'bounce', pitchIndex: 5, intensity: 0.35 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 1.2), type: 'win', intensity: 0.35 },
+  ];
+}
+function limb(r, mat) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.82, 1, 20), mat), a = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat), b = new THREE.Mesh(new THREE.SphereGeometry(r * 0.84, 20, 14), mat);
+  const g = new THREE.Group(); g.add(m, a, b); g.userData = { m, a, b }; return g;
+}
+function setLimb(g, a, b) {
+  const d = b.clone().sub(a), u = g.userData;
+  u.m.scale.y = d.length(); u.m.position.copy(a).addScaledVector(d, 0.5); u.m.quaternion.setFromUnitVectors(V(0, -1, 0), d.normalize());
+  u.a.position.copy(a); u.b.position.copy(b);
+}
+// torso outline: [half width, y]
+const OUT = [[0.0, -0.74], [0.3, -0.7], [0.4, -0.52], [0.37, -0.25], [0.37, 0.0], [0.43, 0.3], [0.47, 0.55], [0.4, 0.68], [0.14, 0.76], [0.11, 0.9], [0.0, 0.9]];
+function lathe(pts, scale, mat, flat) {
+  const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => V(x, y)), false, 'centripetal');
+  const m = new THREE.Mesh(new THREE.LatheGeometry(c.getPoints(80).map((q) => new THREE.Vector2(Math.max(0, q.x * scale), q.y)), 64), mat); m.scale.z = flat; return m;
+}
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.006, floorY: -1.75 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+  body = new THREE.Group(); scene.add(body);
+  const skinT = new THREE.MeshPhysicalMaterial({ color: 0xe0a487, transparent: true, opacity: 0.2, roughness: 0.4, depthWrite: false, side: THREE.DoubleSide });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc98a6c, roughness: 0.6 }), short = new THREE.MeshStandardMaterial({ color: 0x24507a, roughness: 0.7 });
+  const shell = lathe(OUT, 1, skinT, 0.6); shell.renderOrder = 5; body.add(shell);
+  headM = skin.clone(); headM.transparent = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 36, 24), headM); head.scale.set(0.9, 1.15, 0.95); head.position.y = 1.06; body.add(head);
+  limbs = { ua: [limb(0.07, skin), limb(0.07, skin)], la: [limb(0.055, skin), limb(0.055, skin)], th: [limb(0.13, short), limb(0.13, short)], sn: [limb(0.085, skin), limb(0.085, skin)] };
+  for (const k in limbs) body.add(...limbs[k]);
+  const bone = new THREE.MeshStandardMaterial({ color: 0xf1e8d6, roughness: 0.55, emissive: 0x3a352a, emissiveIntensity: 0.3 });
+  ribs = new THREE.Group(); body.add(ribs);
+  for (let i = 0; i < 7; i++) {
+    const y = 0.56 - i * 0.082, w = [0.24, 0.31, 0.35, 0.365, 0.365, 0.355, 0.34][i], open = i < 5 ? 0.16 : 0.5 + 0.22 * (i - 5);
+    for (const s of [-1, 1]) {
+      const pts = []; for (let j = 0; j <= 16; j++) { const a = lerp(-Math.PI / 2, Math.PI / 2 - open, j / 16); pts.push(V(s * w * Math.cos(a), y - 0.1 * (j / 16) + 0.06 * smooth(0.75, 1, j / 16), 0.2 * Math.sin(a))); }
+      ribs.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, 0.014, 8), bone));
+    }
+  }
+  const st = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.36, 6, 14), bone); st.position.set(0, 0.36, 0.2); st.scale.z = 0.5; ribs.add(st);
+  for (let i = 0; i < 15; i++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.07, 18), bone); v.position.set(0, 0.62 - i * 0.088, -0.17); body.add(v); }
+  // diaphragm dome under the ribs
+  const dg = new THREE.SphereGeometry(1, 56, 20, 0, Math.PI * 2, 0, Math.PI / 2);
+  dia = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color: 0xc2484f, emissive: 0xff2d55, emissiveIntensity: 0.1, roughness: 0.5, side: THREE.DoubleSide })); dia.position.y = -0.02; body.add(dia);
+  organs = new THREE.Group(); body.add(organs);
+  liver = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 26), new THREE.MeshStandardMaterial({ color: 0x8c3b2e, roughness: 0.35 })); liver.scale.set(0.215, 0.115, 0.13); liver.position.set(-0.115, -0.1, 0.03); liver.rotation.z = 0.18; organs.add(liver);
+  stomach = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(0.1, 0.0, 0), V(0.19, -0.08, 0), V(0.19, -0.2, 0.01), V(0.08, -0.27, 0.02), V(-0.01, -0.25, 0.02)]), 48, 0.075, 20), new THREE.MeshPhysicalMaterial({ color: 0xf0a0a8, transparent: true, opacity: 0.55, roughness: 0.35, depthWrite: false })); organs.add(stomach);
+  for (let i = 0; i < 26; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 9), mats.glow([0xffb340, 0x8fd14f, 0x64d2ff][i % 3], 0.4)); organs.add(f); food.push(f); }
+  // lining of the belly wall: drawn just inside the skin
+  const lin = OUT.filter(([, y]) => y <= 0.0).concat([[0.36, 0.06]]);
+  lining = lathe(lin, 0.93, new THREE.MeshStandardMaterial({ color: 0xffd60a, emissive: 0xffd60a, emissiveIntensity: 0.4, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }), 0.58); lining.renderOrder = 4; body.add(lining);
+  pain = new THREE.Group();
+  const pm = mats.glow(0xff2d55, 2.0); pain.add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 24, 16), pm));
+  for (let i = 0; i < 2; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1, 0.045, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, depthWrite: false })); pain.add(r); }
+  pain.position.copy(PAIN); body.add(pain);
+  built = true;
+}
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lN = getLine('name', 1), lD = getLine('dia', 2), lL = getLine('lining', 3), lM = getLine('meal', 4), lV = getLine('verdict', 5);
+  const slow = smooth(lV.start + 0.2, lV.start + 2.6, t);
+  // stride phase: ~2.7 steps/s while running, easing to a walk in the verdict (integrated so it never jumps)
+  const tv = Math.max(0, t - lV.start - 0.2), eased = tv - 0.62 * (tv < 2.4 ? (tv * tv) / 4.8 : 1.2 + (tv - 2.4));
+  const ph = Math.PI * 2 * 1.35 * (Math.min(t, lV.start + 0.2) + eased), amp = 1 - 0.75 * slow;
+  const bob = 0.035 * amp * Math.abs(Math.sin(ph)), lag = 0.035 * amp * Math.abs(Math.sin(ph - 0.7));
+  body.position.y = bob; body.rotation.y = 0.12 * amp * Math.sin(ph); organs.position.y = lag - bob - 0.01;
+  for (let i = 0; i < 2; i++) {
+    const s = i ? 1 : -1, sw = Math.sin(ph) * s * amp;
+    const sh = V(0.45 * s, 0.56, 0), el = V(0.56 * s, 0.27, -0.16 * sw - 0.03); setLimb(limbs.ua[i], sh, el);
+    setLimb(limbs.la[i], el, V(0.44 * s, 0.3 + 0.12 * sw, 0.24 - 0.12 * sw));
+    setLimb(limbs.th[i], V(0.19 * s, -0.66, 0), V(0.2 * s, -1.12 + 0.14 * Math.max(0, sw), 0.32 * sw));
+    setLimb(limbs.sn[i], V(0.2 * s, -1.12 + 0.14 * Math.max(0, sw), 0.32 * sw), V(0.19 * s, -1.6 + 0.3 * Math.max(0, -sw), 0.32 * sw - 0.1 - 0.3 * Math.max(0, -sw)));
+  }
+  const breath = 0.5 + 0.5 * Math.sin(t * (4.2 - 1.6 * slow)); // 1 = breathing in, dome pulled flatter
+  dia.scale.set(0.335, lerp(0.17, 0.1, breath), 0.185);
+  const inD = t >= lD.start && t < lL.start, inL = t >= lL.start && t < lM.start, inM = t >= lM.start && t < lV.start;
+  dia.material.emissiveIntensity = inD ? 0.45 + 0.35 * Math.sin(t * 9) : 0.08;
+  lining.material.opacity = inL ? 0.34 + 0.12 * Math.sin(ph * 2) : 0.07; lining.material.emissiveIntensity = inL ? 0.9 : 0.3;
+  const fill = inM ? smooth(lM.start + 1.8, lM.start + 3.6, t) : t >= lV.start ? 1 : 0.15;
+  const sg = stomach.geometry.parameters.path;
+  food.forEach((f, i) => {
+    f.visible = i / 26 < fill; const q = sg.getPoint(0.15 + 0.75 * (((i * 0.618) % 1)));
+    f.position.set(q.x + 0.04 * Math.sin(i * 2.4 + t * 2), q.y + 0.035 * Math.cos(i * 1.7) + 0.012 * Math.sin(ph * 2 + i), q.z + 0.035 * Math.sin(i * 3.1));
+  });
+  const hurt = clamp(1 - slow * 1.1, 0, 1) * smooth(0.0, 0.5, t + 0.35);
+  pain.visible = hurt > 0.02; pain.scale.setScalar(Math.max(0.01, hurt));
+  pain.children[0].scale.setScalar(1 + 0.35 * Math.abs(Math.sin(ph)));
+  for (let i = 1; i < 3; i++) { const u = (t * 1.3 + i * 0.5) % 1; pain.children[i].scale.setScalar(0.05 + 0.15 * u); pain.children[i].material.opacity = 0.9 * (1 - u); }
+  const z = smooth(lD.start, lD.start + 1.0, t) * (1 - smooth(lV.start, lV.start + 0.9, t));
+  headM.opacity = 1 - z; headM.depthWrite = z < 0.5;
+  const az = -0.25 * z + 0.14 * Math.sin(t * 0.4), d = lerp(5.3, 3.25, z), ty = lerp(0.02, 0.03, z);
+  stage.camera.position.set(Math.sin(az) * d, ty + lerp(0.15, 0.3, z), Math.cos(az) * d);
+  stage.camera.lookAt(0, ty, 0);
+  stage.renderTo(ctx, W, H);
+
+  const L1 = 0.688, L2 = 0.718;
+  if (t > 0.4 && t < lN.start) line('SHARP PAIN, JUST UNDER THE RIBS', L1, '#FF6B8A', 21);
+  if (t > lN.start + 0.3 && t < lD.start) { line('SIDE STITCH', L1, '#FFFFFF', 25); line('SELF-REPORTED · SPORTS MEDICINE, 2015', L2, '#C9CED6', 16); }
+  if (inD && t > lD.start + 0.5) { line('DIAPHRAGM: PULLS DOWN AS YOU BREATHE IN', L1, '#FF6B8A', 19); line('IDEA 1 · CRAMP', L2, '#FFFFFF', 17); }
+  if (inL && t > lL.start + 0.5) { line('LINING OF THE BELLY WALL (PERITONEUM)', L1, '#FFD60A', 19); line('IDEA 2 · RUBBING', L2, '#FFFFFF', 17); }
+  if (inM && t > lM.start + 0.3) { line(t < lM.start + 1.8 ? 'BOTH ARE IDEAS, NOT PROOF' : 'FULL STOMACH → MORE LIKELY', L1, '#FFFFFF', 21); }
+  if (t > lV.start + 0.4) line(t < lV.start + 2.4 ? 'SLOW DOWN → IT USUALLY FADES' : 'CHEST PAIN? GET MEDICAL HELP', L1, t < lV.start + 2.4 ? '#34C759' : '#FF6B8A', 21);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'THE RUNNER’S SIDE STITCH', subtitle: 'SCHEMATIC · LUNGS & INTESTINES NOT SHOWN · CAUSE NOT SETTLED', progress: p,
+    metrics: [
+      { label: 'PACE', value: slow > 0.5 ? 'WALKING' : 'RUNNING', color: '#34C759' },
+      { label: 'STITCH', value: hurt > 0.5 ? 'SHARP' : hurt > 0.05 ? 'FADING' : 'GONE', color: '#FF2D55' },
+      { label: 'IDEA', value: inD ? 'DIAPHRAGM' : inL ? 'BELLY LINING' : '?', color: '#FFD60A' },
+    ],
+  });
+};
+
+// Pipeline API: init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

@@ -74,7 +74,8 @@ export type PhysicsNiche =
   | "rubber-band-snap"
   | "magnifier-leaf"
   | "balloon-static"
-  | "bike-self-stable";
+  | "bike-self-stable"
+  | "swing-pump";
 
 export type PhysicsJob = {
   id: string;
@@ -234,6 +235,22 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Push a bike with no rider and it can keep itself upright. When it tips to the right, the front wheel steers right too, into the fall, and that brings the tires back under the weight. Wheel spin helps an ordinary bike, but it isn't strictly required: in 2011, researchers (Kooijman et al., Science) built a test bike with counter-spinning wheels that cancel the gyroscopic effect, and it still balanced itself above roughly 5 mph. Too slow, and the correction is too weak, so it falls. The full recipe is still being studied. Simplified model; angles exaggerated.\n\n#shorts #physics #bicycle #science #balance",
     tags: ["why does a bike stay up", "riderless bike", "bicycle physics", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // Stok (2026-12-25, tur 3) — anlatım beats.mts ile ölçüldü (27.75 s)
+    id: "swing-pump-seed352",
+    channel: "physics",
+    niche: "swing-pump",
+    seed: 352,
+    seconds: 30,
+    hook: "NOBODY IS PUSHING. HOW?",
+    narration:
+      "Nobody is pushing this swing, yet it climbs higher and higher. How? Hold still, and air drag and friction shrink every swing. Now crouch at the top, and stand up as you pass the bottom. Down there the swing pulls hardest, so lifting your body takes extra work. Your legs pay it. Crouching at the top gives back less than standing cost. The difference stays in the swing. So it is timing, not a push. Comment SWING if you pump standing or sitting.",
+    title: "How You Pump a Swing Higher With No Push",
+    description:
+      "Nobody pushes, yet the swing climbs. When you ride standing, you crouch at the top of each swing and stand up as you pass the bottom. At the bottom you feel heavier, so lifting your body takes extra work from your legs. At the top you feel lighter, so crouching gives back less than that. The difference stays in the swing, pass after pass. Hold still and air drag and friction shrink every swing instead (exaggerated here). Our example rider's body weight rises about 24 cm. Pumping while seated works by leaning, which isn't shown. Simplified pendulum model.\n\n#shorts #physics #swing #science #energy",
+    tags: ["how does pumping a swing work", "swing physics", "pendulum energy", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -1167,6 +1184,17 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Toxic exhaust goes in and much cleaner gas comes out. Inside the can sits a ceramic honeycomb coated with platinum, palladium and rhodium. Platinum and palladium help carbon monoxide and unburned fuel join with oxygen, making carbon dioxide and water. Rhodium helps strip the oxygen off nitrogen oxides, leaving plain nitrogen. It has to be hot, roughly 250 to 300 °C, before it works well, so cold starts are the dirtiest part of a drive. The metals speed up the reactions without being used up. CO2 still leaves the tailpipe. Few channels drawn, molecules hugely enlarged, methane stands in for unburned fuel, oxygen sensors not shown. Simplified educational model.\n\n#shorts #cars #engineering #chemistry #howitworks",
     tags: ["how does a catalytic converter work", "catalytic converter explained", "platinum palladium rhodium", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  // Stok (2026-12-25, tur 3) — kuyruğun başında.
+  {
+    id: "explainer-timing-belt-snaps",
+    channel: "explainer",
+    episode: "timing-belt-snaps",
+    title: "What Happens When a Timing Belt Snaps",
+    description:
+      "The timing belt links the crankshaft to the camshaft so the pistons and valves move in step: the cam turns once for every two turns of the crank. The valve dips into the cylinder, then gets out of the way before the piston comes up. If the belt snaps, the camshaft stops while the crankshaft keeps spinning. In an interference engine, the rising piston can hit a valve that's still open and bend it. Not every engine is built this way, and many use a chain instead. Your owner's manual lists the replacement interval. One cylinder and one valve shown, hugely slowed; tensioner not shown; no brand implied. Simplified educational model.\n\n#shorts #cars #engine #engineering #howitworks",
+    tags: ["what happens when a timing belt breaks", "interference engine", "timing belt explained", "bent valves", "shorts"],
     categoryId: "27",
   },
 
@@ -2533,6 +2561,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "swing-pump": {
+    hooks: ["NOBODY IS PUSHING. HOW?", "IT IS ALL TIMING", "STAND LOW, CROUCH HIGH"],
+    narrations: [
+      "Standing up at the bottom of a swing takes extra work, and that energy makes the next swing higher.",
+      "Crouching at the top gives back less energy than standing up at the bottom cost, so the swing keeps the difference.",
+    ],
+    titlePrefix: "Swing",
+    topic: "why pumping makes a swing go higher",
+  },
   "bike-self-stable": {
     hooks: ["NO RIDER. NO FALL?", "IT STEERS ITSELF", "BIKES, EXPLAINED"],
     narrations: [
@@ -3035,6 +3072,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "magnifier-leaf": "Magnifier",
   "balloon-static": "Balloon",
   "bike-self-stable": "Riderless Bike",
+  "swing-pump": "Swing",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -3112,6 +3150,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "magnifier-leaf": "GUESS HOW MUCH HOTTER",
   "balloon-static": "TRY IT AT HOME",
   "bike-self-stable": "GUESS: WILL IT FALL?",
+  "swing-pump": "GUESS WHEN TO STAND UP",
 };
 
 function formatEpisodeLabel(slug: string): string {

@@ -41,7 +41,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Dollar-cost averaging — $500/month buying through a dip; average price paid vs the average market price. → wealth-dca-through-dip
 - [x] Tipping math — 15% vs 20% vs 25% on a $60 bill, and what 5 extra points add up to over a year of weekly dinners. → `wealth-tip-math`
 - [x] Emergency fund math — $10,000 in a 0.01% account vs an assumed 4% high-yield savings rate for 5 years (label assumed rates). → atlandı (yayınlanan "Same $10,000, Two Banks: 0.5% vs 4.5%" ile aynı kavram)
-- [ ] Lease vs buy a car — 3-year lease payments vs a loan you pay off and keep (example numbers, label assumptions).
+- [x] Lease vs buy a car — 3-year lease payments vs a loan you pay off and keep (example numbers, label assumptions). → `wealth-lease-vs-buy`
 - [x] Gym membership — $50/month used 4 times vs 20 times a month: cost per visit. → wealth-gym-cost-per-visit
 - [x] Bulk buying — a $20 pack that lasts 3× longer vs a $9 pack, and the waste if half spoils. → `wealth-bulk-waste`
 - [x] Paying $1,200 a year upfront vs $110 a month — what the "monthly convenience" costs as an annual rate. → wealth-yearly-vs-monthly
@@ -98,7 +98,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why you yawn — leading hypothesis: brain cooling (label it as a hypothesis). → `bio-why-yawn`
 - [x] Why your eyes "see stars" when you rub them — pressure on the retina makes cells fire (pressure phosphenes). → `bio-rub-eyes-stars`
 - [x] A charley horse at night — a muscle cramp locks a calf muscle in contraction; cause often unclear (label it). → `bio-charley-horse`
-- [ ] Why you get a "stitch" when running — side pain near the diaphragm; leading ideas, cause not settled (label it).
+- [x] Why you get a "stitch" when running — side pain near the diaphragm; leading ideas, cause not settled (label it). → `bio-side-stitch`
 - [x] Why cuts scab — platelets plug the hole and fibrin threads knit a clot that dries into a scab. → bio-cut-scab
 - [x] Why your nose runs in the cold — cold air triggers extra mucus, and breath moisture condenses in the nose. → bio-runny-nose-cold
 - [x] Why you can't tickle yourself — the brain predicts your own movement and dampens the feeling (cerebellum). → bio-cant-tickle-yourself
@@ -162,11 +162,11 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why your ears hear a siren change pitch as it passes — the Doppler effect (approaching waves bunch up). → siren-doppler-seed332
 - [x] Why a heavy truck needs far longer to stop — same friction per kg, but stopping distance grows with v² (example speeds). → atlandı (Double Your Speed, 4× the Braking Distance ile aynı kavram)
 - [x] Why a steel ship floats — it pushes aside water that weighs as much as the ship (Archimedes; example hull). → `ship-float-seed339`
-- [ ] Why a ball rolls slower than a block slides down a frictionless ramp — part of the energy goes into spinning.
+- [x] Why a ball rolls slower than a block slides down a frictionless ramp — part of the energy goes into spinning. → atlandı (yayınlanmış disk–halka yarışı ile aynı kavram: enerjinin bir kısmı dönmeye gider)
 - [x] Why a drinking straw works — air pressure on the drink pushes it up; you only lower the pressure inside. → `straw-pressure-seed340`
 - [x] Why a hammer's head does the work — momentum and short impact time make a big force (example numbers, labelled). → `hammer-impact-seed343`
 - [x] Why a parachute slows you to a safe speed — drag grows with v² until it equals weight (terminal velocity; label drag model). → atlandı (Why Skydivers Stop Speeding Up at 120 mph ile aynı kavram)
-- [ ] Why a swing goes higher when you pump — adding energy at the right moment (resonance, simplified).
+- [x] Why a swing goes higher when you pump — adding energy at the right moment (resonance, simplified). → `swing-pump-seed352`
 - [x] Why a heavy door is easier to push far from the hinges — lever arm and torque. → `door-torque-seed341`
 - [x] Why ice floats on water — water expands about 9% when it freezes, so ice is less dense. → `ice-floats-seed342`
 - [x] Why a skier crouches to go faster — less frontal area means less drag (example drag areas, labelled). → `skier-tuck-seed345`
@@ -198,7 +198,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a catalytic converter cleans exhaust — platinum-group metals turn CO, unburned fuel and NOx into CO2, water and N2. → explainer-catalytic-converter
 - [x] How a zipper locks — the slider's Y-channel wedges the teeth into each other. → explainer-zipper-teeth-lock
 - [x] How a hard drive reads data — the head flies a few nanometers above a platter spinning ~5,400–7,200 rpm. → explainer-hard-drive-head
-- [ ] What happens when a timing belt snaps — in an "interference" engine the open valves can hit the pistons.
+- [x] What happens when a timing belt snaps — in an "interference" engine the open valves can hit the pistons. → `explainer-timing-belt-snaps`
 - [x] How a smoke alarm senses smoke — photoelectric: smoke scatters a light beam onto a sensor. → explainer-smoke-alarm-photo
 - [x] How a toilet flush works — a siphon in the bowl's trapway pulls the water out. → explainer-toilet-siphon-flush
 - [x] How a bike derailleur shifts — a cable pulls a spring-loaded cage sideways onto the next sprocket. → `explainer-bike-derailleur`

@@ -1,0 +1,261 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How it works": what happens when a timing belt snaps in an interference engine.
+  Four-stroke: camshaft turns once per two crank turns (cam pulley 2× the crank pulley, drawn 0.20 : 0.10). Drawn slider-crank:
+  throw 0.20, rod 0.50; valve lift 0.16 from a two-circle cam with a flat follower (exact support function), so the open
+  valve and the piston at top share the same space. With the belt on, the timing keeps a gap at every angle.
+  One cylinder and one valve drawn. Belt teeth simplified; tensioner, other valve, spark plug NOT SHOWN. Slowed ≈ 50×
+  relative to 3,000 rpm (50 crank turns/s). Non-interference engines and chain-driven engines differ. No brand.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+const SCRIPT = [
+  { id: 'hook', text: "One rubber belt snaps, and a healthy engine can wreck itself. How?", caption: 'ONE BELT. WRECKED ENGINE?' },
+  { id: 'belt', text: "The timing belt links the crankshaft to the camshaft, so pistons and valves move in step.", caption: 'BELT KEEPS THEM IN STEP' },
+  { id: 'step', text: "The valve dips into the cylinder, then gets out of the way before the piston comes up.", caption: 'VALVE OUT, PISTON UP' },
+  { id: 'snap', text: "Snap the belt, and the camshaft stops. But the crankshaft keeps spinning.", caption: 'CAM STOPS, CRANK DOESN’T' },
+  { id: 'hit', text: "In an interference engine, the piston slams into a valve that's still open, and bends it.", caption: 'PISTON HITS VALVE' },
+  { id: 'verdict', text: "Not every engine is built this way. Your manual lists the belt interval. Comment BELT.", caption: "COMMENT 'BELT'" },
+];
+const RC = 0.2, ROD = 0.5, CY = -0.85, CROWN = 0.1, SEAT = 0.02, STEM = 0.53, BASE = 0.12, NOSE = 0.04, ND = 0.24;
+const CAMY = SEAT + STEM + BASE, R1 = 0.1, R2 = 0.2, ZB = 0.62, CENTER = 135, NT = 100;
+const RAD = Math.PI / 180;
+let crank = null, rod = null, piston = null, valve = null, bent = null, cam = null, p1 = null, p2 = null, teeth = null, spring = null, flash = null, sparks = [], PATH = null;
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+const tmpV = new THREE.Vector3();
+function label(text, v, color, size) {
+  tmpV.copy(v).project(stage.camera);
+  const y = (-tmpV.y * 0.5 + 0.5) * H, S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  const hw = ctx.measureText(text).width / 2 + 14 * S;
+  const x = clamp((tmpV.x * 0.5 + 0.5) * W, hw, W - hw);
+  ctx.textAlign = 'center';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 6 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+// fixed screen line between the subject and the caption (fraction of frame height)
+function line(text, fy, color, size) {
+  const S = W / 720;
+  ctx.save();
+  ctx.font = `900 ${Math.round(size * S)}px -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 6 * S; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+  ctx.strokeText(text, W * 0.46, H * fy); ctx.fillStyle = color; ctx.fillText(text, W * 0.46, H * fy);
+  ctx.restore();
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = makeEvents();
+};
+function makeEvents() {
+  return [
+    { t: snapA(), type: 'break', intensity: 0.5 },
+    { t: Math.max(0.2, snapB()), type: 'break', intensity: 0.5 },
+    { t: Math.max(0.3, hitT()), type: 'break', intensity: 0.7 },
+  ];
+}
+const pistonTop = (f) => RC * Math.cos(f * RAD) + Math.sqrt(ROD * ROD - (RC * Math.sin(f * RAD)) ** 2) + CY + CROWN;
+const camAngle = (f) => (f - CENTER) / 2; // 0 = lobe pointing straight down
+const liftAt = (a) => Math.max(0, ND * Math.cos(a * RAD) + NOSE - BASE);
+// crank angle where the rising piston meets the fully open valve
+const HIT = (() => { let f = 180; while (pistonTop(f) < SEAT - liftAt(0)) f += 0.05; return f; })();
+const snapA = () => 2.0;
+const snapB = () => getLine('snap', 3).start + 0.5;
+const hitT = () => getLine('hit', 4).start + 2.0;
+// Crank angle and cam angle as functions of time. Every run is timed to snap with the valve fully open (crank = CENTER).
+function motion(t) {
+  const lS = getLine('snap', 3), lH = getLine('hit', 4), lB = getLine('belt', 1), lV = getLine('verdict', 5);
+  const RATE = 330;
+  if (t < lB.start) { // hook: snap, then a quick hit
+    const s = snapA();
+    if (t < s) return { f: CENTER + RATE * (t - s), cam: camAngle(CENTER + RATE * (t - s)), cut: -1, hit: -1 };
+    const f = Math.min(HIT, CENTER + RATE * (t - s)), th = s + (HIT - CENTER) / RATE;
+    return { f, cam: 0, cut: t - s, hit: t - th };
+  }
+  if (t < lS.start || t >= lV.start) {
+    const rate = t < lS.start ? 170 : 260, f = rate * (t - snapB());
+    if (t < lS.start) { const g = CENTER - 170 * (snapB() - t); return { f: g, cam: camAngle(g), cut: -1, hit: -1 }; }
+    return { f: CENTER + f, cam: camAngle(CENTER + f), cut: -1, hit: -1 };
+  }
+  const s = snapB();
+  if (t < s) { const g = CENTER - 170 * (s - t); return { f: g, cam: camAngle(g), cut: -1, hit: -1 }; }
+  // after the snap: crank sweeps on (slow motion) and meets the valve in 'hit'
+  const f = lerp(CENTER, HIT, Math.pow(clamp((t - s) / (hitT() - s), 0, 1), 0.8));
+  return { f, cam: 0, cut: t - s, hit: t - hitT() };
+}
+function cyl(r, len, mat, seg = 32) { return new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, seg), mat); }
+function pulley(r, mat, holes) {
+  const g = new THREE.Group(), s = new THREE.Shape(); s.absarc(0, 0, r - 0.014, 0, Math.PI * 2);
+  for (let i = 0; i < holes; i++) { const a = (i / holes) * Math.PI * 2, h = new THREE.Path(); h.absarc(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.55, r * 0.17, 0, Math.PI * 2, true); s.holes.push(h); }
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false, curveSegments: 40 }), mat); m.position.z = -0.05; g.add(m);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(r * 0.13, 14, 10), mats.glow(0xffffff, 1.2)); dot.position.set(0, r * 0.78, 0.055); g.add(dot);
+  return g;
+}
+// closed belt path around the two pulleys, sampled by arc length: s ∈ [0, len)
+function beltPath() {
+  const D = CAMY - CY, be = Math.asin((R2 - R1) / D), st = Math.sqrt(D * D - (R2 - R1) ** 2);
+  const a2 = Math.PI + 2 * be, a1 = Math.PI - 2 * be, len = 2 * st + R2 * a2 + R1 * a1;
+  // right strand goes up; its outward normal is (cos be, −sin be) … top arc … left strand down … bottom arc
+  const n = V(Math.cos(be), -Math.sin(be)), c1 = V(0, CY), c2 = V(0, CAMY);
+  return { len, at(s) {
+    s = ((s % len) + len) % len;
+    if (s < st) { const a = c1.clone().addScaledVector(n, R1), b = c2.clone().addScaledVector(n, R2); return [a.lerp(b, s / st), -be]; }
+    s -= st;
+    if (s < R2 * a2) { const a = -be + s / R2; return [V(Math.cos(a) * R2, CAMY + Math.sin(a) * R2), a]; }
+    s -= R2 * a2;
+    if (s < st) { const m = V(-n.x, n.y), a = c2.clone().addScaledVector(m, R2), b = c1.clone().addScaledVector(m, R1); return [a.lerp(b, s / st), Math.PI + be]; }
+    s -= st;
+    const a = Math.PI + be + s / R1; return [V(Math.cos(a) * R1, CY + Math.sin(a) * R1), a];
+  } };
+}
+const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+function makeValve(bentBy) {
+  const g = new THREE.Group(), m = mats.glow(bentBy ? 0xff3b30 : 0x38bdf8, 0.35, 0.3, 0.5);
+  const pts = bentBy ? [V(0, STEM), V(0, STEM * 0.5), V(0.02, STEM * 0.25), V(0.085, 0.03)] : [V(0, STEM), V(0, STEM * 0.5), V(0, 0.02)];
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.016, 12), m));
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.095, 0.03, 32), m); head.position.y = 0.015;
+  if (bentBy) { head.position.set(0.09, 0.035, 0); head.rotation.z = 0.3; }
+  const tap = cyl(0.055, 0.02, mats.steel); tap.position.y = STEM - 0.01;
+  g.add(head, tap);
+  return g;
+}
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 40, fogDensity: 0.01, floorY: -1.3 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+  // cylinder: back half only (cutaway), head deck with a port hole for the valve
+  const wallM = new THREE.MeshStandardMaterial({ color: 0x8b95a3, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide });
+  const lin = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.62, 48, 1, true, Math.PI / 2, Math.PI), wallM); lin.position.y = -0.29; scene.add(lin);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.03), mats.steel); e.position.set(0.245 * s, -0.29, 0); scene.add(e); }
+  for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.1, 0.22), mats.darkMetal); h.position.set(0.1875 * s, SEAT + 0.07, -0.11); scene.add(h); }
+  const guide = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.12, 24, 1, true), wallM); guide.position.y = SEAT + 0.26; scene.add(guide);
+  piston = new THREE.Group();
+  const pb = cyl(0.21, 0.2, mats.steel, 48); pb.position.y = 0; piston.add(pb);
+  for (const y of [0.06, 0.02]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.211, 0.006, 8, 48).rotateX(Math.PI / 2), mats.darkMetal); r.position.y = y; piston.add(r); }
+  scene.add(piston);
+  crank = new THREE.Group();
+  const web = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.32, 0.05), mats.copper); web.position.set(0, 0.07, -0.08);
+  const cw = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 32, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2), mats.copper); cw.position.set(0, -0.03, -0.08);
+  const pin = cyl(0.045, 0.16, mats.steel); pin.rotation.x = Math.PI / 2; pin.position.set(0, RC, 0);
+  crank.add(web, cw, pin); crank.position.y = CY; scene.add(crank);
+  const cs = cyl(0.035, ZB + 0.08, mats.copper); cs.rotation.x = Math.PI / 2; cs.position.set(0, CY, (ZB - 0.08) / 2 + 0.02); scene.add(cs);
+  rod = new THREE.Mesh(new THREE.BoxGeometry(0.06, ROD, 0.05), mats.darkMetal); scene.add(rod);
+  // cam: hull of a base circle and a nose circle — same geometry as liftAt()
+  const s = new THREE.Shape(), ta = Math.acos((BASE - NOSE) / ND);
+  s.absarc(0, 0, BASE, ta - Math.PI / 2, -ta - Math.PI / 2 + Math.PI * 2, false);
+  s.absarc(0, -ND, NOSE, -ta - Math.PI / 2, ta - Math.PI / 2, false);
+  cam = new THREE.Group();
+  const cg = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: false, curveSegments: 32 }), mats.glow(0xff9500, 0.25, 0.35, 0.5)); cg.position.z = -0.045; cam.add(cg);
+  cam.position.y = CAMY; scene.add(cam);
+  const ks = cyl(0.035, ZB + 0.1, mats.steel); ks.rotation.x = Math.PI / 2; ks.position.set(0, CAMY, ZB / 2 - 0.02); scene.add(ks);
+  p1 = pulley(R1, mats.steel, 3); p1.position.set(0, CY, ZB); p2 = pulley(R2, mats.steel, 5); p2.position.set(0, CAMY, ZB); scene.add(p1, p2);
+  valve = makeValve(false); bent = makeValve(true); scene.add(valve, bent);
+  spring = new THREE.Group(); scene.add(spring);
+  for (let i = 0; i < 5; i++) spring.add(new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.007, 8, 28).rotateX(Math.PI / 2), mats.steel));
+  PATH = beltPath();
+  const seg = new THREE.BoxGeometry(0.014, PATH.len / NT * 1.08, 0.09), tooth = new THREE.BoxGeometry(0.014, PATH.len / NT * 0.5, 0.09);
+  const bm = new THREE.MeshStandardMaterial({ color: 0x3a3f47, roughness: 0.75 }), tm = new THREE.MeshStandardMaterial({ color: 0xff9500, roughness: 0.6, emissive: 0xff9500, emissiveIntensity: 0.3 });
+  teeth = [];
+  for (let i = 0; i < NT; i++) { const g = new THREE.Group(); const a = new THREE.Mesh(seg, i % 10 === 0 ? tm : bm); a.position.x = 0.005; const b = new THREE.Mesh(tooth, bm); b.position.x = -0.006; g.add(a, b); scene.add(g); teeth.push(g); }
+  flash = new THREE.PointLight(0xff5a30, 0, 3); flash.position.set(0, -0.1, 0.4); scene.add(flash);
+  const sm = mats.glow(0xffb340, 2.4);
+  for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.008 + 0.007 * rnd(i), 8, 6), sm); scene.add(m); sparks.push(m); }
+  built = true;
+}
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lB = getLine('belt', 1), lT = getLine('step', 2), lS = getLine('snap', 3), lH = getLine('hit', 4), lV = getLine('verdict', 5);
+  const mo = motion(t), f = mo.f * RAD, hit = mo.hit >= 0;
+  crank.rotation.z = -f; // clockwise seen from the front
+  const px = RC * Math.sin(f), py = CY + RC * Math.cos(f), pinY = pistonTop(mo.f) - CROWN;
+  piston.position.y = pinY;
+  rod.position.set(px / 2, (py + pinY) / 2, 0); rod.rotation.z = Math.atan2(px, pinY - py);
+  cam.rotation.z = -mo.cam * RAD;
+  const lift = liftAt(mo.cam);
+  valve.visible = !hit; bent.visible = hit;
+  valve.position.y = SEAT - lift; bent.position.y = SEAT - lift;
+  spring.children.forEach((r, i) => { r.position.y = lerp(SEAT + 0.34, SEAT + STEM - 0.03 - lift, i / 4); });
+  p1.rotation.z = -f; p2.rotation.z = -mo.cam * RAD;
+  // belt: runs clockwise with the crank; after the cut it slides off and drops in a pile
+  const run = -f * R1, cut = mo.cut;
+  teeth.forEach((g, i) => {
+    const [q, a] = PATH.at(run + (i / NT) * PATH.len);
+    if (cut < 0) { g.position.set(q.x, q.y, ZB); g.rotation.set(0, 0, a); return; }
+    const s0 = (((run / PATH.len + i / NT) % 1) + 1) % 1, delay = 0.25 * Math.abs(s0 - 0.2), k = Math.max(0, cut - delay);
+    const land = -1.27 + 0.05 * rnd(i), y = Math.max(land, q.y - 2.6 * k * k), fell = clamp((q.y - y) / 0.5, 0, 1);
+    g.position.set(q.x + fell * 0.24 * Math.sin(i * 0.21), y, ZB + fell * (0.16 + 0.12 * Math.cos(i * 0.21)));
+    g.rotation.set(fell * 1.2, fell * i * 0.3, a + fell * 0.9 * Math.sin(i * 0.4));
+  });
+  flash.intensity = hit ? 14 * Math.exp(-3 * mo.hit) : 0;
+  sparks.forEach((m, i) => {
+    m.visible = hit && mo.hit < 0.8; if (!m.visible) return;
+    const a = rnd(i + 40) * Math.PI * 2, v = 0.35 + 0.6 * rnd(i + 9);
+    m.position.set(Math.cos(a) * v * mo.hit, -0.12 + Math.abs(Math.sin(a)) * 0.35 * v * mo.hit - 0.6 * mo.hit * mo.hit, 0.22 + 0.1 * v * mo.hit);
+  });
+  const zi = smooth(lT.start, lT.start + 0.9, t) * (1 - smooth(lS.start - 0.2, lS.start + 0.4, t));
+  const zh = smooth(lH.start, lH.start + 1.0, t) * (1 - smooth(lV.start, lV.start + 0.7, t));
+  const z = Math.max(zi, zh), sh = hit ? microShake(mo.hit, 0, 0.05, 0.3) : 0;
+  const az = lerp(0.72, 0.95, z) + 0.04 * Math.sin(t * 0.5), d = lerp(4.75, 3.95, z);
+  stage.camera.position.set(Math.sin(az) * d + sh, lerp(0.25, 0.15, z), Math.cos(az) * d + 0.2);
+  stage.camera.lookAt(sh, lerp(-0.12, 0.06, z), lerp(0.25, 0.15, z));
+  stage.renderTo(ctx, W, H);
+
+  const L1 = 0.778; // below the bottom-left spoken caption
+  if (t < lB.start) line(hit ? 'PISTON MEETS VALVE' : cut >= 0 ? 'SNAP' : 'TIMING BELT', L1, cut >= 0 ? '#FF3B30' : '#FF9500', 24);
+  if (t > lB.start + 0.4 && t < lT.start) { label('CAMSHAFT', V(0.62, CAMY - 0.02, 0), '#FF9500', 20); label('CRANKSHAFT', V(0.62, CY + 0.1, 0), '#E08A3C', 20); }
+  if (t > lT.start + 0.6 && t < lS.start) line(lift > 0.02 ? 'VALVE OPEN · PISTON OUT OF REACH' : 'VALVE CLOSED · PISTON FREE TO RISE', L1, lift > 0.02 ? '#38BDF8' : '#FFFFFF', 20);
+  if (t > snapB() && t < lH.start + 0.2) line('CAM: STOPPED, VALVE STUCK OPEN', L1, '#FF3B30', 21);
+  if (t >= lH.start + 0.2 && t < lV.start) line(hit ? 'BENT VALVE' : 'PISTON STILL RISING…', L1, hit ? '#FF3B30' : '#FF9500', 24);
+  if (t > lV.start + 0.4) line('INTERFERENCE ENGINES ONLY', L1, '#FFFFFF', 21);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'WHEN A TIMING BELT SNAPS', subtitle: 'SIMPLIFIED MODEL · 1 CYLINDER, 1 VALVE · TENSIONER NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'BELT', value: cut >= 0 ? 'SNAPPED' : 'RUNNING', color: cut >= 0 ? '#FF3B30' : '#30D158' },
+      { label: 'VALVE', value: hit ? 'BENT' : lift > 0.02 ? 'OPEN' : 'CLOSED', color: hit ? '#FF3B30' : '#38BDF8' },
+      { label: 'CRANK (SLOWED)', value: hit ? 'JAMMED' : 'TURNING', color: hit ? '#FF3B30' : '#FF9500' },
+    ],
+  });
+};
+
+// Pipeline API: init → renderBatch(startFrame, count) → ready
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
