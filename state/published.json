@@ -1982,6 +1982,21 @@
       },
       "publishedAt": "2026-12-25T16:00:40.918Z",
       "instagramMediaId": "17896263213620734"
+    },
+    {
+      "id": "balloon-static-seed350",
+      "channel": "physics",
+      "title": "Why a Rubbed Balloon Sticks to the Wall",
+      "videoId": "_G6iR3zxwEU",
+      "url": "https://youtube.com/shorts/_G6iR3zxwEU",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-25T16:01:32.157Z",
+      "instagramMediaId": "18190069129426571"
     }
   ],
   "removedVideoIds": [
