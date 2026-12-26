@@ -2072,6 +2072,21 @@
       },
       "publishedAt": "2026-12-26T18:50:46.210Z",
       "instagramMediaId": "18119537642159195"
+    },
+    {
+      "id": "explainer-inkjet-printer-drops",
+      "channel": "explainer",
+      "title": "How an Inkjet Printer Fires Ink Drops",
+      "videoId": "REbzwMKHl10",
+      "url": "https://youtube.com/shorts/REbzwMKHl10",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-26T19:12:22.859Z",
+      "instagramMediaId": "17986466142067940"
     }
   ],
   "removedVideoIds": [
