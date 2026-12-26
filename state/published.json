@@ -2027,6 +2027,21 @@
       },
       "publishedAt": "2026-12-25T19:44:11.837Z",
       "instagramMediaId": "18015921537006676"
+    },
+    {
+      "id": "swing-pump-seed352",
+      "channel": "physics",
+      "title": "How You Pump a Swing Higher With No Push",
+      "videoId": "vQxZdqOBmlU",
+      "url": "https://youtube.com/shorts/vQxZdqOBmlU",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-26T15:16:53.399Z",
+      "instagramMediaId": "18141810541769679"
     }
   ],
   "removedVideoIds": [
