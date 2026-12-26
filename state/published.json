@@ -2057,6 +2057,21 @@
       },
       "publishedAt": "2026-12-26T15:17:27.525Z",
       "instagramMediaId": "18423707986088704"
+    },
+    {
+      "id": "rubber-vs-clay-seed347",
+      "channel": "physics",
+      "title": "Why a Rubber Ball Bounces but Clay Just Splats",
+      "videoId": "VSF-5kaUJgY",
+      "url": "https://youtube.com/shorts/VSF-5kaUJgY",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-26T18:50:46.210Z",
+      "instagramMediaId": "18119537642159195"
     }
   ],
   "removedVideoIds": [
