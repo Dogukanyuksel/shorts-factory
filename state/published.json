@@ -2042,6 +2042,21 @@
       },
       "publishedAt": "2026-12-26T15:16:53.399Z",
       "instagramMediaId": "18141810541769679"
+    },
+    {
+      "id": "explainer-tire-pressure-sensor",
+      "channel": "explainer",
+      "title": "What Turns On the Low Tire Pressure Light?",
+      "videoId": "Jq7fg-VYaGg",
+      "url": "https://youtube.com/shorts/Jq7fg-VYaGg",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-26T15:17:27.525Z",
+      "instagramMediaId": "18423707986088704"
     }
   ],
   "removedVideoIds": [
