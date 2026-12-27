@@ -2132,6 +2132,21 @@
       },
       "publishedAt": "2026-12-27T16:30:47.669Z",
       "instagramMediaId": "17895014022624130"
+    },
+    {
+      "id": "explainer-sonic-toothbrush",
+      "channel": "explainer",
+      "title": "Why an Electric Toothbrush Hums",
+      "videoId": "lK5Qbm7cv_o",
+      "url": "https://youtube.com/shorts/lK5Qbm7cv_o",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-27T16:33:19.190Z",
+      "instagramMediaId": "17906217549609795"
     }
   ],
   "removedVideoIds": [
