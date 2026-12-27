@@ -2117,6 +2117,21 @@
       },
       "publishedAt": "2026-12-26T23:07:06.094Z",
       "instagramMediaId": "18507695107108009"
+    },
+    {
+      "id": "hammer-impact-seed343",
+      "channel": "physics",
+      "title": "Why One Hammer Swing Beats Pushing All Day",
+      "videoId": "f3vtyq3ALc4",
+      "url": "https://youtube.com/shorts/f3vtyq3ALc4",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-27T16:30:47.669Z",
+      "instagramMediaId": "17895014022624130"
     }
   ],
   "removedVideoIds": [
