@@ -2177,6 +2177,21 @@
       },
       "publishedAt": "2026-12-27T19:12:46.671Z",
       "instagramMediaId": "18058445684813699"
+    },
+    {
+      "id": "door-torque-seed341",
+      "channel": "physics",
+      "title": "Why Pushing a Door Near the Hinges Is So Hard",
+      "videoId": "pKvI0oq26wk",
+      "url": "https://youtube.com/shorts/pKvI0oq26wk",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-27T22:58:02.582Z",
+      "instagramMediaId": "17889014211526680"
     }
   ],
   "removedVideoIds": [
