@@ -2162,6 +2162,21 @@
       },
       "publishedAt": "2026-12-27T19:03:55.612Z",
       "instagramMediaId": "18133457872854080"
+    },
+    {
+      "id": "explainer-electric-power-steering",
+      "channel": "explainer",
+      "title": "Why Your Steering Wheel Feels So Light",
+      "videoId": "bx5v80wYhGg",
+      "url": "https://youtube.com/shorts/bx5v80wYhGg",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-27T19:12:46.671Z",
+      "instagramMediaId": "18058445684813699"
     }
   ],
   "removedVideoIds": [
