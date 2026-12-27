@@ -2147,6 +2147,21 @@
       },
       "publishedAt": "2026-12-27T16:33:19.190Z",
       "instagramMediaId": "17906217549609795"
+    },
+    {
+      "id": "ice-floats-seed342",
+      "channel": "physics",
+      "title": "Why Ice Floats When Most Frozen Solids Sink",
+      "videoId": "UhLzIOkyzvE",
+      "url": "https://youtube.com/shorts/UhLzIOkyzvE",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-27T19:03:55.612Z",
+      "instagramMediaId": "18133457872854080"
     }
   ],
   "removedVideoIds": [
