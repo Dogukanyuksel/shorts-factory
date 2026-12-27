@@ -2192,6 +2192,21 @@
       },
       "publishedAt": "2026-12-27T22:58:02.582Z",
       "instagramMediaId": "17889014211526680"
+    },
+    {
+      "id": "explainer-kettle-auto-off",
+      "channel": "explainer",
+      "title": "How Your Kettle Knows the Water Is Boiling",
+      "videoId": "Y4KWom_ljXo",
+      "url": "https://youtube.com/shorts/Y4KWom_ljXo",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-27T23:18:23.145Z",
+      "instagramMediaId": "17991317739129226"
     }
   ],
   "removedVideoIds": [
