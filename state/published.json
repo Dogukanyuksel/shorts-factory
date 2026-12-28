@@ -2237,6 +2237,21 @@
       },
       "publishedAt": "2026-12-28T19:22:13.882Z",
       "instagramMediaId": "18151952878572545"
+    },
+    {
+      "id": "ship-float-seed339",
+      "channel": "physics",
+      "title": "Why a Steel Ship Floats but a Steel Block Sinks",
+      "videoId": "yED1r95DU64",
+      "url": "https://youtube.com/shorts/yED1r95DU64",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-28T23:52:46.614Z",
+      "instagramMediaId": "18207571012377603"
     }
   ],
   "removedVideoIds": [
