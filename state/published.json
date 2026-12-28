@@ -2222,6 +2222,21 @@
       },
       "publishedAt": "2026-12-28T18:16:56.561Z",
       "instagramMediaId": "18123592954814343"
+    },
+    {
+      "id": "straw-pressure-seed340",
+      "channel": "physics",
+      "title": "You Don't Suck a Drink Up a Straw — Air Pushes It",
+      "videoId": "J-DESW3QbIg",
+      "url": "https://youtube.com/shorts/J-DESW3QbIg",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-28T19:22:13.882Z",
+      "instagramMediaId": "18151952878572545"
     }
   ],
   "removedVideoIds": [
