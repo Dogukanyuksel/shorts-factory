@@ -2207,6 +2207,21 @@
       },
       "publishedAt": "2026-12-27T23:18:23.145Z",
       "instagramMediaId": "17991317739129226"
+    },
+    {
+      "id": "explainer-pressure-cooker",
+      "channel": "explainer",
+      "title": "Why a Pressure Cooker Cooks So Much Faster",
+      "videoId": "VAEMHKY0yhs",
+      "url": "https://youtube.com/shorts/VAEMHKY0yhs",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-28T18:16:56.561Z",
+      "instagramMediaId": "18123592954814343"
     }
   ],
   "removedVideoIds": [
