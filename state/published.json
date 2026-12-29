@@ -2312,6 +2312,21 @@
       },
       "publishedAt": "2026-12-29T21:20:21.183Z",
       "instagramMediaId": "18494925514115727"
+    },
+    {
+      "id": "anchor-pool-level-seed327",
+      "channel": "physics",
+      "title": "Throw the Anchor Overboard: Does the Pool Rise?",
+      "videoId": "W0ye4N2bYcI",
+      "url": "https://youtube.com/shorts/W0ye4N2bYcI",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-29T21:24:45.276Z",
+      "instagramMediaId": "18663857143001368"
     }
   ],
   "removedVideoIds": [
