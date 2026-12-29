@@ -2252,6 +2252,21 @@
       },
       "publishedAt": "2026-12-28T23:52:46.614Z",
       "instagramMediaId": "18207571012377603"
+    },
+    {
+      "id": "explainer-drone-stays-level",
+      "channel": "explainer",
+      "title": "How a Drone Hovers With No Wings",
+      "videoId": "ViYFpkDnM-4",
+      "url": "https://youtube.com/shorts/ViYFpkDnM-4",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-29T00:00:54.288Z",
+      "instagramMediaId": "17924394918250416"
     }
   ],
   "removedVideoIds": [
