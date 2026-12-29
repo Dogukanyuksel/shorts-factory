@@ -2282,6 +2282,21 @@
       },
       "publishedAt": "2026-12-29T14:13:24.978Z",
       "instagramMediaId": "18116728310257262"
+    },
+    {
+      "id": "explainer-garage-door-safety-beam",
+      "channel": "explainer",
+      "title": "How a Garage Door Knows Something Is in the Way",
+      "videoId": "R6oV6CPX1sg",
+      "url": "https://youtube.com/shorts/R6oV6CPX1sg",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-29T17:34:20.311Z",
+      "instagramMediaId": "18080321813771035"
     }
   ],
   "removedVideoIds": [
