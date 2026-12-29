@@ -2267,6 +2267,21 @@
       },
       "publishedAt": "2026-12-29T00:00:54.288Z",
       "instagramMediaId": "17924394918250416"
+    },
+    {
+      "id": "ladder-slip-seed336",
+      "channel": "physics",
+      "title": "Why a Ladder Suddenly Slips Out at the Bottom",
+      "videoId": "-1CrVDR1Q_g",
+      "url": "https://youtube.com/shorts/-1CrVDR1Q_g",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-29T14:13:24.978Z",
+      "instagramMediaId": "18116728310257262"
     }
   ],
   "removedVideoIds": [
