@@ -2297,6 +2297,21 @@
       },
       "publishedAt": "2026-12-29T17:34:20.311Z",
       "instagramMediaId": "18080321813771035"
+    },
+    {
+      "id": "explainer-speaker-cone",
+      "channel": "explainer",
+      "title": "How a Speaker Turns Electricity Into Sound",
+      "videoId": "fyfFCxzvqf4",
+      "url": "https://youtube.com/shorts/fyfFCxzvqf4",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-29T21:20:21.183Z",
+      "instagramMediaId": "18494925514115727"
     }
   ],
   "removedVideoIds": [
