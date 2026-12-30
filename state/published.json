@@ -2372,6 +2372,21 @@
       },
       "publishedAt": "2026-12-30T19:51:26.888Z",
       "instagramMediaId": "18371943553301800"
+    },
+    {
+      "id": "explainer-timing-belt-snaps",
+      "channel": "explainer",
+      "title": "What Happens When a Timing Belt Snaps",
+      "videoId": "eZDXACz2Lmo",
+      "url": "https://youtube.com/shorts/eZDXACz2Lmo",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-30T20:58:43.593Z",
+      "instagramMediaId": "17979042261186903"
     }
   ],
   "removedVideoIds": [
