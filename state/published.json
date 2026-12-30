@@ -2357,6 +2357,21 @@
       },
       "publishedAt": "2026-12-30T18:17:54.883Z",
       "instagramMediaId": "18070034210795317"
+    },
+    {
+      "id": "pendulum-mass-period-seed319",
+      "channel": "physics",
+      "title": "Heavy vs Light Pendulum: Which Swings Faster?",
+      "videoId": "FbQPvGBHHSQ",
+      "url": "https://youtube.com/shorts/FbQPvGBHHSQ",
+      "poll": {
+        "optionAKey": "marble-drop",
+        "optionBKey": "gravity-orbit",
+        "optionA": "Marble Drop",
+        "optionB": "3-Body Gravity"
+      },
+      "publishedAt": "2026-12-30T19:51:26.888Z",
+      "instagramMediaId": "18371943553301800"
     }
   ],
   "removedVideoIds": [
