@@ -2342,6 +2342,21 @@
       },
       "publishedAt": "2026-12-30T14:13:27.421Z",
       "instagramMediaId": "18103598408454807"
+    },
+    {
+      "id": "explainer-catalytic-converter",
+      "channel": "explainer",
+      "title": "What a Catalytic Converter Does to Exhaust",
+      "videoId": "4qpFrd-whxE",
+      "url": "https://youtube.com/shorts/4qpFrd-whxE",
+      "poll": {
+        "optionAKey": "noise-canceling",
+        "optionBKey": "car-differential",
+        "optionA": "Noise Canceling",
+        "optionB": "Car Differential"
+      },
+      "publishedAt": "2026-12-30T18:17:54.883Z",
+      "instagramMediaId": "18070034210795317"
     }
   ],
   "removedVideoIds": [
