@@ -2402,6 +2402,21 @@
       },
       "publishedAt": "2026-12-31T18:01:42.867Z",
       "instagramMediaId": "18052453352834636"
+    },
+    {
+      "id": "explainer-noise-canceling",
+      "channel": "explainer",
+      "title": "Noise-Canceling Headphones Don't Block Sound — They Erase It #shorts",
+      "videoId": "Nac2BMRKKPg",
+      "url": "https://youtube.com/shorts/Nac2BMRKKPg",
+      "poll": {
+        "optionAKey": "car-differential",
+        "optionBKey": "touchscreen",
+        "optionA": "Car Differential",
+        "optionB": "Touchscreen"
+      },
+      "publishedAt": "2026-12-31T18:05:00.029Z",
+      "instagramMediaId": "17883426546565748"
     }
   ],
   "removedVideoIds": [
