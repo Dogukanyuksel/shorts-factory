@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-30T19:45:02.999Z",
-  "healthy": true,
+  "generatedAt": "2026-12-31T06:54:47.593Z",
+  "healthy": false,
   "missingSceneFiles": [],
   "channels": {
     "physics": {
       "channel": "physics",
-      "totalPublished": 96,
-      "shortsCount": 86,
+      "totalPublished": 97,
+      "shortsCount": 87,
       "longformCount": 8,
-      "hoursSinceLastShort": 5.5,
-      "hoursSinceLastLongform": 574.7,
+      "hoursSinceLastShort": 11.1,
+      "hoursSinceLastLongform": 585.9,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 3,
-      "totalYtViews": 65865,
+      "totalYtViews": 66290,
       "totalIgViews": 0,
       "topPerformers": [
         {
@@ -22,7 +22,7 @@
           "title": "100 Pendulums Dropped 0.001° Apart: Watch Second 7 #shorts",
           "url": "https://youtube.com/shorts/Hdjj91HUhyg",
           "publishedAt": "2026-11-27T18:29:38.783Z",
-          "ageHours": 793.3,
+          "ageHours": 804.4,
           "ytViews": 2803,
           "ytLikes": 7,
           "ytComments": 1,
@@ -42,7 +42,7 @@
           "title": "These Two Blocks Calculate Pi Just By Colliding #shorts",
           "url": "https://youtube.com/shorts/LjjKurWMeZk",
           "publishedAt": "2026-11-26T20:08:25.607Z",
-          "ageHours": 815.6,
+          "ageHours": 826.8,
           "ytViews": 1892,
           "ytLikes": 21,
           "ytComments": 4,
@@ -62,7 +62,7 @@
           "title": "Your Mind Can Reverse This Spinning Cylinder #shorts",
           "url": "https://youtube.com/shorts/2Ob4OJPc-wY",
           "publishedAt": "2026-11-26T14:27:12.259Z",
-          "ageHours": 821.3,
+          "ageHours": 832.5,
           "ytViews": 1848,
           "ytLikes": 4,
           "ytComments": 5,
@@ -72,8 +72,8 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1848,
-          "viewsPerHour": 2.3,
-          "viralScore": 251.2
+          "viewsPerHour": 2.2,
+          "viralScore": 251.1
         },
         {
           "id": "duel-balls-seed102",
@@ -82,7 +82,7 @@
           "title": "Cyan vs Magenta: Chaos Theory Arena Duel #shorts",
           "url": "https://youtube.com/shorts/sHx6nTQ79GM",
           "publishedAt": "2026-11-25T11:08:33.500Z",
-          "ageHours": 848.6,
+          "ageHours": 859.8,
           "ytViews": 1781,
           "ytLikes": 20,
           "ytComments": 0,
@@ -102,8 +102,8 @@
           "title": "Your Brain REFUSES to See This Window Spin 360° (Ames Illusion) #shorts",
           "url": "https://youtube.com/shorts/_V6uH-K_mVA",
           "publishedAt": "2026-11-29T14:13:39.812Z",
-          "ageHours": 749.5,
-          "ytViews": 1594,
+          "ageHours": 760.7,
+          "ytViews": 1597,
           "ytLikes": 12,
           "ytComments": 5,
           "igViews": 0,
@@ -111,13 +111,13 @@
           "igComments": 0,
           "igSaves": 0,
           "igShares": 0,
-          "totalViews": 1594,
+          "totalViews": 1597,
           "viewsPerHour": 2.1,
-          "viralScore": 232.4
+          "viralScore": 232.8
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 574.7 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 585.9 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "3 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -125,16 +125,36 @@
     },
     "explainer": {
       "channel": "explainer",
-      "totalPublished": 86,
-      "shortsCount": 76,
+      "totalPublished": 87,
+      "shortsCount": 77,
       "longformCount": 8,
-      "hoursSinceLastShort": 1.5,
-      "hoursSinceLastLongform": 507.9,
+      "hoursSinceLastShort": 9.9,
+      "hoursSinceLastLongform": 519.1,
       "pendingDerivedShorts": 0,
       "missingInstagramCount": 5,
-      "totalYtViews": 49848,
+      "totalYtViews": 50864,
       "totalIgViews": 0,
       "topPerformers": [
+        {
+          "id": "explainer-timing-belt-snaps",
+          "channel": "explainer",
+          "nicheOrEpisode": "timing-belt-snaps",
+          "title": "What Happens When a Timing Belt Snaps",
+          "url": "https://youtube.com/shorts/eZDXACz2Lmo",
+          "publishedAt": "2026-12-30T20:58:43.593Z",
+          "ageHours": 9.9,
+          "ytViews": 963,
+          "ytLikes": 12,
+          "ytComments": 1,
+          "igViews": 0,
+          "igLikes": 2,
+          "igComments": 0,
+          "igSaves": 0,
+          "igShares": 0,
+          "totalViews": 963,
+          "viewsPerHour": 97.3,
+          "viralScore": 286.5
+        },
         {
           "id": "explainer-sun-black-hole",
           "channel": "explainer",
@@ -142,7 +162,7 @@
           "title": "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
           "url": "https://youtube.com/shorts/fXhRUADixW8",
           "publishedAt": "2026-11-27T11:39:17.409Z",
-          "ageHours": 800.1,
+          "ageHours": 811.3,
           "ytViews": 1473,
           "ytLikes": 22,
           "ytComments": 3,
@@ -162,7 +182,7 @@
           "title": "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
           "url": "https://youtube.com/shorts/-D71y8sEf5c",
           "publishedAt": "2026-11-27T14:57:23.745Z",
-          "ageHours": 796.8,
+          "ageHours": 808,
           "ytViews": 1514,
           "ytLikes": 21,
           "ytComments": 1,
@@ -182,7 +202,7 @@
           "title": "What If Earth Were Compressed to the Size of a Marble? #shorts",
           "url": "https://youtube.com/shorts/4hWKnZfXP0I",
           "publishedAt": "2026-11-26T08:34:49.975Z",
-          "ageHours": 827.2,
+          "ageHours": 838.3,
           "ytViews": 1345,
           "ytLikes": 23,
           "ytComments": 2,
@@ -202,7 +222,7 @@
           "title": "How a Car Differential Lets Wheels Spin at Different Speeds (3D) #shorts",
           "url": "https://youtube.com/shorts/qdabM4YFU20",
           "publishedAt": "2026-11-29T20:50:06.879Z",
-          "ageHours": 742.9,
+          "ageHours": 754.1,
           "ytViews": 1317,
           "ytLikes": 21,
           "ytComments": 1,
@@ -212,32 +232,12 @@
           "igSaves": 0,
           "igShares": 0,
           "totalViews": 1317,
-          "viewsPerHour": 1.8,
-          "viralScore": 196.2
-        },
-        {
-          "id": "explainer-countersteering-3d",
-          "channel": "explainer",
-          "nicheOrEpisode": "countersteering-3d",
-          "title": "To Turn Left on a Motorcycle, You Must Steer RIGHT First (3D) #shorts",
-          "url": "https://youtube.com/shorts/PdztJTz6WxM",
-          "publishedAt": "2026-11-29T17:10:29.860Z",
-          "ageHours": 746.6,
-          "ytViews": 1355,
-          "ytLikes": 17,
-          "ytComments": 1,
-          "igViews": 0,
-          "igLikes": 0,
-          "igComments": 0,
-          "igSaves": 0,
-          "igShares": 0,
-          "totalViews": 1355,
-          "viewsPerHour": 1.8,
-          "viralScore": 194.8
+          "viewsPerHour": 1.7,
+          "viralScore": 196.1
         }
       ],
       "issues": [
-        "Son 16:9 uzun video 507.9 saat önce (36s eşiği aşıldı)"
+        "Son 16:9 uzun video 519.1 saat önce (36s eşiği aşıldı)"
       ],
       "recommendations": [
         "5 Short Instagram'da eksik — sync-instagram çalıştırılabilir."
@@ -247,25 +247,25 @@
   "expansion": {
     "wealth": {
       "channel": "wealth",
-      "totalPublished": 73,
-      "remainingStock": 1,
-      "totalYtViews": 8705,
+      "totalPublished": 74,
+      "remainingStock": 0,
+      "totalYtViews": 8882,
       "totalIgViews": 0,
       "topTitle": "Lease or Buy a Car? The 10-Year Total",
-      "topViews": 941
+      "topViews": 942
     },
     "bio": {
       "channel": "bio",
-      "totalPublished": 74,
-      "remainingStock": 1,
-      "totalYtViews": 43639,
+      "totalPublished": 75,
+      "remainingStock": 0,
+      "totalYtViews": 43961,
       "totalIgViews": 0,
       "topTitle": "Your Skeleton Rebuilds Itself About Every 10 Years #shorts",
       "topViews": 1274
     }
   },
   "strategy": {
-    "updatedAt": "2026-12-30T19:45:02.999Z",
+    "updatedAt": "2026-12-31T06:54:47.593Z",
     "physics": {
       "boostedNiches": [
         "pi-collisions",
@@ -284,13 +284,16 @@
     },
     "explainer": {
       "topWinningTitles": [
+        "What Happens When a Timing Belt Snaps",
         "If the Sun Turned Into a Black Hole, Earth Wouldn't Get Sucked In #shorts",
-        "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts",
-        "What If Earth Were Compressed to the Size of a Marble? #shorts"
+        "How a 4-Stroke Engine Actually Works (3D Cutaway) #shorts"
       ],
       "highSaveTopics": []
     }
   },
-  "criticalAlerts": [],
+  "criticalAlerts": [
+    "Wealth Mechanics: stok bitti — otomatik stok üretimi aksamış olabilir, son turu kontrol et.",
+    "Bio Mechanics: stok bitti — otomatik stok üretimi aksamış olabilir, son turu kontrol et."
+  ],
   "breakoutAlerts": []
 }
