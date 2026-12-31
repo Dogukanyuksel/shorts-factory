@@ -2417,6 +2417,21 @@
       },
       "publishedAt": "2026-12-31T18:05:00.029Z",
       "instagramMediaId": "17883426546565748"
+    },
+    {
+      "id": "gravity-orbit-seed106",
+      "channel": "physics",
+      "title": "The Unsolvable 3-Body Gravity Problem Visualized #shorts",
+      "videoId": "nWQuWeGDnMU",
+      "url": "https://youtube.com/shorts/nWQuWeGDnMU",
+      "poll": {
+        "optionAKey": "maze-race",
+        "optionBKey": "ball-grow",
+        "optionA": "A* Maze Race",
+        "optionB": "Growing Ball"
+      },
+      "publishedAt": "2026-12-31T20:58:30.947Z",
+      "instagramMediaId": "18120947735171035"
     }
   ],
   "removedVideoIds": [
