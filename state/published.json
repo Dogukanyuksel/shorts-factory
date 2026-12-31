@@ -2387,6 +2387,21 @@
       },
       "publishedAt": "2026-12-30T20:58:43.593Z",
       "instagramMediaId": "17979042261186903"
+    },
+    {
+      "id": "marble-drop-seed105",
+      "channel": "physics",
+      "title": "Gravity Marble Gauntlet: Probability in Motion #shorts",
+      "videoId": "ssmHSoNVRSQ",
+      "url": "https://youtube.com/shorts/ssmHSoNVRSQ",
+      "poll": {
+        "optionAKey": "gravity-orbit",
+        "optionBKey": "maze-race",
+        "optionA": "3-Body Gravity",
+        "optionB": "A* Maze Race"
+      },
+      "publishedAt": "2026-12-31T18:01:42.867Z",
+      "instagramMediaId": "18052453352834636"
     }
   ],
   "removedVideoIds": [
