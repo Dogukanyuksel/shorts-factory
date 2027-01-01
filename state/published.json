@@ -2447,6 +2447,21 @@
       },
       "publishedAt": "2026-12-31T21:08:50.878Z",
       "instagramMediaId": "18137658091768592"
+    },
+    {
+      "id": "explainer-touchscreen",
+      "channel": "explainer",
+      "title": "How Your Phone Screen Senses Electricity in Your Finger #shorts",
+      "videoId": "Xji8vmMqBYM",
+      "url": "https://youtube.com/shorts/Xji8vmMqBYM",
+      "poll": {
+        "optionAKey": "submarine",
+        "optionBKey": "qr-code",
+        "optionA": "Submarine",
+        "optionB": "QR Code"
+      },
+      "publishedAt": "2027-01-01T16:42:02.644Z",
+      "instagramMediaId": "18151839817595707"
     }
   ],
   "removedVideoIds": [
