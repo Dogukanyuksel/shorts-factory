@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T07:18:41.516Z",
+  "updatedAt": "2027-01-01T20:07:20.552Z",
   "physics": {
     "boostedNiches": [
       "pi-collisions",
@@ -7,7 +7,7 @@
       "duel-balls"
     ],
     "cooledNiches": [
-      "marble-drop",
+      "monty-hall",
       "black-hole-eat"
     ],
     "topWinningTitles": [
