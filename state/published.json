@@ -2477,6 +2477,21 @@
       },
       "publishedAt": "2027-01-01T16:45:14.225Z",
       "instagramMediaId": "17922371031588649"
+    },
+    {
+      "id": "ball-grow-seed109",
+      "channel": "physics",
+      "title": "Exponential Growth: Ball Expands Every Bounce #shorts",
+      "videoId": "dftlsr6r2Rk",
+      "url": "https://youtube.com/shorts/dftlsr6r2Rk",
+      "poll": {
+        "optionAKey": "domino-chain",
+        "optionBKey": "wave-interference",
+        "optionA": "Giant Dominoes",
+        "optionB": "Wave Interference"
+      },
+      "publishedAt": "2027-01-01T19:13:50.322Z",
+      "instagramMediaId": "17877604725645439"
     }
   ],
   "removedVideoIds": [
