@@ -2462,6 +2462,21 @@
       },
       "publishedAt": "2027-01-01T16:42:02.644Z",
       "instagramMediaId": "18151839817595707"
+    },
+    {
+      "id": "maze-race-seed108",
+      "channel": "physics",
+      "title": "BFS Flood Fill vs A* Pathfinding AI Maze Race #shorts",
+      "videoId": "0cLZxanXXfk",
+      "url": "https://youtube.com/shorts/0cLZxanXXfk",
+      "poll": {
+        "optionAKey": "ball-grow",
+        "optionBKey": "domino-chain",
+        "optionA": "Growing Ball",
+        "optionB": "Giant Dominoes"
+      },
+      "publishedAt": "2027-01-01T16:45:14.225Z",
+      "instagramMediaId": "17922371031588649"
     }
   ],
   "removedVideoIds": [
