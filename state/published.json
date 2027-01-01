@@ -2492,6 +2492,21 @@
       },
       "publishedAt": "2027-01-01T19:13:50.322Z",
       "instagramMediaId": "17877604725645439"
+    },
+    {
+      "id": "domino-chain-seed110",
+      "channel": "physics",
+      "title": "Exponential Domino Chain: Tiny Push, Giant Crash #shorts",
+      "videoId": "4NcMUd6zWwI",
+      "url": "https://youtube.com/shorts/4NcMUd6zWwI",
+      "poll": {
+        "optionAKey": "wave-interference",
+        "optionBKey": "fourier-draw",
+        "optionA": "Wave Interference",
+        "optionB": "Fourier Epicycles"
+      },
+      "publishedAt": "2027-01-01T21:21:08.027Z",
+      "instagramMediaId": "18068733341801733"
     }
   ],
   "removedVideoIds": [
