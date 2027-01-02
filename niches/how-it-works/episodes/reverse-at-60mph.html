@@ -1,0 +1,157 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR Breakout Short: what happens if you shift into Reverse at 60 mph.
+  Mechanism (simplified):
+  In modern automatic and many manual transmissions, a reverse lockout (electronic speed sensor + solenoid
+  or mechanical detent) blocks reverse engagement while the car is moving forward above walking speed —
+  the transmission simply ignores the command or drops to neutral.
+  In older unguarded mechanical linkages without a synchronizer on reverse, the reverse idler gear spins
+  the opposite way from the forward shaft, so forcing the teeth together causes violent gear clashing/grinding.
+  Clutch/torque converter & full gearset not shown (labelled on HUD).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What actually happens if you slam your car into Reverse at sixty miles per hour?', caption: 'REVERSE AT 60 MPH?' },
+  { id: 'spin', text: 'At highway speed, your output shaft is spinning forward thousands of times a minute.', caption: 'OUTPUT SPINNING FAST' },
+  { id: 'block', text: 'In a modern car, a speed sensor spots you are moving and locks out the reverse command.', caption: 'ELECTRONIC LOCKOUT' },
+  { id: 'old', text: 'In an older car without a lockout, the reverse gear spins the exact opposite direction.', caption: 'OPPOSITE SPIN DIRECTION' },
+  { id: 'grind', text: 'Try to force those spinning teeth together, and they clash violently instead of meshing.', caption: 'TEETH CLASH & GRIND' },
+  { id: 'verdict', text: 'Modern lockouts save your gearbox from one bad click. Comment GEAR.', caption: "COMMENT 'GEAR'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 25, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let fwdGear = null, revGear = null, lockPin = null, sparks = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function makeGear(r, teeth, bodyMat, toothMat) {
+  const g = new THREE.Group();
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.34, 32), bodyMat);
+  hub.rotation.x = Math.PI / 2;
+  g.add(hub);
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * Math.PI * 2;
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.32), toothMat);
+    t.position.set(Math.cos(a) * (r + 0.08), Math.sin(a) * (r + 0.08), 0);
+    t.rotation.z = a + Math.PI / 2;
+    g.add(t);
+  }
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: -2.4 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+
+  // Forward output gear (left, spinning CW fast)
+  fwdGear = makeGear(0.82, 16, mats.steel, mats.primary);
+  fwdGear.position.set(-1.15, -0.35, 0);
+  scene.add(fwdGear);
+
+  // Reverse idler gear (right, spinning opposite direction, slides toward fwdGear)
+  revGear = makeGear(0.82, 16, mats.darkMetal, mats.glow(0xff3b30, 1.5));
+  revGear.position.set(1.25, -0.35, 0);
+  scene.add(revGear);
+
+  // Electronic lockout blocker pin dropping between them during 'block'
+  lockPin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.15, 0.45), mats.glow(0x30d158, 1.8));
+  lockPin.position.set(0.05, 0.95, 0);
+  scene.add(lockPin);
+
+  // Sparks burst when older unguarded teeth clash
+  const sGeo = new THREE.SphereGeometry(0.055, 8, 8);
+  const sMat = mats.glow(0xffd60a, 2.6);
+  for (let i = 0; i < 20; i++) {
+    const m = new THREE.Mesh(sGeo, sMat);
+    m.visible = false;
+    scene.add(m);
+    sparks.push({ m, a: i * 2.39996, v: 0.9 + (i % 5) * 0.35 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 25;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.05, getLine('block', 2).start + 0.2), type: 'bounce', intensity: 0.65 },
+    { t: Math.max(0.15, getLine('grind', 4).start + 0.2), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.25, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lBl = getLine('block', 2), lOld = getLine('old', 3), lGr = getLine('grind', 4), lV = getLine('verdict', 5);
+
+  const lockActive = smooth(lBl.start - 0.1, lBl.start + 0.5, t) * (1 - smooth(lOld.start, lOld.start + 0.5, t));
+  const grindK = smooth(lGr.start, lGr.start + 0.5, t) * (1 - smooth(lV.start, lV.start + 0.5, t));
+
+  // Same spin direction in visual space means opposing tooth velocity at the contact gap!
+  fwdGear.rotation.z = -t * 6.5;
+  revGear.rotation.z = -t * 6.5;
+
+  // Electronic lockout drops safely between the gears; in old unguarded mode, revGear nudges right to the tooth tips (no overlap!)
+  lockPin.position.y = lerp(0.95, -0.35, lockActive);
+  lockPin.visible = t < lOld.start + 0.6;
+  const rattle = grindK * Math.sin(t * 70) * 0.04;
+  revGear.position.x = lerp(1.25, 0.92, grindK) + rattle;
+
+  sparks.forEach((s) => {
+    s.m.visible = grindK > 0.25;
+    if (!s.m.visible) return;
+    const k = (t * s.v * 1.4 + s.a) % 1;
+    s.m.position.set(-0.1 + Math.cos(s.a) * k * 1.2, -0.35 + Math.sin(s.a) * k * 1.2 - k * k * 0.6, Math.sin(s.a * 2) * k * 0.6);
+  });
+
+  const shake = microShake(t, lGr.start + 0.2, 0.3, 0.22);
+  const dist = 8.4;
+  const ang = 0.16 + Math.sin(t * 0.25) * 0.12 + smooth(lV.start, lV.end, t) * 0.3;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.45, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.3, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'REVERSE AT 60 MPH', subtitle: 'SIMPLIFIED MODEL · CLUTCH NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'SPEED', value: '60 mph', color: '#38BDF8' },
+      { label: 'LOCKOUT', value: lockActive > 0.3 ? 'BLOCKED' : grindK > 0.2 ? 'NONE (OLD)' : 'ARMED', color: lockActive > 0.3 ? '#30D158' : '#FF3B30' },
+      { label: 'GEARS', value: grindK > 0.2 ? 'CLASHING!' : 'SAFE', color: grindK > 0.2 ? '#FF3B30' : '#30D158' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

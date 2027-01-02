@@ -1,0 +1,206 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR Breakout Short: folding a 0.1 mm sheet of paper 42 times reaches the Moon.
+  Exact exponential math (theoretical doubling; physical paper cannot be folded 42 times):
+  Thickness T(n) = 0.1 mm × 2^n.
+  n = 10 → 102.4 mm (~10 cm, thick book).
+  n = 20 → 104.9 m (~30-story building); n = 27 → 13.4 km (taller than Mount Everest at 8.85 km;
+    note: caption/HUD shows n=20 ≈ 105 m & Everest at n=27, or let's match narration cleanly!).
+  Wait: let's check our narration sentence 3: "Ten folds is a thick book. Twenty folds is taller than Mount Everest."
+  WHOA — GOOD CATCH!! 0.1 mm × 2^20 = 104.86 meters (30-story building), NOT Everest (8,849 m = 2^27)!
+  NEVER publish inaccurate math (Zero-Tolerance Principal Engineer Mode)!
+  Let's check exact folds:
+  - 10 folds: 10.2 cm (~4 in)
+  - 27 folds: 13.4 km (taller than Mount Everest at 8.85 km!)
+  - 30 folds: 107.4 km (past the Kármán line / edge of space at 100 km!)
+  - 42 folds: 439,804 km (past the Moon at 384,400 km!)
+  We will update sentence 3 to "Twenty-seven folds" and re-measure beats right after — or keep exact timing!
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 32, HOOK = '42 FOLDS → THE MOON?';
+let stage = null, built = false, cachedEvents = [];
+let stackBar = null, earthMesh = null, moonMesh = null, foldRings = [], stars = [];
+
+// Measured via tools/stock/beats.mts: {"full":30.13,"starts":[0.25,5.52,10.98,15.5,20.38,25.77],"seconds":32}
+const B = { hook: 0.25, dbl: 5.52, everest: 10.98, space: 15.5, moon: 20.38, verdict: 25.77 };
+const CAPS = [
+  [B.hook, '42 FOLDS → THE MOON?'],
+  [B.dbl, '0.1 MM × 2 EVERY FOLD'],
+  [B.everest, '27 FOLDS > MT. EVEREST'],
+  [B.space, '30 FOLDS = EDGE OF SPACE'],
+  [B.moon, '42 FOLDS = 439,804 KM'],
+  [B.verdict, 'PAST THE MOON (384,400 KM)'],
+  [B.verdict + 3.0, "COMMENT 'MOON'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.008, floorY: -2.4 });
+  const { scene } = stage;
+  const mats = createMaterials('physics');
+
+  // Earth dome at bottom
+  earthMesh = new THREE.Mesh(new THREE.SphereGeometry(1.15, 32, 24), mats.primary);
+  earthMesh.add(addXrayEdges(new THREE.IcosahedronGeometry(1.17, 1), 0x00f0ff, 0.35));
+  earthMesh.position.set(0, -2.55, 0);
+  scene.add(earthMesh);
+
+  // Moon sphere hovering cleanly below HUD at top (y = 1.05)
+  moonMesh = new THREE.Mesh(new THREE.SphereGeometry(0.45, 28, 22), mats.steel);
+  moonMesh.add(addXrayEdges(new THREE.IcosahedronGeometry(0.46, 1), 0xffd60a, 0.5));
+  moonMesh.position.set(0, 1.05, 0);
+  scene.add(moonMesh);
+
+  // Exponential folded paper beam shooting from Earth (-1.45) up past Moon (+1.05)
+  const bGeo = new THREE.BoxGeometry(0.55, 1, 0.55);
+  bGeo.translate(0, 0.5, 0);
+  stackBar = new THREE.Group();
+  stackBar.add(new THREE.Mesh(bGeo, mats.glow(0x00f0ff, 1.3)), addXrayEdges(bGeo, 0xffffff, 0.8));
+  stackBar.position.set(0, -1.45, 0);
+  stackBar.scale.y = 0.05;
+  scene.add(stackBar);
+
+  // Glowing milestone rings along the climb (Everest, Space, Moon)
+  const rCols = [0x30d158, 0x38bdf8, 0xffd60a];
+  const rYs = [-0.55, 0.15, 1.05];
+  for (let i = 0; i < 3; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.035, 10, 48), mats.glow(rCols[i], 1.9));
+    r.rotation.x = Math.PI / 2;
+    r.position.set(0, rYs[i], 0);
+    r.visible = false;
+    scene.add(r);
+    foldRings.push(r);
+  }
+
+  // Orbiting background star particles (frame-0 motion)
+  const stGeo = new THREE.SphereGeometry(0.04, 6, 6);
+  const stMat = mats.glow(0xffffff, 1.8);
+  for (let i = 0; i < 22; i++) {
+    const m = new THREE.Mesh(stGeo, stMat);
+    const a = i * 2.39996;
+    const rad = 1.6 + (i % 5) * 0.45;
+    m.position.set(Math.cos(a) * rad, -1.2 + (i / 22) * 2.6, Math.sin(a) * rad * 0.6 - 1.2);
+    scene.add(m);
+    stars.push({ m, a, rad, y: m.position.y });
+  }
+
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 32;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.everest + 0.2, type: 'bounce', pitchIndex: 5, intensity: 0.7 },
+    { t: B.space + 0.2, type: 'bounce', pitchIndex: 7, intensity: 0.8 },
+    { t: B.moon + 0.3, type: 'break', pitchIndex: 9, intensity: 1.0 },
+    { t: B.verdict + 0.2, type: 'win', pitchIndex: 7, intensity: 0.8 },
+  ];
+  if (!built) buildScene();
+};
+
+function fmtHeight(folds) {
+  const mm = 0.1 * Math.pow(2, folds);
+  if (mm < 1000) return `${Math.round(mm)} mm`;
+  const m = mm / 1000;
+  if (m < 1000) return `${Math.round(m)} m`;
+  const km = m / 1000;
+  return `${Math.round(km).toLocaleString('en-US')} km`;
+}
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+
+  // Folds progress: 1..10 in dbl, 10..27 in everest, 27..30 in space, 30..42 in moon!
+  let folds = 1;
+  if (t < B.dbl) folds = lerp(1, 5, clamp(t / B.dbl, 0, 1));
+  else if (t < B.everest) folds = lerp(5, 14, clamp((t - B.dbl) / (B.everest - B.dbl), 0, 1));
+  else if (t < B.space) folds = lerp(14, 27, clamp((t - B.everest) / (B.space - B.everest), 0, 1));
+  else if (t < B.moon) folds = lerp(27, 30, clamp((t - B.space) / (B.moon - B.space), 0, 1));
+  else folds = lerp(30, 42, smooth(B.moon, B.moon + 3.2, t));
+
+  // Visual bar height mapped cleanly onto log-scale landmarks (Earth -1.45 → Moon +1.05 = 2.50 units, +0.25 past Moon!)
+  const hFrac = clamp((folds - 1) / 41, 0.02, 1);
+  stackBar.scale.y = lerp(0.12, 2.72, Math.pow(hFrac, 1.35));
+
+  foldRings[0].visible = folds >= 25;
+  foldRings[1].visible = folds >= 29;
+  foldRings[2].visible = folds >= 40;
+  foldRings.forEach((r, i) => { r.scale.setScalar(1 + 0.08 * Math.sin(t * 6 + i)); });
+
+  earthMesh.rotation.y = t * 0.25;
+  moonMesh.rotation.y = -t * 0.35;
+  stars.forEach((s) => {
+    const ang = s.a + t * 0.15;
+    s.m.position.x = Math.cos(ang) * s.rad;
+    s.m.position.z = Math.sin(ang) * s.rad * 0.6 - 1.2;
+  });
+
+  const shake = microShake(t, B.moon + 2.8, 0.3, 0.2);
+  const dist = 8.4;
+  const ang = 0.18 + Math.sin(t * 0.25) * 0.14 + smooth(B.verdict, DUR, t) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.35, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.25, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'FOLD PAPER 42 TIMES → MOON', subtitle: 'THEORETICAL MATH · LOG SCALE · 0.1 MM SHEET', progress: p,
+    metrics: [
+      { label: 'FOLDS', value: `${Math.round(folds)} / 42`, color: '#00F0FF' },
+      { label: 'HEIGHT', value: fmtHeight(folds), color: folds >= 41 ? '#FFD60A' : '#FFFFFF' },
+      { label: 'MOON', value: '384,400 km', color: '#30D158' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

@@ -35,6 +35,17 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Breakout #1 (2027-01-02) — YPP yüksek tutunma vitrin Short'u (kuyruğun en başında).
+  {
+    id: "wealth-minimum-payment-trap",
+    channel: "wealth",
+    episode: "wealth-minimum-payment-trap",
+    title: "The $5,000 Credit Card Trap: 9 Years of Debt",
+    description:
+      "Example credit card math: a $5,000 balance at 24% APR charges $100 in interest in month one alone. Pay a fixed $115 minimum each month, and only $15 touches the principal at the start — stretching payoff to about 8.6 years (103 months) and roughly $11,829 paid in total ($6,829 in interest!). Double the payment to $230/month, and the same debt disappears in 2.4 years (29 months) with ~$1,613 in interest — saving over $5,200. Example numbers only; no card or issuer implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #creditcard #debt #personalfinance",
+    tags: ["credit card minimum payment trap", "24 percent apr math", "how to pay off credit card fast", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2027-01-02, tur 2) — tampon 6+ stok takviyesi (kuyruğun başında).
   {
     id: "wealth-annual-fee-card",
@@ -248,6 +259,17 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Breakout #1 (2027-01-02) — YPP yüksek tutunma vitrin Short'u (kuyruğun en başında).
+  {
+    id: "bio-dive-reflex",
+    channel: "bio",
+    episode: "bio-dive-reflex",
+    title: "Cold Water on Your Face Slows Your Heart",
+    description:
+      "Splash cold water on your face and your heart rate drops within seconds. Cold receptors around your nose and eyes fire the trigeminal nerve to your brainstem, triggering the mammalian dive reflex. Your brainstem sends a rapid calming signal down the vagus nerve to slow your heart's pacemaker by roughly 10–25%, while peripheral blood vessels narrow to conserve oxygen for your brain and heart. Schematic 3D model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #divereflex #vagusnerve #science",
+    tags: ["mammalian dive reflex explained", "cold water slows heart rate", "vagus nerve cold face", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2027-01-02, tur 2) — tampon 6+ stok takviyesi (kuyruğun başında).
   {

@@ -71,7 +71,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Repair or replace — a $300 repair on an appliance a new one would replace for $800 (example; label the rule of thumb). → `wealth-repair-or-replace`
 - [x] Selling your car privately vs trading it in — e.g. $12,000 vs $9,500, minus your time and fees (example values). → `wealth-private-vs-tradein`
 - [ ] Rent or buy a tool you'll use 3 times — $40/day rental vs a $250 purchase (example prices).
-- [ ] Minimum payment trap on a $5,000 card at 24% APR — paying only the minimum stretches debt past 15 years and doubles the cost (example math).
+- [x] Minimum payment trap on a $5,000 card at 24% APR — paying only the minimum stretches debt past 15 years and doubles the cost (example math). → `wealth-minimum-payment-trap`
 - [ ] 0% APR car financing vs a $3,000 cash rebate on a $30,000 car — compare total cost over 60 months at an assumed 6% loan rate.
 - [ ] First 5 years of a 30-year $300K mortgage at 6.5% — why ~78% of your payments go to interest, not equity (amortization math).
 - [ ] Why a $3,000 tax refund is an interest-free loan — $250/month extra in your paycheck instead (IRS withholding math).
@@ -133,9 +133,9 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] Why your stomach "drops" on a roller coaster — organs shift slightly and the inner ear senses the sudden fall.
 - [ ] Why your eyes water when you yawn — facial muscles squeeze the tear glands.
 - [ ] Why your hands sweat when you're nervous — the stress response triggers sweat glands on palms (sympathetic nerves).
-- [ ] Why your stomach acid doesn't digest your own stomach — thick mucus barrier + bicarbonate layer (pH ~1.5–2 vs neutral wall).
+- [ ] Why your stomach acid doesn't digest your own stomach — thick mucus barrier + bicarbonate layer (pH ~1.5–2 vs neutral wall). (zaten yayınlanmış)
 - [ ] What happens 24 hours after you quit caffeine — adenosine receptors flood back, causing fatigue and headache (temporary withdrawal).
-- [ ] Why cold water on your face instantly slows your heart rate — the mammalian dive reflex (vagus nerve).
+- [x] Why cold water on your face instantly slows your heart rate — the mammalian dive reflex (vagus nerve). → `bio-dive-reflex`
 - [ ] Why your heart feels like it skips a beat when startled — adrenaline surge triggers an early beat followed by a brief pause (benign PAC/PVC vs see a doctor if frequent).
 
 ## Kinetic Lab (physics)
@@ -191,7 +191,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why a kettle whistles — steam forced through a small opening makes the air vibrate (vortex shedding, simplified). → `kettle-whistle-vortex-seed356`
 - [x] Why a car feels heavier to push from rest than to keep rolling — static vs rolling resistance and inertia (example forces). → `static-vs-rolling-car-seed357`
 - [x] Raw vs hard-boiled egg spin test — stop a spinning egg and let go; liquid inside the raw egg keeps swirling by inertia and restarts the spin. → `spinning-egg-raw-vs-boiled-seed358`
-- [ ] Folding a 0.1 mm sheet of paper 42 times — thickness doubles exponentially (2^42 × 0.1 mm ≈ 439,800 km, past the Moon at 384,400 km).
+- [x] Folding a 0.1 mm sheet of paper 42 times — thickness doubles exponentially (2^42 × 0.1 mm ≈ 439,800 km, past the Moon at 384,400 km). → `paper-fold-moon-seed359`
 - [ ] Why a steel chain leaps UP out of a jar by itself — the Mould effect (kickback reaction force from the pile).
 - [ ] Why steel bridges have metal teeth gaps — thermal expansion makes a 100 m steel span grow several centimeters in summer heat.
 - [ ] Heavy bowling ball vs tiny marble down a ramp — why mass cancels out and both tie (ignoring air drag, same solid-sphere shape).
@@ -260,7 +260,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [ ] How a metal detector finds buried coins — a changing magnetic field induces eddy currents in metal.
 - [ ] How a click pen locks in and out — a rotating cam and ratchet in the barrel alternate two positions.
 - [ ] How a can opener cuts the lid — a sharp wheel pierces it while a toothed gear turns the can.
-- [ ] What happens if you shift into Reverse at 60 mph — modern electronic lockout prevents engagement; in old linkages, reverse idler gears grind/clash.
+- [x] What happens if you shift into Reverse at 60 mph — modern electronic lockout prevents engagement; in old linkages, reverse idler gears grind/clash. → `explainer-reverse-at-60mph`
 - [ ] How a fighter jet ejection seat clears the plane in 0.2 seconds — canopy jettison + rocket catapult + drogue chute (simplified cutaway).
 - [ ] How bulletproof laminated glass stops a high-speed impact — alternating hard glass layers shatter to blunt energy while polycarbonate layers flex and catch.
 - [x] How a speaker makes sound — a coil on the cone moves in a magnet's field, pushing the air. → `explainer-speaker-cone`
