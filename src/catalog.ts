@@ -81,7 +81,8 @@ export type PhysicsNiche =
   | "whip-crack-sonic-boom"
   | "kettle-whistle-vortex"
   | "static-vs-rolling-car"
-  | "spinning-egg-raw-vs-boiled";
+  | "spinning-egg-raw-vs-boiled"
+  | "paper-fold-moon";
 
 export type PhysicsJob = {
   id: string;
@@ -241,6 +242,22 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Push a bike with no rider and it can keep itself upright. When it tips to the right, the front wheel steers right too, into the fall, and that brings the tires back under the weight. Wheel spin helps an ordinary bike, but it isn't strictly required: in 2011, researchers (Kooijman et al., Science) built a test bike with counter-spinning wheels that cancel the gyroscopic effect, and it still balanced itself above roughly 5 mph. Too slow, and the correction is too weak, so it falls. The full recipe is still being studied. Simplified model; angles exaggerated.\n\n#shorts #physics #bicycle #science #balance",
     tags: ["why does a bike stay up", "riderless bike", "bicycle physics", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // Breakout #1 (2027-01-02) — YPP vitrin Short'u (27 folds > Everest, 30 > space, 42 = 439,804 km > Moon)
+    id: "paper-fold-moon-seed359",
+    channel: "physics",
+    niche: "paper-fold-moon",
+    seed: 359,
+    seconds: 32,
+    hook: "42 FOLDS → THE MOON?",
+    narration:
+      "Fold a single sheet of paper forty-two times and it reaches the Moon. Impossible? One sheet is just zero point one millimeters thick. Every fold doubles the stack. Ten folds is a thick book. Twenty-seven folds is taller than Mount Everest. Thirty folds punches past the edge of space, over one hundred kilometers up. At fold forty-two, the stack hits four hundred forty thousand kilometers — past the Moon. That is why exponential growth breaks human intuition. Comment MOON.",
+    title: "Fold Paper 42 Times → It Reaches the Moon",
+    description:
+      "A standard sheet of paper is about 0.1 mm thick. Theoretically doubling the thickness with every fold (0.1 mm × 2^n): 10 folds is ~10 cm (a thick book), 27 folds is ~13.4 km (taller than Mount Everest at 8.85 km), 30 folds is ~107 km (past the Kármán line / edge of space), and 42 folds reaches ~439,804 km — past the Moon at ~384,400 km! You cannot physically fold paper 42 times, but the math shows how fast exponential growth explodes. Log-scale simplified 3D model.\n\n#shorts #physics #exponential #math #science",
+    tags: ["fold paper 42 times moon", "exponential growth explained", "paper folding math", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -1326,6 +1343,16 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "How does a vending machine reject a metal slug in under half a second? As a coin rolls down the chute, optical light sensors first measure its exact diameter and thickness. Next, electromagnetic coils induce tiny currents in the coin to test its metal alloy signature — even a slug with the exact same size fails the electromagnetic check. A solenoid gate then flips to route real coins into the cash box while rejects drop to the return slot. Payout tubes not shown; no brand implied. Simplified educational model.\n\n#shorts #vendingmachine #sensors #engineering #howitworks",
     tags: ["how vending machines check coins", "coin validator mechanism", "eddy current sensor", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-reverse-at-60mph",
+    channel: "explainer",
+    episode: "reverse-at-60mph",
+    title: "What If You Shift Into Reverse at 60 MPH?",
+    description:
+      "What actually happens if you shift a car into Reverse at 60 mph? At highway speed, the transmission output shaft spins forward thousands of times a minute. In modern cars, a speed sensor detects forward motion and triggers an electronic reverse lockout — ignoring the command or dropping to neutral. In older mechanical linkages without a lockout, the reverse gear spins opposite to the shaft, so forcing the teeth together causes violent gear clashing and grinding instead of meshing. Clutch and full gearset not shown; no brand implied. Simplified educational model.\n\n#shorts #cars #transmission #engineering #howitworks",
+    tags: ["shift into reverse at 60 mph", "reverse lockout transmission", "car gearbox explained", "engineering explained", "shorts"],
     categoryId: "27",
   },
   {
@@ -2723,6 +2750,15 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "paper-fold-moon": {
+    hooks: ["42 FOLDS → THE MOON?", "EXPONENTIAL GROWTH SHOCK", "0.1 MM TO 439,804 KM"],
+    narrations: [
+      "Doubling a 0.1 mm sheet of paper 42 times reaches 439,804 kilometers — past the Moon.",
+      "Twenty-seven folds beats Mount Everest, thirty reaches space, and forty-two passes the Moon.",
+    ],
+    titlePrefix: "Fold Paper 42 Times to the Moon",
+    topic: "exponential growth and powers of two",
+  },
   "whip-crack-sonic-boom": {
     hooks: ["WHY DOES A WHIP CRACK?", "TIP BREAKS 343 M/S", "MINI SONIC BOOM"],
     narrations: [
@@ -3295,6 +3331,7 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "kettle-whistle-vortex": "Kettle Whistle",
   "static-vs-rolling-car": "Push vs Roll",
   "spinning-egg-raw-vs-boiled": "Raw vs Boiled Egg",
+  "paper-fold-moon": "42 Folds Moon",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -3379,6 +3416,7 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "kettle-whistle-vortex": "GUESS WHAT VIBRATES",
   "static-vs-rolling-car": "GUESS THE ROLLING FORCE",
   "spinning-egg-raw-vs-boiled": "GUESS WHICH EGG RESTARTS",
+  "paper-fold-moon": "GUESS HOW MANY FOLDS TO MOON",
 };
 
 function formatEpisodeLabel(slug: string): string {

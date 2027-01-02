@@ -1,0 +1,165 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR Breakout Short: why cold water on your face instantly slows your heart (Mammalian Dive Reflex).
+  Biology facts: splashing cold water on the face (especially around the nose and eyes) activates cold receptors
+  on the trigeminal nerve (CN V). That signal travels to the brainstem and fires the vagus nerve (CN X), which
+  releases acetylcholine at the heart's pacemaker (SA node), slowing heart rate (bradycardia, often 10–25% drop
+  within seconds) and narrowing limb blood vessels to conserve oxygen for the brain and heart.
+  Educational biology visualization only — not medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Splash cold water on your face and your heart slows down in seconds. Why?', caption: 'COLD WATER SLOWS YOUR HEART?' },
+  { id: 'trig', text: 'Cold sensors around your nose and eyes instantly fire the trigeminal nerve to your brainstem.', caption: 'FACE SENSORS FIRE' },
+  { id: 'vagus', text: 'Your brainstem flips an ancient switch called the mammalian dive reflex.', caption: 'MAMMALIAN DIVE REFLEX' },
+  { id: 'slow', text: 'The vagus nerve signals your heart pacemaker to slow your pulse by ten to twenty-five percent.', caption: 'HEART RATE DROPS 10–25%' },
+  { id: 'save', text: 'Limb blood vessels narrow at the same time, saving oxygen for your brain and heart.', caption: 'OXYGEN SAVED FOR BRAIN' },
+  { id: 'verdict', text: 'Built-in biology from diving mammals — still wired inside you. Comment DIVE.', caption: "COMMENT 'DIVE'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 25, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let heartMesh = null, brainNode = null, waterDrops = [], vagusPulses = [], pulseRing = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.014, floorY: -2.4 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+
+  // Top: Brainstem hub (cleanly below HUD at y = 0.72)
+  brainNode = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 2), mats.xrayGlass);
+  brainNode.add(addXrayEdges(new THREE.IcosahedronGeometry(0.57, 1), 0x38bdf8, 0.65));
+  brainNode.add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), mats.glow(0x38bdf8, 1.5)));
+  brainNode.position.set(0, 0.72, 0);
+  scene.add(brainNode);
+
+  // Vagus nerve conduit connecting brainstem to heart
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.25, 0),
+    new THREE.Vector3(-0.35, -0.35, 0.15),
+    new THREE.Vector3(0, -1.0, 0),
+  ]);
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.065, 10, false), mats.steel));
+
+  // Bottom: Beating 3D heart core at y = -1.25
+  heartMesh = new THREE.Group();
+  const hGeo = new THREE.SphereGeometry(0.68, 28, 22);
+  const hBody = new THREE.Mesh(hGeo, mats.crimson);
+  hBody.scale.set(0.95, 1.12, 0.85);
+  hBody.add(addXrayEdges(new THREE.IcosahedronGeometry(0.7, 1), 0xff2d55, 0.55));
+  heartMesh.add(hBody);
+  heartMesh.position.set(0, -1.25, 0);
+  scene.add(heartMesh);
+
+  pulseRing = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.04, 12, 48), mats.glow(0xff2d55, 1.8));
+  pulseRing.rotation.x = Math.PI / 2;
+  pulseRing.position.copy(heartMesh.position);
+  scene.add(pulseRing);
+
+  // Cold cyan water droplets splashing onto the top receptors (frame-0 motion)
+  const dGeo = new THREE.SphereGeometry(0.075, 10, 8);
+  const dMat = mats.glow(0x38bdf8, 2.2);
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Mesh(dGeo, dMat);
+    scene.add(m);
+    waterDrops.push({ m, a: i * 2.39996, phase: i / 16 });
+  }
+
+  // Green vagus calming pulses descending to the heart
+  const vMat = mats.glow(0x34c759, 2.1);
+  for (let i = 0; i < 8; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), vMat);
+    scene.add(m);
+    vagusPulses.push({ m, phase: i / 8 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 25;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.05, getLine('trig', 1).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.15, getLine('vagus', 2).start + 0.2), type: 'bounce', intensity: 0.75 },
+    { t: Math.max(0.25, getLine('slow', 3).start + 0.2), type: 'win', intensity: 0.85 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lVag = getLine('vagus', 2), lSl = getLine('slow', 3), lV = getLine('verdict', 5);
+
+  const reflex = smooth(lVag.start, lSl.end - 0.3, t);
+  const bpm = Math.round(lerp(76, 58, reflex));
+
+  // Heartbeat visibly slows down from 76 bpm to 58 bpm
+  const beatRate = lerp(8.0, 5.2, reflex);
+  const beat = Math.pow(Math.max(0, Math.sin(t * beatRate)), 6);
+  heartMesh.scale.setScalar(1 + 0.14 * beat);
+  pulseRing.scale.setScalar(0.95 + 0.35 * beat);
+
+  waterDrops.forEach((w) => {
+    const k = (t * 0.9 + w.phase) % 1;
+    const rad = lerp(1.45, 0.55, k);
+    w.m.position.set(Math.cos(w.a) * rad, lerp(1.25, 0.72, k), Math.sin(w.a) * rad * 0.6);
+    w.m.scale.setScalar(1 - k * 0.45);
+  });
+
+  vagusPulses.forEach((vp) => {
+    vp.m.visible = reflex > 0.05;
+    const k = (t * 0.85 + vp.phase) % 1;
+    vp.m.position.set(-0.35 * Math.sin(k * Math.PI), lerp(0.25, -1.0, k), 0.15 * Math.sin(k * Math.PI));
+  });
+
+  brainNode.rotation.y = t * 0.5;
+  const shake = microShake(t, lVag.start + 0.2, 0.18, 0.12);
+  const dist = 7.8;
+  const ang = 0.2 + Math.sin(t * 0.28) * 0.14 + smooth(lV.start, lV.end, t) * 0.3;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.25, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.3, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'MAMMALIAN DIVE REFLEX', subtitle: 'VAGUS NERVE BRAKE · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'FACE TEMP', value: 'COLD', color: '#38BDF8' },
+      { label: 'VAGUS', value: reflex > 0.3 ? 'ACTIVE' : 'READY', color: '#34C759' },
+      { label: 'HEART RATE', value: `${bpm} bpm`, color: bpm < 65 ? '#34C759' : '#FF2D55' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
