@@ -1,0 +1,163 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": selling a car privately vs trading it in at a dealer.
+  Math (example numbers, labelled):
+  Private sale price: $12,000.
+  Dealer trade-in offer: $9,500.
+  Gross gap: $2,500.
+  Subtract example private-sale costs (~$200 detailing/listing) → ~$2,300 more in pocket.
+  Note: in many US states, trading in lowers sales tax on the next car (e.g. 6% on $9,500 = $570 tax credit),
+  narrowing the net gap to ~$1,730 — still significant, though private sales take extra time and meetings.
+  Educational math visualization only — not financial advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Should you trade in your old car at the dealer, or sell it yourself?', caption: 'TRADE-IN OR PRIVATE SALE?' },
+  { id: 'loop', text: 'Watch what happens to the same used car on both sides of the lot.', caption: 'WATCH THE $2,500 GAP' },
+  { id: 'trade', text: 'Say a dealer offers nine thousand five hundred dollars for a quick, easy trade-in.', caption: 'TRADE-IN: $9,500' },
+  { id: 'priv', text: 'Selling the exact same car privately might bring twelve thousand dollars. That is twenty-five hundred more.', caption: 'PRIVATE: $12,000' },
+  { id: 'tax', text: 'Even after two hundred in listing costs and a state trade-in tax credit, private still wins by about seventeen hundred.', caption: 'NET GAP ≈ $1,730' },
+  { id: 'verdict', text: 'You are trading convenience for cash. Which one would you pick? Comment SELL.', caption: "COMMENT 'SELL'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let tradeBar = null, privBar = null, taxBlock = null, carMesh = null, plinth = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function makeSimpleCar() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.34, 0.62), mats.steel);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.28, 0.54), mats.xrayGlass);
+  cabin.position.set(-0.05, 0.28, 0);
+  const edge = addXrayEdges(new THREE.BoxGeometry(1.31, 0.35, 0.63), 0xffd60a, 0.7);
+  g.add(base, cabin, edge);
+  const wGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.1, 20);
+  wGeo.rotateX(Math.PI / 2);
+  for (const x of [-0.42, 0.42]) for (const z of [-0.32, 0.32]) {
+    const w = new THREE.Mesh(wGeo, mats.darkMetal);
+    w.position.set(x, -0.15, z);
+    g.add(w);
+  }
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.2 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.2, 0.24, 64), mats.darkMetal);
+  plinth.position.y = -2.08;
+  scene.add(plinth);
+
+  carMesh = makeSimpleCar();
+  carMesh.position.set(0, -1.55, 0.95);
+  scene.add(carMesh);
+
+  const bGeo = new THREE.BoxGeometry(1.1, 1, 0.95);
+  bGeo.translate(0, 0.5, 0);
+
+  // Trade-in $9,500 → 2.38 units
+  tradeBar = new THREE.Group();
+  tradeBar.add(new THREE.Mesh(bGeo, mats.copper), addXrayEdges(bGeo, 0xffd60a, 0.65));
+  tradeBar.position.set(-1.05, -1.96, -0.35);
+  tradeBar.scale.y = 0.001;
+  scene.add(tradeBar);
+
+  // Optional 6% tax credit block ($570 → 0.15 units) on top of trade-in during 'tax'
+  taxBlock = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.95), mats.glow(0x38bdf8, 1.3));
+  taxBlock.visible = false;
+  scene.add(taxBlock);
+
+  // Private sale $12,000 → 3.00 units
+  privBar = new THREE.Group();
+  privBar.add(new THREE.Mesh(bGeo, mats.emerald), addXrayEdges(bGeo, 0x30d158, 0.7));
+  privBar.position.set(1.05, -1.96, -0.35);
+  privBar.scale.y = 0.001;
+  scene.add(privBar);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('trade', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('priv', 3).start + 0.2), type: 'bounce', intensity: 0.8 },
+    { t: Math.max(0.3, getLine('tax', 4).start + 0.2), type: 'win', intensity: 0.75 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.65 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lTr = getLine('trade', 2), lPr = getLine('priv', 3), lTx = getLine('tax', 4), lV = getLine('verdict', 5);
+
+  // Car rotates smoothly on display from frame 0
+  carMesh.rotation.y = t * 0.75;
+
+  const trK = smooth(0.2, lTr.end - 0.3, t);
+  const prK = smooth(lPr.start - 0.2, lPr.end - 0.3, t);
+  const txK = smooth(lTx.start, lTx.start + 0.9, t);
+
+  tradeBar.scale.y = Math.max(0.12, 2.38 * trK);
+  privBar.scale.y = Math.max(0.12, lerp(3.0, 2.95, txK) * prK);
+
+  taxBlock.visible = txK > 0.05;
+  taxBlock.position.set(-1.05, -1.96 + tradeBar.scale.y + 0.11 * txK, -0.35);
+
+  plinth.rotation.y = t * 0.1;
+  const shake = microShake(t, lPr.start + 0.2, 0.2, 0.14);
+  const dist = lerp(8.4, 9.5, smooth(lTr.start, lTx.end, t));
+  const ang = 0.25 + Math.sin(t * 0.25) * 0.14 + smooth(lV.start, lV.end, t) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 1.05, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.2, 0);
+  stage.renderTo(ctx, W, H);
+
+  const tradeVal = Math.round(9500 * trK + 570 * txK);
+  const privVal = Math.round((12000 - 200 * txK) * prK);
+  const gap = Math.max(0, privVal - tradeVal);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: 'TRADE-IN VS PRIVATE SALE', subtitle: 'EXAMPLE $9.5K VS $12K · TAX VARIES BY STATE', progress: p,
+    metrics: [
+      { label: 'TRADE-IN', value: `$${tradeVal.toLocaleString('en-US')}`, color: '#FF9500' },
+      { label: 'PRIVATE', value: `$${privVal.toLocaleString('en-US')}`, color: '#30D158' },
+      { label: 'NET GAP', value: `+$${gap.toLocaleString('en-US')}`, color: '#FFD60A' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

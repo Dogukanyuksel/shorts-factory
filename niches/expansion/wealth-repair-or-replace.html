@@ -1,0 +1,144 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": repair a broken appliance for $300 vs buy a new $800 one.
+  Math (example numbers, labelled):
+  New replacement: $800.
+  Repair quote: $300 = 37.5% of replacement cost.
+  Common consumer rule of thumb (Consumer Reports / appliance guides): if repair < 50% of new price
+  and the unit is less than halfway through its typical lifespan (e.g. ~10 yrs), repairing often wins.
+  Immediate cash saved: $800 − $300 = $500 (if the repair buys 4+ more years, $300/4 = $75/yr vs $800/10 = $80/yr).
+  Educational math visualization only — not financial advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Your washer breaks. Pay three hundred dollars to fix it, or eight hundred for a new one?', caption: 'REPAIR OR REPLACE?' },
+  { id: 'loop', text: 'Watch the fifty percent rule split this decision in half.', caption: 'WATCH THE 50% LINE' },
+  { id: 'ratio', text: 'Three hundred dollars is thirty-seven point five percent of an eight hundred dollar replacement.', caption: '$300 = 37.5% OF NEW' },
+  { id: 'rule', text: 'A common rule of thumb: if the fix is under half the new price and under half its lifespan, repair wins.', caption: 'UNDER 50% RULE' },
+  { id: 'years', text: 'If that repair buys four more years, it costs seventy-five a year versus eighty a year for new.', caption: '$75/YR VS $80/YR' },
+  { id: 'verdict', text: 'Over fifty percent on an old machine? Replace it. Comment FIX if you repair first.', caption: "COMMENT 'FIX'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let repBar = null, newBar = null, halfLine = null, drum = null, plinth = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.2 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.2, 0.24, 64), mats.darkMetal);
+  plinth.position.y = -2.08;
+  scene.add(plinth);
+
+  // Stylized washer drum spinning on the left (frame-0 motion)
+  const washer = new THREE.Group();
+  const bodyGeo = new THREE.BoxGeometry(1.15, 1.35, 0.9);
+  washer.add(new THREE.Mesh(bodyGeo, mats.steel), addXrayEdges(bodyGeo, 0xffd60a, 0.55));
+  drum = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.07, 12, 32), mats.glow(0x30d158, 1.5));
+  drum.position.set(0, -0.05, 0.48);
+  const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.06), mats.gold);
+  drum.add(spoke);
+  washer.add(drum);
+  washer.position.set(-1.1, -1.28, 0.65);
+  scene.add(washer);
+
+  const bGeo = new THREE.BoxGeometry(1.0, 1, 0.85);
+  bGeo.translate(0, 0.5, 0);
+
+  // $300 repair bar (1.20 units) vs $800 replace bar (3.20 units)
+  repBar = new THREE.Group();
+  repBar.add(new THREE.Mesh(bGeo, mats.emerald), addXrayEdges(bGeo, 0x30d158, 0.7));
+  repBar.position.set(-1.1, -1.96, -0.45);
+  repBar.scale.y = 1.2;
+  scene.add(repBar);
+
+  newBar = new THREE.Group();
+  newBar.add(new THREE.Mesh(bGeo, mats.crimson), addXrayEdges(bGeo, 0xff3b30, 0.7));
+  newBar.position.set(1.05, -1.96, -0.45);
+  newBar.scale.y = 3.2;
+  scene.add(newBar);
+
+  // 50% threshold bar ($400 → 1.60 units above floor)
+  halfLine = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.055, 0.055), mats.glow(0xffd60a, 2.0));
+  halfLine.position.set(0, -1.96 + 1.6, 0.25);
+  scene.add(halfLine);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('ratio', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('rule', 3).start + 0.2), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('years', 4).start + 0.2), type: 'win', intensity: 0.8 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.6 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lRa = getLine('ratio', 2), lRu = getLine('rule', 3), lYr = getLine('years', 4), lV = getLine('verdict', 5);
+
+  drum.rotation.z = -t * 3.8;
+  const grow = smooth(0.1, lRa.end - 0.5, t);
+  repBar.scale.y = Math.max(0.15, 1.2 * grow);
+  newBar.scale.y = Math.max(0.25, 3.2 * grow);
+
+  const pulse = 1 + 0.1 * Math.sin(t * 6) * smooth(lRu.start, lRu.end, t);
+  halfLine.scale.y = pulse;
+
+  plinth.rotation.y = t * 0.1;
+  const shake = microShake(t, lRu.start + 0.2, 0.2, 0.14);
+  const dist = lerp(8.6, 9.6, smooth(lRa.start, lYr.end, t));
+  const ang = 0.24 + Math.sin(t * 0.28) * 0.12 + smooth(lV.start, lV.end, t) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 1.05, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.15, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$300 REPAIR VS $800 NEW', subtitle: 'EXAMPLE · 50% RULE OF THUMB · NOT ADVICE', progress: p,
+    metrics: [
+      { label: 'REPAIR', value: '$300', color: '#30D158' },
+      { label: 'NEW UNIT', value: '$800', color: '#FF3B30' },
+      { label: 'RATIO', value: '37.5%', color: '#FFD60A' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

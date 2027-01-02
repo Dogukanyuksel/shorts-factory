@@ -35,6 +35,47 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2027-01-02, tur 2) — tampon 6+ stok takviyesi (kuyruğun başında).
+  {
+    id: "wealth-annual-fee-card",
+    channel: "wealth",
+    episode: "wealth-annual-fee-card",
+    title: "When a $95 Rewards Card Loses You Money",
+    description:
+      "Example credit card math: spending $500 a month ($6,000 a year) at 1.5% cash back earns $90 over the year. Subtract a $95 annual fee and you finish at −$5 net. At 1.5%, the break-even spend just to cover a $95 fee is $6,333 a year (~$528 a month) — before even beating a $0-fee card. Always check your own annual spend against the fee and perk values. Example numbers only; no card or issuer implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #creditcard #personalfinance #math",
+    tags: ["annual fee credit card math", "is a 95 dollar card worth it", "cash back break even", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-takeout-vs-cooking",
+    channel: "wealth",
+    episode: "wealth-takeout-vs-cooking",
+    title: "Takeout vs Cooking 5 Days a Week: 1-Year Gap",
+    description:
+      "Example food math over 52 weeks (5 meals a week = 260 meals a year). At $15 a meal, takeout totals $3,900 a year. Cooking at $4 a meal totals $1,040 a year. That $11 difference per meal adds up to $2,860 a year — before counting delivery fees or tips, which widen the gap further. Even cutting takeout in half saves over $1,400 a year in this example. Actual grocery and restaurant prices vary.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #budgeting #personalfinance #math",
+    tags: ["takeout vs cooking cost", "lunch budget math", "save money cooking", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-repair-or-replace",
+    channel: "wealth",
+    episode: "wealth-repair-or-replace",
+    title: "Repair for $300 or Buy New for $800?",
+    description:
+      "Example appliance decision: a $300 repair quote on a machine that costs $800 to replace. That repair is 37.5% of the replacement price. A common consumer rule of thumb (Consumer Reports / appliance guides): if the repair is under 50% of a new unit's price and the machine is less than halfway through its typical lifespan, repairing often wins. If $300 buys 4 more years ($75/yr), it beats $800 over 10 years ($80/yr). Example numbers only; reliability and energy efficiency also matter.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #appliances #personalfinance #math",
+    tags: ["repair or replace appliance", "50 percent repair rule", "appliance repair math", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-private-vs-tradein",
+    channel: "wealth",
+    episode: "wealth-private-vs-tradein",
+    title: "Trade-In vs Private Car Sale: The Cash Gap",
+    description:
+      "Example numbers for the same used car: a dealer trade-in offer of $9,500 versus a private sale at $12,000 — a $2,500 gross gap. Subtract an example $200 for detailing and listings ($11,800 net). In many US states, trading in also lowers sales tax on your next car (for example, 6% on $9,500 = $570 tax credit, bringing the trade-in value to $10,070). Private sale still comes out ahead by ~$1,730 in this example, though it takes extra time and buyer meetings. State tax rules and car values vary.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #carsale #personalfinance #math",
+    tags: ["trade in vs private sale", "selling a car math", "car trade in tax credit", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2027-01-02) — acil stok takviyesi (kuyruğun başında).
   {
     id: "wealth-late-fee-trap",
@@ -207,6 +248,47 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2027-01-02, tur 2) — tampon 6+ stok takviyesi (kuyruğun başında).
+  {
+    id: "bio-why-carsick",
+    channel: "bio",
+    episode: "bio-why-carsick",
+    title: "Why Reading in a Car Makes You Carsick",
+    description:
+      "Why does looking at your phone in a moving car trigger nausea? The leading scientific explanation is sensory conflict theory (Reason & Brand, 1975). Fluid-filled canals in your inner ear feel every turn, bump, and speed change, telling your brain you are moving. Meanwhile, your eyes focus on a still screen inside the cabin and report zero motion. Those clashing signals trigger the brain's nausea center. Looking out at the horizon lets both sensors agree again. Schematic model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #motionsickness #humanbody #science",
+    tags: ["why do you get carsick", "motion sickness explained", "sensory conflict theory", "human biology", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-why-you-snore",
+    channel: "bio",
+    episode: "bio-why-you-snore",
+    title: "What Actually Vibrates When You Snore?",
+    description:
+      "Why do you only snore while asleep? When you are awake, throat muscles hold your upper airway wide open for quiet breathing. During sleep, muscles in the soft palate, uvula, and throat relax and sag inward, narrowing the passage. Air speeds up through that tighter gap and makes the relaxed soft tissues flutter and vibrate, creating the snoring sound. Loud, frequent snoring with gasping or daytime fatigue can be a sign of sleep apnea — see a doctor if that happens. Schematic airway model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #snoring #sleep #science",
+    tags: ["why do people snore", "snoring airway anatomy", "soft palate vibration", "human biology", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-hypnic-jerk",
+    channel: "bio",
+    episode: "bio-hypnic-jerk",
+    title: "Why Your Leg Suddenly Jerks as You Fall Asleep",
+    description:
+      "Ever feel your leg suddenly kick right as you drift off to sleep? It is called a hypnic jerk (or sleep start), and an estimated 60–70% of people experience them. The exact cause is not fully settled. One leading idea is a brief misfire between wake-promoting and sleep-promoting circuits in the brainstem as muscle tension drops, firing a quick motor pulse down the spinal cord. They are common and harmless, though fatigue, stress, and caffeine can make them more frequent. Schematic nerve model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #sleep #hypnicjerk #science",
+    tags: ["why does my leg jerk before sleep", "hypnic jerk explained", "sleep start twitch", "human biology", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-mosquito-bite-itch",
+    channel: "bio",
+    episode: "bio-mosquito-bite-itch",
+    title: "Why One Tiny Mosquito Bite Itches for Days",
+    description:
+      "It is not the needle poke that makes a mosquito bite itch. While feeding, a female mosquito injects saliva containing anticoagulants so your blood does not clot. Your immune system spots those foreign saliva proteins as intruders, and mast cells release histamine. Histamine widens nearby blood vessels — causing the red, swollen bump — and stimulates local nerve endings that send an itch signal to your brain. Scratching irritates the skin and triggers even more histamine. Schematic skin model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #mosquitobite #histamine #science",
+    tags: ["why do mosquito bites itch", "histamine mosquito saliva", "immune response skin", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2027-01-02) — acil stok takviyesi (kuyruğun başında).
   {

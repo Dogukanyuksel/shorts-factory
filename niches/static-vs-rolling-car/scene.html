@@ -1,0 +1,201 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why pushing a stalled car from rest is much harder than keeping it rolling.
+  Physics (example numbers, labelled):
+  Passenger car mass m ≈ 1,500 kg.
+  Starting from rest requires overcoming both bearing/tire static breakaway friction AND inertia (F = m·a):
+  example starting push ≈ 600 N.
+  Once rolling at steady walking speed (a ≈ 0), you only fight rolling resistance (C_rr ≈ 0.012 on asphalt →
+  F_roll = C_rr · m · g ≈ 0.012 × 1,500 × 9.81 ≈ 177 N — under 200 N!).
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 33, HOOK = 'HARD TO START, EASY TO ROLL?';
+let stage = null, built = false, cachedEvents = [];
+let carGroup = null, wheels = [], roadStripes = [], pushArrow = null, resistArrow = null, forceBar = null;
+
+// Measured via tools/stock/beats.mts: {"full":31.03,"starts":[0.25,5.4,10.75,15.8,21.45,26.23],"seconds":33}
+const B = { hook: 0.25, rest: 5.4, break: 10.75, roll: 15.8, steady: 21.45, verdict: 26.23 };
+const CAPS = [
+  [B.hook, 'HARD TO START PUSHING?'],
+  [B.rest, 'INERTIA + STATIC FRICTION'],
+  [B.break, 'START: ~600 N PUSH'],
+  [B.roll, 'ROLLING RESISTANCE DROPS'],
+  [B.steady, 'KEEP ROLLING: < 200 N'],
+  [B.verdict, 'HARDEST PART = FIRST INCH'],
+  [B.verdict + 3.2, "COMMENT 'PUSH'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function makeArrow(mat, len) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, len, 10), mat);
+  shaft.position.y = len / 2;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 14), mat);
+  head.position.y = len + 0.15;
+  g.add(shaft, head);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.011, floorY: -2.2 });
+  const { scene } = stage;
+  const mats = createMaterials('physics');
+
+  // Road stripes for motion cue once rolling
+  const stGeo = new THREE.BoxGeometry(0.95, 0.03, 0.16);
+  const stMat = mats.glow(0x00f0ff, 0.85);
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(stGeo, stMat);
+    m.position.set(-6 + i * 1.6, -2.18, 0.9);
+    scene.add(m);
+    roadStripes.push(m);
+  }
+
+  // Stylized 3D car centered at (0, -1.45, 0)
+  carGroup = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.65, 1.25), mats.darkMetal);
+  body.add(addXrayEdges(new THREE.BoxGeometry(2.62, 0.67, 1.27), 0x00f0ff, 0.6));
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.52, 1.12), mats.xrayGlass);
+  cabin.position.set(-0.08, 0.56, 0);
+  cabin.add(addXrayEdges(new THREE.BoxGeometry(1.36, 0.53, 1.13), 0x00f0ff, 0.45));
+  carGroup.add(body, cabin);
+
+  const wGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.24, 28);
+  wGeo.rotateX(Math.PI / 2);
+  for (const wx of [-0.82, 0.82]) for (const wz of [-0.66, 0.66]) {
+    const w = new THREE.Mesh(wGeo, mats.steel);
+    w.position.set(wx, -0.35, wz);
+    carGroup.add(w);
+    wheels.push(w);
+  }
+  carGroup.position.set(0.25, -1.45, 0);
+  scene.add(carGroup);
+
+  // Orange/Cyan push force arrow behind the car pointing +X
+  pushArrow = makeArrow(mats.glow(0x00f0ff, 2.0), 1.35);
+  pushArrow.rotation.z = -Math.PI / 2;
+  pushArrow.position.set(-2.3, -1.4, 0);
+  scene.add(pushArrow);
+
+  // Red resistance arrow at tire contact patch pointing -X
+  resistArrow = makeArrow(mats.glow(0xff3b30, 2.0), 1.1);
+  resistArrow.rotation.z = Math.PI / 2;
+  resistArrow.position.set(0.2, -1.85, 0.72);
+  scene.add(resistArrow);
+
+  // Live force gauge bar floating cleanly above car (below HUD)
+  const fGeo = new THREE.BoxGeometry(1, 0.18, 0.18);
+  fGeo.translate(0.5, 0, 0);
+  forceBar = new THREE.Mesh(fGeo, mats.glow(0xffd60a, 1.8));
+  forceBar.position.set(-1.3, 0.25, 0);
+  scene.add(forceBar);
+
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 33;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.break + 0.3, type: 'break', pitchIndex: 5, intensity: 0.9 },
+    { t: B.roll + 0.2, type: 'bounce', pitchIndex: 6, intensity: 0.7 },
+    { t: B.steady + 0.2, type: 'win', pitchIndex: 7, intensity: 0.75 },
+  ];
+  if (!built) buildScene();
+};
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+
+  // Phase: strain against static friction (0..B.roll), break free at B.break+2, then smooth roll (B.roll..end)
+  const strain = smooth(0, B.break + 1.5, t);
+  const rolling = smooth(B.roll - 0.5, B.roll + 1.2, t);
+  const forceN = lerp(lerp(180, 600, strain), 180, rolling);
+
+  // Subtle strain vibration at rest (frame-0 motion), then smooth road scroll once rolling
+  const travel = rolling > 0.01 ? (t - (B.roll - 0.5)) * 2.8 * rolling : 0;
+  roadStripes.forEach((s, i) => {
+    const x = (((-6 + i * 1.6 - travel) % 16) + 16) % 16 - 8;
+    s.position.x = x;
+  });
+  wheels.forEach((w) => { w.rotation.z = -travel * 2.6; });
+
+  const strainJitter = (1 - rolling) * Math.sin(t * 26) * 0.03 * strain;
+  carGroup.position.x = 0.25 + strainJitter;
+
+  const arrowScale = clamp(forceN / 420, 0.45, 1.45);
+  pushArrow.scale.set(1, arrowScale, 1);
+  pushArrow.position.x = -1.1 - 1.35 * arrowScale;
+  resistArrow.scale.set(1, lerp(1.1, 0.35, rolling), 1);
+
+  forceBar.scale.x = Math.max(0.2, (forceN / 600) * 2.6);
+
+  const shake = microShake(t, B.break + 0.3, 0.3, 0.2);
+  const dist = 9.0;
+  const ang = 0.2 + Math.sin(t * 0.25) * 0.14 + smooth(B.verdict, DUR, t) * 0.3;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.55, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.75, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'STATIC VS ROLLING FORCE', subtitle: 'EXAMPLE 1,500 KG CAR · LEVEL ASPHALT', progress: p,
+    metrics: [
+      { label: 'STATE', value: rolling > 0.5 ? 'ROLLING' : 'AT REST', color: rolling > 0.5 ? '#30D158' : '#FF3B30' },
+      { label: 'PUSH FORCE', value: `~${Math.round(forceN)} N`, color: forceN > 400 ? '#FF3B30' : '#00F0FF' },
+      { label: 'RESIST', value: rolling > 0.5 ? 'ROLLING' : 'STATIC', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

@@ -1,0 +1,153 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": ordering takeout vs cooking 5 meals a week for a year.
+  Math (example prices, labelled):
+  Takeout: $15/meal × 5 meals/week × 52 weeks = 260 meals × $15 = $3,900/year.
+  Cooking: $4/meal × 5 meals/week × 52 weeks = 260 meals × $4 = $1,040/year.
+  Annual difference: $3,900 − $1,040 = $2,860/year ($11 saved per meal × 260 meals).
+  Note: grocery prices, time, and delivery fees vary; delivery fees & tips would widen the gap further.
+  Educational math visualization only — not financial advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'How much does ordering lunch five days a week really cost you in one year?', caption: 'TAKEOUT VS COOKING?' },
+  { id: 'loop', text: 'Watch fifty-two weeks of meals stack up side by side.', caption: 'WATCH 52 WEEKS STACK' },
+  { id: 'take', text: 'At fifteen dollars a meal, five days a week adds up to three thousand nine hundred dollars a year.', caption: 'TAKEOUT: $3,900 / YR' },
+  { id: 'cook', text: 'Cooking the same five meals at four dollars each comes to one thousand forty dollars a year.', caption: 'COOKING: $1,040 / YR' },
+  { id: 'gap', text: 'That eleven dollar difference per meal leaves two thousand eight hundred sixty dollars in your pocket.', caption: 'SAVED: $2,860 / YEAR' },
+  { id: 'verdict', text: 'You do not need to cook every day — even half saves over a thousand. Comment COOK.', caption: "COMMENT 'COOK'" },
+];
+
+const TAKE_YR = 3900, COOK_YR = 1040, SCALE = 3.2 / TAKE_YR;
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let takeBar = null, cookBar = null, boxes = [], plinth = null, gapRing = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.2 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.2, 0.24, 64), mats.darkMetal);
+  plinth.position.y = -2.08;
+  scene.add(plinth);
+
+  const bGeo = new THREE.BoxGeometry(1.15, 1, 1.15);
+  bGeo.translate(0, 0.5, 0);
+
+  takeBar = new THREE.Group();
+  takeBar.add(new THREE.Mesh(bGeo, mats.crimson), addXrayEdges(bGeo, 0xffd60a, 0.65));
+  takeBar.position.set(-1.0, -1.96, 0);
+  takeBar.scale.y = 0.001;
+  scene.add(takeBar);
+
+  cookBar = new THREE.Group();
+  cookBar.add(new THREE.Mesh(bGeo, mats.emerald), addXrayEdges(bGeo, 0x30d158, 0.65));
+  cookBar.position.set(1.0, -1.96, 0);
+  cookBar.scale.y = 0.001;
+  scene.add(cookBar);
+
+  // Falling meal boxes into both stacks (frame-0 motion)
+  const boxGeo = new THREE.BoxGeometry(0.32, 0.16, 0.26);
+  for (let i = 0; i < 16; i++) {
+    const isTake = i < 10;
+    const m = new THREE.Mesh(boxGeo, isTake ? mats.gold : mats.emerald);
+    scene.add(m);
+    boxes.push({ m, isTake, phase: (i % 10) / (isTake ? 10 : 6), angle: i * 1.9 });
+  }
+
+  gapRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 12, 64), mats.glow(0xffd60a, 1.8));
+  gapRing.rotation.x = Math.PI / 2;
+  gapRing.visible = false;
+  scene.add(gapRing);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('take', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('cook', 3).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.3, getLine('gap', 4).start + 0.3), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lTk = getLine('take', 2), lCk = getLine('cook', 3), lGap = getLine('gap', 4), lV = getLine('verdict', 5);
+
+  const weeks = 2 + 24 * smooth(0.1, lTk.end, t) + 26 * smooth(lCk.start, lGap.start + 0.5, t);
+  const takeCost = (weeks / 52) * TAKE_YR;
+  const cookCost = (weeks / 52) * COOK_YR;
+
+  takeBar.scale.y = Math.max(0.08, takeCost * SCALE);
+  cookBar.scale.y = Math.max(0.05, cookCost * SCALE);
+
+  boxes.forEach((b) => {
+    const k = (t * (b.isTake ? 0.85 : 0.65) + b.phase) % 1;
+    const bx = b.isTake ? -1.0 : 1.0;
+    const topY = -1.96 + (b.isTake ? takeBar.scale.y : cookBar.scale.y);
+    b.m.position.set(bx + Math.cos(b.angle) * (1 - k) * 0.55, lerp(Math.min(1.25, topY + 0.65), topY + 0.08, k * k), Math.sin(b.angle) * (1 - k) * 0.45);
+    b.m.rotation.set(t * 2, t * 1.5, (1 - k) * 0.5);
+    b.m.visible = t < lGap.start + 0.8;
+  });
+
+  gapRing.visible = t >= lGap.start + 0.3;
+  gapRing.position.set(-1.0, -1.96 + takeBar.scale.y, 0);
+  gapRing.scale.setScalar(1 + 0.08 * Math.sin(t * 5));
+
+  plinth.rotation.y = t * 0.1;
+  const shake = microShake(t, lGap.start + 0.3, 0.25, 0.16);
+  const pull = smooth(lTk.start, lGap.end, t);
+  const dist = lerp(8.0, 9.8, pull);
+  const ang = lerp(0.3, 0.14, pull) + smooth(lV.start, lV.end, t) * 0.38;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.8, 1.2, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(-0.4, 0.05, pull), 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$15 TAKEOUT VS $4 COOKING', subtitle: 'EXAMPLE 5 MEALS/WK · 52 WEEKS · NOT ADVICE', progress: p,
+    metrics: [
+      { label: 'WEEK', value: `${Math.min(52, Math.round(weeks))}`, color: '#FFFFFF' },
+      { label: 'TAKEOUT', value: `$${Math.round(takeCost).toLocaleString('en-US')}`, color: '#FF3B30' },
+      { label: 'COOKING', value: `$${Math.round(cookCost).toLocaleString('en-US')}`, color: '#30D158' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

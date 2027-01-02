@@ -1,0 +1,151 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": a $95 annual-fee credit card vs rewards earned.
+  Math (example numbers, labelled):
+  Spending: $500/month = $6,000/year.
+  Cash back rate: 1.5% → $6,000 × 0.015 = $90/year earned.
+  Annual fee: $95/year.
+  Net result: $90 − $95 = −$5/year (worse than a $0-fee card paying 0%!).
+  Break-even spend at 1.5%: $95 / 0.015 = $6,333.33/year (~$528/month).
+  Educational math visualization only — not financial advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Is your ninety-five dollar rewards card actually losing you money every year?', caption: 'IS THAT FEE WORTH IT?' },
+  { id: 'loop', text: 'Watch twelve months of cash back try to climb past the annual fee.', caption: 'WATCH THE FEE BAR' },
+  { id: 'spend', text: 'Say you spend five hundred dollars a month on the card. That is six thousand a year.', caption: '$500/MO = $6,000/YR' },
+  { id: 'earn', text: 'At one point five percent cash back, you earn ninety dollars over the whole year.', caption: 'REWARDS: $90 / YEAR' },
+  { id: 'net', text: 'Subtract the ninety-five dollar annual fee, and you end the year five dollars behind.', caption: '$90 − $95 = −$5 NET' },
+  { id: 'verdict', text: 'Always check your break-even spend before paying a card fee. Comment CARD.', caption: "COMMENT 'CARD'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let feeBar = null, rewardBar = null, coins = [], feeLine = null, plinth = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.2 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 3.1, 0.24, 64), mats.darkMetal);
+  plinth.position.y = -2.08;
+  scene.add(plinth);
+
+  const bGeo = new THREE.BoxGeometry(1.1, 1, 1.1);
+  bGeo.translate(0, 0.5, 0);
+
+  // Left: $95 annual fee (height = 2.85 units)
+  feeBar = new THREE.Group();
+  feeBar.add(new THREE.Mesh(bGeo, mats.crimson), addXrayEdges(bGeo, 0xff3b30, 0.7));
+  feeBar.position.set(-0.95, -1.96, 0);
+  feeBar.scale.y = 2.85;
+  scene.add(feeBar);
+
+  // Right: $90 rewards climbing up (max 2.70 units, visibly just short of 2.85!)
+  rewardBar = new THREE.Group();
+  rewardBar.add(new THREE.Mesh(bGeo, mats.emerald), addXrayEdges(bGeo, 0x30d158, 0.7));
+  rewardBar.position.set(0.95, -1.96, 0);
+  rewardBar.scale.y = 0.001;
+  scene.add(rewardBar);
+
+  // Horizontal break-even bar across the $95 mark
+  feeLine = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.055, 0.055), mats.glow(0xffd60a, 1.8));
+  feeLine.position.set(0, -1.96 + 2.85, 0.6);
+  scene.add(feeLine);
+
+  // Orbiting gold cash-back coins (frame-0 motion)
+  const cGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.04, 24);
+  for (let i = 0; i < 12; i++) {
+    const m = new THREE.Mesh(cGeo, i % 2 ? mats.gold : mats.emerald);
+    scene.add(m);
+    coins.push({ m, phase: i / 12 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('spend', 2).start), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('earn', 3).start + 0.3), type: 'bounce', intensity: 0.65 },
+    { t: Math.max(0.3, getLine('net', 4).start + 0.3), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lSp = getLine('spend', 2), lEa = getLine('earn', 3), lNet = getLine('net', 4), lV = getLine('verdict', 5);
+
+  // Months 1..12 climb from frame 0 through end of 'earn'
+  const months = 0.6 + 5.4 * smooth(0.2, lSp.end, t) + 6.0 * smooth(lEa.start, lEa.end - 0.3, t);
+  const earned = (months / 12) * 90;
+  const net = earned - 95;
+
+  rewardBar.scale.y = Math.max(0.05, (earned / 95) * 2.85);
+  feeBar.scale.y = 2.85 * (0.92 + 0.08 * smooth(0, 0.7, t));
+
+  const topR = -1.96 + rewardBar.scale.y;
+  coins.forEach((c, i) => {
+    const k = (t * 0.7 + c.phase) % 1;
+    const a = c.phase * Math.PI * 2 + t * 1.1;
+    c.m.position.set(lerp(0.95 + Math.cos(a) * 1.1, 0.95, k), lerp(Math.min(1.05, topR + 0.65), topR + 0.08, k * k), Math.sin(a) * 0.85 * (1 - k));
+    c.m.rotation.set(t * 2.5 + i, t * 1.8, 0);
+    c.m.visible = t < lNet.start + 0.5;
+  });
+
+  plinth.rotation.y = t * 0.12;
+  const shake = microShake(t, lNet.start + 0.3, 0.22, 0.15);
+  const closeGap = smooth(lNet.start - 0.2, lNet.end, t) * (1 - smooth(lV.start, lV.end, t));
+  const dist = lerp(8.6, 6.8, closeGap);
+  const ang = lerp(0.26, 0.1, closeGap) + smooth(lV.start, lV.end, t) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.55, 0.95, closeGap), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(-0.25, 0.45, closeGap), 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$95 CARD FEE VS REWARDS', subtitle: 'EXAMPLE 1.5% ON $500/MO · NOT ADVICE', progress: p,
+    metrics: [
+      { label: 'ANNUAL FEE', value: '$95', color: '#FF3B30' },
+      { label: 'EARNED', value: `$${Math.round(earned)}`, color: '#30D158' },
+      { label: 'NET', value: `${net < 0 ? '-' : '+'}$${Math.abs(Math.round(net))}`, color: net < 0 ? '#FF3B30' : '#30D158' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

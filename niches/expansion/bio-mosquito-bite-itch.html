@@ -1,0 +1,182 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why mosquito bites itch and swell.
+  Biology facts: a female mosquito injects saliva containing anticoagulants and mild numbing proteins so
+  blood flows without clotting while she feeds. Your immune system recognizes those foreign saliva proteins
+  as intruders; mast cells release histamine. Histamine widens nearby blood vessels (causing the red, raised
+  bump / wheal) and stimulates local nerve endings, sending an itch signal to your brain.
+  Educational biology visualization only — not medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Why does one tiny mosquito bite turn into a red, itchy bump for days?', caption: 'WHY DO BITES ITCH?' },
+  { id: 'loop', text: 'It is not the needle poke that makes you itch. Watch what stays behind.', caption: 'WATCH WHAT STAYS BEHIND' },
+  { id: 'saliva', text: 'To keep your blood from clotting, the mosquito leaves behind tiny drops of saliva.', caption: 'SALIVA PROTEINS LEFT' },
+  { id: 'hist', text: 'Your immune system spots those foreign proteins and mast cells release histamine.', caption: 'HISTAMINE RELEASED' },
+  { id: 'bump', text: 'Histamine widens blood vessels into a swollen bump and triggers nearby itch nerves.', caption: 'SWELLING + ITCH SIGNAL' },
+  { id: 'verdict', text: 'Scratching irritates the skin and releases even more histamine. Comment BITE.', caption: "COMMENT 'BITE'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let proboscis = null, bumpMesh = null, salivaDrops = [], histamines = [], mastCells = [], nerveLine = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.014, floorY: -2.4 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+
+  // Skin cross-section slab
+  const skinGeo = new THREE.BoxGeometry(3.4, 1.4, 1.8);
+  const skin = new THREE.Mesh(skinGeo, mats.xrayGlass);
+  skin.position.y = -0.95;
+  skin.add(addXrayEdges(skinGeo, 0x34c759, 0.4));
+  scene.add(skin);
+
+  // Raised swollen wheal dome on skin surface (y = -0.25)
+  bumpMesh = new THREE.Mesh(new THREE.SphereGeometry(0.95, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), mats.crimson);
+  bumpMesh.position.set(0, -0.25, 0);
+  bumpMesh.scale.set(1.0, 0.01, 1.0);
+  scene.add(bumpMesh);
+
+  // Fine proboscis needle descending from above (stays cleanly below HUD)
+  proboscis = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.012, 1.35, 12), mats.steel);
+  proboscis.position.set(0, 0.45, 0);
+  scene.add(proboscis);
+
+  // Saliva protein droplets (purple) released at bite site
+  const sGeo = new THREE.OctahedronGeometry(0.075);
+  const salMat = mats.glow(0xbf5af2, 2.0);
+  for (let i = 0; i < 12; i++) {
+    const m = new THREE.Mesh(sGeo, salMat);
+    scene.add(m);
+    salivaDrops.push({ m, a: i * 2.39996, r: 0.15 + (i % 4) * 0.1 });
+  }
+
+  // Two immune mast cells sitting inside skin
+  const mGeo = new THREE.IcosahedronGeometry(0.26, 1);
+  const mMat = mats.glow(0x34c759, 1.4);
+  for (const sx of [-1.05, 1.05]) {
+    const mc = new THREE.Mesh(mGeo, mMat);
+    mc.position.set(sx, -1.05, 0.1);
+    scene.add(mc);
+    mastCells.push(mc);
+  }
+
+  // Histamine orbs bursting from mast cells
+  const hGeo = new THREE.SphereGeometry(0.065, 10, 8);
+  const hMat = mats.glow(0xff2d55, 2.1);
+  for (let i = 0; i < 24; i++) {
+    const m = new THREE.Mesh(hGeo, hMat);
+    scene.add(m);
+    histamines.push({ m, side: i < 12 ? -1 : 1, a: i * 2.4, phase: (i % 12) / 12 });
+  }
+
+  // Itch nerve filament glowing yellow when stimulated
+  const nCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-1.6, -0.55, 0.4),
+    new THREE.Vector3(-0.4, -0.45, 0.45),
+    new THREE.Vector3(0.4, -0.45, 0.45),
+    new THREE.Vector3(1.6, -0.55, 0.4),
+  ]);
+  nerveLine = new THREE.Mesh(new THREE.TubeGeometry(nCurve, 32, 0.045, 10, false), mats.glow(0xffd60a, 1.8));
+  nerveLine.visible = false;
+  scene.add(nerveLine);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('saliva', 2).start), type: 'bounce', intensity: 0.55 },
+    { t: Math.max(0.2, getLine('hist', 3).start + 0.2), type: 'bounce', intensity: 0.75 },
+    { t: Math.max(0.3, getLine('bump', 4).start + 0.2), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.65 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lSal = getLine('saliva', 2), lHis = getLine('hist', 3), lBmp = getLine('bump', 4), lV = getLine('verdict', 5);
+
+  // Proboscis dips in early, then pulls away before histamine wave
+  const dip = smooth(0, 1.5, t) * (1 - smooth(lHis.start - 0.6, lHis.start + 0.2, t));
+  proboscis.position.y = lerp(1.1, 0.05, dip);
+  proboscis.visible = t < lHis.start + 0.3;
+
+  const salK = smooth(lSal.start - 0.3, lSal.end, t);
+  salivaDrops.forEach((s) => {
+    s.m.visible = salK > 0.05;
+    s.m.position.set(Math.cos(s.a + t * 0.8) * s.r * salK, -0.58 + Math.sin(t * 2 + s.a) * 0.08, Math.sin(s.a + t * 0.8) * s.r * salK);
+  });
+
+  const histK = smooth(lHis.start, lHis.end, t);
+  mastCells.forEach((mc, i) => {
+    mc.scale.setScalar(1 + 0.16 * Math.sin(t * 6 + i) * (0.2 + histK));
+    mc.rotation.y = t * 0.8;
+  });
+  histamines.forEach((h) => {
+    h.m.visible = histK > 0.05;
+    const k = (t * 0.65 + h.phase) % 1;
+    const sx = h.side * 1.05;
+    h.m.position.set(lerp(sx, Math.cos(h.a) * 0.65, k), lerp(-1.05, -0.38, k), lerp(0.1, Math.sin(h.a) * 0.45, k));
+  });
+
+  const swell = smooth(lBmp.start - 0.2, lBmp.end - 0.3, t);
+  bumpMesh.visible = swell > 0.02;
+  bumpMesh.scale.set(1 + 0.22 * swell, Math.max(0.01, 0.58 * swell), 1 + 0.22 * swell);
+  nerveLine.visible = swell > 0.25;
+  nerveLine.scale.y = 1 + 0.25 * Math.sin(t * 14);
+
+  const shake = microShake(t, lBmp.start + 0.2, 0.2, 0.14);
+  const dist = 7.8;
+  const ang = 0.22 + Math.sin(t * 0.28) * 0.15 + smooth(lV.start, lV.end, t) * 0.3;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.9, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.45, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY MOSQUITO BITES ITCH', subtitle: 'IMMUNE HISTAMINE RESPONSE · NOT ADVICE', progress: p,
+    metrics: [
+      { label: 'TRIGGER', value: salK > 0.2 ? 'SALIVA' : 'BITE', color: '#BF5AF2' },
+      { label: 'HISTAMINE', value: `${Math.round(histK * 100)}%`, color: '#FF2D55' },
+      { label: 'SWELLING', value: swell > 0.5 ? 'ACTIVE' : 'LOW', color: swell > 0.5 ? '#FF2D55' : '#34C759' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

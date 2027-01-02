@@ -1,0 +1,196 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": telling a raw egg from a hard-boiled egg without cracking it.
+  Physics (angular momentum & inertia of rigid vs fluid interiors):
+  Spin both eggs on a flat table, then touch each shell briefly (~0.5 s) to stop it and release.
+  The hard-boiled egg is one rigid solid, so stopping the shell stops the entire mass → it stays still.
+  Inside the raw egg, the liquid yolk and albumen are only weakly coupled to the shell by viscosity, so they
+  keep swirling by inertia while the shell is held. Release the shell, and internal fluid drag restarts its spin!
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 31, HOOK = 'RAW VS BOILED EGG TEST';
+let stage = null, built = false, cachedEvents = [];
+let boiledEgg = null, rawShell = null, rawYolk = null, rawSwirl = [], tapPadL = null, tapPadR = null;
+
+// Measured via tools/stock/beats.mts: {"full":28.68,"starts":[0.25,4.7,9.5,14.05,18.65,23.89],"seconds":31}
+const B = { hook: 0.25, spin: 4.7, boiled: 9.5, raw: 14.05, restart: 18.65, verdict: 23.89 };
+const CAPS = [
+  [B.hook, 'RAW OR HARD-BOILED?'],
+  [B.spin, 'SPIN · TAP · LET GO'],
+  [B.boiled, 'BOILED: SOLID → STOPS DEAD'],
+  [B.raw, 'RAW: LIQUID KEEPS SWIRLING'],
+  [B.restart, 'LIQUID RESTARTS THE SHELL'],
+  [B.verdict, 'PURE ROTATIONAL INERTIA'],
+  [B.verdict + 3.0, "COMMENT 'EGG'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function makeEggShell(mat, edgeColor) {
+  const g = new THREE.Group();
+  const geo = new THREE.SphereGeometry(0.68, 32, 24);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.scale.set(1.25, 0.88, 0.88);
+  const edge = addXrayEdges(geo, edgeColor, 0.5);
+  edge.scale.copy(mesh.scale);
+  // Stripe band so shell spin is unmistakably visible!
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 0.12), mat === matsRef.steel ? matsRef.primary : matsRef.accent);
+  stripe.position.y = 0.56;
+  g.add(mesh, edge, stripe);
+  return g;
+}
+
+let matsRef = null;
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.011, floorY: -1.8 });
+  const { scene } = stage;
+  matsRef = createMaterials('physics');
+
+  // Table surface plinth
+  const table = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.4, 0.22, 64), matsRef.darkMetal);
+  table.position.y = -1.68;
+  scene.add(table);
+
+  // Left: Hard-boiled egg (solid steel/cyan)
+  boiledEgg = makeEggShell(matsRef.steel, 0x00f0ff);
+  boiledEgg.position.set(-1.18, -0.95, 0);
+  scene.add(boiledEgg);
+
+  // Right: Raw egg (X-ray glass shell + glowing swirling yolk inside!)
+  rawShell = makeEggShell(matsRef.xrayGlass, 0xffd60a);
+  rawShell.position.set(1.18, -0.95, 0);
+  scene.add(rawShell);
+
+  rawYolk = new THREE.Group();
+  const yolkMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 18), matsRef.glow(0xffd60a, 1.5));
+  rawYolk.add(yolkMesh);
+  const dotGeo = new THREE.SphereGeometry(0.065, 10, 8);
+  const dotMat = matsRef.glow(0xff3b30, 1.8);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const d = new THREE.Mesh(dotGeo, dotMat);
+    d.position.set(Math.cos(a) * 0.48, (i % 2 - 0.5) * 0.14, Math.sin(a) * 0.48);
+    rawYolk.add(d);
+    rawSwirl.push(d);
+  }
+  rawYolk.position.set(1.18, -0.95, 0);
+  scene.add(rawYolk);
+
+  // Two finger-tap discs descending from above during 'spin' tap moment
+  const padGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.18, 24);
+  tapPadL = new THREE.Mesh(padGeo, matsRef.glow(0x00f0ff, 1.5));
+  tapPadR = new THREE.Mesh(padGeo, matsRef.glow(0xff3b30, 1.5));
+  tapPadL.position.set(-1.18, 0.6, 0);
+  tapPadR.position.set(1.18, 0.6, 0);
+  scene.add(tapPadL, tapPadR);
+
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 31;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.spin + 1.8, type: 'bounce', pitchIndex: 5, intensity: 0.75 },
+    { t: B.boiled + 0.3, type: 'bounce', pitchIndex: 4, intensity: 0.55 },
+    { t: B.restart + 0.2, type: 'win', pitchIndex: 7, intensity: 0.85 },
+  ];
+  if (!built) buildScene();
+};
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+
+  // Timeline: both spin fast (0..B.boiled-0.8), tapped briefly (B.boiled-0.8..B.boiled+0.6),
+  // boiled stays dead stopped, raw yolk keeps spinning & restarts raw shell at B.restart!
+  const tapStart = B.boiled - 1.1;
+  const tapEnd = B.boiled + 0.2;
+  const tapping = smooth(tapStart, tapStart + 0.3, t) * (1 - smooth(tapEnd, tapEnd + 0.35, t));
+
+  const boiledSpin = t < tapStart ? t * 7.5 : tapStart * 7.5;
+  const rawShellSpin =
+    t < tapStart
+      ? t * 7.5
+      : t < B.restart
+        ? tapStart * 7.5
+        : tapStart * 7.5 + (t - B.restart) * 3.8 * smooth(B.restart, B.restart + 0.8, t);
+  const rawYolkSpin = t * 6.8 * (1 - 0.35 * smooth(B.restart, DUR, t));
+
+  boiledEgg.rotation.y = boiledSpin;
+  rawShell.rotation.y = rawShellSpin;
+  rawYolk.rotation.y = rawYolkSpin;
+
+  tapPadL.position.y = lerp(0.55, -0.22, tapping);
+  tapPadR.position.y = lerp(0.55, -0.22, tapping);
+  tapPadL.visible = tapPadR.visible = tapping > 0.02;
+
+  const shake = microShake(t, B.restart + 0.2, 0.22, 0.14);
+  const focusRaw = smooth(B.raw - 0.3, B.restart + 1.5, t) * (1 - smooth(B.verdict, B.verdict + 1.0, t));
+  const lookX = lerp(0, 0.85, focusRaw);
+  const dist = lerp(8.4, 6.2, focusRaw);
+  const ang = 0.2 + Math.sin(t * 0.25) * 0.14 + smooth(B.verdict, DUR, t) * 0.32;
+  stage.camera.position.set(lookX + Math.sin(ang) * dist + shake, lerp(1.55, 1.0, focusRaw), Math.cos(ang) * dist);
+  stage.camera.lookAt(lookX, -0.85, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'RAW VS BOILED EGG TEST', subtitle: 'ROTATIONAL INERTIA · SIMPLIFIED MODEL', progress: p,
+    metrics: [
+      { label: 'BOILED', value: t < tapStart ? 'SPINNING' : 'STOPPED', color: '#00F0FF' },
+      { label: 'RAW SHELL', value: t < tapStart ? 'SPINNING' : t >= B.restart ? 'RESTARTS!' : 'HELD', color: t >= B.restart ? '#FF3B30' : '#FFD60A' },
+      { label: 'RAW YOLK', value: 'SWIRLING', color: '#FFD60A' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

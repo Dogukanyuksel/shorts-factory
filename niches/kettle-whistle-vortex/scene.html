@@ -1,0 +1,188 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a tea kettle whistles when water boils.
+  Physics (Henrywood & Agarwal, Physics of Fluids, 2013):
+  Steam rushes through two closely spaced thin metal plates with small holes inside the kettle spout.
+  At high steam speed, the steam jet crossing the gap between the two holes becomes unstable and sheds
+  alternating vortices / oscillates rapidly (hole-tone / Helmholtz-coupled oscillation), turning steady
+  airflow into periodic pressure waves we hear as a high-pitched whistle (typically ~1–3 kHz).
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 32, HOOK = 'WHY DOES A KETTLE WHISTLE?';
+let stage = null, built = false, cachedEvents = [];
+let steamDots = [], soundWaves = [], plate1 = null, plate2 = null;
+
+// Measured via tools/stock/beats.mts: {"full":29.35,"starts":[0.25,4.54,8.65,13.64,19.22,24.17],"seconds":32}
+const B = { hook: 0.25, plates: 4.54, jet: 8.65, osc: 13.64, sound: 19.22, verdict: 24.17 };
+const CAPS = [
+  [B.hook, 'WHY DOES A KETTLE WHISTLE?'],
+  [B.plates, 'TWO PLATES IN THE SPOUT'],
+  [B.jet, 'STEAM FORMS A FAST JET'],
+  [B.osc, 'JET OSCILLATES RAPIDLY'],
+  [B.sound, 'PRESSURE PULSES = WHISTLE'],
+  [B.verdict, 'NO REED · JUST TWO HOLES'],
+  [B.verdict + 3.4, "COMMENT 'STEAM'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function makeHolePlate(x, mat) {
+  const g = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 1.3), mat);
+  top.position.y = 0.56;
+  const bot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 1.3), mat);
+  bot.position.y = -0.56;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 10, 28), matsRef.glow(0xffd60a, 1.6));
+  ring.rotation.y = Math.PI / 2;
+  g.add(top, bot, ring);
+  g.position.set(x, -0.25, 0);
+  return g;
+}
+
+let matsRef = null;
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.011, floorY: -2.4 });
+  const { scene } = stage;
+  matsRef = createMaterials('physics');
+
+  // Translucent cutaway spout cylinder along X
+  const spoutGeo = new THREE.CylinderGeometry(0.95, 0.95, 3.6, 32, 1, true);
+  const spout = new THREE.Mesh(spoutGeo, matsRef.xrayGlass);
+  spout.rotation.z = Math.PI / 2;
+  spout.position.set(-0.2, -0.25, 0);
+  spout.add(addXrayEdges(new THREE.CylinderGeometry(0.96, 0.96, 3.6, 16, 1, true), 0x00f0ff, 0.45));
+  scene.add(spout);
+
+  // Two thin metal orifice plates inside the whistle cap
+  plate1 = makeHolePlate(-0.45, matsRef.steel);
+  plate2 = makeHolePlate(0.65, matsRef.steel);
+  scene.add(plate1, plate2);
+
+  // Steam jet particles rushing left → right from frame 0
+  const sGeo = new THREE.SphereGeometry(0.075, 10, 8);
+  const sMat = matsRef.glow(0x00f0ff, 1.9);
+  for (let i = 0; i < 36; i++) {
+    const m = new THREE.Mesh(sGeo, sMat);
+    scene.add(m);
+    steamDots.push({ m, phase: i / 36, ySpread: ((i % 5) - 2) * 0.12, zSpread: (Math.floor(i / 5) % 3 - 1) * 0.12 });
+  }
+
+  // Acoustic pressure wave rings radiating out of the spout mouth (x > 1.2)
+  const wMat = matsRef.glow(0xff3b30, 1.9);
+  for (let i = 0; i < 4; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.04, 10, 40), wMat);
+    r.rotation.y = Math.PI / 2;
+    r.visible = false;
+    scene.add(r);
+    soundWaves.push({ m: r, phase: i / 4 });
+  }
+
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 32;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.jet + 0.2, type: 'bounce', pitchIndex: 5, intensity: 0.6 },
+    { t: B.osc + 0.2, type: 'bounce', pitchIndex: 7, intensity: 0.8 },
+    { t: B.sound + 0.2, type: 'win', pitchIndex: 8, intensity: 0.9 },
+  ];
+  if (!built) buildScene();
+};
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+
+  const jetFast = smooth(B.jet, B.osc, t);
+  const oscOn = smooth(B.osc - 0.2, B.osc + 0.6, t);
+  const whistleOn = smooth(B.sound - 0.2, B.sound + 0.5, t);
+
+  const flowSpeed = lerp(0.55, 1.45, jetFast);
+  steamDots.forEach((d) => {
+    const k = (t * flowSpeed + d.phase) % 1;
+    const x = lerp(-2.1, 2.2, k);
+    // Squeeze through holes at x = -0.45 and x = +0.65, oscillate in the gap!
+    const inGap = x > -0.45 && x < 0.95 ? 1 : 0;
+    const squeeze = x > -0.7 && x < 0.9 ? 0.25 : 1.0;
+    const wobble = inGap * oscOn * Math.sin(t * 24 - x * 6) * 0.26;
+    d.m.position.set(x, -0.25 + d.ySpread * squeeze + wobble, d.zSpread * squeeze);
+    d.m.scale.setScalar(0.75 + 0.35 * (1 - squeeze));
+  });
+
+  soundWaves.forEach((sw) => {
+    sw.m.visible = whistleOn > 0.1;
+    const k = (t * 1.15 + sw.phase) % 1;
+    sw.m.position.set(lerp(0.95, 2.45, k), -0.25, 0);
+    sw.m.scale.setScalar(0.65 + k * 2.1);
+  });
+
+  const shake = microShake(t, B.sound + 0.2, 0.22, 0.14);
+  const dist = 9.0;
+  const ang = 0.16 + Math.sin(t * 0.25) * 0.14 + smooth(B.verdict, DUR, t) * 0.3;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.55, Math.cos(ang) * dist);
+  stage.camera.lookAt(0.1, -0.25, 0);
+  stage.renderTo(ctx, W, H);
+
+  const freqHz = Math.round(lerp(0, 2100, whistleOn));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'KETTLE SPOUT WHISTLE', subtitle: 'SIMPLIFIED VORTEX MODEL · SLOWED DOWN', progress: p,
+    metrics: [
+      { label: 'STEAM JET', value: jetFast > 0.5 ? 'FAST' : 'WARMING', color: '#00F0FF' },
+      { label: 'VORTEX', value: oscOn > 0.5 ? 'OSCILLATING' : 'STEADY', color: oscOn > 0.5 ? '#FFD60A' : '#FFFFFF' },
+      { label: 'PITCH', value: freqHz > 100 ? `~${(freqHz / 1000).toFixed(1)} kHz` : 'QUIET', color: freqHz > 100 ? '#FF3B30' : '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>

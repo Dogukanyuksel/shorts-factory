@@ -1,0 +1,182 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How It Works": how a freezer ice maker fills, freezes, loosens, and ejects cubes.
+  Mechanism (simplified): a solenoid water valve opens for a few seconds to fill a curved aluminum mold tray.
+  Once a thermostat senses the ice is solidly frozen (~−9 °C / 15 °F typical), a small heating coil under the
+  tray turns on briefly to melt a razor-thin film of water so the cubes unstick. A slow electric motor turns a
+  rotating rake that sweeps the loosened crescents up and out into the storage bin, while a feeler arm stops
+  production when the bin is full. Housing & water line valves simplified/not shown.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'How does your freezer ice maker get frozen cubes out of the tray without breaking them?', caption: 'HOW DOES AN ICE MAKER WORK?' },
+  { id: 'loop', text: 'Watch the metal tray and the tiny heater hidden underneath it.', caption: 'WATCH UNDER THE TRAY' },
+  { id: 'fill', text: 'First, a timed valve fills the curved aluminum mold with water and waits until it freezes solid.', caption: 'FILL & FREEZE SOLID' },
+  { id: 'heat', text: 'Next, a small heater underneath warms the tray just enough to melt a razor-thin film.', caption: 'HEATER LOOSENS CUBES' },
+  { id: 'rake', text: 'Now free from the metal, a motorized rake sweeps every cube up and drops it into the bin.', caption: 'RAKE SWEEPS CUBES OUT' },
+  { id: 'verdict', text: 'It actually melts the ice a tiny bit to harvest it. Comment ICE if you did not know that.', caption: "COMMENT 'ICE'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let tray = null, heater = null, rake = null, cubes = [], waterDrops = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: -2.4 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+
+  // Curved aluminum ice mold tray
+  const tGeo = new THREE.BoxGeometry(2.6, 0.55, 1.15);
+  tray = new THREE.Mesh(tGeo, mats.steel);
+  tray.add(addXrayEdges(tGeo, 0xff9500, 0.55));
+  tray.position.set(0, -0.55, 0);
+  scene.add(tray);
+
+  // Heating coil directly underneath the tray
+  heater = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.08, 12, 48), mats.glow(0xff3b30, 1.8));
+  heater.rotation.x = Math.PI / 2;
+  heater.scale.set(1.25, 0.45, 1);
+  heater.position.set(0, -0.92, 0);
+  heater.visible = false;
+  scene.add(heater);
+
+  // 4 ice cubes seated in the tray pockets
+  const cGeo = new THREE.BoxGeometry(0.46, 0.42, 0.72);
+  const iceMat = mats.xrayGlass.clone();
+  for (let i = 0; i < 4; i++) {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(cGeo, iceMat);
+    const e = addXrayEdges(cGeo, 0x38bdf8, 0.85);
+    g.add(m, e);
+    g.position.set(-0.9 + i * 0.6, -0.35, 0);
+    scene.add(g);
+    cubes.push({ g, baseX: -0.9 + i * 0.6, idx: i });
+  }
+
+  // Rotating ejector rake shaft + 4 fingers above the tray
+  rake = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 18), mats.darkMetal);
+  shaft.rotation.z = Math.PI / 2;
+  rake.add(shaft);
+  const fGeo = new THREE.BoxGeometry(0.08, 0.62, 0.14);
+  fGeo.translate(0, 0.31, 0);
+  for (let i = 0; i < 4; i++) {
+    const finger = new THREE.Mesh(fGeo, mats.primary);
+    finger.position.set(-0.9 + i * 0.6, 0, 0);
+    rake.add(finger);
+  }
+  rake.position.set(0, 0.15, 0);
+  scene.add(rake);
+
+  // Water drops filling the tray (frame-0 motion)
+  const dGeo = new THREE.SphereGeometry(0.075, 10, 8);
+  const wMat = mats.glow(0x38bdf8, 1.9);
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Mesh(dGeo, wMat);
+    scene.add(m);
+    waterDrops.push({ m, x: -0.9 + (i % 4) * 0.6, phase: i / 16 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('fill', 2).start), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('heat', 3).start + 0.2), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('rake', 4).start + 0.4), type: 'break', intensity: 0.85 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lFi = getLine('fill', 2), lHe = getLine('heat', 3), lRk = getLine('rake', 4), lV = getLine('verdict', 5);
+
+  const fillPhase = t < lHe.start - 0.3;
+  const freezeK = smooth(lFi.start + 1.0, lHe.start - 0.2, t);
+  const heatOn = smooth(lHe.start - 0.1, lHe.start + 0.5, t) * (1 - smooth(lRk.start + 0.6, lRk.start + 1.2, t));
+  const sweepK = smooth(lRk.start, lRk.end - 0.3, t);
+
+  waterDrops.forEach((d) => {
+    d.m.visible = fillPhase && freezeK < 0.7;
+    const k = (t * 0.95 + d.phase) % 1;
+    d.m.position.set(d.x, lerp(1.15, -0.35, k), 0);
+  });
+
+  heater.visible = heatOn > 0.05;
+  heater.scale.set(1.25 * (1 + 0.04 * Math.sin(t * 14)), 0.45, 1);
+
+  // Rake sweeps smoothly 360° during 'rake' (plus subtle idle motion before)
+  rake.rotation.x = lerp(0.15 * Math.sin(t * 2), -Math.PI * 1.45, sweepK);
+
+  // Cubes grow as they freeze, then get swept up and drop forward into the bin
+  cubes.forEach((c) => {
+    const sc = 0.35 + 0.65 * smooth(0.2, lFi.end - 0.4, t);
+    c.g.scale.setScalar(sc);
+    if (sweepK < 0.1) {
+      c.g.position.set(c.baseX, -0.35, 0);
+      c.g.rotation.set(0, 0, 0);
+    } else {
+      const arc = clamp((sweepK - 0.1) / 0.9, 0, 1);
+      const y = -0.35 + Math.sin(arc * Math.PI) * 1.1 - arc * arc * 1.35;
+      const z = arc * 1.55;
+      c.g.position.set(c.baseX, y, z);
+      c.g.rotation.x = arc * 2.6;
+    }
+  });
+
+  const shake = microShake(t, lRk.start + 0.4, 0.22, 0.14);
+  const dist = 8.4;
+  const ang = 0.36 + Math.sin(t * 0.28) * 0.14 + smooth(lV.start, lV.end, t) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.95, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.35, 0.2);
+  stage.renderTo(ctx, W, H);
+
+  const stepLabel = sweepK > 0.2 ? 'EJECTING' : heatOn > 0.2 ? 'HEATING' : freezeK > 0.5 ? 'FROZEN' : 'FILLING';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'FREEZER ICE MAKER CYCLE', subtitle: 'SIMPLIFIED MODEL · FEELER ARM NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'STAGE', value: stepLabel, color: heatOn > 0.2 ? '#FF3B30' : '#38BDF8' },
+      { label: 'HEATER', value: heatOn > 0.2 ? 'ON' : 'OFF', color: heatOn > 0.2 ? '#FF9500' : '#FFFFFF' },
+      { label: 'RAKE', value: sweepK > 0.1 && sweepK < 0.95 ? 'SWEEP' : 'IDLE', color: '#30D158' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

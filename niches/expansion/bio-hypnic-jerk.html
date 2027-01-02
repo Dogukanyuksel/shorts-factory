@@ -1,0 +1,155 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why your leg suddenly jerks as you fall asleep (hypnic jerk).
+  Biology facts: a hypnic jerk (sleep start) is a brief, involuntary muscle twitch during the transition from
+  wakefulness to light sleep (estimated ~60–70% of people experience them). The exact cause is not fully settled.
+  Leading ideas include a brief misfire between wake-promoting and sleep-promoting brainstem circuits as muscles
+  relax, or a sudden drop in muscle tone triggering a quick motor reflex. Common and harmless; stress, fatigue,
+  and caffeine can make them more frequent.
+  Educational biology visualization only — not medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Why does your leg suddenly kick right as you are drifting off to sleep?', caption: 'WHY DOES YOUR LEG JERK?' },
+  { id: 'loop', text: 'It is called a hypnic jerk. Watch the nerve signal from your brainstem.', caption: 'WATCH THE NERVE SPIKE' },
+  { id: 'drift', text: 'As you fall asleep, your heart slows and your muscles quickly let go of their tension.', caption: 'MUSCLES RELAX FAST' },
+  { id: 'cause', text: 'The exact cause is not settled. One leading idea is a brief misfire as sleep circuits take over.', caption: 'CAUSE NOT FULLY SETTLED' },
+  { id: 'kick', text: 'A single sudden motor pulse shoots down the spinal cord, making your leg twitch awake.', caption: 'SUDDEN MOTOR PULSE' },
+  { id: 'verdict', text: 'Roughly two in three people get them, and they are harmless. Comment JERK if this happens to you.', caption: "COMMENT 'JERK'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let brainNode = null, spine = null, legPivot = null, pulseOrb = null, wakeWave = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.014, floorY: -2.5 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+
+  // Brainstem node (cleanly below HUD at y = 0.8)
+  const bGeo = new THREE.SphereGeometry(0.55, 28, 20);
+  brainNode = new THREE.Mesh(bGeo, mats.xrayGlass);
+  brainNode.add(addXrayEdges(new THREE.IcosahedronGeometry(0.57, 1), 0x34c759, 0.55));
+  brainNode.add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), mats.bioGreen));
+  brainNode.position.set(-0.75, 0.8, 0);
+  scene.add(brainNode);
+
+  // Spinal cord curving down to hip/leg
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-0.75, 0.3, 0),
+    new THREE.Vector3(-0.55, -0.45, 0),
+    new THREE.Vector3(-0.15, -1.05, 0),
+  ]);
+  spine = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.09, 12, false), mats.steel);
+  scene.add(spine);
+
+  // Stylized articulated leg resting horizontally, pivoting at the hip (-0.15, -1.05, 0)
+  legPivot = new THREE.Group();
+  legPivot.position.set(-0.15, -1.05, 0);
+  const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 1.05, 18), mats.xrayGlass);
+  thigh.rotation.z = Math.PI / 2;
+  thigh.position.set(0.52, 0, 0);
+  const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 12), mats.steel);
+  bone.rotation.z = Math.PI / 2;
+  bone.position.set(0.52, 0, 0);
+  const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.1, 0.95, 18), mats.bioGreen);
+  shin.rotation.z = Math.PI / 2;
+  shin.position.set(1.48, -0.06, 0);
+  const foot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.38, 0.24), mats.steel);
+  foot.position.set(1.98, 0.05, 0);
+  legPivot.add(thigh, bone, shin, foot);
+  scene.add(legPivot);
+
+  // Motor nerve pulse orb racing down the cord
+  pulseOrb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 18, 14), mats.glow(0xff2d55, 2.5));
+  scene.add(pulseOrb);
+
+  wakeWave = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.045, 12, 48), mats.glow(0xff2d55, 2.0));
+  wakeWave.position.copy(brainNode.position);
+  wakeWave.visible = false;
+  scene.add(wakeWave);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('drift', 2).start), type: 'bounce', intensity: 0.45 },
+    { t: Math.max(0.2, getLine('kick', 4).start + 0.35), type: 'break', intensity: 1.0 },
+    { t: Math.max(0.3, getLine('verdict', 5).start), type: 'win', intensity: 0.65 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lDr = getLine('drift', 2), lKi = getLine('kick', 4), lV = getLine('verdict', 5);
+
+  const relax = smooth(lDr.start, lDr.end, t);
+  const kickT = t - (lKi.start + 0.25);
+  const kickEnv = kickT > 0 ? Math.sin(Math.min(Math.PI, kickT * 7.5)) * Math.exp(-kickT * 2.2) : 0;
+
+  // Frame-0 subtle breathing + sleep relaxation sag + sudden sharp upward jerk
+  legPivot.rotation.z = -0.08 * relax + 0.025 * Math.sin(t * 2.2) + 0.58 * kickEnv;
+
+  // Pulse travels from brainstem to leg during kick (and gentle idle glow before)
+  const k = kickT > -0.25 && kickT < 0.6 ? clamp((kickT + 0.25) / 0.55, 0, 1) : (t * 0.45) % 1;
+  pulseOrb.position.set(lerp(-0.75, 0.85, k), lerp(0.8, -1.05, k), 0.12);
+  pulseOrb.scale.setScalar(kickT > -0.25 && kickT < 0.8 ? 1.55 : 0.7);
+
+  brainNode.rotation.y = t * 0.5;
+  wakeWave.visible = kickT > -0.2 && kickT < 1.8;
+  wakeWave.scale.setScalar(1 + Math.max(0, kickT + 0.2) * 0.9);
+
+  const shake = microShake(t, lKi.start + 0.35, 0.28, 0.2);
+  const dist = 8.4;
+  const ang = 0.18 + Math.sin(t * 0.28) * 0.14;
+  stage.camera.position.set(0.25 + Math.sin(ang) * dist + shake, 0.25, Math.cos(ang) * dist);
+  stage.camera.lookAt(0.25, -0.3, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY YOUR LEG JERKS ASLEEP', subtitle: 'HYPNIC JERK · HARMLESS · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'STATE', value: kickEnv > 0.1 ? 'SPIKE!' : relax > 0.4 ? 'LIGHT SLEEP' : 'DRIFTING', color: kickEnv > 0.1 ? '#FF2D55' : '#38BDF8' },
+      { label: 'TONE', value: relax > 0.5 ? 'LOW' : 'NORMAL', color: '#34C759' },
+      { label: 'COMMON', value: '~60–70%', color: '#FFD60A' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>
