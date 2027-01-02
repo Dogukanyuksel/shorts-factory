@@ -61,10 +61,10 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Paying a $1,200 annual insurance premium yearly vs monthly at $108 — the implied extra cost (example numbers). → `wealth-monthly-premium`
 
 
-- [ ] A late fee vs the payment you missed — a $30 late fee on a $25 minimum payment (example; fees vary by card).
+- [x] A late fee vs the payment you missed — a $30 late fee on a $25 minimum payment (example; fees vary by card). → `wealth-late-fee-trap`
 - [x] Your real hourly wage — $20/hr for 8 paid hours plus 1 unpaid commute hour ≈ $17.78/hr (before commute costs). → `wealth-real-hourly-wage`
 - [x] An LED vs an old incandescent bulb — 9 W vs 60 W, 3 h/day at 15¢/kWh ≈ $1.48 vs $9.86 a year per bulb. → `wealth-led-vs-old-bulb`
-- [ ] An old fridge vs a new one — about 1,000 vs 400 kWh a year at 15¢/kWh ≈ $150 vs $60 (example usage; label it).
+- [x] An old fridge vs a new one — about 1,000 vs 400 kWh a year at 15¢/kWh ≈ $150 vs $60 (example usage; label it). → `wealth-old-vs-new-fridge`
 - [x] $10,000 in savings at 0.01% vs 4% APY — about $1 vs $400 in a year (example rates; rates change). → `wealth-savings-rate`
 - [ ] A $95 annual-fee card vs the rewards you earn — 1.5% on $500/month = $90 → net −$5 (example numbers).
 - [ ] Takeout vs cooking — $15 vs $4 a meal, 5 times a week ≈ $2,860 a year (example prices).
@@ -111,8 +111,8 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why your eyelid twitches — small involuntary muscle spasms, often linked to fatigue or caffeine (see a doctor if it lasts weeks). → `bio-eyelid-twitch`
 - [x] Why salty food makes you thirsty — blood gets saltier and the brain's thirst center responds. → `bio-salty-thirst`
 - [x] Why your fingernails grow faster than your toenails — nails grow ~3 mm/month vs ~1 mm (sourced estimates). → `bio-nail-growth`
-- [ ] Why your fingerprints are unique — ridges form in the womb under random pressures and stresses.
-- [ ] Why freckles appear in the sun — melanocytes make more melanin in patches.
+- [x] Why your fingerprints are unique — ridges form in the womb under random pressures and stresses. → `bio-unique-fingerprints`
+- [x] Why freckles appear in the sun — melanocytes make more melanin in patches. → `bio-freckles-in-sun`
 - [x] Why your hands get cold first — the body narrows blood vessels in the extremities to protect the core. → `bio-cold-hands`
 - [x] Why you shiver when cold — rapid muscle contractions produce heat. → `bio-why-shiver`
 - [x] Why your legs feel heavy after standing a long time — blood pools in the legs. → `bio-heavy-legs`
@@ -172,11 +172,11 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why a skier crouches to go faster — less frontal area means less drag (example drag areas, labelled). → `skier-tuck-seed345`
 - [x] Why a straw looks bent in a glass of water — light slows down in water and bends at the surface (refraction). → `bent-straw-seed346`
 - [x] Why a rubbed balloon sticks to a wall — static charge induces opposite charge in the wall (label: tiny force). → `balloon-static-seed350`
-- [ ] Why you lurch forward when a bus brakes — your body keeps moving (inertia); the seat belt or pole stops you.
+- [x] Why you lurch forward when a bus brakes — your body keeps moving (inertia); the seat belt or pole stops you. → `bus-brake-inertia-seed353`
 - [x] Why a rubber ball bounces back but a clay ball doesn't — elastic vs inelastic collisions; energy turns into heat. → `rubber-vs-clay-seed347`
 - [ ] Why a whip cracks — the tip can move faster than sound (~343 m/s) and makes a small sonic boom.
 - [x] Why a magnifying glass can burn a leaf — it focuses sunlight onto a tiny spot (no flames shown igniting near people). → `magnifier-leaf-seed349`
-- [ ] Why water boils at a lower temperature on a mountain — lower air pressure (≈ 90 °C at ~3,000 m; sourced).
+- [x] Why water boils at a lower temperature on a mountain — lower air pressure (≈ 90 °C at ~3,000 m; sourced). → `mountain-boiling-point-seed354`
 - [x] Why a stretched rubber band snaps back — stored elastic energy; stretched polymer chains pull back. → `rubber-band-snap-seed348`
 - [ ] Why a kettle whistles — steam forced through a small opening makes the air vibrate (vortex shedding, simplified).
 - [ ] Why a car feels heavier to push from rest than to keep rolling — static vs rolling resistance and inertia (example forces).
@@ -210,7 +210,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a gas stove knob lights the flame — a piezo crystal makes a spark when snapped. → explainer-stove-piezo-click
 - [x] How a car jack lifts a car — a long screw/scissor trades distance for force (mechanical advantage). → explainer-scissor-jack-lift
 - [x] How a thermos keeps coffee hot — a vacuum gap stops conduction and convection; a silver coating cuts radiation. → explainer-thermos-vacuum-flask
-- [ ] How a camera autofocus finds focus — phase detection compares two views from opposite sides of the lens.
+- [x] How a camera autofocus finds focus — phase detection compares two views from opposite sides of the lens. → `explainer-camera-autofocus`
 - [x] How a windshield rain sensor works — infrared light reflects inside the glass; water lets some escape. → explainer-rain-sensor-wipers
 - [x] How a car alternator charges the battery — a spinning magnet field in coils, then diodes turn AC into DC. → `explainer-car-alternator`
 - [x] How a spray bottle sprays — the trigger squeezes a piston; one-way valves pull liquid up and push it through a tiny nozzle. → explainer-spray-bottle-pump
@@ -232,7 +232,7 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How an electric kettle switches itself off — steam heats a bimetal disc that snaps and breaks the circuit. → `explainer-kettle-auto-off`
 - [x] How a car alternator charges the battery — the engine spins a magnet inside coils; diodes turn AC into DC. → atlandı (mevcut bölüm: car-alternator)
 - [x] How a gas stove igniter clicks a spark — a piezo crystal or spark module makes a high-voltage spark. → atlandı (mevcut bölüm: stove-piezo-click)
-- [ ] How a stapler bends the staple — the anvil's grooves curl the legs inward.
+- [x] How a stapler bends the staple — the anvil's grooves curl the legs inward. → `explainer-stapler-bends-staple`
 - [x] How a drone stays level — four propellers change speed; spinning pairs in opposite directions cancel the twist. → `explainer-drone-stays-level`
 - [ ] How a fridge ice maker makes and drops cubes — a valve fills the tray, a heater loosens the cubes, a rake pushes them out.
 - [ ] How cruise control holds your speed — a speed sensor feeds a controller that opens or closes the throttle.

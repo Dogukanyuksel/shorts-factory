@@ -1,0 +1,189 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How It Works": how a stapler bends the staple legs cleanly.
+  Mechanism (simplified): a flat steel driver blade pushes one U-shaped wire staple straight down through
+  the paper stack. Directly underneath sits a steel anvil with two curved grooves. As the legs hit those
+  grooves, the curved walls force both legs to fold inward and clinch tight against the bottom sheet.
+  Bonus detail: most desktop staplers have a rotatable anvil plate — rotate it 180° to expose shallower
+  outward-curving grooves for temporary pinning. Spring magazine & housing simplified/not shown.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'How does a stapler bend a straight piece of wire without crushing the paper?', caption: 'HOW DOES A STAPLER BEND?' },
+  { id: 'loop', text: 'Watch the metal plate under the paper. That tiny groove does the work.', caption: 'WATCH THE ANVIL GROOVE' },
+  { id: 'drive', text: 'When you press down, a thin steel blade punches one staple straight through the sheets.', caption: 'BLADE PUNCHES STRAIGHT' },
+  { id: 'curl', text: 'Both sharp legs hit curved grooves in the steel anvil, which force them to curl inward.', caption: 'GROOVES CURL LEGS IN' },
+  { id: 'pin', text: 'Flip that anvil plate around, and a second set of grooves bends the legs outward for easy removal.', caption: 'FLIP ANVIL = TEMP PIN' },
+  { id: 'verdict', text: 'Same press, two different shapes — all from one tiny plate. Comment STAPLE.', caption: "COMMENT 'STAPLE'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let blade = null, stapleCrown = null, leftLeg = null, rightLeg = null, anvilGroup = null, grooveGlowL = null, grooveGlowR = null, paperStack = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: -2.4 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+
+  // Paper stack (4 clean thin sheets in X-ray glass so we can see the legs pierce through!)
+  paperStack = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const sGeo = new THREE.BoxGeometry(3.4, 0.09, 1.5);
+    const sheet = new THREE.Mesh(sGeo, mats.xrayGlass);
+    sheet.position.y = -0.35 + i * 0.12;
+    const edge = addXrayEdges(sGeo, 0xffffff, 0.4);
+    edge.position.y = sheet.position.y;
+    paperStack.add(sheet, edge);
+  }
+  scene.add(paperStack);
+
+  // Steel driver blade above the staple (compact height so it never touches the top HUD)
+  blade = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.72, 0.12), mats.steel);
+  blade.add(addXrayEdges(new THREE.BoxGeometry(1.38, 0.72, 0.12), 0xff9500, 0.65));
+  blade.position.set(0, 1.25, 0);
+  scene.add(blade);
+
+  // U-shaped staple: crown + two hinged legs that pivot cleanly at the corners (leg len 0.56 < half crown 0.615 → zero crossing!)
+  const wireMat = mats.glow(0xff9500, 1.3);
+  stapleCrown = new THREE.Group();
+  const crownBar = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.09, 0.11), wireMat);
+  stapleCrown.add(crownBar);
+
+  // Left leg pivot at (-0.615, -0.04, 0)
+  leftLeg = new THREE.Group();
+  leftLeg.position.set(-0.615, -0.04, 0);
+  const legGeo = new THREE.BoxGeometry(0.09, 0.56, 0.11);
+  legGeo.translate(0, -0.28, 0);
+  leftLeg.add(new THREE.Mesh(legGeo, wireMat));
+  stapleCrown.add(leftLeg);
+
+  // Right leg pivot at (+0.615, -0.04, 0)
+  rightLeg = new THREE.Group();
+  rightLeg.position.set(0.615, -0.04, 0);
+  rightLeg.add(new THREE.Mesh(legGeo, wireMat));
+  stapleCrown.add(rightLeg);
+
+  stapleCrown.position.set(0, 1.15, 0);
+  scene.add(stapleCrown);
+
+  // Rotatable steel anvil plate below the paper (y = -0.85)
+  anvilGroup = new THREE.Group();
+  const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.55, 0.36, 48), mats.darkMetal);
+  const plateEdge = addXrayEdges(new THREE.CylinderGeometry(1.46, 1.56, 0.36, 24), 0x38bdf8, 0.55);
+  anvilGroup.add(basePlate, plateEdge);
+
+  // Curved groove indicators on top of the anvil (showing the inward-curl ramp)
+  const gMat = mats.glow(0x38bdf8, 1.8);
+  grooveGlowL = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 10, 24, Math.PI * 0.7), gMat);
+  grooveGlowL.position.set(-0.55, 0.19, 0);
+  grooveGlowL.rotation.z = Math.PI * 1.15;
+  grooveGlowR = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.035, 10, 24, Math.PI * 0.7), gMat);
+  grooveGlowR.position.set(0.55, 0.19, 0);
+  grooveGlowR.rotation.z = Math.PI * 1.15;
+  anvilGroup.add(grooveGlowL, grooveGlowR);
+
+  anvilGroup.position.set(0, -0.92, 0);
+  scene.add(anvilGroup);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('drive', 2).start + 0.3), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.2, getLine('curl', 3).start + 0.4), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.3, getLine('pin', 4).start + 0.4), type: 'bounce', intensity: 0.75 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lDr = getLine('drive', 2), lCu = getLine('curl', 3), lPi = getLine('pin', 4), lV = getLine('verdict', 5);
+
+  // Phase 1 (frame 0..lDr): gentle ready pulse so frame 0 has motion
+  // Phase 2 (drive): blade & staple push straight down through paper stack (y: 1.15 → 0.12)
+  // Phase 3 (curl): legs bend inward (+1.48 rad / -1.48 rad) against the anvil grooves
+  // Phase 4 (pin): anvil rotates 180°, staple resets & punches again bending OUTWARD (-1.45 rad / +1.45 rad)
+  const drive1 = smooth(lDr.start, lDr.end - 0.3, t);
+  const curlIn = smooth(lCu.start - 0.1, lCu.start + 1.2, t);
+  const pinFlip = smooth(lPi.start - 0.2, lPi.start + 0.9, t);
+  const pinDrive = smooth(lPi.start + 0.9, lPi.start + 1.8, t);
+  const curlOut = smooth(lPi.start + 1.6, lPi.end - 0.3, t);
+
+  let crownY = 0.72 - Math.sin(t * 2.5) * 0.05 * (1 - drive1);
+  let legAngle = 0; // positive = inward curl for left leg
+
+  if (t < lPi.start - 0.2) {
+    crownY = lerp(0.72, 0.08, drive1);
+    legAngle = 1.48 * curlIn;
+  } else if (t < lPi.start + 0.9) {
+    // Lift up cleanly while anvil flips 180°
+    crownY = lerp(0.08, 0.72, pinFlip);
+    legAngle = lerp(1.48, 0, pinFlip);
+  } else {
+    crownY = lerp(0.72, 0.08, pinDrive);
+    legAngle = -1.42 * curlOut; // outward temporary pin!
+  }
+
+  stapleCrown.position.y = crownY;
+  blade.position.y = crownY + 0.42 + (t >= lCu.end && t < lPi.start ? 0.28 : 0);
+  leftLeg.rotation.z = legAngle;
+  rightLeg.rotation.z = -legAngle;
+  anvilGroup.rotation.y = Math.PI * pinFlip;
+
+  const shake = microShake(t, lCu.start + 0.4, 0.25, 0.18) + microShake(t, lPi.start + 1.6, 0.22, 0.15);
+  const anvilZoom = smooth(lCu.start - 0.3, lCu.end, t) * (1 - smooth(lPi.start, lPi.start + 0.6, t));
+  const dist = lerp(8.6, 6.4, anvilZoom);
+  const ang = 0.25 + Math.sin(t * 0.3) * 0.12 + smooth(lV.start, lV.end, t) * 0.4;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.95, -0.05, anvilZoom), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(-0.15, -0.45, anvilZoom), 0);
+  stage.renderTo(ctx, W, H);
+
+  const mode = pinFlip > 0.5 ? 'OUTWARD PIN' : 'INWARD CLINCH';
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'HOW A STAPLER BENDS WIRE', subtitle: 'SIMPLIFIED MODEL · HOUSING NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'ANVIL MODE', value: mode, color: pinFlip > 0.5 ? '#38BDF8' : '#FF9500' },
+      { label: 'LEG BEND', value: `${Math.round(Math.abs(legAngle) * 57.3)}°`, color: '#FFFFFF' },
+      { label: 'HOLD', value: pinFlip > 0.5 ? 'TEMPORARY' : 'PERMANENT', color: pinFlip > 0.5 ? '#FFD60A' : '#30D158' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

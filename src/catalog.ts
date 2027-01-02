@@ -75,7 +75,9 @@ export type PhysicsNiche =
   | "magnifier-leaf"
   | "balloon-static"
   | "bike-self-stable"
-  | "swing-pump";
+  | "swing-pump"
+  | "bus-brake-inertia"
+  | "mountain-boiling-point";
 
 export type PhysicsJob = {
   id: string;
@@ -235,6 +237,38 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Push a bike with no rider and it can keep itself upright. When it tips to the right, the front wheel steers right too, into the fall, and that brings the tires back under the weight. Wheel spin helps an ordinary bike, but it isn't strictly required: in 2011, researchers (Kooijman et al., Science) built a test bike with counter-spinning wheels that cancel the gyroscopic effect, and it still balanced itself above roughly 5 mph. Too slow, and the correction is too weak, so it falls. The full recipe is still being studied. Simplified model; angles exaggerated.\n\n#shorts #physics #bicycle #science #balance",
     tags: ["why does a bike stay up", "riderless bike", "bicycle physics", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // Stok (2027-01-02) — acil stok takviyesi; anlatım beats.mts ile ölçüldü (27.28 s)
+    id: "bus-brake-inertia-seed353",
+    channel: "physics",
+    niche: "bus-brake-inertia",
+    seed: 353,
+    seconds: 30,
+    hook: "WHY DO YOU LURCH FORWARD?",
+    narration:
+      "Why do you lurch forward the second your bus hits the brakes? It feels like something pushed you forward. Nothing did. Before braking, both the bus and your body move together at thirty kilometers per hour. When the brakes bite, friction slows the bus floor underneath your shoes. Your upper body keeps moving forward by inertia until a pole or strap stops you. No mystery push, just Newton's first law. Comment BUS if you always grab a pole.",
+    title: "Why You Lurch Forward When a Bus Brakes",
+    description:
+      "Why do you lurch forward the second a bus hits the brakes? It feels like an invisible push, but nothing pushed you forward. Before braking, both the bus and your body are moving together (30 km/h in this example). When the brakes bite, floor friction slows your feet along with the bus, while your upper body keeps moving forward by inertia (Newton's first law) until a grab pole, strap, or seat belt applies a backward force. Simplified rigid-body 3D model.\n\n#shorts #physics #inertia #newtonslaws #science",
+    tags: ["why do you lurch forward on a bus", "inertia explained", "newtons first law", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // Stok (2027-01-02) — acil stok takviyesi; anlatım beats.mts ile ölçüldü (31.3 s)
+    id: "mountain-boiling-point-seed354",
+    channel: "physics",
+    niche: "mountain-boiling-point",
+    seed: 354,
+    seconds: 34,
+    hook: "WHY WATER BOILS AT 90°C?",
+    narration:
+      "Why does water boil at a lower temperature on top of a mountain? At sea level, air pushes down on the water with about one hundred one kilopascals. To boil, bubbles inside the pot have to push back just as hard, at one hundred degrees. Climb three thousand meters up, and air pressure drops to about seventy kilopascals. With less air pressing down, bubbles escape early at roughly ninety degrees Celsius. Cooler boiling water means pasta and eggs cook slower up high. Comment BOIL.",
+    title: "Why Water Boils at 90°C on a Mountain",
+    description:
+      "Water boils when the vapor pressure inside bubbles matches the surrounding air pressure. At sea level (about 101.3 kPa), pure water boils at 100 °C (212 °F). Climb to 3,000 meters (~9,840 ft), and standard atmospheric pressure drops to roughly 70 kPa, so bubbles can form and escape at about 90 °C (194 °F). Because the boiling water is 10 °C cooler, foods like pasta and eggs take longer to cook at high altitude. Pure water, standard atmosphere; simplified 3D model.\n\n#shorts #physics #boilingpoint #altitude #science",
+    tags: ["why does water boil faster on a mountain", "boiling point altitude", "air pressure boiling", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -1177,6 +1211,26 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     categoryId: "27",
   },
   {
+    id: "explainer-camera-autofocus",
+    channel: "explainer",
+    episode: "camera-autofocus",
+    title: "How Camera Autofocus Locks On in One Move",
+    description:
+      "How does your camera know which way to move the lens to snap into focus? Phase-detection autofocus compares two beams of light entering opposite sides of the lens. When the lens is out of focus, those two beams land separated on the sensor. The size and direction of that gap tell the focus motor both which way and how far to slide the lens in one move until both beams merge into a single sharp point. Microlenses, mirror/prism, and contrast-detect fallback not shown; no brand implied. Simplified educational model.\n\n#shorts #camera #autofocus #optics #howitworks",
+    tags: ["how camera autofocus works", "phase detection autofocus", "camera lens optics", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-stapler-bends-staple",
+    channel: "explainer",
+    episode: "stapler-bends-staple",
+    title: "How a Stapler Bends Wire Cleanly Every Time",
+    description:
+      "How does a stapler bend a straight piece of wire without crushing the paper? Pressing down drives a flat steel blade that punches one U-shaped staple straight through the sheets. Directly underneath sits a steel anvil with two curved grooves that force both legs to fold inward and clinch tight. Most desktop staplers also have a rotatable anvil plate: flip it around to expose outward-curving grooves for temporary pinning. Magazine spring and outer housing not shown; no brand implied. Simplified educational model.\n\n#shorts #stapler #mechanism #engineering #howitworks",
+    tags: ["how does a stapler work", "stapler anvil trick", "mechanical design", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
     id: "explainer-catalytic-converter",
     channel: "explainer",
     episode: "catalytic-converter",
@@ -1724,7 +1778,7 @@ export const CURATED_PHYSICS_JOBS: PhysicsJob[] = [
     seconds: 24,
     hook: "BLIND SEARCH VS A* AI PATHFINDING",
     narration:
-      "On the left, Breadth-First Search blindly floods every single corridor. On the right, the A-star heuristic algorithm estimates distance to the goal — the exact math behind GPS navigation and game AI.",
+      "On the bottom, Breadth-First Search blindly floods every single corridor. On the top, the A-star heuristic algorithm estimates distance to the goal — the exact math behind GPS navigation and game AI.",
     title: "BFS Flood Fill vs A* Pathfinding AI Maze Race #shorts",
     description:
       "A side-by-side computer science race comparing blind Breadth-First Search against A* heuristic pathfinding on the exact same randomly generated maze.\n\n#shorts #algorithms #pathfinding #computerscience",
@@ -2561,6 +2615,24 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "bus-brake-inertia": {
+    hooks: ["WHY DO YOU LURCH FORWARD?", "NOTHING PUSHED YOU", "NEWTON'S FIRST LAW"],
+    narrations: [
+      "When a bus brakes, floor friction slows your feet while your upper body keeps moving forward by inertia.",
+      "Nothing pushes you forward on a braking bus — your body simply tries to keep its forward speed.",
+    ],
+    titlePrefix: "Bus Braking Inertia",
+    topic: "inertia and Newton's first law of motion",
+  },
+  "mountain-boiling-point": {
+    hooks: ["WHY WATER BOILS AT 90°C?", "PRESSURE VS BOILING", "HIGH ALTITUDE COOKING"],
+    narrations: [
+      "At 3,000 meters up, air pressure drops to about 70 kilopascals, so water boils early at roughly 90 degrees Celsius.",
+      "Boiling happens when vapor pressure matches air pressure — less air above means a cooler boil.",
+    ],
+    titlePrefix: "Mountain Boiling Point",
+    topic: "atmospheric pressure and boiling point",
+  },
   "swing-pump": {
     hooks: ["NOBODY IS PUSHING. HOW?", "IT IS ALL TIMING", "STAND LOW, CROUCH HIGH"],
     narrations: [
@@ -3073,6 +3145,8 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "balloon-static": "Balloon",
   "bike-self-stable": "Riderless Bike",
   "swing-pump": "Swing",
+  "bus-brake-inertia": "Bus Inertia",
+  "mountain-boiling-point": "Mountain Boil",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -3151,6 +3225,8 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "balloon-static": "TRY IT AT HOME",
   "bike-self-stable": "GUESS: WILL IT FALL?",
   "swing-pump": "GUESS WHEN TO STAND UP",
+  "bus-brake-inertia": "GUESS WHAT STOPS YOU",
+  "mountain-boiling-point": "GUESS THE BOIL TEMP",
 };
 
 function formatEpisodeLabel(slug: string): string {

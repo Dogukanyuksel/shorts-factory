@@ -1,0 +1,233 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why water boils at a lower temperature on a mountain.
+  Physics (standard atmosphere + Antoine / Clausius-Clapeyron vapor pressure of pure water):
+  Boiling occurs when water's vapor pressure equals ambient atmospheric pressure.
+  Sea level (0 m): P_atm ≈ 101.3 kPa → boiling point = 100.0 °C (212 °F).
+  Mountain (3,000 m / ~9,840 ft): P_atm ≈ 70.1 kPa → boiling point ≈ 90.0 °C (194 °F).
+  Lower boiling temperature means boiled food (pasta, eggs) cooks slower at high altitude.
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 34, HOOK = 'WHY WATER BOILS AT 90°C?';
+let stage = null, built = false, cachedEvents = [];
+let potGroup = null, waterMesh = null, airArrows = [], bubbles = [], steam = [], burner = null, mtnPeak = null;
+
+// Measured via tools/stock/beats.mts: {"full":31.3,"starts":[0.25,4.26,9.63,15.37,20.72,26.18],"seconds":34}
+const B = { hook: 0.25, sea: 4.26, push: 9.63, climb: 15.37, boil90: 20.72, verdict: 26.18 };
+const CAPS = [
+  [B.hook, 'BOILING ON A MOUNTAIN?'],
+  [B.sea, 'SEA LEVEL: 101 kPa'],
+  [B.push, 'BUBBLES NEED 100°C'],
+  [B.climb, '3,000 M UP: ~70 kPa'],
+  [B.boil90, 'BOILS AT ~90°C'],
+  [B.verdict, 'COOLER BOIL = SLOWER COOK'],
+  [B.verdict + 3.6, "COMMENT 'BOIL'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function makeDownArrow(mat) {
+  const g = new THREE.Group();
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.65, 10), mat);
+  shaft.position.y = 0.35;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 12), mat);
+  head.rotation.z = Math.PI;
+  head.position.y = -0.05;
+  g.add(shaft, head);
+  return g;
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.011, floorY: -2.4 });
+  const { scene } = stage;
+  const mats = createMaterials('physics');
+
+  // Subtle mountain silhouette pedestal rising from behind when climbing to 3,000 m
+  mtnPeak = new THREE.Mesh(new THREE.ConeGeometry(2.6, 2.2, 6), mats.darkMetal);
+  mtnPeak.add(addXrayEdges(new THREE.ConeGeometry(2.62, 2.22, 6), 0x00f0ff, 0.35));
+  mtnPeak.position.set(0, -3.5, -2.2);
+  scene.add(mtnPeak);
+
+  potGroup = new THREE.Group();
+  // Burner ring glowing underneath
+  burner = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.09, 12, 48), mats.glow(0xff3b30, 1.9));
+  burner.rotation.x = Math.PI / 2;
+  burner.position.y = -1.65;
+  potGroup.add(burner);
+
+  // Translucent X-ray glass beaker/pot
+  const potGeo = new THREE.CylinderGeometry(1.22, 1.18, 1.9, 36, 1, true);
+  const pot = new THREE.Mesh(potGeo, mats.xrayGlass);
+  pot.position.y = -0.58;
+  const potEdge = addXrayEdges(new THREE.CylinderGeometry(1.23, 1.19, 1.9, 18, 1, true), 0xffffff, 0.45);
+  potEdge.position.y = -0.58;
+  const potBottom = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.1, 36), mats.steel);
+  potBottom.position.y = -1.52;
+  potGroup.add(pot, potEdge, potBottom);
+
+  // Water cylinder inside the pot
+  const waterMat = mats.glow(0x00f0ff, 0.55).clone();
+  waterMat.transparent = true;
+  waterMat.opacity = 0.32;
+  waterMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.14, 1.12, 1.25, 32), waterMat);
+  waterMesh.position.y = -0.84;
+  potGroup.add(waterMesh);
+
+  // Vapor bubbles inside water
+  const bubGeo = new THREE.SphereGeometry(0.1, 14, 12);
+  const bubMat = mats.glow(0xffffff, 1.7);
+  for (let i = 0; i < 28; i++) {
+    const m = new THREE.Mesh(bubGeo, bubMat);
+    const a = i * 2.39996;
+    const rad = 0.18 + ((i * 13) % 10) * 0.08;
+    potGroup.add(m);
+    bubbles.push({ m, x: Math.cos(a) * rad, z: Math.sin(a) * rad, phase: i / 28, speed: 0.7 + (i % 5) * 0.18 });
+  }
+
+  // Rising steam puffs above water surface
+  const stGeo = new THREE.SphereGeometry(0.16, 12, 10);
+  const stMat = new THREE.MeshStandardMaterial({ color: 0xe6f6ff, transparent: true, opacity: 0.4, roughness: 1 });
+  for (let i = 0; i < 14; i++) {
+    const m = new THREE.Mesh(stGeo, stMat);
+    potGroup.add(m);
+    steam.push({ m, a: i * 2.4, phase: i / 14 });
+  }
+
+  scene.add(potGroup);
+
+  // Downward air-pressure arrows pushing onto the water surface (9 arrows at sea level → 5 lighter ones at 3,000 m)
+  const airMat = mats.glow(0xffd60a, 1.8);
+  for (let i = 0; i < 9; i++) {
+    const a = makeDownArrow(airMat);
+    const col = (i % 3) - 1;
+    const row = Math.floor(i / 3) - 1;
+    a.position.set(col * 0.62, 0.85, row * 0.48);
+    scene.add(a);
+    airArrows.push({ g: a, baseX: col * 0.62, baseZ: row * 0.48, idx: i });
+  }
+
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 34;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.push + 0.3, type: 'bounce', pitchIndex: 5, intensity: 0.7 },
+    { t: B.climb + 0.3, type: 'bounce', pitchIndex: 6, intensity: 0.65 },
+    { t: B.boil90 + 0.3, type: 'break', pitchIndex: 8, intensity: 0.9 },
+    { t: B.verdict + 0.3, type: 'win', pitchIndex: 6, intensity: 0.7 },
+  ];
+  if (!built) buildScene();
+};
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+
+  const climbK = smooth(B.climb, B.boil90 - 0.3, t);
+  const altM = Math.round(lerp(0, 3000, climbK));
+  const kPa = lerp(101.3, 70.1, climbK);
+  const boilC = lerp(100, 90, climbK);
+
+  // Water temperature ramps up to 100°C at sea level, then settles to 90°C on the mountain
+  const heatSea = smooth(0.1, B.push + 1.5, t);
+  const tempC = t < B.climb ? lerp(72, 100, heatSea) : lerp(100, 90, climbK);
+  const boiling = (t >= B.push && t < B.climb) || t >= B.boil90 - 0.3;
+
+  // Mountain rises behind the pot during climb
+  mtnPeak.position.y = lerp(-3.6, -1.3, climbK);
+  burner.scale.setScalar(1 + 0.03 * Math.sin(t * 10));
+
+  // Air pressure arrows shrink and thin out as altitude climbs
+  airArrows.forEach((a) => {
+    const keep = a.idx % 2 === 0 || climbK < 0.65;
+    a.g.visible = keep;
+    const pressScale = lerp(1.05, 0.58, climbK);
+    a.g.scale.setScalar(pressScale);
+    const bob = Math.sin(t * 4.5 + a.idx) * 0.1;
+    a.g.position.set(a.baseX, lerp(0.55, 0.95, climbK) + bob, a.baseZ);
+  });
+
+  // Bubbles rise continuously from frame 0, vigorously when boiling!
+  const vig = boiling ? 1.0 : 0.4;
+  bubbles.forEach((b) => {
+    const k = (t * b.speed * (0.6 + 0.9 * vig) + b.phase) % 1;
+    b.m.position.set(b.x + Math.sin(t * 5 + b.phase * 10) * 0.05, lerp(-1.42, -0.22, k), b.z);
+    b.m.scale.setScalar((0.45 + 0.85 * k) * (0.6 + 0.5 * vig));
+  });
+
+  steam.forEach((s) => {
+    const k = (t * 0.65 + s.phase) % 1;
+    s.m.visible = vig > 0.5;
+    s.m.position.set(Math.cos(s.a + t) * (0.25 + k * 0.6), lerp(-0.15, 1.55, k), Math.sin(s.a + t) * (0.25 + k * 0.5));
+    s.m.scale.setScalar(0.5 + k * 1.4);
+  });
+
+  const shake = microShake(t, B.boil90 + 0.2, 0.25, 0.16);
+  const dist = lerp(7.8, 8.8, climbK);
+  const ang = 0.25 + Math.sin(t * 0.3) * 0.18 + smooth(B.verdict, DUR, t) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.95, 1.25, climbK), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.25, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'ALTITUDE VS BOILING POINT', subtitle: 'PURE WATER · STANDARD ATMOSPHERE', progress: p,
+    metrics: [
+      { label: 'ALTITUDE', value: `${altM.toLocaleString('en-US')} m`, color: '#00F0FF' },
+      { label: 'AIR PRESS.', value: `${Math.round(kPa)} kPa`, color: '#FFD60A' },
+      { label: 'BOIL TEMP', value: `${Math.round(tempC)}°C`, color: boiling ? '#FF3B30' : '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>
