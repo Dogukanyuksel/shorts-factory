@@ -1,0 +1,193 @@
+<!doctype html>
+<!--
+  Wealth Mechanics — 3D PBR "What Happens If…": missing a $25 minimum credit card payment by one day.
+  Math (example numbers, labelled): $25 minimum payment + $30 late fee = $55 total owed.
+  Fee-to-payment ratio: $30 / $25 = 120% of the missed minimum.
+  Source context: CFPB 2024 credit card late fee report notes average late fees around $30–$32 (fees vary by issuer/card).
+  3 missed payments in a year at $30 each = $90 in fees alone, before interest.
+  Educational math visualization only — not financial advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#090D16;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'What happens if you miss a twenty-five dollar card payment by one day?', caption: 'MISS A $25 PAYMENT?' },
+  { id: 'loop', text: 'It looks tiny on your bill. Watch what lands next to it.', caption: 'WATCH THE FEE DROP' },
+  { id: 'fee', text: 'Many cards charge around a thirty dollar late fee. That fee is bigger than the payment itself.', caption: '$30 FEE > $25 BILL' },
+  { id: 'ratio', text: 'Thirty dollars on a twenty-five dollar bill is a one hundred twenty percent penalty.', caption: '120% PENALTY' },
+  { id: 'year', text: 'Miss it three times in a year and you burn ninety dollars in fees, before interest.', caption: '3× = $90 IN FEES' },
+  { id: 'verdict', text: 'Autopay on the minimum can stop this cold. Comment AUTO if yours is set.', caption: "COMMENT 'AUTO'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let billBar = null, feeBar = null, cardMesh = null, coins = [], feeBlocks = [], warningRing = null, plinth = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'wealth', fov: 42, fogDensity: 0.015, floorY: -2.2 });
+  mats = createMaterials('wealth');
+  const { scene } = stage;
+
+  plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3.0, 0.24, 64), mats.darkMetal);
+  plinth.position.y = -2.08;
+  scene.add(plinth);
+
+  // Floating credit card silhouette above the bars (rotates from frame 0)
+  cardMesh = new THREE.Group();
+  const cardGeo = new THREE.BoxGeometry(1.7, 1.05, 0.06);
+  const cardBody = new THREE.Mesh(cardGeo, mats.darkMetal);
+  const cardEdge = addXrayEdges(cardGeo, 0xffd60a, 0.7);
+  const chip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.075), mats.gold);
+  chip.position.set(-0.48, 0.08, 0);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.71, 0.18, 0.07), mats.crimson);
+  stripe.position.set(0, -0.25, 0);
+  cardMesh.add(cardBody, cardEdge, chip, stripe);
+  cardMesh.position.set(0, 1.95, -0.4);
+  scene.add(cardMesh);
+
+  // Left bar: $25 minimum payment (emerald/gold, height 1.25 units = $25)
+  billBar = new THREE.Group();
+  const bGeo = new THREE.BoxGeometry(1.05, 1, 1.05);
+  bGeo.translate(0, 0.5, 0);
+  billBar.add(new THREE.Mesh(bGeo, mats.emerald), addXrayEdges(bGeo, 0x30d158, 0.6));
+  billBar.position.set(-0.95, -1.96, 0);
+  billBar.scale.y = 1.25;
+  scene.add(billBar);
+
+  // Right bar: $30 late fee (crimson, drops in and stacks up to 3x = $90)
+  feeBar = new THREE.Group();
+  const fGeo = new THREE.BoxGeometry(1.05, 1, 1.05);
+  fGeo.translate(0, 0.5, 0);
+  feeBar.add(new THREE.Mesh(fGeo, mats.crimson), addXrayEdges(fGeo, 0xff3b30, 0.75));
+  feeBar.position.set(0.95, -1.96, 0);
+  feeBar.scale.y = 0.001;
+  scene.add(feeBar);
+
+  // 2 extra stacked fee blocks for the 3x/year reveal
+  const blockGeo = new THREE.BoxGeometry(1.05, 1.2, 1.05);
+  for (let i = 0; i < 2; i++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(blockGeo, mats.crimson), addXrayEdges(blockGeo, 0xffd60a, 0.7));
+    g.visible = false;
+    scene.add(g);
+    feeBlocks.push(g);
+  }
+
+  // Orbiting gold coins (frame-0 motion)
+  const coinGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.04, 24);
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(coinGeo, i % 2 ? mats.gold : mats.emerald);
+    scene.add(m);
+    coins.push({ m, phase: i / 10 });
+  }
+
+  warningRing = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 12, 64), mats.glow(0xff3b30, 1.8));
+  warningRing.rotation.x = Math.PI / 2;
+  warningRing.position.set(0.95, -0.46, 0);
+  warningRing.visible = false;
+  scene.add(warningRing);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('fee', 2).start + 0.3), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.2, getLine('ratio', 3).start + 0.2), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('year', 4).start + 0.3), type: 'break', intensity: 0.95 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.2), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lFee = getLine('fee', 2), lRat = getLine('ratio', 3), lYr = getLine('year', 4), lV = getLine('verdict', 5);
+
+  // Frame-0 motion: card hovers & rotates; coins orbit the $25 bar
+  cardMesh.rotation.y = Math.sin(t * 0.9) * 0.38;
+  cardMesh.rotation.x = 0.12 * Math.cos(t * 1.1);
+  cardMesh.position.y = lerp(0.75, 1.95, smooth(lYr.start, lYr.start + 1.2, t)) + Math.sin(t * 2.2) * 0.07;
+
+  const feeK = smooth(lFee.start, lFee.start + 0.9, t);
+  const yr1K = smooth(lYr.start + 0.1, lYr.start + 0.85, t);
+  const yr2K = smooth(lYr.start + 0.85, lYr.start + 1.6, t);
+
+  // $25 = 1.25 units, $30 = 1.50 units (exact 1.20x height ratio)
+  billBar.scale.y = 1.25 * (0.85 + 0.15 * smooth(0, 0.8, t));
+  feeBar.visible = feeK > 0.01;
+  feeBar.scale.y = Math.max(0.001, 1.5 * feeK);
+  feeBar.position.y = -1.96 + (1 - feeK) * 1.8 * (feeK > 0.01 ? 1 : 0);
+
+  // Stack 2nd and 3rd $30 late fee blocks (each 1.2 units for clear vertical framing)
+  feeBlocks[0].visible = yr1K > 0.01;
+  feeBlocks[0].position.set(0.95, lerp(2.2, -1.96 + 1.5 + 0.62, yr1K), 0);
+  feeBlocks[1].visible = yr2K > 0.01;
+  feeBlocks[1].position.set(0.95, lerp(3.4, -1.96 + 1.5 + 1.84, yr2K), 0);
+
+  warningRing.visible = feeK > 0.7;
+  const topFeeY = -1.96 + 1.5 + (yr1K > 0.5 ? 1.22 : 0) + (yr2K > 0.5 ? 1.22 : 0);
+  warningRing.position.y = topFeeY;
+  warningRing.scale.setScalar(1 + 0.09 * Math.sin(t * 6));
+
+  coins.forEach((c, i) => {
+    const a = c.phase * Math.PI * 2 + t * 1.1;
+    const rad = lerp(1.55, 2.05, smooth(lFee.start, lYr.end, t));
+    c.m.position.set(Math.cos(a) * rad, -1.2 + Math.sin(a * 2 + t) * 0.55, Math.sin(a) * rad * 0.6);
+    c.m.rotation.set(t * 2.5 + i, t * 1.8, 0);
+  });
+
+  plinth.rotation.y = t * 0.14;
+  const shake = microShake(t, lFee.start + 0.8, 0.25, 0.18) + microShake(t, lYr.start + 1.5, 0.25, 0.18);
+  const pull = smooth(lYr.start - 0.3, lYr.end, t);
+  const orbit = smooth(lV.start, lV.end, t) * 0.45;
+  const dist = lerp(7.8, 9.8, pull);
+  const ang = lerp(0.32, 0.16, pull) + orbit;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(0.9, 1.3, pull), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, lerp(0.0, 0.55, pull), 0);
+  stage.renderTo(ctx, W, H);
+
+  const feeDollars = Math.round(30 * feeK) + (yr1K > 0.6 ? 30 : 0) + (yr2K > 0.6 ? 30 : 0);
+  const pct = Math.round((feeDollars / 25) * 100);
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'wealth',
+    title: '$30 FEE ON A $25 BILL', subtitle: 'EXAMPLE CARD · FEES VARY · NOT ADVICE', progress: p,
+    metrics: [
+      { label: 'MIN DUE', value: '$25', color: '#30D158' },
+      { label: 'LATE FEES', value: `$${feeDollars}`, color: feeDollars > 0 ? '#FF3B30' : '#FFFFFF' },
+      { label: 'PENALTY', value: `${pct}%`, color: pct >= 120 ? '#FFD60A' : '#C9CED6' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

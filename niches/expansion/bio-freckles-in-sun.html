@@ -1,0 +1,210 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why freckles appear in the sun.
+  Biology facts: UVB/UVA sunlight stimulates melanocytes in the basal layer of the epidermis to produce
+  more melanin pigment. In people with certain gene variants (commonly MC1R), melanocytes cluster pigment
+  production in small spots (ephelides / freckles) rather than spreading it evenly. Melanin absorbs UV to
+  help shield nearby cell DNA. Freckles fade in winter as outer skin cells shed and UV drops.
+  Educational biology visualization only — not medical advice (see a doctor for any changing spot).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Why do freckles suddenly show up on your skin after a sunny week?', caption: 'WHY DO FRECKLES APPEAR?' },
+  { id: 'loop', text: 'Look just below the surface of your skin as UV rays arrive.', caption: 'WATCH BELOW THE SKIN' },
+  { id: 'uv', text: 'Ultraviolet light hits your skin and signals pigment cells called melanocytes.', caption: 'UV TRIGGERS MELANOCYTES' },
+  { id: 'patch', text: 'Instead of spreading pigment evenly, some skin types pack extra melanin into tiny clusters.', caption: 'MELANIN IN CLUSTERS' },
+  { id: 'shield', text: 'That dark pigment acts like a tiny umbrella, absorbing UV to shield cell DNA.', caption: 'SHIELDING CELL DNA' },
+  { id: 'verdict', text: 'Less sun in winter, and freckles fade. Comment SUN if yours come back each summer.', caption: "COMMENT 'SUN'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let uvRays = [], melanocytes = [], granules = [], freckles = [], dnaCores = [], skinGroup = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.014, floorY: -2.4 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+
+  skinGroup = new THREE.Group();
+  // Cross-section skin slab: epidermis (translucent glass) + dermis base
+  const epiGeo = new THREE.BoxGeometry(3.2, 0.95, 2.0);
+  const epi = new THREE.Mesh(epiGeo, mats.xrayGlass);
+  epi.position.y = 0.0;
+  const epiEdges = addXrayEdges(epiGeo, 0x34c759, 0.45);
+  epiEdges.position.y = 0.0;
+
+  const dermGeo = new THREE.BoxGeometry(3.2, 0.85, 2.0);
+  const derm = new THREE.Mesh(dermGeo, mats.darkMetal);
+  derm.position.y = -0.9;
+  const dermEdges = addXrayEdges(dermGeo, 0xff2d55, 0.35);
+  dermEdges.position.y = -0.9;
+  skinGroup.add(epi, epiEdges, derm, dermEdges);
+
+  // 3 melanocytes sitting at the basal border (y = -0.42)
+  const melPos = [[-0.95, -0.42, 0.15], [0.05, -0.42, -0.1], [1.0, -0.42, 0.2]];
+  const melGeo = new THREE.OctahedronGeometry(0.24, 1);
+  const melMat = mats.glow(0xff9500, 1.3);
+  melPos.forEach(([x, y, z]) => {
+    const m = new THREE.Mesh(melGeo, melMat);
+    m.position.set(x, y, z);
+    skinGroup.add(m);
+    melanocytes.push(m);
+  });
+
+  // Protected cell nuclei just below the surface
+  const coreGeo = new THREE.SphereGeometry(0.14, 18, 14);
+  const coreMat = mats.glow(0x34c759, 1.4);
+  melPos.forEach(([x, , z]) => {
+    const c = new THREE.Mesh(coreGeo, coreMat);
+    c.position.set(x, 0.12, z);
+    skinGroup.add(c);
+    dnaCores.push(c);
+  });
+
+  // Melanin granules rising from melanocytes to form clustered freckles on top
+  const granGeo = new THREE.SphereGeometry(0.055, 10, 8);
+  const granMat = mats.copper;
+  for (let i = 0; i < 36; i++) {
+    const cluster = i % 3;
+    const base = melPos[cluster];
+    const ang = i * 2.39996;
+    const rad = 0.08 + ((i * 7) % 10) * 0.025;
+    const m = new THREE.Mesh(granGeo, granMat);
+    skinGroup.add(m);
+    granules.push({ m, base, dx: Math.cos(ang) * rad, dz: Math.sin(ang) * rad, phase: (i % 12) / 12 });
+  }
+
+  // Surface freckle discs on top of epidermis (y = 0.49)
+  const freckMat = new THREE.MeshStandardMaterial({ color: 0x7c3f1d, roughness: 0.7, metalness: 0.05, transparent: true, opacity: 0.0 });
+  const fSpecs = [
+    [-0.95, 0.15, 0.34], [-0.55, 0.42, 0.18], [0.05, -0.1, 0.38],
+    [0.42, 0.25, 0.2], [1.0, 0.2, 0.33], [0.75, -0.35, 0.22], [-0.25, 0.35, 0.17],
+  ];
+  fSpecs.forEach(([x, z, r]) => {
+    const d = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.025, 24), freckMat);
+    d.position.set(x, 0.49, z);
+    skinGroup.add(d);
+    freckles.push(d);
+  });
+
+  skinGroup.position.y = -0.35;
+  scene.add(skinGroup);
+
+  // Incoming UV rays from above (moving from frame 0, staying cleanly below top HUD)
+  const rayGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.45, 8);
+  const rayMat = mats.glow(0xbf5af2, 2.2);
+  for (let i = 0; i < 14; i++) {
+    const m = new THREE.Mesh(rayGeo, rayMat);
+    scene.add(m);
+    uvRays.push({ m, x: -1.35 + (i % 7) * 0.45, z: (i < 7 ? -0.35 : 0.35), phase: (i * 0.19) % 1 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('uv', 2).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('patch', 3).start + 0.3), type: 'bounce', intensity: 0.75 },
+    { t: Math.max(0.3, getLine('shield', 4).start + 0.2), type: 'win', intensity: 0.7 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.6 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lUv = getLine('uv', 2), lPat = getLine('patch', 3), lSh = getLine('shield', 4), lV = getLine('verdict', 5);
+
+  const uvLevel = 0.5 + 0.5 * smooth(lUv.start, lUv.end, t) - 0.75 * smooth(lV.start, lV.end - 0.5, t);
+  const melanin = smooth(lPat.start - 0.2, lSh.end - 0.5, t) * (1 - 0.55 * smooth(lV.start + 0.5, lV.end, t));
+
+  // UV photons stream downward (absorbed at surface once melanin shield forms!)
+  uvRays.forEach((r) => {
+    const k = (t * 0.85 + r.phase) % 1;
+    const stopY = melanin > 0.5 ? 0.25 : -0.55;
+    r.m.position.set(r.x, lerp(1.18, stopY, k), r.z);
+    r.m.visible = uvLevel > 0.12;
+    r.m.scale.y = 0.6 + 0.6 * uvLevel;
+  });
+
+  // Melanocytes pulse when UV arrives
+  melanocytes.forEach((m, i) => {
+    const pulse = 1 + 0.16 * Math.sin(t * 5 + i) * clamp(uvLevel, 0, 1);
+    m.scale.setScalar(pulse);
+    m.rotation.y = t * 0.8 + i;
+  });
+
+  // Melanin granules migrate upward to form clusters
+  granules.forEach((g) => {
+    const prog = clamp((melanin * 1.25 + g.phase * 0.35) % 1, 0, 1);
+    const y = lerp(g.base[1] + 0.12, 0.44, smooth(0, 1, melanin > 0.05 ? prog : 0));
+    g.m.position.set(g.base[0] + g.dx, y, g.base[2] + g.dz);
+    g.m.visible = melanin > 0.04;
+    g.m.scale.setScalar(0.5 + 0.6 * melanin);
+  });
+
+  // Surface freckles darken in summer and fade in winter
+  if (freckles.length) {
+    freckles[0].material.opacity = clamp(melanin * 0.92, 0, 0.92);
+  }
+
+  dnaCores.forEach((c, i) => {
+    c.scale.setScalar(1 + 0.08 * Math.sin(t * 4 + i));
+  });
+
+  skinGroup.rotation.y = Math.sin(t * 0.35) * 0.22;
+  const shake = microShake(t, lPat.start + 0.3, 0.2, 0.12);
+  const topView = smooth(lPat.start, lSh.end, t) * 0.6;
+  const dist = lerp(7.6, 6.8, topView);
+  const ang = 0.28 + Math.sin(t * 0.25) * 0.12;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, lerp(1.5, 2.7, topView), Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.2, 0);
+  stage.renderTo(ctx, W, H);
+
+  const uvIdx = Math.max(1, Math.round(uvLevel * 9));
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY FRECKLES APPEAR IN SUN', subtitle: 'SCHEMATIC SKIN LAYER · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'UV LEVEL', value: uvIdx >= 6 ? 'HIGH' : uvIdx <= 3 ? 'LOW' : 'MOD', color: uvIdx >= 6 ? '#BF5AF2' : '#38BDF8' },
+      { label: 'MELANIN', value: `${Math.round(melanin * 100)}%`, color: '#FF9500' },
+      { label: 'DNA SHIELD', value: melanin > 0.5 ? 'ACTIVE' : 'BASE', color: '#34C759' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

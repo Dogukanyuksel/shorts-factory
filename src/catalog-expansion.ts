@@ -35,6 +35,27 @@ export const EXPANSION_CHANNEL_META: Record<
 export const EXPANSION_JOBS: ExpansionJob[] = [
   // ── WEALTH MECHANICS ($12–$22 RPM) ──
   // Curiosity-first episodes (question hook → open loop → reveals → payoff) publish before the older queue.
+  // Stok (2027-01-02) — acil stok takviyesi (kuyruğun başında).
+  {
+    id: "wealth-late-fee-trap",
+    channel: "wealth",
+    episode: "wealth-late-fee-trap",
+    title: "A $30 Late Fee on a $25 Bill: The Real Cost",
+    description:
+      "Example numbers: miss a $25 credit card minimum payment by one day, and a $30 late fee lands on top. That fee is 120% of the payment you missed — turning $25 into $55 overnight. Miss it three times in a year and you burn $90 in fees alone, before interest. Typical US credit card late fees average around $30–$32 (CFPB), though exact fees vary by card and issuer. Setting autopay for at least the minimum payment can prevent accidental late fees. Example only; no card or issuer implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #creditcard #personalfinance #math",
+    tags: ["credit card late fee", "minimum payment math", "late fee trap", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "wealth-old-vs-new-fridge",
+    channel: "wealth",
+    episode: "wealth-old-vs-new-fridge",
+    title: "Old Garage Fridge vs New: 10-Year Power Bill",
+    description:
+      "Example electricity math at an assumed 15¢ per kWh (near the US residential average, EIA). An older fridge using about 1,000 kWh a year costs roughly $150 a year in power — $1,500 over 10 years. A modern efficient model at about 400 kWh a year costs roughly $60 a year — $600 over 10 years (US DOE / ENERGY STAR typical ranges). That is a $900 gap in electricity alone over a decade, before counting the purchase price of a new unit. Actual usage and rates vary.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #electricity #personalfinance #math",
+    tags: ["old fridge electricity cost", "garage fridge power bill", "energy star savings", "personal finance math", "shorts"],
+    categoryId: "27",
+  },
   // Stok (2026-12-25, tur 3) — kuyruğun başında.
   {
     id: "wealth-lease-vs-buy",
@@ -186,6 +207,27 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
       "Example policy: $1,200 if you pay once a year, or $108 a month. Twelve monthly payments add up to $1,296, which is $96 (8%) more for spreading the cost out. If you treat the monthly plan as borrowing the $1,200 and paying it back in 12 payments at the start of each month, the extra cost works out to about 17% APR. Some insurers charge little or nothing extra for monthly payments, so compare the two prices on your own policy. Example numbers only; no insurer or product implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #insurance #personalfinance #math",
     tags: ["pay insurance monthly or yearly", "insurance premium math", "installment fee", "personal finance math", "shorts"],
     categoryId: "27",
+  },
+  // Stok (2027-01-02) — acil stok takviyesi (kuyruğun başında).
+  {
+    id: "bio-unique-fingerprints",
+    channel: "bio",
+    episode: "bio-unique-fingerprints",
+    title: "Same DNA, Different Fingerprints: How?",
+    description:
+      "Identical twins share 100% of their DNA, yet their fingerprints are still completely different. Between roughly weeks 10 and 17 in the womb, tiny volar pads swell on fetal fingertips. As deeper skin layers grow faster than the outer layer, the surface buckles and folds into ridges (Kücken & Newell, 2005; Glover et al., Cell, 2023). Tiny random differences in womb fluid pressure, blood flow, and pad shape steer every loop and whorl. Once formed before birth, the ridge pattern stays for life. Schematic 3D model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #fingerprints #humanbody #science",
+    tags: ["why are fingerprints unique", "identical twins fingerprints", "how fingerprints form", "human biology", "shorts"],
+    categoryId: "28",
+  },
+  {
+    id: "bio-freckles-in-sun",
+    channel: "bio",
+    episode: "bio-freckles-in-sun",
+    title: "Why Freckles Suddenly Show Up in the Sun",
+    description:
+      "Why do freckles appear after a sunny week? Ultraviolet (UV) sunlight hits the skin and signals pigment cells called melanocytes to make more melanin. In people with certain genetic variants (often involving the MC1R gene), melanocytes concentrate extra melanin in tiny clusters (ephelides) instead of spreading it evenly. That dark pigment absorbs UV light to help shield nearby cell DNA. When UV drops in winter, freckles fade as outer skin cells shed. See a doctor or dermatologist for any spot that changes in size, shape, or color. Schematic skin model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #freckles #skin #science",
+    tags: ["why do freckles appear", "melanin sun skin", "how freckles form", "human biology", "shorts"],
+    categoryId: "28",
   },
   // Stok (2026-12-25, tur 3) — kuyruğun başında.
   {

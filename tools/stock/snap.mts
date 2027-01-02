@@ -14,6 +14,7 @@ import ffmpegPath from "ffmpeg-static";
 import { attachLocalEngines } from "../../src/webgl-helper.ts";
 
 function findChrome(): string {
+  if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
   const root = "/opt/pw-browsers";
   if (existsSync(root)) {
     for (const d of readdirSync(root).filter((x) => x.startsWith("chromium-")).sort().reverse()) {
@@ -23,7 +24,13 @@ function findChrome(): string {
       }
     }
   }
-  throw new Error("Chromium bulunamadı (/opt/pw-browsers altında chrome-linux64/chrome yok).");
+  for (const mac of [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+  ]) {
+    if (existsSync(mac)) return mac;
+  }
+  throw new Error("Chromium bulunamadı (/opt/pw-browsers veya macOS Chrome yok; CHROME_PATH ayarlayın).");
 }
 
 const args = process.argv.slice(2);

@@ -147,3 +147,24 @@ processed: yt:UgyUFbxem7MWSP0H3nV4AaABAg
   içerik eleştirisi yok.
 
 processed: yt:UgxMpg4dXO0LXmHI2cl4AaABAg
+
+---
+
+## 2027-01-02 — Gelen kutusu turu
+
+### D10 · HATA (yön) — "Sol/sağ" deniyor ama kartlar altlı üstlü
+- Yorum (Kinetic Lab, maze-race-seed108): "How you saying on the left or right if ones ontop the other"
+- Kaynak: `src/catalog.ts` (`maze-race-seed108` anlatımı) + `niches/maze-race/scene.html` (A* üstte `H*0.135`, BFS altta `H*0.525`).
+- Düzeltme: Anlatım "On the bottom, Breadth-First Search ... On the top, the A-star heuristic algorithm ..." olarak güncellendi.
+- Kural → QA: Dikey 9:16 yerleşimde sesli yön tarifleri ("top/bottom" vs "left/right") gerçek kadrajla birebir örtüşmeli.
+
+### D11 · EKSİK (birim belirsizliği) — "600" aylık mı toplam mı belirsiz kaldı
+- Yorum (Wealth Mechanics, wealth-lease-vs-buy): "well buying it for less then two months lease cost would be the best way. stupid AI page blocked."
+- Kaynak: `niches/expansion/wealth-lease-vs-buy.html` (`hook` satırı: "Lease for 400 a month, or buy for about 600.").
+- Düzeltme: "or buy for about 600 a month" olarak birim tekrarlandı.
+- Kural → QA: İki tutar karşılaştırılırken her iki sayıda da birim ("a month" / "a year") açıkça söylenir; ilk sayıdaki birim ikincide düşürülmez.
+
+### 2027-01-02 · GÜRÜLTÜ (genel soru)
+- "Does it work with our current theory of gravity?" (Kinetic Lab, gravity-orbit-seed106) — Genel soru (Newtonian 3-body modeli); hata değil.
+
+processed: yt:Ugw7jWzei0a0Cpq0Qgt4AaABAg, yt:Ugxf1UqbiIT5mXj0Oj94AaABAg, yt:Ugy-54AFyFz63rqYW2J4AaABAg
