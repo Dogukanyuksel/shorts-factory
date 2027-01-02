@@ -40,7 +40,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     id: "wealth-annual-fee-card",
     channel: "wealth",
     episode: "wealth-annual-fee-card",
-    title: "When a $95 Rewards Card Loses You Money",
+    title: "How a $95 Rewards Card Leaves You -$5 Net",
     description:
       "Example credit card math: spending $500 a month ($6,000 a year) at 1.5% cash back earns $90 over the year. Subtract a $95 annual fee and you finish at −$5 net. At 1.5%, the break-even spend just to cover a $95 fee is $6,333 a year (~$528 a month) — before even beating a $0-fee card. Always check your own annual spend against the fee and perk values. Example numbers only; no card or issuer implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #creditcard #personalfinance #math",
     tags: ["annual fee credit card math", "is a 95 dollar card worth it", "cash back break even", "personal finance math", "shorts"],
@@ -50,7 +50,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     id: "wealth-takeout-vs-cooking",
     channel: "wealth",
     episode: "wealth-takeout-vs-cooking",
-    title: "Takeout vs Cooking 5 Days a Week: 1-Year Gap",
+    title: "$15 Lunch vs $4 Cooking: The $2,860 Gap",
     description:
       "Example food math over 52 weeks (5 meals a week = 260 meals a year). At $15 a meal, takeout totals $3,900 a year. Cooking at $4 a meal totals $1,040 a year. That $11 difference per meal adds up to $2,860 a year — before counting delivery fees or tips, which widen the gap further. Even cutting takeout in half saves over $1,400 a year in this example. Actual grocery and restaurant prices vary.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #budgeting #personalfinance #math",
     tags: ["takeout vs cooking cost", "lunch budget math", "save money cooking", "personal finance math", "shorts"],
@@ -60,7 +60,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     id: "wealth-repair-or-replace",
     channel: "wealth",
     episode: "wealth-repair-or-replace",
-    title: "Repair for $300 or Buy New for $800?",
+    title: "$300 Repair vs $800 New: The 50% Rule",
     description:
       "Example appliance decision: a $300 repair quote on a machine that costs $800 to replace. That repair is 37.5% of the replacement price. A common consumer rule of thumb (Consumer Reports / appliance guides): if the repair is under 50% of a new unit's price and the machine is less than halfway through its typical lifespan, repairing often wins. If $300 buys 4 more years ($75/yr), it beats $800 over 10 years ($80/yr). Example numbers only; reliability and energy efficiency also matter.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #appliances #personalfinance #math",
     tags: ["repair or replace appliance", "50 percent repair rule", "appliance repair math", "personal finance math", "shorts"],
@@ -70,7 +70,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     id: "wealth-private-vs-tradein",
     channel: "wealth",
     episode: "wealth-private-vs-tradein",
-    title: "Trade-In vs Private Car Sale: The Cash Gap",
+    title: "Trading In Your Car Quietly Costs $1,730",
     description:
       "Example numbers for the same used car: a dealer trade-in offer of $9,500 versus a private sale at $12,000 — a $2,500 gross gap. Subtract an example $200 for detailing and listings ($11,800 net). In many US states, trading in also lowers sales tax on your next car (for example, 6% on $9,500 = $570 tax credit, bringing the trade-in value to $10,070). Private sale still comes out ahead by ~$1,730 in this example, though it takes extra time and buyer meetings. State tax rules and car values vary.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #carsale #personalfinance #math",
     tags: ["trade in vs private sale", "selling a car math", "car trade in tax credit", "personal finance math", "shorts"],
@@ -81,7 +81,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     id: "wealth-late-fee-trap",
     channel: "wealth",
     episode: "wealth-late-fee-trap",
-    title: "A $30 Late Fee on a $25 Bill: The Real Cost",
+    title: "Miss a $25 Bill by 1 Day → 120% Penalty",
     description:
       "Example numbers: miss a $25 credit card minimum payment by one day, and a $30 late fee lands on top. That fee is 120% of the payment you missed — turning $25 into $55 overnight. Miss it three times in a year and you burn $90 in fees alone, before interest. Typical US credit card late fees average around $30–$32 (CFPB), though exact fees vary by card and issuer. Setting autopay for at least the minimum payment can prevent accidental late fees. Example only; no card or issuer implied.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #creditcard #personalfinance #math",
     tags: ["credit card late fee", "minimum payment math", "late fee trap", "personal finance math", "shorts"],
@@ -91,7 +91,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     id: "wealth-old-vs-new-fridge",
     channel: "wealth",
     episode: "wealth-old-vs-new-fridge",
-    title: "Old Garage Fridge vs New: 10-Year Power Bill",
+    title: "Your Old Garage Fridge Quietly Burns $1,500",
     description:
       "Example electricity math at an assumed 15¢ per kWh (near the US residential average, EIA). An older fridge using about 1,000 kWh a year costs roughly $150 a year in power — $1,500 over 10 years. A modern efficient model at about 400 kWh a year costs roughly $60 a year — $600 over 10 years (US DOE / ENERGY STAR typical ranges). That is a $900 gap in electricity alone over a decade, before counting the purchase price of a new unit. Actual usage and rates vary.\n\n(Educational math visualization only — not financial advice.)\n\n#shorts #money #electricity #personalfinance #math",
     tags: ["old fridge electricity cost", "garage fridge power bill", "energy star savings", "personal finance math", "shorts"],
@@ -254,7 +254,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     id: "bio-why-carsick",
     channel: "bio",
     episode: "bio-why-carsick",
-    title: "Why Reading in a Car Makes You Carsick",
+    title: "Why Your Brain Triggers Nausea in a Car",
     description:
       "Why does looking at your phone in a moving car trigger nausea? The leading scientific explanation is sensory conflict theory (Reason & Brand, 1975). Fluid-filled canals in your inner ear feel every turn, bump, and speed change, telling your brain you are moving. Meanwhile, your eyes focus on a still screen inside the cabin and report zero motion. Those clashing signals trigger the brain's nausea center. Looking out at the horizon lets both sensors agree again. Schematic model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #motionsickness #humanbody #science",
     tags: ["why do you get carsick", "motion sickness explained", "sensory conflict theory", "human biology", "shorts"],
@@ -264,7 +264,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     id: "bio-why-you-snore",
     channel: "bio",
     episode: "bio-why-you-snore",
-    title: "What Actually Vibrates When You Snore?",
+    title: "Inside Your Throat: What Causes Snoring",
     description:
       "Why do you only snore while asleep? When you are awake, throat muscles hold your upper airway wide open for quiet breathing. During sleep, muscles in the soft palate, uvula, and throat relax and sag inward, narrowing the passage. Air speeds up through that tighter gap and makes the relaxed soft tissues flutter and vibrate, creating the snoring sound. Loud, frequent snoring with gasping or daytime fatigue can be a sign of sleep apnea — see a doctor if that happens. Schematic airway model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #snoring #sleep #science",
     tags: ["why do people snore", "snoring airway anatomy", "soft palate vibration", "human biology", "shorts"],
@@ -284,7 +284,7 @@ export const EXPANSION_JOBS: ExpansionJob[] = [
     id: "bio-mosquito-bite-itch",
     channel: "bio",
     episode: "bio-mosquito-bite-itch",
-    title: "Why One Tiny Mosquito Bite Itches for Days",
+    title: "What a Mosquito Leaves Inside Your Skin",
     description:
       "It is not the needle poke that makes a mosquito bite itch. While feeding, a female mosquito injects saliva containing anticoagulants so your blood does not clot. Your immune system spots those foreign saliva proteins as intruders, and mast cells release histamine. Histamine widens nearby blood vessels — causing the red, swollen bump — and stimulates local nerve endings that send an itch signal to your brain. Scratching irritates the skin and triggers even more histamine. Schematic skin model.\n\n(Educational biology visualization only — not medical advice.)\n\n#shorts #biology #mosquitobite #histamine #science",
     tags: ["why do mosquito bites itch", "histamine mosquito saliva", "immune response skin", "human biology", "shorts"],
