@@ -157,13 +157,10 @@ async function main() {
                   ctx.textAlign = "center";
                   fitText(ctx, "NEXT EPISODE? VOTE IN COMMENTS", boxW - 26 * S, 18, 12, S, 900);
                   ctx.fillStyle = "#fde047";
-                  ctx.fillText("NEXT EPISODE? VOTE IN COMMENTS", W * 0.5, by + 29 * S);
+                  ctx.fillText("NEXT EPISODE? VOTE IN COMMENTS", W * 0.5, by + 34 * S);
                   fitText(ctx, pollText, boxW - 26 * S, 20, 12, S, 800);
                   ctx.fillStyle = "#ffffff";
-                  ctx.fillText(pollText, W * 0.5, by + 60 * S);
-                  fitText(ctx, "SUBSCRIBE TO SEE THE WINNER 🔔", boxW - 26 * S, 15, 11, S, 800);
-                  ctx.fillStyle = "#38bdf8";
-                  ctx.fillText("SUBSCRIBE TO SEE THE WINNER 🔔", W * 0.5, by + 86 * S);
+                  ctx.fillText(pollText, W * 0.5, by + 70 * S);
                 }
                 // 2026 Viewed-vs-Swiped-Away Kancası: ilk 1.75 sn sessiz kanca pill'i
                 if (tSec <= 1.75) {
@@ -198,9 +195,9 @@ async function main() {
                   ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 22 * S); ctx.fill();
                   ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2 * S; ctx.stroke();
                   ctx.textAlign = "center";
-                  fitText(ctx, "👇 FULL BREAKDOWN IN LINK BELOW • CLEAR MECHANICS", boxW - 26 * S, 15, 10, S, 900);
+                  fitText(ctx, "🔔 SUBSCRIBE FOR DAILY 3D • CLEAR MECHANICS", boxW - 26 * S, 15, 11, S, 900);
                   ctx.fillStyle = "#ffffff";
-                  ctx.fillText("👇 FULL BREAKDOWN IN LINK BELOW • CLEAR MECHANICS", W * 0.5, by + 28 * S);
+                  ctx.fillText("🔔 SUBSCRIBE FOR DAILY 3D • CLEAR MECHANICS", W * 0.5, by + 28 * S);
                 }
                 ctx.restore();
               }

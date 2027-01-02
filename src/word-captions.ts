@@ -73,17 +73,17 @@ export function buildWordCaptionCanvasSnippet(lines: TimedVoiceLine[], accentHex
       }
       if (!active) return;
 
-      const basePx = Math.round(34 * S);
-      const maxRowW = W * 0.80;
+      const basePx = Math.round(46 * S);
+      const maxRowW = W * 0.84;
       ctx.save();
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
 
       // Satır genişliğini ölç, taşarsa fontu orantılı küçült
       let fontPx = basePx;
-      const spaceW = () => fontPx * 0.34;
+      const spaceW = () => fontPx * 0.30;
       let totalW = 0;
-      while (fontPx > Math.round(18 * S)) {
+      while (fontPx > Math.round(22 * S)) {
         ctx.font = "900 " + fontPx + "px -apple-system, BlinkMacSystemFont, sans-serif";
         totalW = 0;
         for (let i = 0; i < active.words.length; i++) {
@@ -94,18 +94,8 @@ export function buildWordCaptionCanvasSnippet(lines: TimedVoiceLine[], accentHex
         fontPx -= 2;
       }
 
+      // Yüksek kontrastlı, kutusuz (sahneyi kapatmayan) kalın konturlu Shorts tipografisi
       const cy = H * 0.768;
-      const padX = 22 * S, padY = 14 * S;
-      const pillW = Math.min(W * 0.88, totalW + padX * 2);
-      const pillH = fontPx + padY * 2;
-      ctx.fillStyle = "rgba(5, 10, 22, 0.82)";
-      ctx.beginPath();
-      ctx.roundRect((W - pillW) * 0.5, cy - pillH * 0.5, pillW, pillH, 16 * S);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
-      ctx.lineWidth = 1.6 * S;
-      ctx.stroke();
-
       let x = (W - totalW) * 0.5;
       const sp = spaceW();
       for (let i = 0; i < active.words.length; i++) {
@@ -123,13 +113,13 @@ export function buildWordCaptionCanvasSnippet(lines: TimedVoiceLine[], accentHex
           const spring = 1 + 0.18 * Math.exp(-dt * 16) * Math.sin(dt * 38) + 0.07 * Math.min(1, dt / 0.08);
           ctx.scale(spring, spring);
           ctx.shadowColor = WORD_ACCENT;
-          ctx.shadowBlur = 18 * S;
+          ctx.shadowBlur = 20 * S;
           ctx.fillStyle = WORD_ACCENT;
         } else {
-          ctx.fillStyle = isSpoken ? "rgba(255, 255, 255, 0.92)" : "rgba(226, 232, 240, 0.65)";
+          ctx.fillStyle = isSpoken ? "#FFFFFF" : "rgba(241, 245, 249, 0.78)";
         }
-        ctx.lineWidth = 5 * S;
-        ctx.strokeStyle = "rgba(2, 6, 23, 0.95)";
+        ctx.lineWidth = 8.5 * S;
+        ctx.strokeStyle = "rgba(2, 6, 23, 0.96)";
         ctx.lineJoin = "round";
         ctx.strokeText(tk.word, -ww * 0.5, 0);
         ctx.fillText(tk.word, -ww * 0.5, 0);
