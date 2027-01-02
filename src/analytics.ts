@@ -1,11 +1,15 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { loadState, type ChannelId } from "./auto-publish.js";
+import type { ExpansionChannelId } from "./catalog-expansion.js";
 import { fetchYouTubeComments } from "./youtube.js";
+
+export type AnyChannelId = ChannelId | ExpansionChannelId;
 
 export type VideoMetrics = {
   id: string;
-  channel: ChannelId;
+  channel: AnyChannelId;
   title: string;
   videoId: string;
   url: string;
@@ -28,6 +32,8 @@ export type AnalyticsReport = {
   topByChannel: {
     physics: VideoMetrics[];
     explainer: VideoMetrics[];
+    wealth: VideoMetrics[];
+    bio: VideoMetrics[];
   };
   videos: VideoMetrics[];
 };
@@ -81,7 +87,21 @@ async function main() {
   }
 
   const state = await loadState();
-  const valid = state.published.filter((r) => Boolean(r.videoId));
+  const expPath = resolve("state", "published-expansion.json");
+  let expRecords: Array<{ id: string; channel: AnyChannelId; title: string; videoId: string; url: string; publishedAt: string }> = [];
+  if (existsSync(expPath)) {
+    try {
+      const parsed = JSON.parse(await readFile(expPath, "utf8")) as { published?: typeof expRecords };
+      expRecords = Array.isArray(parsed.published) ? parsed.published : [];
+    } catch {
+      expRecords = [];
+    }
+  }
+  const combined: Array<{ id: string; channel: AnyChannelId; title: string; videoId: string; url: string; publishedAt: string }> = [
+    ...state.published,
+    ...expRecords,
+  ];
+  const valid = combined.filter((r) => Boolean(r.videoId));
   const statsMap = await fetchYouTubeStatistics(
     valid.map((r) => r.videoId),
     apiKey,
@@ -126,6 +146,8 @@ async function main() {
     topByChannel: {
       physics: videos.filter((v) => v.channel === "physics").sort(byViewsDesc).slice(0, 5),
       explainer: videos.filter((v) => v.channel === "explainer").sort(byViewsDesc).slice(0, 5),
+      wealth: videos.filter((v) => v.channel === "wealth").sort(byViewsDesc).slice(0, 5),
+      bio: videos.filter((v) => v.channel === "bio").sort(byViewsDesc).slice(0, 5),
     },
     videos,
   };
@@ -133,9 +155,9 @@ async function main() {
   await mkdir(dirname(ANALYTICS_PATH), { recursive: true });
   await writeFile(ANALYTICS_PATH, `${JSON.stringify(report, null, 2)}\n`, "utf8");
 
-  // İlk 14 gün veri odaklı şablon optimizasyonu: saat başı izlenme hızı + etkileşim liderlerini özetle
+  // İlk 14 gün veri odaklı şablon optimizasyonu: 4 kanalın tamamında saat başı izlenme hızı + etkileşim liderleri
   const nowMs = Date.now();
-  const summarizeChannel = (ch: ChannelId) =>
+  const summarizeChannel = (ch: AnyChannelId) =>
     videos
       .filter((v) => v.channel === ch)
       .map((v) => {
@@ -161,6 +183,8 @@ async function main() {
         updatedAt: report.updatedAt,
         physicsTopVelocity: summarizeChannel("physics"),
         explainerTopVelocity: summarizeChannel("explainer"),
+        wealthTopVelocity: summarizeChannel("wealth"),
+        bioTopVelocity: summarizeChannel("bio"),
       },
       null,
       2,

@@ -150,7 +150,7 @@ async function renderExpansionEpisode(job: ExpansionJob, epNumber: number): Prom
         const durVal = ${JSON.stringify(totalSec)};
         const badgeText = ${JSON.stringify(epBadge)};
         const hookText = ${JSON.stringify(hookBanner)};
-        const handleText = ${JSON.stringify(`👇 FULL SIMULATION IN LINK BELOW • ${meta.brandName.toUpperCase()}`)};
+        const handleText = ${JSON.stringify(`🔔 SUBSCRIBE FOR DAILY 3D • ${meta.brandName.toUpperCase()}`)};
         const accent = ${JSON.stringify(meta.accentHex)};
         ${wordCapSnippet}
         let frameIdx = 0;
@@ -173,32 +173,25 @@ async function renderExpansionEpisode(job: ExpansionJob, epNumber: number): Prom
             if (ctx) {
               const W = this.width, H = this.height, S = W / 720;
               ctx.save();
-              const bw = 118 * S, bh = 40 * S, bx = 36 * S, by = H * 0.105;
-              ctx.fillStyle = "rgba(8, 15, 34, 0.86)";
-              ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 20 * S); ctx.fill();
-              ctx.strokeStyle = accent; ctx.lineWidth = 2.2 * S; ctx.stroke();
-              ctx.textAlign = "center";
-              fitText(ctx, badgeText, bw - 18 * S, 20, 13, S, 900);
-              ctx.fillStyle = "#ffffff";
-              ctx.fillText(badgeText, bx + bw * 0.5, by + 27 * S);
-
-              // 2026 Viewed-vs-Swiped-Away Kancası: ilk 1.75 sn yüksek kontrastlı sessiz kanca pill'i
-              if (tSec <= 1.75 && hookText) {
-                const enter = Math.min(1, tSec / 0.16);
-                const exit = tSec > 1.45 ? Math.max(0, 1 - (tSec - 1.45) / 0.30) : 1;
+              // 2026 Viewed-vs-Swiped-Away Kancası: ilk 2.0 sn tam genişlikte yüksek kontrastlı sessiz kanca pill'i
+              // (EP rozeti kaldırıldı; üst safe-zone'da H*0.098 konumunda HUD başlığıyla sıfır çakışma)
+              if (tSec <= 2.0 && hookText) {
+                const enter = Math.min(1, tSec / 0.15);
+                const exit = tSec > 1.65 ? Math.max(0, 1 - (tSec - 1.65) / 0.35) : 1;
                 const alpha = enter * exit;
                 const scale = 0.88 + 0.12 * (1 - Math.pow(1 - enter, 3));
                 ctx.save();
                 ctx.globalAlpha = Math.max(0, alpha);
-                const hw = W * 0.66, hh = 46 * S, hx = bx + bw + 14 * S, hy = by - 3 * S;
-                ctx.translate(hx + hw * 0.5, hy + hh * 0.5);
+                const hw = W * 0.82, hh = 50 * S, hy = H * 0.098;
+                ctx.translate(W * 0.5, hy + hh * 0.5);
                 ctx.scale(scale, scale);
-                ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
-                ctx.beginPath(); ctx.roundRect(-hw * 0.5, -hh * 0.5, hw, hh, 23 * S); ctx.fill();
-                ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.6 * S; ctx.stroke();
-                fitText(ctx, hookText, hw - 26 * S, 21, 13, S, 900);
+                ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
+                ctx.beginPath(); ctx.roundRect(-hw * 0.5, -hh * 0.5, hw, hh, 25 * S); ctx.fill();
+                ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.8 * S; ctx.stroke();
+                ctx.textAlign = "center";
+                fitText(ctx, hookText, hw - 28 * S, 24, 14, S, 900);
                 ctx.fillStyle = "#fef08a";
-                ctx.fillText(hookText, 0, 7 * S);
+                ctx.fillText(hookText, 0, 8 * S);
                 ctx.restore();
               }
 

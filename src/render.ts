@@ -108,16 +108,27 @@ async function main() {
                 const W = this.width, H = this.height, S = W / 720;
                 ctx.save();
                 ctx.textAlign = "center";
-                if (ctaText && t <= 3.5) {
-                  const alpha = t < 0.3 ? t / 0.3 : t > 3.0 ? (3.5 - t) / 0.5 : 1;
-                  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-                  const boxW = W * 0.82, boxH = 52 * S, bx = (W - boxW) * 0.5, by = H * 0.168;
-                  ctx.fillStyle = "rgba(8, 15, 34, 0.88)";
-                  ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 26 * S); ctx.fill();
-                  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.5 * S; ctx.stroke();
-                  fitText(ctx, ctaText, boxW - 32 * S, 22, 13, S, 800);
-                  ctx.fillStyle = "#e0f2fe";
-                  ctx.fillText(ctaText, W * 0.5, by + 33 * S);
+                // 2026 Viewed-vs-Swiped-Away Kancası: ilk 2.0 sn üst safe-zone'da tek, videoya özel kanca pill'i
+                // (Eski H*0.168 kutusu 3D drawStudioHud alt başlık/metrik şeridiyle çakışıyordu — kaldırıldı)
+                if (t <= 2.0) {
+                  const enter = Math.min(1, t / 0.16);
+                  const exit = t > 1.65 ? Math.max(0, 1 - (t - 1.65) / 0.35) : 1;
+                  const alpha = enter * exit;
+                  const scale = 0.88 + 0.12 * (1 - Math.pow(1 - enter, 3));
+                  const topHook = ctaText || "WATCH WHAT HAPPENS NEXT 👀";
+                  ctx.save();
+                  ctx.globalAlpha = Math.max(0, alpha);
+                  const hw = W * 0.80, hh = 48 * S, hy = H * 0.098;
+                  ctx.translate(W * 0.5, hy + hh * 0.5);
+                  ctx.scale(scale, scale);
+                  ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+                  ctx.beginPath(); ctx.roundRect(-hw * 0.5, -hh * 0.5, hw, hh, 24 * S); ctx.fill();
+                  ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.6 * S; ctx.stroke();
+                  ctx.textAlign = "center";
+                  fitText(ctx, topHook, hw - 28 * S, 23, 13, S, 900);
+                  ctx.fillStyle = "#fef08a";
+                  ctx.fillText(topHook, 0, 8 * S);
+                  ctx.restore();
                 }
                 if (pollText && t >= durVal * 0.66 && t <= durVal * 0.84) {
                   const winStart = durVal * 0.66, winEnd = durVal * 0.84;
@@ -135,38 +146,18 @@ async function main() {
                   ctx.fillText(pollText, W * 0.5, by + 58 * S);
                   // Mid-video "subscribe" prompts are banned (Holiday spec §6A.2 — retention drop-off)
                 }
-                // 2026 Viewed-vs-Swiped-Away Kancası: ilk 1.75 sn sessiz kanca pill'i
-                if (t <= 1.75) {
-                  const enter = Math.min(1, t / 0.16);
-                  const exit = t > 1.45 ? Math.max(0, 1 - (t - 1.45) / 0.30) : 1;
-                  const alpha = enter * exit;
-                  const scale = 0.88 + 0.12 * (1 - Math.pow(1 - enter, 3));
-                  ctx.save();
-                  ctx.globalAlpha = Math.max(0, alpha);
-                  const hw = W * 0.62, hh = 44 * S, hy = H * 0.105;
-                  ctx.translate(W * 0.5, hy + hh * 0.5);
-                  ctx.scale(scale, scale);
-                  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
-                  ctx.beginPath(); ctx.roundRect(-hw * 0.5, -hh * 0.5, hw, hh, 22 * S); ctx.fill();
-                  ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.4 * S; ctx.stroke();
-                  ctx.textAlign = "center";
-                  fitText(ctx, "WAIT FOR THE ENDING 👀", hw - 24 * S, 19, 12, S, 900);
-                  ctx.fillStyle = "#fef08a";
-                  ctx.fillText("WAIT FOR THE ENDING 👀", 0, 7 * S);
-                  ctx.restore();
-                }
-                // Kesintisiz Loop Dostu Opak Cam Rozet (son 2.4 sn — alttaki yazıyı örter, sıfır overlap)
+                // Kesintisiz Loop Dostu Opak Cam Rozet (son 2.4 sn — sahte "link below" yerine net abone CTA)
                 if (t >= durVal - 2.4) {
                   const alpha = Math.min(1, (t - (durVal - 2.4)) / 0.28);
                   ctx.globalAlpha = Math.max(0, alpha);
-                  const boxW = W * 0.80, boxH = 48 * S, bx = (W - boxW) * 0.5, by = H * 0.705;
-                  ctx.fillStyle = "rgba(6, 10, 20, 0.96)";
+                  const boxW = W * 0.76, boxH = 48 * S, bx = (W - boxW) * 0.5, by = H * 0.705;
+                  ctx.fillStyle = "rgba(6, 10, 20, 0.94)";
                   ctx.beginPath(); ctx.roundRect(bx, by, boxW, boxH, 22 * S); ctx.fill();
                   ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.2 * S; ctx.stroke();
                   ctx.textAlign = "center";
-                  fitText(ctx, "👇 FULL BREAKDOWN IN LINK BELOW • KINETIC LAB HQ", boxW - 26 * S, 15, 10, S, 900);
+                  fitText(ctx, "🔔 SUBSCRIBE FOR DAILY 3D LAB • KINETIC LAB HQ", boxW - 26 * S, 15, 11, S, 900);
                   ctx.fillStyle = "#ffffff";
-                  ctx.fillText("👇 FULL BREAKDOWN IN LINK BELOW • KINETIC LAB HQ", W * 0.5, by + 28 * S);
+                  ctx.fillText("🔔 SUBSCRIBE FOR DAILY 3D LAB • KINETIC LAB HQ", W * 0.5, by + 28 * S);
                 }
                 ctx.restore();
               }
