@@ -1,0 +1,176 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How It Works": how car cruise control holds a steady speed uphill and downhill.
+  Mechanism (simplified closed-loop feedback / PID-style control):
+  A wheel/transmission speed sensor continuously measures actual vehicle speed and compares it against the
+  driver's target speed (e.g. 65 mph). When the car hits a hill and speed dips to 63 mph, the controller sees
+  a negative error (−2 mph) and commands the electronic throttle butterfly valve to open wider, restoring 65 mph.
+  On a downhill, it closes the throttle to prevent overspeeding. Brake pedal tap immediately disengages.
+  Adaptive radar / braking intervention not shown (labelled on HUD).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'How does cruise control hold your exact speed when the road climbs a steep hill?', caption: 'HOW DOES CRUISE CONTROL WORK?' },
+  { id: 'loop', text: 'Watch the throttle butterfly valve react the second the wheel slows down.', caption: 'WATCH THE THROTTLE VALVE' },
+  { id: 'sense', text: 'A wheel speed sensor constantly compares your real speed against your sixty-five mile per hour target.', caption: 'SENSOR READS SPEED' },
+  { id: 'hill', text: 'Hit a hill, and gravity slows the car to sixty-three. The controller spots that two-mile-per-hour error.', caption: 'HILL: −2 MPH ERROR' },
+  { id: 'open', text: 'It commands the electronic throttle plate to open wider, feeding more power until speed locks back on sixty-five.', caption: 'THROTTLE OPENS WIDER' },
+  { id: 'verdict', text: 'A closed feedback loop checking dozens of times a second. Comment CRUISE.', caption: "COMMENT 'CRUISE'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let wheel = null, throttlePlate = null, ecuBox = null, sigPulses = [], airPulses = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: -2.4 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+
+  // Left: Speed-sensor tone wheel rotating continuously
+  wheel = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.12, 14, 36), mats.steel);
+  wheel.add(ring);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.16), mats.primary);
+    tooth.position.set(Math.cos(a) * 0.82, Math.sin(a) * 0.82, 0);
+    tooth.rotation.z = a + Math.PI / 2;
+    wheel.add(tooth);
+  }
+  wheel.position.set(-1.35, -0.55, 0);
+  scene.add(wheel);
+
+  // Center-top: ECU Controller module (cleanly below HUD at y = 0.72)
+  const ecuGeo = new THREE.BoxGeometry(1.15, 0.65, 0.45);
+  ecuBox = new THREE.Mesh(ecuGeo, mats.darkMetal);
+  ecuBox.add(addXrayEdges(ecuGeo, 0x38bdf8, 0.8));
+  ecuBox.position.set(0, 0.72, 0);
+  scene.add(ecuBox);
+
+  // Right: Cutaway throttle body + rotating butterfly valve plate
+  const bodyGeo = new THREE.CylinderGeometry(0.68, 0.68, 1.35, 32, 1, true);
+  const tBody = new THREE.Mesh(bodyGeo, mats.xrayGlass);
+  tBody.rotation.z = Math.PI / 2;
+  tBody.position.set(1.35, -0.55, 0);
+  tBody.add(addXrayEdges(new THREE.CylinderGeometry(0.69, 0.69, 1.35, 16, 1, true), 0xff9500, 0.55));
+  scene.add(tBody);
+
+  throttlePlate = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.06, 28), mats.glow(0xff9500, 1.4));
+  disc.rotation.z = Math.PI / 2;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.45, 12), mats.steel);
+  throttlePlate.add(disc, rod);
+  throttlePlate.position.set(1.35, -0.55, 0);
+  scene.add(throttlePlate);
+
+  // Feedback signal pulses: Wheel → ECU (cyan) and ECU → Throttle (orange)
+  const pGeo = new THREE.SphereGeometry(0.075, 10, 8);
+  const sMat = mats.glow(0x38bdf8, 2.0);
+  const cMat = mats.glow(0xff9500, 2.0);
+  for (let i = 0; i < 10; i++) {
+    const isSense = i < 5;
+    const m = new THREE.Mesh(pGeo, isSense ? sMat : cMat);
+    scene.add(m);
+    sigPulses.push({ m, isSense, phase: (i % 5) / 5 });
+  }
+
+  // Airflow pulses passing through the throttle body
+  const aMat = mats.glow(0x30d158, 1.8);
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), aMat);
+    scene.add(m);
+    airPulses.push({ m, phase: i / 10, yOff: ((i % 3) - 1) * 0.22 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('sense', 2).start), type: 'bounce', intensity: 0.5 },
+    { t: Math.max(0.2, getLine('hill', 3).start + 0.2), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('open', 4).start + 0.3), type: 'win', intensity: 0.85 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.65 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lHi = getLine('hill', 3), lOp = getLine('open', 4), lV = getLine('verdict', 5);
+
+  const dip = smooth(lHi.start, lHi.end - 0.3, t) * (1 - smooth(lOp.start + 0.4, lOp.end - 0.4, t));
+  const openExtra = smooth(lOp.start, lOp.start + 1.0, t);
+  const mph = 65 - 2.3 * dip;
+  const throttlePct = lerp(28, 64, openExtra);
+
+  wheel.rotation.z = -t * (3.6 - 0.5 * dip);
+  // 0 rad = closed vertical, PI/2 = wide open horizontal
+  throttlePlate.rotation.y = lerp(0.45, 1.15, openExtra);
+
+  sigPulses.forEach((sp) => {
+    const k = (t * 0.9 + sp.phase) % 1;
+    if (sp.isSense) {
+      sp.m.position.set(lerp(-1.35, -0.35, k), lerp(-0.1, 0.72, k), 0.25);
+    } else {
+      sp.m.position.set(lerp(0.35, 1.35, k), lerp(0.72, -0.1, k), 0.25);
+    }
+  });
+
+  airPulses.forEach((ap) => {
+    const k = (t * lerp(0.7, 1.35, openExtra) + ap.phase) % 1;
+    ap.m.position.set(lerp(0.65, 2.05, k), -0.55 + ap.yOff, 0.15);
+  });
+
+  const shake = microShake(t, lOp.start + 0.3, 0.2, 0.14);
+  const dist = 8.6;
+  const ang = 0.15 + Math.sin(t * 0.28) * 0.14 + smooth(lV.start, lV.end, t) * 0.3;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.55, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.15, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'CRUISE CONTROL FEEDBACK', subtitle: 'SIMPLIFIED MODEL · ADAPTIVE RADAR NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'TARGET', value: '65 mph', color: '#38BDF8' },
+      { label: 'ACTUAL', value: `${mph.toFixed(1)} mph`, color: dip > 0.3 ? '#FF3B30' : '#30D158' },
+      { label: 'THROTTLE', value: `${Math.round(throttlePct)}%`, color: '#FF9500' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

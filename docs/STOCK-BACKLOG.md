@@ -66,10 +66,10 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] An LED vs an old incandescent bulb — 9 W vs 60 W, 3 h/day at 15¢/kWh ≈ $1.48 vs $9.86 a year per bulb. → `wealth-led-vs-old-bulb`
 - [x] An old fridge vs a new one — about 1,000 vs 400 kWh a year at 15¢/kWh ≈ $150 vs $60 (example usage; label it). → `wealth-old-vs-new-fridge`
 - [x] $10,000 in savings at 0.01% vs 4% APY — about $1 vs $400 in a year (example rates; rates change). → `wealth-savings-rate`
-- [ ] A $95 annual-fee card vs the rewards you earn — 1.5% on $500/month = $90 → net −$5 (example numbers).
-- [ ] Takeout vs cooking — $15 vs $4 a meal, 5 times a week ≈ $2,860 a year (example prices).
-- [ ] Repair or replace — a $300 repair on an appliance a new one would replace for $800 (example; label the rule of thumb).
-- [ ] Selling your car privately vs trading it in — e.g. $12,000 vs $9,500, minus your time and fees (example values).
+- [x] A $95 annual-fee card vs the rewards you earn — 1.5% on $500/month = $90 → net −$5 (example numbers). → `wealth-annual-fee-card`
+- [x] Takeout vs cooking — $15 vs $4 a meal, 5 times a week ≈ $2,860 a year (example prices). → `wealth-takeout-vs-cooking`
+- [x] Repair or replace — a $300 repair on an appliance a new one would replace for $800 (example; label the rule of thumb). → `wealth-repair-or-replace`
+- [x] Selling your car privately vs trading it in — e.g. $12,000 vs $9,500, minus your time and fees (example values). → `wealth-private-vs-tradein`
 - [ ] Rent or buy a tool you'll use 3 times — $40/day rental vs a $250 purchase (example prices).
 
 ## Bio Mechanics (bio)
@@ -118,10 +118,10 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why your legs feel heavy after standing a long time — blood pools in the legs. → `bio-heavy-legs`
 
 - [x] Why you feel dizzy after spinning — the fluid in your inner-ear canals keeps swirling after you stop (vestibular system). → `bio-dizzy-spinning`
-- [ ] Why you get carsick — your eyes and inner ear disagree about motion (sensory-conflict idea; label it as the leading idea).
-- [ ] Why you snore — relaxed tissues in the throat narrow the airway and vibrate as air passes.
-- [ ] Why your leg jerks as you fall asleep — the hypnic jerk; common and harmless, cause not fully known (label it).
-- [ ] Why mosquito bites itch — saliva proteins trigger histamine release from immune cells.
+- [x] Why you get carsick — your eyes and inner ear disagree about motion (sensory-conflict idea; label it as the leading idea). → `bio-why-carsick`
+- [x] Why you snore — relaxed tissues in the throat narrow the airway and vibrate as air passes. → `bio-why-you-snore`
+- [x] Why your leg jerks as you fall asleep — the hypnic jerk; common and harmless, cause not fully known (label it). → `bio-hypnic-jerk`
+- [x] Why mosquito bites itch — saliva proteins trigger histamine release from immune cells. → `bio-mosquito-bite-itch`
 - [x] Why your pupils get bigger in the dark — the iris muscles widen the pupil to let in more light. → `bio-pupils-dark`
 - [ ] Why your skin tans — UV makes melanocytes produce more melanin, which moves up into skin cells.
 - [ ] Why your stomach "drops" on a roller coaster — organs shift slightly and the inner ear senses the sudden fall.
@@ -174,12 +174,13 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] Why a rubbed balloon sticks to a wall — static charge induces opposite charge in the wall (label: tiny force). → `balloon-static-seed350`
 - [x] Why you lurch forward when a bus brakes — your body keeps moving (inertia); the seat belt or pole stops you. → `bus-brake-inertia-seed353`
 - [x] Why a rubber ball bounces back but a clay ball doesn't — elastic vs inelastic collisions; energy turns into heat. → `rubber-vs-clay-seed347`
-- [ ] Why a whip cracks — the tip can move faster than sound (~343 m/s) and makes a small sonic boom.
+- [x] Why a whip cracks — the tip can move faster than sound (~343 m/s) and makes a small sonic boom. → `whip-crack-sonic-boom-seed355`
 - [x] Why a magnifying glass can burn a leaf — it focuses sunlight onto a tiny spot (no flames shown igniting near people). → `magnifier-leaf-seed349`
 - [x] Why water boils at a lower temperature on a mountain — lower air pressure (≈ 90 °C at ~3,000 m; sourced). → `mountain-boiling-point-seed354`
 - [x] Why a stretched rubber band snaps back — stored elastic energy; stretched polymer chains pull back. → `rubber-band-snap-seed348`
-- [ ] Why a kettle whistles — steam forced through a small opening makes the air vibrate (vortex shedding, simplified).
-- [ ] Why a car feels heavier to push from rest than to keep rolling — static vs rolling resistance and inertia (example forces).
+- [x] Why a kettle whistles — steam forced through a small opening makes the air vibrate (vortex shedding, simplified). → `kettle-whistle-vortex-seed356`
+- [x] Why a car feels heavier to push from rest than to keep rolling — static vs rolling resistance and inertia (example forces). → `static-vs-rolling-car-seed357`
+- [x] Raw vs hard-boiled egg spin test — stop a spinning egg and let go; liquid inside the raw egg keeps swirling by inertia and restarts the spin. → `spinning-egg-raw-vs-boiled-seed358`
 
 ## Clear Mechanics (explainer)
 - [x] A car airbag deploys — the crash sensor fires a gas generator and the bag fills in about 30 ms. → dup (`explainer-airbag` zaten katalogda)
@@ -234,11 +235,11 @@ Kurallar `docs/STOCK-PRODUCTION.md` dosyasında:
 - [x] How a gas stove igniter clicks a spark — a piezo crystal or spark module makes a high-voltage spark. → atlandı (mevcut bölüm: stove-piezo-click)
 - [x] How a stapler bends the staple — the anvil's grooves curl the legs inward. → `explainer-stapler-bends-staple`
 - [x] How a drone stays level — four propellers change speed; spinning pairs in opposite directions cancel the twist. → `explainer-drone-stays-level`
-- [ ] How a fridge ice maker makes and drops cubes — a valve fills the tray, a heater loosens the cubes, a rake pushes them out.
-- [ ] How cruise control holds your speed — a speed sensor feeds a controller that opens or closes the throttle.
-- [ ] How a vending machine checks your coin — size, weight and metal (magnetic/electrical) tests sort real coins.
+- [x] How a fridge ice maker makes and drops cubes — a valve fills the tray, a heater loosens the cubes, a rake pushes them out. → `explainer-fridge-ice-maker`
+- [x] How cruise control holds your speed — a speed sensor feeds a controller that opens or closes the throttle. → `explainer-cruise-control-loop`
+- [x] How a vending machine checks your coin — size, weight and metal (magnetic/electrical) tests sort real coins. → `explainer-vending-coin-validator`
 - [x] How a garage door knows to stop — an infrared beam across the opening; if it's broken, the door reverses. → `explainer-garage-door-safety-beam`
-- [ ] How a USB-C plug works both ways up — mirrored pin rows on both sides; the devices detect the orientation.
+- [x] How a USB-C plug works both ways up — mirrored pin rows on both sides; the devices detect the orientation. → `explainer-usb-c-reversible-plug`
 - [ ] How a rear window defroster clears ice — thin conductive lines heat the glass by resistance.
 - [ ] How a metal detector finds buried coins — a changing magnetic field induces eddy currents in metal.
 - [ ] How a click pen locks in and out — a rotating cam and ratchet in the barrel alternate two positions.

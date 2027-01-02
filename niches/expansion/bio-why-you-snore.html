@@ -1,0 +1,162 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why people snore while sleeping.
+  Biology facts: during sleep, muscles in the soft palate, uvula, and throat relax.
+  That narrows the upper airway. By Bernoulli's principle / airflow dynamics, air speeds up through
+  the narrower passage, causing the relaxed soft tissues to flutter and vibrate — producing the snoring sound.
+  Note: loud, chronic snoring with gasping or daytime sleepiness can be a sign of sleep apnea (see a doctor).
+  Educational biology visualization only — not medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Why do you only snore when you fall asleep, never while you are awake?', caption: 'WHY DO YOU SNORE?' },
+  { id: 'loop', text: 'Watch what happens to this soft airway tube the moment muscles relax.', caption: 'WATCH THE AIRWAY NARROW' },
+  { id: 'relax', text: 'While you are awake, throat muscles hold your airway wide open for quiet airflow.', caption: 'AWAKE: WIDE AIRWAY' },
+  { id: 'narrow', text: 'In deep sleep, the soft palate and throat tissues relax and sag inward, narrowing the gap.', caption: 'SLEEP: TISSUES SAG' },
+  { id: 'vibe', text: 'Air speeds up through that tight gap and makes the soft tissue flutter like a flag in wind.', caption: 'TISSUE FLUTTERS = SNORE' },
+  { id: 'verdict', text: 'Loud snoring with gasping can be sleep apnea — see a doctor if so. Comment SLEEP.', caption: "COMMENT 'SLEEP'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let tubeOuter = null, palateFlap = null, backWall = null, airParticles = [], soundRings = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.014, floorY: -2.5 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+
+  // Translucent cutaway airway cylinder (vertical throat passage)
+  const tGeo = new THREE.CylinderGeometry(0.95, 0.95, 3.0, 32, 1, true);
+  tubeOuter = new THREE.Mesh(tGeo, mats.xrayGlass);
+  tubeOuter.add(addXrayEdges(new THREE.CylinderGeometry(0.96, 0.96, 3.0, 16, 1, true), 0x34c759, 0.4));
+  tubeOuter.position.y = -0.3;
+  scene.add(tubeOuter);
+
+  // Soft palate + uvula hanging from left side inside the airway
+  palateFlap = new THREE.Group();
+  const flapGeo = new THREE.BoxGeometry(0.45, 1.05, 0.55);
+  flapGeo.translate(0, -0.45, 0);
+  const flapMesh = new THREE.Mesh(flapGeo, mats.crimson);
+  flapMesh.add(addXrayEdges(flapGeo, 0xff2d55, 0.6));
+  palateFlap.add(flapMesh);
+  palateFlap.position.set(-0.72, 0.45, 0);
+  scene.add(palateFlap);
+
+  // Opposite throat wall tissue
+  backWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.3, 0.6), mats.crimson);
+  backWall.position.set(0.75, -0.25, 0);
+  scene.add(backWall);
+
+  // Airflow particles moving down through the airway from frame 0
+  const pGeo = new THREE.SphereGeometry(0.065, 10, 8);
+  const airMat = mats.glow(0x38bdf8, 1.9);
+  for (let i = 0; i < 26; i++) {
+    const m = new THREE.Mesh(pGeo, airMat);
+    scene.add(m);
+    airParticles.push({ m, xOff: ((i % 5) - 2) * 0.22, zOff: (Math.floor(i / 5) % 3 - 1) * 0.2, phase: i / 26 });
+  }
+
+  // Acoustic vibration rings radiating out during snoring
+  const rMat = mats.glow(0xff2d55, 1.9);
+  for (let i = 0; i < 3; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.035, 10, 48), rMat);
+    r.rotation.x = Math.PI / 2;
+    r.position.set(0, -0.25, 0);
+    r.visible = false;
+    scene.add(r);
+    soundRings.push({ m: r, phase: i / 3 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('narrow', 3).start), type: 'bounce', intensity: 0.6 },
+    { t: Math.max(0.2, getLine('vibe', 4).start + 0.2), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.3, getLine('verdict', 5).start), type: 'win', intensity: 0.65 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lNar = getLine('narrow', 3), lVib = getLine('vibe', 4), lV = getLine('verdict', 5);
+
+  const narrow = smooth(lNar.start - 0.2, lNar.end - 0.3, t);
+  const flutter = smooth(lVib.start - 0.1, lVib.start + 0.6, t);
+
+  // Soft palate sags inward into the channel, then flutters rapidly
+  const sag = 0.62 * narrow;
+  const vibe = flutter * Math.sin(t * 36) * 0.16;
+  palateFlap.rotation.z = sag + vibe;
+  backWall.position.x = lerp(0.75, 0.45, narrow);
+
+  // Air particles squeeze through the narrow gap and accelerate
+  const speed = lerp(0.55, 1.35, narrow);
+  airParticles.forEach((ap) => {
+    const k = (t * speed + ap.phase) % 1;
+    const y = lerp(1.15, -1.75, k);
+    const inThroat = Math.exp(-Math.pow((y + 0.2) / 0.55, 2));
+    const squeeze = 1 - 0.62 * narrow * inThroat;
+    ap.m.position.set(ap.xOff * squeeze + 0.12 * narrow * inThroat, y, ap.zOff * squeeze);
+  });
+
+  soundRings.forEach((sr) => {
+    sr.m.visible = flutter > 0.15;
+    const k = (t * 1.1 + sr.phase) % 1;
+    sr.m.scale.setScalar(0.85 + k * 1.25);
+  });
+
+  const shake = microShake(t, lVib.start + 0.2, 0.22, 0.15);
+  const dist = lerp(7.8, 6.8, flutter * (1 - smooth(lV.start, lV.end, t)));
+  const ang = 0.25 + Math.sin(t * 0.3) * 0.18;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.25, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.25, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY YOU SNORE AT NIGHT', subtitle: 'SCHEMATIC AIRWAY · NOT MEDICAL ADVICE', progress: p,
+    metrics: [
+      { label: 'AIRWAY', value: narrow > 0.5 ? 'NARROW' : 'OPEN', color: narrow > 0.5 ? '#FF2D55' : '#34C759' },
+      { label: 'AIRFLOW', value: narrow > 0.5 ? 'FAST' : 'QUIET', color: '#38BDF8' },
+      { label: 'TISSUE', value: flutter > 0.4 ? 'FLUTTER' : 'STEADY', color: flutter > 0.4 ? '#FF2D55' : '#34C759' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

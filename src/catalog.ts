@@ -77,7 +77,11 @@ export type PhysicsNiche =
   | "bike-self-stable"
   | "swing-pump"
   | "bus-brake-inertia"
-  | "mountain-boiling-point";
+  | "mountain-boiling-point"
+  | "whip-crack-sonic-boom"
+  | "kettle-whistle-vortex"
+  | "static-vs-rolling-car"
+  | "spinning-egg-raw-vs-boiled";
 
 export type PhysicsJob = {
   id: string;
@@ -237,6 +241,70 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "Push a bike with no rider and it can keep itself upright. When it tips to the right, the front wheel steers right too, into the fall, and that brings the tires back under the weight. Wheel spin helps an ordinary bike, but it isn't strictly required: in 2011, researchers (Kooijman et al., Science) built a test bike with counter-spinning wheels that cancel the gyroscopic effect, and it still balanced itself above roughly 5 mph. Too slow, and the correction is too weak, so it falls. The full recipe is still being studied. Simplified model; angles exaggerated.\n\n#shorts #physics #bicycle #science #balance",
     tags: ["why does a bike stay up", "riderless bike", "bicycle physics", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // Stok (2027-01-02, tur 2) — anlatım beats.mts ile ölçüldü (28.78 s)
+    id: "whip-crack-sonic-boom-seed355",
+    channel: "physics",
+    niche: "whip-crack-sonic-boom",
+    seed: 355,
+    seconds: 31,
+    hook: "WHY DOES A WHIP CRACK?",
+    narration:
+      "Why does a simple leather whip make a loud crack like a tiny thunderclap? Watch the wave travel down the tapered tail as the handle snaps back. The loop carries momentum forward, while the tail gets thinner and lighter toward the tip. With less mass to move, the same energy speeds the tip up dramatically. At the very end, the tip breaks three hundred forty-three meters per second, the speed of sound. That tiny shockwave in the air is a mini sonic boom. Comment WHIP.",
+    title: "A Whip Crack Is Actually a Mini Sonic Boom",
+    description:
+      "Why does a leather whip make a sharp crack? Snapping the handle sends a traveling loop down the tapered tail. Because the whip gets thinner and lighter toward the tip while momentum and energy travel forward, the tip accelerates dramatically (McMillen & Goriely, Physical Review Letters, 2002). At the end, the tip breaks the speed of sound (~343 m/s at 20 °C), creating a tiny conical shockwave — a miniature sonic boom. Slow motion; simplified wave model.\n\n#shorts #physics #sonicboom #whipcrack #science",
+    tags: ["why does a whip crack", "whip sonic boom", "speed of sound whip", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // Stok (2027-01-02, tur 2) — anlatım beats.mts ile ölçüldü (29.35 s)
+    id: "kettle-whistle-vortex-seed356",
+    channel: "physics",
+    niche: "kettle-whistle-vortex",
+    seed: 356,
+    seconds: 32,
+    hook: "WHY DOES A KETTLE WHISTLE?",
+    narration:
+      "Why does a tea kettle suddenly start whistling right as the water boils? Watch steam rush through the two thin metal plates inside the spout. Fast steam squeezes through the first hole and forms a tiny jet across the gap. As it hits the second hole, the jet starts oscillating back and forth in rapid pulses. Those fast pressure pulses vibrate the air at a pitch your ears hear as a whistle. No reed, no moving parts, just a jet of steam and two holes. Comment STEAM.",
+    title: "Why a Tea Kettle Whistles With No Moving Parts",
+    description:
+      "Inside a whistling kettle spout sit two closely spaced thin metal plates with small holes. As boiling water forces fast steam through the first hole, it forms a narrow jet across the gap. At high speed, that jet becomes unstable at the second hole and sheds alternating vortices in rapid pulses (Henrywood & Agarwal, Physics of Fluids, 2013), turning steady steam into periodic pressure waves we hear as a whistle. Slowed down; simplified vortex model.\n\n#shorts #physics #kettle #acoustics #science",
+    tags: ["why does a kettle whistle", "kettle whistle physics", "vortex shedding sound", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // Stok (2027-01-02, tur 2) — anlatım beats.mts ile ölçüldü (31.03 s)
+    id: "static-vs-rolling-car-seed357",
+    channel: "physics",
+    niche: "static-vs-rolling-car",
+    seed: 357,
+    seconds: 33,
+    hook: "HARD TO START, EASY TO ROLL?",
+    narration:
+      "Why is a stalled car so hard to start pushing, yet much easier once it rolls? At rest, you have to overcome both inertia and static friction in the tires and bearings. In this example, breaking it free takes around six hundred newtons of steady push. Once the wheels start turning, rolling resistance drops far lower than the starting force. Keeping it moving at walking speed can take under two hundred newtons instead. The hardest part of moving heavy things is always the first inch. Comment PUSH.",
+    title: "Why Pushing a Car From Rest Takes 3× More Force",
+    description:
+      "Why is a stalled car hardest to push during the very first inch? From a dead stop, you must overcome both inertia (accelerating ~1,500 kg from rest) and static breakaway friction in the tires and wheel bearings — around 600 N in this example. Once the wheels roll at a steady walking pace, you only fight rolling resistance (typically C_rr ≈ 0.012 on level asphalt → ~177 N, under 200 N). Example 1,500 kg car on level asphalt; simplified 3D model.\n\n#shorts #physics #friction #inertia #science",
+    tags: ["static vs rolling friction", "pushing a car physics", "rolling resistance explained", "physics explained", "shorts"],
+    categoryId: "28",
+  },
+  {
+    // Stok (2027-01-02, tur 2) — anlatım beats.mts ile ölçüldü (28.68 s)
+    id: "spinning-egg-raw-vs-boiled-seed358",
+    channel: "physics",
+    niche: "spinning-egg-raw-vs-boiled",
+    seed: 358,
+    seconds: 31,
+    hook: "RAW VS BOILED EGG TEST",
+    narration:
+      "How can you tell a raw egg from a hard-boiled egg without cracking the shell? Spin both eggs on a table, then tap each one for half a second to stop it. The boiled egg is solid all the way through, so the whole egg stops dead. Inside the raw egg, the liquid yolk and white keep swirling by inertia. The moment you lift your finger, that spinning liquid drags the shell back into motion. Same shell, different insides, pure inertia. Comment EGG if you have tried this.",
+    title: "Raw vs Boiled Egg: The 1-Second Spin Trick",
+    description:
+      "How do you tell a raw egg from a hard-boiled egg without cracking it? Spin both on a flat table, tap each shell for half a second to stop it, and let go. The hard-boiled egg is solid throughout, so stopping the shell stops the entire mass and it stays still. Inside the raw egg, the liquid yolk and white keep swirling by rotational inertia; when you lift your finger, internal fluid drag pulls the shell right back into a spin. Simplified 3D model.\n\n#shorts #physics #inertia #eggtrick #science",
+    tags: ["raw vs boiled egg spin test", "rotational inertia egg", "physics kitchen trick", "physics explained", "shorts"],
     categoryId: "28",
   },
   {
@@ -1228,6 +1296,46 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     description:
       "How does a stapler bend a straight piece of wire without crushing the paper? Pressing down drives a flat steel blade that punches one U-shaped staple straight through the sheets. Directly underneath sits a steel anvil with two curved grooves that force both legs to fold inward and clinch tight. Most desktop staplers also have a rotatable anvil plate: flip it around to expose outward-curving grooves for temporary pinning. Magazine spring and outer housing not shown; no brand implied. Simplified educational model.\n\n#shorts #stapler #mechanism #engineering #howitworks",
     tags: ["how does a stapler work", "stapler anvil trick", "mechanical design", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-fridge-ice-maker",
+    channel: "explainer",
+    episode: "fridge-ice-maker",
+    title: "How a Freezer Ice Maker Drops Cubes Automatically",
+    description:
+      "How does a freezer ice maker get solidly frozen cubes out of a metal tray without breaking them? A timed water valve fills the curved aluminum mold and waits until a thermostat confirms it is frozen solid. Next, a small heater underneath briefly warms the tray just enough to melt a razor-thin film of water so the cubes unstick. Finally, a motorized rake sweeps the loosened cubes up and drops them into the bin. Feeler arm and water valve not shown; no brand implied. Simplified educational model.\n\n#shorts #icemaker #freezer #engineering #howitworks",
+    tags: ["how does an ice maker work", "freezer ice maker cycle", "appliance mechanism", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-cruise-control-loop",
+    channel: "explainer",
+    episode: "cruise-control-loop",
+    title: "How Cruise Control Holds Your Speed Uphill",
+    description:
+      "How does cruise control hold your exact speed when the road climbs a steep hill? A wheel or transmission speed sensor continuously compares your real speed against your target speed (65 mph in this example). When a hill slows the car to 63 mph, the controller spots that −2 mph error and commands the electronic throttle butterfly valve to open wider, feeding more power until speed locks back on target. Adaptive radar and braking intervention not shown; no brand implied. Simplified educational model.\n\n#shorts #cruisecontrol #cars #engineering #howitworks",
+    tags: ["how does cruise control work", "throttle feedback loop", "car engineering", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-vending-coin-validator",
+    channel: "explainer",
+    episode: "vending-coin-validator",
+    title: "How Vending Machines Spot Fake Coins Instantly",
+    description:
+      "How does a vending machine reject a metal slug in under half a second? As a coin rolls down the chute, optical light sensors first measure its exact diameter and thickness. Next, electromagnetic coils induce tiny currents in the coin to test its metal alloy signature — even a slug with the exact same size fails the electromagnetic check. A solenoid gate then flips to route real coins into the cash box while rejects drop to the return slot. Payout tubes not shown; no brand implied. Simplified educational model.\n\n#shorts #vendingmachine #sensors #engineering #howitworks",
+    tags: ["how vending machines check coins", "coin validator mechanism", "eddy current sensor", "engineering explained", "shorts"],
+    categoryId: "27",
+  },
+  {
+    id: "explainer-usb-c-reversible-plug",
+    channel: "explainer",
+    episode: "usb-c-reversible-plug",
+    title: "How USB-C Works Upside Down Without Shorting",
+    description:
+      "How does a USB-C plug work both ways up without shorting out your phone? USB-C uses 24 pins arranged in two mirrored rows — 12 on top and 12 on the bottom. Power and ground pins sit in symmetrical outer pairs so flipping the plug 180° never reverses voltage. Two Configuration Channel (CC1/CC2) sensing pins detect which side is up, and an internal multiplexer routes the high-speed data lanes to match. Metal shield and full 24-pin breakout not shown; no brand implied. Simplified educational model.\n\n#shorts #usbc #electronics #engineering #howitworks",
+    tags: ["how does usb c work both ways", "usb c pinout explained", "reversible usb connector", "engineering explained", "shorts"],
     categoryId: "27",
   },
   {
@@ -2615,6 +2723,42 @@ const INFINITE_ANGLES: Record<
     titlePrefix: "Fired vs Dropped Cannonball",
     topic: "projectile motion and independence of horizontal and vertical motion",
   },
+  "whip-crack-sonic-boom": {
+    hooks: ["WHY DOES A WHIP CRACK?", "TIP BREAKS 343 M/S", "MINI SONIC BOOM"],
+    narrations: [
+      "As a wave travels down a tapered whip, the lighter tip accelerates past 343 meters per second and makes a tiny sonic boom.",
+      "A whip crack is not leather slapping leather — it is the tip breaking the speed of sound.",
+    ],
+    titlePrefix: "Whip Crack Sonic Boom",
+    topic: "wave acceleration and sonic boom",
+  },
+  "kettle-whistle-vortex": {
+    hooks: ["WHY DOES A KETTLE WHISTLE?", "TWO HOLES, NO REED", "STEAM VORTEX SOUND"],
+    narrations: [
+      "Fast steam crossing two thin holes inside a kettle spout oscillates rapidly, creating the pressure pulses we hear as a whistle.",
+      "No reed or moving parts — just an oscillating steam jet between two tiny holes.",
+    ],
+    titlePrefix: "Kettle Whistle Physics",
+    topic: "fluid jet instability and acoustic oscillation",
+  },
+  "static-vs-rolling-car": {
+    hooks: ["HARD TO START, EASY TO ROLL?", "600 N VS 180 N", "THE FIRST INCH"],
+    narrations: [
+      "Starting a stalled car requires overcoming inertia and static friction; once rolling, rolling resistance is much lower.",
+      "Keeping a heavy car rolling at walking speed takes roughly a third of the force needed to break it free from rest.",
+    ],
+    titlePrefix: "Static vs Rolling Resistance",
+    topic: "static friction, inertia and rolling resistance",
+  },
+  "spinning-egg-raw-vs-boiled": {
+    hooks: ["RAW VS BOILED EGG TEST", "SPIN · TAP · LET GO", "PURE INERTIA"],
+    narrations: [
+      "Stop a spinning raw egg for half a second and let go — the swirling liquid inside drags the shell back into motion.",
+      "A hard-boiled egg stops dead because it is solid, while a raw egg restarts its spin by rotational inertia.",
+    ],
+    titlePrefix: "Raw vs Boiled Egg Spin",
+    topic: "rotational inertia of rigid vs fluid interiors",
+  },
   "bus-brake-inertia": {
     hooks: ["WHY DO YOU LURCH FORWARD?", "NOTHING PUSHED YOU", "NEWTON'S FIRST LAW"],
     narrations: [
@@ -3147,6 +3291,10 @@ export const PHYSICS_LABELS: Record<PhysicsNiche, string> = {
   "swing-pump": "Swing",
   "bus-brake-inertia": "Bus Inertia",
   "mountain-boiling-point": "Mountain Boil",
+  "whip-crack-sonic-boom": "Whip Sonic Boom",
+  "kettle-whistle-vortex": "Kettle Whistle",
+  "static-vs-rolling-car": "Push vs Roll",
+  "spinning-egg-raw-vs-boiled": "Raw vs Boiled Egg",
 };
 
 const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
@@ -3227,6 +3375,10 @@ const PHYSICS_CTAS: Record<PhysicsNiche, string> = {
   "swing-pump": "GUESS WHEN TO STAND UP",
   "bus-brake-inertia": "GUESS WHAT STOPS YOU",
   "mountain-boiling-point": "GUESS THE BOIL TEMP",
+  "whip-crack-sonic-boom": "GUESS THE TIP SPEED",
+  "kettle-whistle-vortex": "GUESS WHAT VIBRATES",
+  "static-vs-rolling-car": "GUESS THE ROLLING FORCE",
+  "spinning-egg-raw-vs-boiled": "GUESS WHICH EGG RESTARTS",
 };
 
 function formatEpisodeLabel(slug: string): string {

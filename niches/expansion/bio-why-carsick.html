@@ -1,0 +1,174 @@
+<!doctype html>
+<!--
+  Bio Mechanics — 3D PBR "What Happens If…": why reading in a moving car makes you feel carsick.
+  Biology (leading theory — Sensory Conflict Theory, Reason & Brand 1975):
+  Your inner ear's vestibular canals sense every turn, bump, and acceleration of the car.
+  When your eyes lock onto a phone or book inside the cabin, your eyes tell the brain you are sitting still.
+  That mismatch between inner-ear motion signals and visual stillness signals triggers the brain's nausea center.
+  Looking out the windshield at the horizon lets your eyes and inner ear agree again.
+  Educational biology visualization only — not medical advice.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0D1117;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'Why does reading your phone in a moving car make your stomach turn?', caption: 'WHY DO YOU GET CARSICK?' },
+  { id: 'loop', text: 'Watch two signals race to your brain at the exact same time.', caption: 'WATCH THE TWO SIGNALS' },
+  { id: 'ear', text: 'Deep in your inner ear, fluid-filled canals feel every turn, bump, and speed change.', caption: 'INNER EAR: MOVING!' },
+  { id: 'eye', text: 'Meanwhile, your eyes stare at a still screen inside the car and report zero motion.', caption: 'EYES: SITTING STILL' },
+  { id: 'clash', text: 'The leading idea is sensory conflict: those clashing messages trip the brain’s nausea alarm.', caption: 'SIGNAL MISMATCH' },
+  { id: 'verdict', text: 'Look out at the horizon so both sensors agree again. Comment CAR if you get carsick.', caption: "COMMENT 'CAR'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let brain = null, earGroup = null, eyeGroup = null, earPulses = [], eyePulses = [], clashRing = null;
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'bio', fov: 42, fogDensity: 0.014, floorY: -2.5 });
+  mats = createMaterials('bio');
+  const { scene } = stage;
+
+  // Brain hub (center-top, cleanly below HUD at y = 0.65)
+  const bGeo = new THREE.IcosahedronGeometry(0.68, 2);
+  brain = new THREE.Mesh(bGeo, mats.xrayGlass);
+  brain.add(addXrayEdges(bGeo, 0x34c759, 0.55));
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), mats.bioGreen);
+  brain.add(core);
+  brain.position.set(0, 0.65, 0);
+  scene.add(brain);
+
+  // Left: Inner ear semicircular canals (3 orthogonal torus loops)
+  earGroup = new THREE.Group();
+  const cMat = mats.glow(0x38bdf8, 1.5);
+  for (let i = 0; i < 3; i++) {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.065, 12, 32), cMat);
+    if (i === 1) loop.rotation.y = Math.PI / 2;
+    if (i === 2) loop.rotation.x = Math.PI / 2;
+    earGroup.add(loop);
+  }
+  earGroup.position.set(-1.35, -1.15, 0);
+  scene.add(earGroup);
+
+  // Right: Eye sphere with iris
+  eyeGroup = new THREE.Group();
+  const sclera = new THREE.Mesh(new THREE.SphereGeometry(0.48, 28, 20), mats.steel);
+  const iris = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.08, 24), mats.glow(0x34c759, 1.6));
+  iris.rotation.x = Math.PI / 2;
+  iris.position.z = 0.45;
+  const pupil = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 18), mats.darkMetal);
+  pupil.rotation.x = Math.PI / 2;
+  pupil.position.z = 0.46;
+  eyeGroup.add(sclera, iris, pupil);
+  eyeGroup.position.set(1.35, -1.15, 0);
+  scene.add(eyeGroup);
+
+  // Signal pulses travelling from Ear → Brain (left) and Eye → Brain (right)
+  const pGeo = new THREE.SphereGeometry(0.08, 12, 10);
+  const earMat = mats.glow(0x38bdf8, 2.0);
+  const eyeMat = mats.glow(0x34c759, 1.9);
+  for (let i = 0; i < 8; i++) {
+    const m1 = new THREE.Mesh(pGeo, earMat);
+    const m2 = new THREE.Mesh(pGeo, eyeMat);
+    scene.add(m1, m2);
+    earPulses.push({ m: m1, phase: i / 8 });
+    eyePulses.push({ m: m2, phase: i / 8 });
+  }
+
+  clashRing = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.055, 12, 48), mats.glow(0xff2d55, 2.2));
+  clashRing.position.copy(brain.position);
+  clashRing.visible = false;
+  scene.add(clashRing);
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('ear', 2).start), type: 'bounce', intensity: 0.55 },
+    { t: Math.max(0.2, getLine('eye', 3).start), type: 'bounce', intensity: 0.55 },
+    { t: Math.max(0.3, getLine('clash', 4).start + 0.2), type: 'break', intensity: 0.9 },
+    { t: Math.max(0.4, getLine('verdict', 5).start + 0.3), type: 'win', intensity: 0.7 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lCl = getLine('clash', 4), lV = getLine('verdict', 5);
+
+  const synced = smooth(lV.start, lV.start + 1.0, t);
+  const clashing = smooth(lCl.start - 0.2, lCl.start + 0.5, t) * (1 - synced);
+
+  // Inner ear sways dynamically (feeling car motion); eye stays locked still until verdict!
+  const carSway = Math.sin(t * 2.6) * 0.32;
+  earGroup.rotation.z = carSway;
+  earGroup.rotation.y = Math.cos(t * 1.9) * 0.3;
+  eyeGroup.rotation.y = lerp(0, Math.cos(t * 1.9) * 0.3, synced);
+  eyeGroup.rotation.z = lerp(0, carSway, synced);
+
+  // Ear pulses travel fast; eye pulses stay slow until synced
+  earPulses.forEach((pObj) => {
+    const k = (t * 0.9 + pObj.phase) % 1;
+    pObj.m.position.set(lerp(-1.35, -0.25, k), lerp(-0.85, 0.45, k), Math.sin(k * Math.PI) * 0.3);
+  });
+  eyePulses.forEach((pObj) => {
+    const speed = lerp(0.28, 0.9, synced);
+    const k = (t * speed + pObj.phase) % 1;
+    pObj.m.position.set(lerp(1.35, 0.25, k), lerp(-0.85, 0.45, k), Math.sin(k * Math.PI) * 0.3);
+  });
+
+  brain.rotation.y = t * 0.4;
+  clashRing.visible = clashing > 0.1;
+  clashRing.scale.setScalar(1 + 0.12 * Math.sin(t * 10) * clashing);
+  clashRing.rotation.z = t * 2.2;
+
+  const shake = microShake(t, lCl.start + 0.2, 0.25, 0.18);
+  const dist = 7.8;
+  const ang = Math.sin(t * 0.3) * 0.18;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.35, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.25, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'bio',
+    title: 'WHY YOU GET CARSICK', subtitle: 'LEADING THEORY: SENSORY CONFLICT · NOT ADVICE', progress: p,
+    metrics: [
+      { label: 'INNER EAR', value: 'MOVING', color: '#38BDF8' },
+      { label: 'EYES', value: synced > 0.5 ? 'HORIZON' : 'STILL', color: synced > 0.5 ? '#34C759' : '#FFD60A' },
+      { label: 'SIGNALS', value: synced > 0.5 ? 'MATCH' : clashing > 0.3 ? 'CONFLICT' : 'SPLIT', color: synced > 0.5 ? '#34C759' : '#FF2D55' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

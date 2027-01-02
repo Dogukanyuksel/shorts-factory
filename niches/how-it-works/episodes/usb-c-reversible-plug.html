@@ -1,0 +1,157 @@
+<!doctype html>
+<!--
+  Clear Mechanics — 3D PBR "How It Works": how a USB-C plug works both ways up without shorting.
+  Mechanism (simplified, 24-pin USB-C spec):
+  Inside a USB-C receptacle sits a symmetrical center tongue with 12 pins on top and 12 mirrored pins on the
+  bottom (power VBUS & ground GND sit in symmetrical outer pairs so power never reverses).
+  Two special Configuration Channel pins (CC1 and CC2) tell the device which way the plug was inserted:
+  when flipped 180°, the active CC pin swaps, and an internal multiplexer switches the high-speed data lanes
+  to match — all in milliseconds. Shielding & full 24-pin breakout simplified/labelled on HUD.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#141414;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+const SCRIPT = [
+  { id: 'hook', text: 'How does a USB-C plug work upside down without shorting out your phone?', caption: 'WHY DOES USB-C WORK BOTH WAYS?' },
+  { id: 'loop', text: 'Look inside the plug as we flip it a full one hundred eighty degrees.', caption: 'WATCH THE 180° FLIP' },
+  { id: 'mirror', text: 'USB-C packs twenty-four pins arranged in two mirrored rows: twelve on top, twelve on the bottom.', caption: '12 TOP · 12 BOTTOM PINS' },
+  { id: 'power', text: 'Power and ground pins sit symmetrically on both sides, so flipping never reverses the voltage.', caption: 'SYMMETRIC POWER PINS' },
+  { id: 'cc', text: 'Two sensing pins detect which side is up, and an internal switch routes the data lanes to match.', caption: 'CC PINS SENSE ORIENTATION' },
+  { id: 'verdict', text: 'Smart symmetry plus a tiny electronic switch — zero guessing. Comment USBC.', caption: "COMMENT 'USBC'" },
+];
+
+let W = 720, H = 1280, FPS = 60, DUR = 30, LINES = [], EVENTS = [];
+let stage = null, built = false, mats = null;
+let plugGroup = null, portGroup = null, ccGlowTop = null, ccGlowBot = null, dataPulses = [];
+
+window.getScript = () => SCRIPT;
+window.getEvents = () => EVENTS;
+function getLine(id, idx) {
+  const f = LINES.find((l) => l.id === id);
+  if (f) return f;
+  const seg = DUR / SCRIPT.length;
+  return { id, start: idx * seg, end: (idx + 1) * seg, caption: SCRIPT[idx].caption };
+}
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'explainer', fov: 42, fogDensity: 0.012, floorY: -2.4 });
+  mats = createMaterials('explainer');
+  const { scene } = stage;
+
+  // USB-C Plug (rotatable cutaway shell showing mirrored top & bottom pin rows)
+  plugGroup = new THREE.Group();
+  const shellGeo = new THREE.BoxGeometry(2.5, 0.95, 1.35);
+  const shell = new THREE.Mesh(shellGeo, mats.xrayGlass);
+  shell.add(addXrayEdges(shellGeo, 0xff9500, 0.7));
+  plugGroup.add(shell);
+
+  // Symmetrical pin rows: 6 representative pairs top & bottom (power red, ground cyan, CC gold, data orange)
+  const pinGeo = new THREE.BoxGeometry(0.16, 0.14, 0.95);
+  const pinCols = [0x38bdf8, 0xff3b30, 0xffd60a, 0xff9500, 0xff3b30, 0x38bdf8];
+  const pinMats = pinCols.map((c) => mats.glow(c, 1.6));
+  for (let i = 0; i < 6; i++) {
+    const x = -0.95 + i * 0.38;
+    const topPin = new THREE.Mesh(pinGeo, pinMats[i]);
+    topPin.position.set(x, 0.32, 0);
+    const botPin = new THREE.Mesh(pinGeo, pinMats[5 - i]);
+    botPin.position.set(x, -0.32, 0);
+    plugGroup.add(topPin, botPin);
+  }
+  plugGroup.position.set(0, 0.35, 0);
+  scene.add(plugGroup);
+
+  // Matching Port center tongue below/behind
+  portGroup = new THREE.Group();
+  const tongueGeo = new THREE.BoxGeometry(2.2, 0.24, 1.05);
+  const tongue = new THREE.Mesh(tongueGeo, mats.darkMetal);
+  tongue.add(addXrayEdges(tongueGeo, 0x38bdf8, 0.75));
+  portGroup.add(tongue);
+  ccGlowTop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.98), mats.glow(0x30d158, 2.2));
+  ccGlowTop.position.set(-0.2, 0.14, 0);
+  ccGlowBot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.98), mats.glow(0x30d158, 2.2));
+  ccGlowBot.position.set(0.2, -0.14, 0);
+  ccGlowBot.visible = false;
+  portGroup.add(ccGlowTop, ccGlowBot);
+  portGroup.position.set(0, -1.05, 0);
+  scene.add(portGroup);
+
+  // Data pulses streaming down from plug into port
+  const pGeo = new THREE.SphereGeometry(0.07, 10, 8);
+  const pMat = mats.glow(0x38bdf8, 2.0);
+  for (let i = 0; i < 12; i++) {
+    const m = new THREE.Mesh(pGeo, pMat);
+    scene.add(m);
+    dataPulses.push({ m, x: -0.75 + (i % 4) * 0.5, phase: i / 12 });
+  }
+
+  built = true;
+}
+
+window.initScene = function (cfg = {}) {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || 30;
+  LINES = Array.isArray(cfg.lines) ? cfg.lines : [];
+  cv.width = W; cv.height = H;
+  buildScene();
+  EVENTS = [
+    { t: Math.max(0.1, getLine('mirror', 2).start), type: 'bounce', intensity: 0.55 },
+    { t: Math.max(0.2, getLine('power', 3).start + 0.2), type: 'bounce', intensity: 0.7 },
+    { t: Math.max(0.3, getLine('cc', 4).start + 0.3), type: 'win', intensity: 0.85 },
+    { t: Math.max(0.4, getLine('verdict', 5).start), type: 'win', intensity: 0.65 },
+  ];
+};
+
+window.renderFrame = function (t) {
+  if (!built) window.initScene({ width: W, height: H, fps: FPS, duration: DUR });
+  const p = clamp(t / DUR, 0, 1);
+  const lPw = getLine('power', 3), lCc = getLine('cc', 4), lV = getLine('verdict', 5);
+
+  // Smooth 180° flip during 'power' → 'cc'
+  const flipK = smooth(lPw.start + 0.4, lCc.start + 0.5, t);
+  plugGroup.rotation.z = Math.PI * flipK;
+  plugGroup.rotation.y = Math.sin(t * 0.65) * 0.22;
+
+  const flipped = flipK > 0.5;
+  ccGlowTop.visible = !flipped;
+  ccGlowBot.visible = flipped;
+
+  dataPulses.forEach((dp) => {
+    const k = (t * 0.85 + dp.phase) % 1;
+    dp.m.position.set(dp.x * (flipped ? -1 : 1), lerp(0.15, -1.0, k), 0.35);
+  });
+
+  const shake = microShake(t, lCc.start + 0.3, 0.2, 0.14);
+  const dist = 7.8;
+  const ang = 0.22 + Math.sin(t * 0.25) * 0.14 + smooth(lV.start, lV.end, t) * 0.35;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.65, Math.cos(ang) * dist);
+  stage.camera.lookAt(0, -0.3, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'explainer',
+    title: 'USB-C REVERSIBLE PLUG', subtitle: 'SIMPLIFIED 24-PIN MODEL · SHIELD NOT SHOWN', progress: p,
+    metrics: [
+      { label: 'ROTATION', value: `${Math.round(flipK * 180)}°`, color: '#FF9500' },
+      { label: 'ACTIVE CC', value: flipped ? 'CC2 PIN' : 'CC1 PIN', color: '#30D158' },
+      { label: 'POLARITY', value: 'SAFE', color: '#38BDF8' },
+    ],
+  });
+};
+
+window.init = (cfg = {}) => window.initScene(cfg);
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    window.renderFrame((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.9).replace(/^data:[^,]+,/, ''));
+  }
+  return out;
+};
+window.ready = true;
+</script>

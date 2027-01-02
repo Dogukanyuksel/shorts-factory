@@ -1,0 +1,178 @@
+<!doctype html>
+<!--
+  Kinetic Lab HQ — 3D PBR "What Happens If…": why a leather whip makes a loud crack (mini sonic boom).
+  Physics (McMillen & Goriely, Physical Review Letters, 2002):
+  A traveling loop moves along the tapered whip toward the tip. Because the whip tapers (decreasing mass per
+  unit length) while momentum/energy is conserved in the moving loop, the loop accelerates dramatically.
+  Near the tip, the tip velocity exceeds the speed of sound in air (~343 m/s at 20 °C, Mach 1), producing
+  a small conical Mach shockwave — a miniature sonic boom.
+  Beat times match the measured Kokoro narration (render.ts single narration track, +0.25 s lead-in).
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#0B0F19;overflow:hidden}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script type="module" data-engine="three">
+import * as THREE from 'https://local.shorts/three.module.js';
+import { createStudioStage, createMaterials, addXrayEdges, drawStudioHud, clamp, lerp, smooth, microShake } from 'https://local.shorts/ylabs-3d-kit.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+let W = 720, H = 1280, FPS = 60, DUR = 31, HOOK = 'WHY DOES A WHIP CRACK?';
+let stage = null, built = false, cachedEvents = [];
+let segments = [], shockCone = null, shockRings = [], handleMesh = null;
+
+// Measured via tools/stock/beats.mts: {"full":28.78,"starts":[0.25,4.77,9.2,14.33,18.82,24.6],"seconds":31}
+const B = { hook: 0.25, wave: 4.77, taper: 9.2, speed: 14.33, mach: 18.82, verdict: 24.6 };
+const N_SEG = 34;
+const CAPS = [
+  [B.hook, 'WHY DOES A WHIP CRACK?'],
+  [B.wave, 'WAVE TRAVELS THE TAIL'],
+  [B.taper, 'TAPERED = LESS MASS'],
+  [B.speed, 'SAME ENERGY → FASTER'],
+  [B.mach, 'TIP BREAKS 343 M/S'],
+  [B.verdict, 'MINI SONIC BOOM'],
+  [B.verdict + 3.0, "COMMENT 'WHIP'"],
+];
+
+window.getEvents = () => cachedEvents;
+
+function buildScene() {
+  stage = createStudioStage({ width: W, height: H, channel: 'physics', fov: 42, fogDensity: 0.011, floorY: -2.4 });
+  const { scene } = stage;
+  const mats = createMaterials('physics');
+
+  handleMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.8, 16), mats.copper);
+  handleMesh.rotation.z = Math.PI / 2;
+  handleMesh.position.set(-2.35, -0.35, 0);
+  scene.add(handleMesh);
+
+  // Tapered whip chain of 34 spheres (thick base → tiny fast tip)
+  const baseMat = mats.steel;
+  const tipMat = mats.glow(0x00f0ff, 1.8);
+  const hotMat = mats.glow(0xff3b30, 2.2);
+  for (let i = 0; i < N_SEG; i++) {
+    const f = i / (N_SEG - 1);
+    const r = lerp(0.13, 0.032, Math.pow(f, 0.75));
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), i > N_SEG - 6 ? hotMat : i > N_SEG / 2 ? tipMat : baseMat);
+    scene.add(m);
+    segments.push({ m, f });
+  }
+
+  // Conical Mach shockwave at the tip
+  const coneGeo = new THREE.ConeGeometry(0.95, 1.8, 32, 1, true);
+  coneGeo.rotateZ(Math.PI / 2);
+  shockCone = new THREE.Mesh(coneGeo, mats.xrayGlass);
+  shockCone.add(addXrayEdges(coneGeo, 0xffd60a, 0.85));
+  shockCone.position.set(1.35, -0.2, 0);
+  shockCone.visible = false;
+  scene.add(shockCone);
+
+  const rMat = mats.glow(0xffd60a, 2.0);
+  for (let i = 0; i < 3; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.035, 10, 40), rMat);
+    r.rotation.y = Math.PI / 2;
+    r.position.set(2.05, -0.2, 0);
+    r.visible = false;
+    scene.add(r);
+    shockRings.push({ m: r, phase: i / 3 });
+  }
+
+  built = true;
+}
+
+window.init = (cfg = {}) => {
+  W = cfg.width || 720; H = cfg.height || 1280; FPS = cfg.fps || 60; DUR = cfg.duration || cfg.seconds || 31;
+  HOOK = cfg.hook || HOOK;
+  cv.width = W; cv.height = H;
+  cachedEvents = [
+    { t: B.wave + 0.2, type: 'bounce', pitchIndex: 4, intensity: 0.55 },
+    { t: B.speed + 0.2, type: 'bounce', pitchIndex: 6, intensity: 0.7 },
+    { t: B.mach + 0.4, type: 'break', pitchIndex: 9, intensity: 1.0 },
+    { t: B.verdict + 0.2, type: 'win', pitchIndex: 6, intensity: 0.7 },
+  ];
+  if (!built) buildScene();
+};
+
+function renderSceneAt(t) {
+  if (!built) window.init({});
+  const p = clamp(t / DUR, 0, 1);
+
+  // Traveling wave position along whip (0 → 1), slow-mo then snap at B.mach
+  const waveProg = t < B.wave ? 0.12 * Math.sin(t * 2.5) + 0.15 : lerp(0.15, 1.02, smooth(B.wave, B.mach + 0.4, t));
+  const cracked = t >= B.mach + 0.35;
+  const tipSpeed = cracked ? 360 : Math.round(lerp(25, 345, Math.pow(clamp(waveProg, 0, 1), 2.4)));
+
+  segments.forEach((s) => {
+    const x = lerp(-1.95, 2.05, s.f);
+    const dist = s.f - waveProg;
+    const bump = Math.exp(-dist * dist * 28) * lerp(0.95, 0.38, s.f);
+    const idle = Math.sin(s.f * 5 - t * 3.5) * 0.12 * (1 - smooth(B.mach, B.mach + 0.5, t));
+    s.m.position.set(x, -0.35 + bump + idle, Math.sin(s.f * 3) * 0.08);
+  });
+
+  shockCone.visible = cracked;
+  const cSince = Math.max(0, t - (B.mach + 0.35));
+  shockCone.scale.setScalar(0.6 + 0.55 * Math.min(1, cSince * 2.2));
+  shockRings.forEach((sr) => {
+    sr.m.visible = cracked;
+    const k = (cSince * 1.1 + sr.phase) % 1;
+    sr.m.scale.setScalar(0.5 + k * 2.4);
+  });
+
+  const shake = microShake(t, B.mach + 0.35, 0.38, 0.28);
+  const dist = lerp(9.4, 8.2, smooth(B.speed, B.mach + 0.4, t));
+  const ang = 0.14 + Math.sin(t * 0.25) * 0.12 + smooth(B.verdict, DUR, t) * 0.3;
+  stage.camera.position.set(Math.sin(ang) * dist + shake, 0.45, Math.cos(ang) * dist);
+  stage.camera.lookAt(0.15, -0.25, 0);
+  stage.renderTo(ctx, W, H);
+
+  drawStudioHud(ctx, {
+    width: W, height: H, channel: 'physics',
+    title: 'WHIP CRACK · SONIC BOOM', subtitle: 'SLOW MOTION · SIMPLIFIED WAVE MODEL', progress: p,
+    metrics: [
+      { label: 'TIP SPEED', value: `${tipSpeed} m/s`, color: tipSpeed >= 343 ? '#FF3B30' : '#00F0FF' },
+      { label: 'SOUND', value: '343 m/s', color: '#FFD60A' },
+      { label: 'MACH', value: `${(tipSpeed / 343).toFixed(2)}`, color: tipSpeed >= 343 ? '#FF3B30' : '#FFFFFF' },
+    ],
+  });
+  let cap = CAPS[0][1];
+  for (const [ct, c] of CAPS) if (t >= ct) cap = c;
+  drawCaption(cap);
+}
+
+function drawCaption(text) {
+  const S = W / 720;
+  const px = Math.round(46 * S);
+  ctx.save();
+  ctx.font = `900 ${px}px -apple-system, "Segoe UI", sans-serif`;
+  const maxW = W * 0.84;
+  let size = px;
+  while (ctx.measureText(text).width > maxW && size > 22 * S) { size -= 2; ctx.font = `900 ${size}px -apple-system, "Segoe UI", sans-serif`; }
+  const x = W * 0.08, y = H * 0.76;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 9 * S;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(text, x, y);
+  ctx.fillStyle = '#00F0FF';
+  ctx.fillRect(x, y + 14 * S, Math.min(maxW, ctx.measureText(text).width), 6 * S);
+  ctx.restore();
+}
+
+window.renderFrame = (t) => {
+  renderSceneAt(t);
+  return cv.toDataURL('image/jpeg', 0.92).slice(23);
+};
+window.renderBatch = (startFrame, count) => {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    renderSceneAt((startFrame + i) / FPS);
+    out.push(cv.toDataURL('image/jpeg', 0.92).slice(23));
+  }
+  return out;
+};
+window.initScene = (cfg = {}) => window.init(cfg);
+window.ready = true;
+</script>
