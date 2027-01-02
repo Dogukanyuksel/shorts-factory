@@ -112,9 +112,9 @@ async function renderExpansionEpisode(job: ExpansionJob, epNumber: number): Prom
     const script: ScriptLine[] = await page.evaluate(
       () => (globalThis as unknown as { getScript: () => ScriptLine[] }).getScript(),
     );
-    const chunks: Int16Array[] = [new Int16Array(Math.round(0.12 * SAMPLE_RATE))];
+    const chunks: Int16Array[] = [new Int16Array(Math.round(0.02 * SAMPLE_RATE))];
     const timed: TimedLine[] = [];
-    let t = 0.12;
+    let t = 0.02;
     for (let i = 0; i < script.length; i++) {
       const audioIn = await synthesizeVoice(script[i].text, join(tmpDir, `v${i}.mp3`), job.channel);
       const rawMono = join(tmpDir, `v${i}.raw`);
@@ -124,7 +124,7 @@ async function renderExpansionEpisode(job: ExpansionJob, epNumber: number): Prom
       const dur = pcm.length / SAMPLE_RATE;
       timed.push({ ...script[i], start: t, end: t + dur });
       chunks.push(pcm);
-      const gap = i + 1 < script.length ? 0.12 : 0.45;
+      const gap = i + 1 < script.length ? 0.06 : 0.35;
       chunks.push(new Int16Array(Math.round(gap * SAMPLE_RATE)));
       t += dur + gap;
     }

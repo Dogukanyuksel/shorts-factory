@@ -43,22 +43,22 @@ export interface KokoroVoiceConfig {
 export const KOKORO_CHANNEL_VOICES: Record<VoiceChannelId, KokoroVoiceConfig> = {
   physics: {
     voice: "am_fenrir",
-    speed: 1.04,
+    speed: 1.07,
     label: "Fenrir (US Male — Energetic Science)",
   },
   explainer: {
     voice: "am_michael",
-    speed: 1.0,
+    speed: 1.05,
     label: "Michael (US Male — Engineering Documentary)",
   },
   wealth: {
     voice: "af_bella",
-    speed: 0.98,
+    speed: 1.06,
     label: "Bella (US Female, Grade A- — Sharp Financial Analyst)",
   },
   bio: {
     voice: "af_heart",
-    speed: 1.0,
+    speed: 1.06,
     label: "Heart (US Female, Grade A — Warm Medical Narrator)",
   },
 };

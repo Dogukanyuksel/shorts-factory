@@ -1282,7 +1282,7 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     id: "explainer-camera-autofocus",
     channel: "explainer",
     episode: "camera-autofocus",
-    title: "How Camera Autofocus Locks On in One Move",
+    title: "How Your Camera Focuses in 1 Instant Move",
     description:
       "How does your camera know which way to move the lens to snap into focus? Phase-detection autofocus compares two beams of light entering opposite sides of the lens. When the lens is out of focus, those two beams land separated on the sensor. The size and direction of that gap tell the focus motor both which way and how far to slide the lens in one move until both beams merge into a single sharp point. Microlenses, mirror/prism, and contrast-detect fallback not shown; no brand implied. Simplified educational model.\n\n#shorts #camera #autofocus #optics #howitworks",
     tags: ["how camera autofocus works", "phase detection autofocus", "camera lens optics", "engineering explained", "shorts"],
@@ -1302,7 +1302,7 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     id: "explainer-fridge-ice-maker",
     channel: "explainer",
     episode: "fridge-ice-maker",
-    title: "How a Freezer Ice Maker Drops Cubes Automatically",
+    title: "Why Your Freezer Melts Ice to Drop Cubes",
     description:
       "How does a freezer ice maker get solidly frozen cubes out of a metal tray without breaking them? A timed water valve fills the curved aluminum mold and waits until a thermostat confirms it is frozen solid. Next, a small heater underneath briefly warms the tray just enough to melt a razor-thin film of water so the cubes unstick. Finally, a motorized rake sweeps the loosened cubes up and drops them into the bin. Feeler arm and water valve not shown; no brand implied. Simplified educational model.\n\n#shorts #icemaker #freezer #engineering #howitworks",
     tags: ["how does an ice maker work", "freezer ice maker cycle", "appliance mechanism", "engineering explained", "shorts"],
@@ -1322,7 +1322,7 @@ export const PINNED_JOBS: (PhysicsJob | ExplainerJob)[] = [
     id: "explainer-vending-coin-validator",
     channel: "explainer",
     episode: "vending-coin-validator",
-    title: "How Vending Machines Spot Fake Coins Instantly",
+    title: "How a Vending Machine Catches Fake Coins",
     description:
       "How does a vending machine reject a metal slug in under half a second? As a coin rolls down the chute, optical light sensors first measure its exact diameter and thickness. Next, electromagnetic coils induce tiny currents in the coin to test its metal alloy signature — even a slug with the exact same size fails the electromagnetic check. A solenoid gate then flips to route real coins into the cash box while rejects drop to the return slot. Payout tubes not shown; no brand implied. Simplified educational model.\n\n#shorts #vendingmachine #sensors #engineering #howitworks",
     tags: ["how vending machines check coins", "coin validator mechanism", "eddy current sensor", "engineering explained", "shorts"],
